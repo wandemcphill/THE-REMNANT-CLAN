@@ -29,12 +29,9 @@ export default async function DashboardPage() {
 
   await supabase.rpc("sweep_expired_coin_subscriptions");
 
-  const { data: me } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .maybeSingle();
-  const profile = me as Profile | null;
+  const { data: me, error: profileError } = await supabase.rpc("trc_get_my_profile");
+  const profile = me as unknown as Profile | null;
+  if (profileError) redirect("/auth?next=/dashboard&mode=login");
   if (!profile) redirect("/auth?next=/dashboard&mode=login");
 
   const isAdminUser = isClanAdmin(profile.role);
