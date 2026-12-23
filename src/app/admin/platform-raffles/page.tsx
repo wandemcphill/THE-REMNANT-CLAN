@@ -5,11 +5,9 @@ import { resolveAdminPageGate } from "@/lib/auth/admin-page-gate";
 import { AccessDeniedState } from "@/components/auth/AccessDeniedState";
 import { AdminSubNav } from "@/components/admin/AdminSubNav";
 import { PlatformSponsoredRafflesAdmin } from "@/components/admin/PlatformSponsoredRafflesAdmin";
-import { pageMetadata } from "@/lib/seo";
 import { isPlatformOwnerRole } from "@/lib/finance/permissions";
 import type { Profile } from "@/types/database";
 
-export const metadata = pageMetadata("/admin/platform-raffles");
 export const dynamic = "force-dynamic";
 
 export default async function AdminPlatformRafflesPage() {
