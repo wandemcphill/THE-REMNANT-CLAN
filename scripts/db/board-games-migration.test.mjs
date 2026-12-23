@@ -248,7 +248,7 @@ try {
   const h1 = await post(holdA);
   const h2 = await post(holdA);
   assert.equal(h2.transaction_id, h1.transaction_id);
-  assert.equal(await balance(w(A)), 1000);
+  assert.equal(await balance(w(A)), rent24WalletBefore - 1200);
 
   for (const [i, u] of [B, C, D].entries()) {
     await post({
