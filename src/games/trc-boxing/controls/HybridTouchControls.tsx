@@ -192,8 +192,8 @@ export function HybridTouchControls({
             data-testid="boxing-gesture-head-guard"
             onPointerDown={(event) => captureButton(event, onGuardChange, headGuardPointer)}
             onPointerUp={(event) => releaseButton(event, onGuardChange, headGuardPointer)}
-            onPointerCancel={(event) => releaseButton(event, onGuardChange)}
-            onLostPointerCapture={(event) => releaseButton(event, onGuardChange)}
+            onPointerCancel={(event) => releaseButton(event, onGuardChange, headGuardPointer)}
+            onLostPointerCapture={(event) => releaseButton(event, onGuardChange, headGuardPointer)}
             className="min-h-10 min-w-[58px] rounded-xl border border-sky-300/50 bg-sky-950/80 px-2 text-[9px] font-black text-sky-100 shadow-lg active:bg-sky-500 active:text-slate-950"
             style={{ touchAction: "none" }}
           >
@@ -205,8 +205,8 @@ export function HybridTouchControls({
             data-testid="boxing-gesture-body-guard"
             onPointerDown={(event) => captureButton(event, onBodyGuardChange, bodyGuardPointer)}
             onPointerUp={(event) => releaseButton(event, onBodyGuardChange, bodyGuardPointer)}
-            onPointerCancel={(event) => releaseButton(event, onBodyGuardChange)}
-            onLostPointerCapture={(event) => releaseButton(event, onBodyGuardChange)}
+            onPointerCancel={(event) => releaseButton(event, onBodyGuardChange, bodyGuardPointer)}
+            onLostPointerCapture={(event) => releaseButton(event, onBodyGuardChange, bodyGuardPointer)}
             className="min-h-10 min-w-[58px] rounded-xl border border-sky-300/40 bg-sky-950/75 px-2 text-[9px] font-black text-sky-100 shadow-lg active:bg-sky-500 active:text-slate-950"
             style={{ touchAction: "none" }}
           >
@@ -226,9 +226,9 @@ export function HybridTouchControls({
             <button
               type="button"
               onClick={() => {
-              onTechnique(techniqueIndex);
-              setTechniqueIndex((current) => (current + 1) % techniqueLabels.length);
-            }}
+                onTechnique(techniqueIndex);
+                setTechniqueIndex((current) => (current + 1) % techniqueLabels.length);
+              }}
               data-testid="boxing-gesture-technique"
               className="min-h-9 rounded-lg border border-amber-300/40 bg-amber-950/85 px-2.5 text-[9px] font-black text-amber-200 shadow-lg active:bg-amber-600 active:text-slate-950"
             >
