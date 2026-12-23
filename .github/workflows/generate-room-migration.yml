@@ -1,0 +1,36 @@
+name: Generate tracked room rental migration
+
+on:
+  push:
+    branches:
+      - feat/trc-deferred-closeout-20261223
+    paths:
+      - .github/workflows/generate-room-migration.yml
+
+permissions:
+  contents: write
+
+jobs:
+  create-migration:
+    if: "!contains(github.event.head_commit.message, '[migration scaffold]')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/trc-deferred-closeout-20261223
+          fetch-depth: 0
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.8.0
+      - name: Generate migration with the Supabase CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase --version
+          supabase migration new trc_private_room_rentals_and_requests
+          generated="$(find supabase/migrations -maxdepth 1 -type f -name '*_trc_private_room_rentals_and_requests.sql' -print -quit)"
+          test -n "$generated"
+          git rm .github/workflows/generate-room-migration.yml
+          git add "$generated"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "[migration scaffold] generate timestamped migration with Supabase CLI"
+          git push origin HEAD:feat/trc-deferred-closeout-20261223
