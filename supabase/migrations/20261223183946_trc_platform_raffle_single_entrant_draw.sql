@@ -1,6 +1,5 @@
--- Restore the required two-distinct-entrant minimum for paid platform raffles.
--- When fewer than two members enter, refund each entry fee and return the full
--- platform-funded prize reserve to treasury. No winner is selected.
+-- A single valid entrant is sufficient: award the available winner slot(s).
+-- Only zero-entry raffles are cancelled and have their full prize reserve returned.
 
 create or replace function public.trc_platform_sponsored_raffle_process_due_draws(p_limit integer default 20)
 returns jsonb language plpgsql security definer set search_path=''
@@ -70,38 +69,8 @@ begin
    perform set_config('trc.finance_rpc','1',true);
    v_rank:=0;
 
-   if v_count<2 then
-    -- Fewer than two distinct entrants: refund every collected entry fee first.
-    for v_uid in
-     select user_id
-     from public.trc_platform_sponsored_raffle_entries
-     where raffle_id=r.id
-     order by user_id
-    loop
-     perform public.trc_coin_post_transaction(jsonb_build_object(
-      'idempotency_key','platform-sponsored-raffle-entry-refund:'||r.id::text||':'||v_uid::text,
-      'reference','PLATFORM-RAFFLE-ENTRY-REFUND-'||substr(md5(r.id::text||':'||v_uid::text),1,20),
-      'reason','platform_sponsored_raffle_entry_refund',
-      'source_tag','platform_sponsored_raffle',
-      'actor_user_id',v_raffle.created_by,
-      'counterparty_user_id',v_uid,
-      'metadata',jsonb_build_object('raffle_id',r.id,'reason','minimum_two_participants_not_met'),
-      'postings',jsonb_build_array(
-       jsonb_build_object(
-        'account_code','platform:trc_coin:platform_sponsored_raffle_entry_fees',
-        'amount',-(select entry_fee from public.trc_platform_sponsored_raffle_entries where raffle_id=r.id and user_id=v_uid),
-        'reason','entry_fee_refund'
-       ),
-       jsonb_build_object(
-        'account_code','user:'||v_uid::text||':trc_coin',
-        'amount',(select entry_fee from public.trc_platform_sponsored_raffle_entries where raffle_id=r.id and user_id=v_uid),
-        'reason','entry_fee_refund'
-       )
-      )
-     ));
-    end loop;
-
-    -- Return the full reserved prize pool to treasury; no winner is selected.
+   if v_count=0 then
+    -- Nobody entered: no entry fees exist to refund. Return all reserved prize funding.
     perform public.trc_coin_post_transaction(jsonb_build_object(
       'idempotency_key','platform-sponsored-raffle-prize-refund:'||r.id::text,
       'reference','PLATFORM-RAFFLE-PRIZE-REFUND-'||substr(md5(r.id::text),1,20),
@@ -120,7 +89,7 @@ begin
         seed_reveal=v_seed,
         snapshot_hash=v_hash,
         draw_completed_at=now(),
-        draw_result_note='Fewer than two distinct entrants joined by the draw cutoff. All entry fees were refunded and the full reserved prize pool was returned to treasury.',
+        draw_result_note='No entries were received by the draw cutoff. The full reserved prize pool was returned to treasury.',
         updated_at=now()
     where id=r.id;
    else
@@ -221,3 +190,4 @@ $$;
 
 revoke all on function public.trc_platform_sponsored_raffle_process_due_draws(integer) from public,anon,authenticated;
 grant execute on function public.trc_platform_sponsored_raffle_process_due_draws(integer) to service_role;
+

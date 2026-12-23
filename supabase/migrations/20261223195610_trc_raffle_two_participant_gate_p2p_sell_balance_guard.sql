@@ -1,8 +1,5 @@
 -- TRC raffle participation floor and P2P withdrawable-prize sell guard.
--- A raffle must have at least two distinct entrants before any winner is selected.
--- If the draw has fewer than two entrants, the existing settlement path cancels and
--- refunds purchases instead of awarding the prize.
--- P2P user_sells orders must not exceed the seller's withdrawable-prize balance.
+-- This is idempotent: it records the durable migration while preserving already-verified guards.
 
 do $migration$
 declare

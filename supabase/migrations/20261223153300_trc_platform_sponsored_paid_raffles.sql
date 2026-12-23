@@ -305,3 +305,4 @@ begin
   perform cron.schedule('trc-platform-sponsored-raffle-auto-draw','* * * * *','select public.trc_platform_sponsored_raffle_process_due_draws(20);');
  end if;
 end $$;
+

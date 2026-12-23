@@ -70,3 +70,4 @@ alter table public.trc_ludo_tournament_entries
 alter table public.trc_ludo_tournament_entries
   add constraint trc_ludo_tournament_entries_slot_check
     check (slot between 1 and 36);
+

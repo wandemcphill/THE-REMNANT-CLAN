@@ -130,3 +130,4 @@ $$;
 
 revoke all on function public.trc_platform_sponsored_raffle_create(jsonb) from public,anon;
 grant execute on function public.trc_platform_sponsored_raffle_create(jsonb) to authenticated;
+

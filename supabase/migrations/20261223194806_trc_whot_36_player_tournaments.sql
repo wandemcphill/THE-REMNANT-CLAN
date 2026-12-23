@@ -12,3 +12,4 @@ alter table public.trc_whot_tournament_entries
   drop constraint if exists trc_whot_tournament_entries_slot_check;
 alter table public.trc_whot_tournament_entries
   add constraint trc_whot_tournament_entries_slot_check check (slot between 1 and 36);
+
