@@ -9,6 +9,7 @@
  */
 
 import React, { useState } from 'react';
+import { GameViewSwitch, type GameViewMode } from '@/components/games/GameViewPreference';
 import {
   Camera,
   Eye,
@@ -99,6 +100,8 @@ interface MatchHUDProps {
   connection?: 'live' | 'reconnecting' | 'offline';
   /** Server countdown (ms epoch) for the active turn, if any. */
   turnDeadlineAt?: number | null;
+  presentationMode?: GameViewMode;
+  onPresentationModeChange?: (mode: GameViewMode) => void;
   onPlayCard: (cardId: string) => void;
   onDrawCard: () => void;
   onDeclareWhotShape: (shape: PlayableShape) => void;
@@ -201,6 +204,8 @@ export const MatchHUD: React.FC<MatchHUDProps> = ({
   notice,
   connection = 'live',
   turnDeadlineAt,
+  presentationMode = '3d',
+  onPresentationModeChange = () => {},
   onPlayCard,
   onDrawCard,
   onDeclareWhotShape,
@@ -346,19 +351,22 @@ export const MatchHUD: React.FC<MatchHUDProps> = ({
             </span>
           )}
 
-          <button
-            type="button"
-            onClick={() => setDrawer(drawer === 'camera' ? 'none' : 'camera')}
-            title="Camera Angles"
-            className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-semibold transition ${
-              drawer === 'camera'
-                ? 'border-[#F5C542] bg-[#F5C542] text-[#070709]'
-                : 'border-white/15 bg-[#0D0F16]/94 text-[#E7E9EE] hover:border-[#F5C542]/50'
-            }`}
-          >
-            <Camera className="h-4 w-4" />
-            <span className="hidden md:inline">Camera</span>
-          </button>
+          <GameViewSwitch value={presentationMode} onChange={onPresentationModeChange} className="border-white/10 bg-[#0D0F16]/94" />
+          {presentationMode === '3d' ? (
+            <button
+              type="button"
+              onClick={() => setDrawer(drawer === 'camera' ? 'none' : 'camera')}
+              title="Camera Angles"
+              className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-semibold transition ${
+                drawer === 'camera'
+                  ? 'border-[#F5C542] bg-[#F5C542] text-[#070709]'
+                  : 'border-white/15 bg-[#0D0F16]/94 text-[#E7E9EE] hover:border-[#F5C542]/50'
+              }`}
+            >
+              <Camera className="h-4 w-4" />
+              <span className="hidden md:inline">Camera</span>
+            </button>
+          ) : null}
 
           <button
             type="button"
@@ -488,7 +496,7 @@ export const MatchHUD: React.FC<MatchHUDProps> = ({
       </div>
 
       {/* SIDE DRAWERS (Camera / Audio / Social) */}
-      {drawer !== 'none' && (
+      {drawer !== 'none' && (drawer !== 'camera' || presentationMode === '3d') && (
         <div className="pointer-events-auto fixed top-16 right-3 z-40 w-80 max-w-[calc(100vw-24px)] rounded-xl border border-[#F5C542]/35 bg-[#0D0F16]/96 p-4 text-xs text-[#E7E9EE] shadow-2xl">
           <div className="mb-3 flex items-center justify-between border-b border-white/10 pb-2">
             <span className="font-[family-name:var(--font-trc-display)] text-sm font-bold text-white">
