@@ -557,6 +557,7 @@ function RoomCreator({ config, savedRulesets, initialMaxPlayers = 4, initialTitl
     rulesetId: 'TRC_WHOT_STANDARD_V1',
     maxPlayers: initialMaxPlayers,
     stake: 0,
+    termsAccepted: false,
     prizePreset: 'winner_takes_all' as keyof typeof PRIZE_PRESETS,
     spectatorsAllowed: true,
     waitlistAllowed: true,
@@ -665,6 +666,12 @@ function RoomCreator({ config, savedRulesets, initialMaxPlayers = 4, initialTitl
             </select>
           </label>
         )}
+        {form.stake > 0 && (
+          <label className="col-span-2 flex items-start gap-2 rounded-lg border border-[#F5C542]/25 bg-[#17140D] p-3 text-xs text-[#E7E9EE]">
+            <input type="checkbox" checked={form.termsAccepted} onChange={(e) => set('termsAccepted', e.target.checked)} className="mt-0.5" />
+            <span>I confirm the {trc(form.stake)} buy-in for my own seat. It is reserved in escrow when the room is created; platform commission applies to the final pot.</span>
+          </label>
+        )}
         <label className="text-xs font-semibold text-[#C8CDD8]">
           Starts at (optional)
           <input type="datetime-local" className={`${inputCls} mt-1`} value={form.startsAt} onChange={(e) => set('startsAt', e.target.value)} />
@@ -685,7 +692,7 @@ function RoomCreator({ config, savedRulesets, initialMaxPlayers = 4, initialTitl
         </label>
       </div>
       <PrizeBox stake={form.stake} players={form.maxPlayers} preset={form.prizePreset} />
-      <button type="button" className={`${btnPrimary} w-full`} onClick={submit} disabled={busy || form.title.trim().length < 3}>
+      <button type="button" className={`${btnPrimary} w-full`} onClick={submit} disabled={busy || form.title.trim().length < 3 || (form.stake > 0 && !form.termsAccepted)}>
         Create room
       </button>
     </div>
@@ -722,6 +729,7 @@ function RoomLobby({ roomRef, code, onEnterMatch, onWatchMatch, onBack, onClose 
   const [passcode, setPasscode] = useState('');
   const [busy, setBusy] = useState(false);
   const [terms, setTerms] = useState(false);
+  const [joinTerms, setJoinTerms] = useState(false);
   const entered = useRef(false);
 
   const load = useCallback(async () => {
@@ -792,9 +800,21 @@ function RoomLobby({ roomRef, code, onEnterMatch, onWatchMatch, onBack, onClose 
             <input className={inputCls} placeholder="Room passcode" value={passcode} onChange={(e) => setPasscode(e.target.value)} aria-label="Room passcode" />
           )}
 
+          { !d.you.seated && room.status === 'open' && room.stakeTrc > 0 ? (
+            <label className="flex items-start gap-2 rounded-lg border border-[#F5C542]/25 bg-[#17140D] p-3 text-xs text-[#E7E9EE]">
+              <input type="checkbox" checked={joinTerms} onChange={(e) => setJoinTerms(e.target.checked)} className="mt-0.5" />
+              <span>I accept the {trc(room.stakeTrc)} buy-in for my seat. The entry is reserved in escrow when I join; the platform commission is applied to the final pot.</span>
+            </label>
+          ) : null}
+
           <div className="flex flex-wrap gap-2">
             {!d.you.seated && room.status === 'open' && (
-              <button type="button" className={btnPrimary} disabled={busy || room.seatsTaken >= room.maxPlayers} onClick={() => act('join')}>
+              <button
+                type="button"
+                className={btnPrimary}
+                disabled={busy || room.seatsTaken >= room.maxPlayers || (room.stakeTrc > 0 && !joinTerms)}
+                onClick={() => act('join', { termsAccepted: room.stakeTrc === 0 || joinTerms })}
+              >
                 {room.stakeTrc > 0 ? `Join (${trc(room.stakeTrc)})` : 'Join table'}
               </button>
             )}
