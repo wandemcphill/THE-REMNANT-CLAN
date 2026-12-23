@@ -7,7 +7,7 @@ export function defaultLudoSettings(nowMs = Date.now()): LudoSettings {
     enabled: true,
     classicEnabled: true,
     naijaEnabled: true,
-    roomFeeTrc: { "2": 5, "3": 8, "4": 10 },
+    roomFeeTrc: { "2": 0, "3": 0, "4": 0 },
     tournamentFeeTrc: { "8": 50, "16": 90, "32": 160, "36": 0 },
     tournamentSizes: [8, 16, 32, 36],
     revenueBps: 10_000,
