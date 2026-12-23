@@ -264,7 +264,7 @@ export class LudoTournamentService {
     const plan = planBracket(t.size, t.tableSize, t.qualifiersPerTable, t.finalTableSize);
     const deadline = now + settings.tournamentReadyGraceSeconds * 1000;
     const initialPlan = t.progressionVersion === 1 ? plan.filter((p) => p.roundNumber === 1) : plan;
-    const tables: TournamentTableRecord[] = initialPlan.filter((p) => p.roundNumber === 1).map((p) => {
+    const tables: TournamentTableRecord[] = initialPlan.map((p) => {
       const first = p.roundNumber === 1;
       const start = plan.filter((x) => x.roundNumber === 1).slice(0, p.tableNumber - 1).reduce((sum, x) => sum + x.seatsExpected, 0);
       return {
@@ -499,20 +499,19 @@ export class LudoTournamentService {
     }
 
     if (nextTables.length === 0) return this.finish(tournament, null);
+    // Clear readiness before publishing the next round. Repeating this after a crash is safe.
+    for (const id of entrants) {
+      await this.store.updateEntry(tournament.id, id, { readyAtMs: null, status: "active" });
+    }
     try {
       await this.store.insertTables(nextTables);
     } catch (error) {
-      // Concurrent completion hooks can attempt the same deterministic next round; only one insert wins.
-      if (error instanceof DuplicateKeyError) return;
-      throw error;
+      // Concurrent completion hooks or a crash after insert may leave the deterministic round already present.
+      if (!(error instanceof DuplicateKeyError)) throw error;
+      const persisted = await this.store.listTables(tournament.id);
+      if (!persisted.some((table) => table.roundNumber === nextRound)) throw error;
     }
     await this.store.updateTournament(tournament.id, { currentRound: nextRound });
-    for (const table of nextTables) {
-      if (table.status !== "ready") continue;
-      for (const id of table.playerIds) {
-        await this.store.updateEntry(tournament.id, id, { readyAtMs: null, status: "active" });
-      }
-    }
   }
   /** Compatibility path for tournaments launched before round-by-round bracket generation. */
   private async advanceLegacy(tournamentId: string): Promise<void> {
