@@ -47,15 +47,11 @@ async function makeUser(label, role = "member") {
   const email = `${label}-${id}@test.invalid`;
   const username = `${label}_${id.slice(0, 8)}`;
   const metadata = JSON.stringify({ username, display_name: label });
-  const platformId = (
-    await admin.query("select public.trc_official_platform_profile_id() as id")
-  ).rows[0]?.id;
 
-  if (role === "mumcy_imisi" && !platformId) {
-    // Bootstrap the first official profile in a clean replay. The normal auth.users
-    // trigger creates a member profile first, whose mandatory follow needs an
-    // already-configured official account. Skip auth triggers for this one fixture,
-    // then create the official profile as service_role so its own follow is skipped.
+  if (role !== "member") {
+    // Privileged test identities must be created through a trusted fixture path.
+    // Skip the auth.users default-member trigger, then insert the requested role
+    // as service_role; the normal mandatory-platform-follow trigger still runs.
     await admin.query("set session_replication_role = replica");
     try {
       await admin.query(
@@ -80,14 +76,13 @@ async function makeUser(label, role = "member") {
       "insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3::jsonb)",
       [id, email, metadata]
     );
+    // Ensure the profile exists whether the auth trigger is enabled in this
+    // disposable fixture database or not.
+    await admin.query(
+      "insert into public.profiles (id, username, display_name, role) values ($1, $2, $3, $4) on conflict (id) do nothing",
+      [id, username, label, role]
+    );
   }
-
-  // Ensure the profile exists whether the auth trigger was enabled in the fixture
-  // database or the first-platform bootstrap deliberately skipped it.
-  await admin.query(
-    "insert into public.profiles (id, username, display_name, role) values ($1, $2, $3, $4) on conflict (id) do nothing",
-    [id, username, label, role]
-  );
   await admin.query(
     "insert into public.trc_account_age_attestations (user_id,date_of_birth,adult_declaration_at,status,source,verification_status,attested_at,locked_at,legacy_sources) values ($1,null,now(),'attested','self_declared','self_declared',now(),now(),jsonb_build_object('declaration_type','18_plus_clickthrough'))",
     [id]
