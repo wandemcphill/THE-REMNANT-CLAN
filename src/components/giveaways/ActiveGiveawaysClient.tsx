@@ -92,7 +92,7 @@ export function ActiveGiveawaysClient({ currentUser, freeGiveaways, paidRaffles,
         </div>
         <h1 className="mt-2 text-2xl font-black text-white sm:text-3xl">Active Giveaways &amp; Raffles</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">
-          Browse official sponsored giveaways and platform-sponsored raffles. Free giveaways cost nothing to enter. Paid raffles debit the stated TRC Coin entry fee once per account; entry fees do not increase the prize pool.
+          Browse official sponsored giveaways and platform-sponsored raffles. Both free and paid draws require at least two distinct entrant accounts. Free giveaways cost nothing to enter. Paid raffles debit the stated TRC Coin entry fee once per account; entry fees do not increase the prize pool. If a paid raffle closes with fewer than two entrants, entry fees are refunded and the prize reserve returns to treasury.
         </p>
         <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-300/20 bg-amber-300/5 p-3 text-xs text-amber-100">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
