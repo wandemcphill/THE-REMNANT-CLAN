@@ -1,7 +1,6 @@
 import { pageMetadata } from "@/lib/seo";
 import { DirectoryHubNav } from "@/components/clan/ClanHubNavs";
 import { PageFrame } from "@/components/layout/PageChrome";
-import { isMissingProfileExpansionColumnError } from "@/lib/public-profile";
 import { createClient } from "@/lib/supabase/server";
 import {
   CommunityDirectoryClient,
@@ -13,53 +12,13 @@ export const metadata = pageMetadata("/directory");
 
 export default async function CommunityDirectoryPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const runProfilesQuery = async () => {
-    const res = user
-      ? await supabase
-          .from("profiles")
-          .select(
-            "id, username, display_name, tiktok_handle, role, is_verified, avatar_url, city, state_of_origin, country, is_destiny_helper, privacy_settings, player_level, gifter_tier, follower_count"
-          )
-          .order("role", { ascending: true })
-          .order("created_at", { ascending: true })
-      : await supabase
-          .from("profiles")
-          .select(
-            "id, username, display_name, tiktok_handle, role, is_verified, avatar_url, city, country, is_destiny_helper, privacy_settings, player_level, gifter_tier, follower_count"
-          )
-          .order("role", { ascending: true })
-          .order("created_at", { ascending: true });
-    if (isMissingProfileExpansionColumnError(res.error)) {
-      return user
-        ? await supabase
-            .from("profiles")
-            .select(
-              "id, username, display_name, tiktok_handle, role, is_verified, avatar_url, city, state_of_origin, country, is_destiny_helper"
-            )
-            .order("role", { ascending: true })
-            .order("created_at", { ascending: true })
-        : await supabase
-            .from("profiles")
-            .select(
-              "id, username, display_name, tiktok_handle, role, is_verified, avatar_url, city, country, is_destiny_helper"
-            )
-            .order("role", { ascending: true })
-            .order("created_at", { ascending: true });
-    }
-    return res;
-  };
-
   const [
-    { data: profilesRaw },
+    { data: profilesRaw, error: profilesError },
     { data: membershipsRaw },
     { data: affiliatesRaw },
     { data: countRows },
   ] = await Promise.all([
-    runProfilesQuery(),
+    supabase.rpc("trc_list_directory_profiles"),
     supabase
       .from("affiliate_community_members")
       .select(
@@ -71,6 +30,10 @@ export default async function CommunityDirectoryPage() {
       .order("community_name", { ascending: true }),
     supabase.rpc("affiliate_member_counts"),
   ]);
+
+  if (profilesError) {
+    throw new Error("The privacy-filtered member directory is unavailable");
+  }
 
   const countsByAffiliate = new Map<string, number>();
   for (const row of (countRows || []) as Array<{ affiliate_id: string; member_count: number | string }>) {
@@ -94,21 +57,17 @@ export default async function CommunityDirectoryPage() {
     communitiesByUser.set(uid, cur);
   }
 
-  // Show all Leadership/Gifters/Partners/Affiliates, Subscribed Community Members, and members with completed location profiles
-  // (excluding members who explicitly set discoverable = false).
-  const entries: DirectoryMemberCard[] = ((profilesRaw || []) as Array<
-    DirectoryProfile & { privacy_settings?: { discoverable?: boolean } | null }
-  >)
+  // Show leaders, helpers, affiliate members and members with a public city/country profile.
+  // The directory RPC already omits members who have disabled discoverability.
+  const directoryProfiles = (profilesRaw ?? []) as unknown as DirectoryProfile[];
+  const entries: DirectoryMemberCard[] = directoryProfiles
     .filter((p) => {
-      if (p.id !== user?.id && p.privacy_settings?.discoverable === false) {
-        return false;
-      }
       const comms = communitiesByUser.get(p.id) || [];
       return (
         p.role !== "member" ||
         p.is_destiny_helper ||
         comms.length > 0 ||
-        Boolean(p.country && (p.city || p.state_of_origin))
+        Boolean(p.country && p.city)
       );
     })
     .map((profile) => ({
