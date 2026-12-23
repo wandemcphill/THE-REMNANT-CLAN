@@ -23,7 +23,7 @@ const TURN_SECONDS = 30;
 
 type Mode =
   | { kind: "online"; matchId: string }
-  | { kind: "offline"; rulesetId: RulesetId; playerCount: 2 | 3 | 4; difficulty: Difficulty; initialState?: LudoState };
+  | { kind: "offline"; rulesetId: RulesetId; playerCount: 2 | 3 | 4; difficulty: Difficulty };
 
 type PublicPlayer = MatchSnapshot["players"][number];
 
