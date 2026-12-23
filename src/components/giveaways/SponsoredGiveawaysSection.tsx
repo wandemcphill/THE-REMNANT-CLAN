@@ -317,8 +317,8 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
         // The stored prize_pool/winner_count are the original draw targets.
         // Public cards show what remains after already-selected winners.
         const paidOut = won.reduce((total,w)=>total+Math.max(0,Number(w.prize_amount)||0),0);
-        const remainingPrizePool = Math.max(0,Number(g.prize_pool)||0-paidOut);
-        const remainingWinnerCount = Math.max(0,Number(g.winner_count)||0-won.length);
+        const remainingPrizePool = Math.max(0,(Number(g.prize_pool)||0)-paidOut);
+        const remainingWinnerCount = Math.max(0,(Number(g.winner_count)||0)-won.length);
         return <article key={g.id} className="grid gap-4 rounded-xl border border-white/10 bg-black/20 p-4 sm:grid-cols-[112px_1fr]">
           <div className="flex min-h-24 items-center justify-center overflow-hidden rounded-lg bg-white/5">
             {g.sponsor_image_url ? <img src={g.sponsor_image_url} alt={g.sponsor_name} className="h-full max-h-36 w-full object-cover"/> : <span className="text-3xl text-amber-300">✦</span>}
