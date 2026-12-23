@@ -74,6 +74,8 @@ export interface LudoState {
   consecutiveSixes: number;
   pendingExtraRoll: boolean;
   winnerColor: LudoColor | null;
+  /** Tournament matches continue after the first finisher to produce verified placements. */
+  tournamentPlacementMode?: boolean;
   /** Colours in the order they completed all four tokens (winner first). */
   finishOrder: LudoColor[];
   /** Colours that left the match (no-show / disconnect timeout / resignation). They are skipped in turn order. */
