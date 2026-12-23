@@ -180,7 +180,7 @@ function PresentationStage(props: { mode: LudoPlayMode; viewerName: string; view
         <GameViewSwitch value={viewMode} onChange={choose} />
       </div>
       {viewMode === "2d"
-        ? <Ludo2DGame mode={activeMode} viewerName={props.viewerName} viewerPhotoUrl={props.viewerPhotoUrl} backHref={props.backHref} backLabel={props.backLabel} onPracticeStateChange={setPracticeState} />
+        ? <Ludo2DGame mode={props.mode} viewerName={props.viewerName} viewerPhotoUrl={props.viewerPhotoUrl} backHref={props.backHref} backLabel={props.backLabel} initialPracticeState={practiceState} onPracticeStateChange={setPracticeState} />
         : <LudoGameProvider mode={activeMode} viewerName={props.viewerName} viewerPhotoUrl={props.viewerPhotoUrl} onPracticeStateChange={props.mode.kind === "offline" ? setPracticeState : undefined}><Stage backHref={props.backHref} backLabel={props.backLabel} /></LudoGameProvider>}
     </div>
   );
