@@ -68,7 +68,7 @@ export function giveawayRegistrationReason(): string {
 }
 
 export function giveawaysHeaderDisclaimer(): string {
-  return "Recharge Card drops (hidden PINs revealed solely to winners), lucky draws, and exclusive Mumcy Imisi Subscribers-Only appreciation grants. Live Stage TV wheel spins are entertainment only and are not prize authority. Paid TRC Coin raffles settle separately";
+  return "Recharge Card drops (hidden PINs revealed solely to winners), lucky draws, and exclusive Mumcy Imisi Subscribers-Only appreciation grants. Every draw requires at least two distinct entrant accounts. Live Stage TV wheel spins are entertainment only and are not prize authority. Paid TRC Coin raffles settle separately";
 }
 
 export function raffleBoardDisclaimer(): string {
