@@ -24,7 +24,7 @@ export function TournamentsTab({ config }: { config: PublicConfig | null }) {
   const [size, setSize] = useState<number>(sizes[0] ?? 8);
   const [tableSize, setTableSize] = useState<number>(4);
   const [qualifiersPerTable, setQualifiersPerTable] = useState<number>(1);
-  const [finalTableSize, setFinalTableSize] = useState<number>(2);
+  const [finalTableSize, setFinalTableSize] = useState<number>(sizes[0] === 16 ? 4 : sizes[0] === 36 ? 3 : 2);
   const [startsAt, setStartsAt] = useState(() => localInputValue(Date.now() + 3_600_000));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
