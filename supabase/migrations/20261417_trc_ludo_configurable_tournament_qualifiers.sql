@@ -52,7 +52,7 @@ alter table public.trc_ludo_tournament_tables
 
 alter table public.trc_ludo_tournament_tables
   add constraint trc_ludo_tournament_tables_qualifier_count_check
-    check (cardinality(qualifier_user_ids) <= cardinality(player_ids));,
+    check (cardinality(qualifier_user_ids) <= cardinality(player_ids)),
   add constraint trc_ludo_tournament_tables_qualifier_membership_check
     check (qualifier_user_ids <@ player_ids);
 
