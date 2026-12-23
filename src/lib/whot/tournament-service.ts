@@ -55,6 +55,7 @@ export interface CreateTournamentInput {
   tableSize?: number;
   qualifiersPerTable?: number;
   finalTableSize?: number;
+  victoryMode?: "finish_out" | "deck_exhaustion_lowest_points";
 }
 
 export interface TournamentListing {
@@ -80,6 +81,7 @@ export interface TournamentListing {
   championUserId: string | null;
   createdAt: number;
   progression: { tableSize: number; qualifiersPerTable: number; finalTableSize: number };
+  victoryMode: "finish_out" | "deck_exhaustion_lowest_points";
 }
 
 export class WhotTournamentService {
@@ -107,8 +109,14 @@ export class WhotTournamentService {
     const sc = validateStake(settings, stake);
     if (!sc.ok) return sc;
     const paid = stake > 0;
-    const ruleset = resolveRuleset(input.rulesetId ?? "TRC_WHOT_STANDARD_V1", paid);
-    if (!ruleset) return fail(400, "RULESET_NOT_ALLOWED", paid ? "Only approved rulesets can be played for TRC Coin" : "Unknown ruleset");
+    const baseRuleset = resolveRuleset(input.rulesetId ?? "TRC_WHOT_STANDARD_V1", paid);
+    if (!baseRuleset) return fail(400, "RULESET_NOT_ALLOWED", paid ? "Only approved rulesets can be played for TRC Coin" : "Unknown ruleset");
+    const victoryMode = input.victoryMode ?? "finish_out";
+    if (victoryMode !== "finish_out" && victoryMode !== "deck_exhaustion_lowest_points") return fail(400, "INVALID_VICTORY_MODE", "Choose a supported WHOT victory mode");
+    const ruleset: WhotRuleset = {
+      ...baseRuleset,
+      marketExhaustionPolicy: victoryMode === "deck_exhaustion_lowest_points" ? "end_round_lowest_points" : "reshuffle_discard",
+    };
     const size = Number(input.size ?? 8);
     const minPlayers = Number(input.minPlayers ?? Math.min(size, 4));
     const progression = { tableSize: Number(input.tableSize ?? 4), qualifiersPerTable: Number(input.qualifiersPerTable ?? 2), finalTableSize: Number(input.finalTableSize ?? 4) };
@@ -203,6 +211,7 @@ export class WhotTournamentService {
       championUserId: t.championUserId,
       createdAt: t.createdAt,
       progression: "progression" in t.state ? t.state.progression ?? { tableSize: 4, qualifiersPerTable: 2, finalTableSize: 4 } : { tableSize: 4, qualifiersPerTable: 2, finalTableSize: 4 },
+      victoryMode: t.ruleset.marketExhaustionPolicy === "end_round_lowest_points" ? "deck_exhaustion_lowest_points" : "finish_out",
     };
   }
 
