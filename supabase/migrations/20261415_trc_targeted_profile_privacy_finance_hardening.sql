@@ -31,8 +31,60 @@ $function$;
 revoke all on function public.trc_get_my_profile() from public, anon;
 grant execute on function public.trc_get_my_profile() to authenticated;
 
+
 comment on function public.trc_get_my_profile() is
   'Returns the caller''s own full profile row only; use trc_get_player_profile_card for other members.';
+
+-- Public directory surface: filter undiscoverable members and reuse the same privacy projection
+-- as the single-member profile card. This avoids raw reads of privacy_settings or hidden location.
+create or replace function public.trc_list_directory_profiles()
+returns setof jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select
+    public.trc_get_player_profile_card(p.id)
+    || jsonb_build_object('is_destiny_helper', coalesce(p.is_destiny_helper, false))
+  from public.profiles p
+  where p.id = (select auth.uid())
+     or coalesce(p.privacy_settings ->> 'discoverable', 'true') <> 'false'
+  order by p.role asc, p.created_at asc;
+$function$;
+
+revoke all on function public.trc_list_directory_profiles() from public;
+grant execute on function public.trc_list_directory_profiles() to anon, authenticated;
+
+comment on function public.trc_list_directory_profiles() is
+  'Returns discoverable members through the privacy-filtered profile card; always includes the caller.';
+
+-- Member management roster is private to clan admins and is not a general profile-card endpoint.
+create or replace function public.trc_admin_list_profiles()
+returns setof jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+begin
+  if auth.uid() is null or not coalesce((select private.is_admin()), false) then
+    raise exception 'Clan administrator access required'
+      using errcode = '42501';
+  end if;
+
+  return query
+    select to_jsonb(p)
+    from public.profiles p
+    order by p.created_at asc;
+end;
+$function$;
+
+revoke all on function public.trc_admin_list_profiles() from public, anon;
+grant execute on function public.trc_admin_list_profiles() to authenticated;
+
+comment on function public.trc_admin_list_profiles() is
+  'Returns full member profiles only to Mumcy Imisi or chief moderators for the admin console.';
 
 -- 2. Replace broad authenticated profile reads with an explicit public-safe column allowlist.
 -- Column-level grants preserve public directories and relationships without exposing birthdays,
