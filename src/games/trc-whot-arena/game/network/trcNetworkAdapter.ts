@@ -275,7 +275,7 @@ export function loadLocalPlayerProfile(): LocalPlayerProfile {
         level: Number.isFinite(lvl) ? Math.min(5, Math.max(1, Math.floor(lvl))) : 1,
         gamesPlayed,
         wins,
-        processedMatchIds: Array.isArray(progress.processedMatchIds) ? progress.processedMatchIds.filter((x): x is string => typeof x === 'string').slice(-30) : [],
+        processedMatchIds: Array.isArray(progress.processedMatchIds) ? progress.processedMatchIds.filter((x): x is string => typeof x === 'string').slice(-128) : [],
       },
       savedRulesets: Array.isArray(p.savedRulesets) ? p.savedRulesets : [],
     };
