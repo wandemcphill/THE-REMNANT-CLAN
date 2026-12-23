@@ -225,20 +225,38 @@ try {
       [[trcOrder.lock_txn_id, secondOfferOrder.lock_txn_id]]
     )
   ).rows.map((row) => row.reference);
-  const uniqueOfferLockReferences =
+  const distinctOfferLockReferences =
     lockReferences.length === 2 &&
     new Set(lockReferences).size === 2 &&
     lockReferences.every((reference) => /^P2P-LOCK-[a-f0-9]{32}$/.test(reference));
-  await runAsAuth(secondBuyerId, (c) =>
-    c.query("select * from public.trc_p2p_cancel_order($1::uuid, $2)", [
-      secondOfferOrder.id,
-      "Reference uniqueness test cleanup",
-    ])
+
+  // A customer cannot cancel once the payment window is active. Let the trader
+  // cancel this synthetic unpaid order after expiry so the test restores capacity.
+  await admin.query(
+    "update public.trc_p2p_orders set payment_window_expires_at=now()-interval '1 minute' where id=$1",
+    [secondOfferOrder.id]
   );
+  const cancelledSecondOfferOrder = (
+    await runAsAuth(traderId, (c) =>
+      c.query("select * from public.trc_p2p_cancel_order($1::uuid, $2)", [
+        secondOfferOrder.id,
+        "Reference uniqueness test cleanup after payment window",
+      ])
+    )
+  ).rows[0];
+  const cancelReference = (
+    await admin.query(
+      "select reference from public.trc_coin_transactions where id=$1::uuid",
+      [cancelledSecondOfferOrder.release_txn_id]
+    )
+  ).rows[0]?.reference;
+  const uniqueOfferLockReferences =
+    distinctOfferLockReferences &&
+    /^P2P-CXL-[a-f0-9]{32}$/.test(cancelReference || "");
   pass(
-    "same trader offer creates distinct stable TRC ledger lock references",
+    "same trader offer creates distinct collision-safe lock and cancellation references",
     uniqueOfferLockReferences,
-    JSON.stringify(lockReferences)
+    JSON.stringify({ lockReferences, cancelReference })
   );
 
   let proofDenied = false;
