@@ -745,8 +745,10 @@ export class WhotRoomService {
       await this.cancelInternal(r, "private room rental expired");
       cancelled += 1;
     }
-    // Idle casual rooms
+    // Idle casual rooms. A rented private wager room follows its selected 24/48-hour expiry,
+    // not the shorter default idle timeout.
     for (const r of await this.store.select("rooms", { kind: "casual", status: "open", updatedAt: { lt: now - settings.roomTtlMinutes * 60_000 } })) {
+      if (r.visibility === "private" && r.stakeTrc > 0 && r.expiresAt != null) continue;
       await this.cancelInternal(r, "idle timeout");
       cancelled += 1;
     }
