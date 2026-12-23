@@ -32,9 +32,9 @@ export default async function AdminReadinessPage() {
   } = await supabase.auth.getUser();
 
   const { data: me } = user
-    ? await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle()
+    ? await supabase.rpc("trc_get_my_profile")
     : { data: null };
-  const currentUser = me as Profile | null;
+  const currentUser = me as unknown as Profile | null;
 
   const gate = resolveAdminPageGate({
     userId: user?.id,
