@@ -5,9 +5,24 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { RulesetId } from "@/lib/games/ludo/types";
 import type { PublicConfig } from "@/lib/ludo/client/api";
-import type { TournamentRecord } from "@/lib/ludo/types";
+import { planBracket } from "@/lib/ludo/bracket";
+import type { TournamentRecord, TournamentSize } from "@/lib/ludo/types";
 import { Card, ErrorNote, RulesetPicker, Segmented, api, feeLine, formatDate, rulesetLabel } from "./shared";
 
+function defaultFinalSize(size: number): number {
+  return size === 16 ? 4 : size === 36 ? 3 : 2;
+}
+
+function validFinalSizes(size: number, tableSize: number, qualifiersPerTable: number): number[] {
+  return [2, 3, 4].filter((finalSize) => {
+    try {
+      planBracket(size as TournamentSize, tableSize, qualifiersPerTable, finalSize);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+}
 function localInputValue(ms: number): string {
   const d = new Date(ms - new Date().getTimezoneOffset() * 60000);
   return d.toISOString().slice(0, 16);
@@ -24,7 +39,7 @@ export function TournamentsTab({ config }: { config: PublicConfig | null }) {
   const [size, setSize] = useState<number>(sizes[0] ?? 8);
   const [tableSize, setTableSize] = useState<number>(4);
   const [qualifiersPerTable, setQualifiersPerTable] = useState<number>(1);
-  const [finalTableSize, setFinalTableSize] = useState<number>(sizes[0] === 16 ? 4 : sizes[0] === 36 ? 3 : 2);
+  const [finalTableSize, setFinalTableSize] = useState<number>(defaultFinalSize(sizes[0] ?? 8));
   const [startsAt, setStartsAt] = useState(() => localInputValue(Date.now() + 3_600_000));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -75,23 +90,34 @@ export function TournamentsTab({ config }: { config: PublicConfig | null }) {
           options={sizes.map((n) => ({ id: n, label: `${n} players` }))}
           onChange={(next) => {
             setSize(next);
-            setFinalTableSize(next === 16 ? 4 : next === 36 ? 3 : 2);
+            const valid = validFinalSizes(next, tableSize, qualifiersPerTable);
+            const preferred = defaultFinalSize(next);
+            setFinalTableSize((current) => valid.includes(current) ? current : valid.includes(preferred) ? preferred : valid[0] ?? 2);
           }}
         />
         <Segmented
           label="Players per table"
           value={tableSize}
-          options={[2, 3, 4].map((n) => ({ id: n, label: `${n} players` }))}
+          options={validFinalSizes(size, tableSize, qualifiersPerTable).map((n) => ({ id: n, label: `${n} players` }))}
           onChange={(next) => {
+            const nextQualifiers = Math.min(qualifiersPerTable, next - 1);
             setTableSize(next);
-            setQualifiersPerTable((current) => Math.min(current, next - 1));
+            setQualifiersPerTable(nextQualifiers);
+            const valid = validFinalSizes(size, next, nextQualifiers);
+            const preferred = defaultFinalSize(size);
+            setFinalTableSize((current) => valid.includes(current) ? current : valid.includes(preferred) ? preferred : valid[0] ?? 2);
           }}
         />
         <Segmented
           label="Qualifiers from each table"
           value={qualifiersPerTable}
           options={Array.from({ length: tableSize - 1 }, (_, i) => ({ id: i + 1, label: `${i + 1} advance` }))}
-          onChange={setQualifiersPerTable}
+          onChange={(next) => {
+            setQualifiersPerTable(next);
+            const valid = validFinalSizes(size, tableSize, next);
+            const preferred = defaultFinalSize(size);
+            setFinalTableSize((current) => valid.includes(current) ? current : valid.includes(preferred) ? preferred : valid[0] ?? 2);
+          }}
         />
         <Segmented
           label="Final table size"
