@@ -17,6 +17,7 @@ import { BoardLeaderboardView } from "./BoardLeaderboardView";
 import { BoardStatsHistoryView } from "./BoardStatsHistoryView";
 import { CreateRoomModal } from "./CreateRoomModal";
 import { MatchmakingModal } from "./MatchmakingModal";
+import { GameViewSwitch, useGameViewPreference } from "@/components/games/GameViewPreference";
 
 interface ViewerContextPayload {
   signedIn: boolean;
@@ -60,6 +61,7 @@ export function BoardGamesClient({
     game === "scrabble" ? "standard_english" : "english_american",
   );
   const [gateNotice, setGateNotice] = useState<string | null>(null);
+  const { mode: checkersViewMode, choose: setCheckersViewMode, ready: checkersViewReady } = useGameViewPreference("checkers", "2d");
 
   const loadContext = useCallback(async () => {
     try {
@@ -137,6 +139,7 @@ export function BoardGamesClient({
         />
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
+          {game === "checkers" && checkersViewReady ? <GameViewSwitch value={checkersViewMode} onChange={setCheckersViewMode} /> : null}
           {ctx.signedIn ? (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D4A359]/40 bg-[#131820] px-3 py-1.5 font-mono text-[#F2D399]">
               <Coins className="h-3.5 w-3.5 text-[#D4A359]" />
