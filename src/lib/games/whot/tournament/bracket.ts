@@ -54,7 +54,11 @@ export function buildTournamentState(params: {
     }));
   const progression = params.progression ?? { tableSize: 4, qualifiersPerTable: 2, finalTableSize: 4 };
   if (![2, 3, 4, 5, 6].includes(progression.tableSize) || ![2, 3, 4, 5, 6].includes(progression.finalTableSize) || !Number.isInteger(progression.qualifiersPerTable) || progression.qualifiersPerTable < 1 || progression.qualifiersPerTable >= progression.tableSize) throw new Error('Invalid tournament progression settings.');
-  const firstCap = participants.length <= progression.finalTableSize ? progression.finalTableSize : progression.tableSize;
+  const firstCap = participants.length <= progression.finalTableSize
+    ? progression.finalTableSize
+    : participants.length <= progression.tableSize
+      ? (participants.length % progression.finalTableSize === 0 ? progression.finalTableSize : participants.length)
+      : progression.tableSize;
   const tables = allocateTournamentTables(participants.map((p) => p.playerId), params.seed + 101, firstCap);
   const breakdown = calculatePrizePool({
     buyInPerPlayer: params.entryFee,
