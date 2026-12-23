@@ -31,13 +31,13 @@ export default async function MovieTrailersPage() {
 
   if (user) {
     const [{ data: me }, { data: likes }] = await Promise.all([
-      supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+      supabase.rpc("trc_get_my_profile"),
       supabase
         .from("movie_trailer_likes")
         .select("trailer_id")
         .eq("user_id", user.id),
     ]);
-    currentUser = (me as Profile | null) ?? null;
+    currentUser = (me as unknown as Profile | null) ?? null;
     myLikedTrailerIds = (likes || []).map((l) => l.trailer_id as string);
   }
 
