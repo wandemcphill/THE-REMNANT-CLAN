@@ -83,20 +83,27 @@ function runBots(state: LudoState, seed: string, difficulty: Difficulty) {
 }
 
 function pickTimeoutMove(state: LudoState, seed: string): LudoState {
-  if (state.phase === "game_over") return state;
-  if (state.phase === "waiting_roll") {
-    const rolled = applyAction(state, { type: "roll" }, seed);
-    if (!rolled.ok) return state;
-    state = rolled.state;
+  const timedOutColor = activeColor(state);
+  if (timedOutColor === null) return state;
+  let next = state;
+  const rng = seededRandom(hashStringToSeed(`${seed}:timeout:${state.actionSeq}`));
+
+  // Finish the timed-out player's complete legal turn, including both Naija dice and bonus rolls.
+  for (let step = 0; step < 24; step += 1) {
+    if (next.phase === "game_over" || activeColor(next) !== timedOutColor) break;
+    if (next.phase === "waiting_roll") {
+      const rolled = applyAction(next, { type: "roll" }, seed);
+      if (!rolled.ok) break;
+      next = rolled.state;
+      continue;
+    }
+    const move = chooseMove(next, "hard", rng);
+    if (!move) break;
+    const moved = applyAction(next, { type: "move", tokenIndex: move.tokenIndex, dieIndex: move.dieIndex }, seed);
+    if (!moved.ok) break;
+    next = moved.state;
   }
-  if (state.phase === "select_move") {
-    const move = chooseMove(state, "hard", seededRandom(hashStringToSeed(`${seed}:timeout:${state.actionSeq}`)));
-    if (!move) return state;
-    const moved = applyAction(state, { type: "move", tokenIndex: move.tokenIndex, dieIndex: move.dieIndex }, seed);
-    if (!moved.ok) return state;
-    state = moved.state;
-  }
-  return state;
+  return next;
 }
 
 export function Ludo2DGame({
@@ -111,6 +118,7 @@ export function Ludo2DGame({
   const handledTimeoutRef = useRef("");
   const [offlineState, setOfflineState] = useState<LudoState | null>(null);
   const [onlineSnapshot, setOnlineSnapshot] = useState<MatchSnapshot | null>(null);
+  const [onlineSnapshotReceivedAt, setOnlineSnapshotReceivedAt] = useState(0);
   const [message, setMessage] = useState("Preparing your Ludo table...");
   const [connection, setConnection] = useState<"live" | "reconnecting" | "offline">("live");
   const [error, setError] = useState<string | null>(null);
@@ -136,6 +144,7 @@ export function Ludo2DGame({
     setError(null);
     setConnection("live");
     setOnlineSnapshot(result.snapshot);
+    setOnlineSnapshotReceivedAt(Date.now());
     if (result.snapshot.yourSeat !== null && !tokenRef.current) {
       const session = await api.reconnect(mode.matchId);
       if (session.ok) tokenRef.current = session.token;
@@ -198,6 +207,7 @@ export function Ludo2DGame({
       const result = await api.act(mode.matchId, { clientActionId: makeActionId(), action, expectedSeq }, tokenRef.current);
       if (!result.ok) throw new Error(result.error);
       setOnlineSnapshot(result.snapshot);
+      setOnlineSnapshotReceivedAt(Date.now());
       setError(null);
       setConnection("live");
     } catch (err) {
@@ -237,13 +247,16 @@ export function Ludo2DGame({
       const advanced = runBots(next, seedRef.current, mode.kind === "offline" ? mode.difficulty : "normal");
       setOfflineState(advanced);
       setSelectedToken(null);
-      setMessage("Time expired. The best available move was played automatically.");
+      setMessage("Time expired. The best available legal turn was played automatically.");
+      setLocalDeadline(Date.now() + TURN_SECONDS * 1000);
+    } else {
+      setMessage("No legal move was available. Your turn has been passed.");
       setLocalDeadline(Date.now() + TURN_SECONDS * 1000);
     }
   }, [online, gameState, humanTurn, localDeadline, now, timeoutKey, mode]);
 
   const remaining = onlineSnapshot?.turnDeadlineAtMs
-    ? Math.max(0, Math.ceil((onlineSnapshot.turnDeadlineAtMs - (onlineSnapshot.serverTimeMs + (now - onlineSnapshot.serverTimeMs))) / 1000))
+    ? Math.max(0, Math.ceil((onlineSnapshot.turnDeadlineAtMs - (onlineSnapshot.serverTimeMs + Math.max(0, now - onlineSnapshotReceivedAt))) / 1000))
     : localDeadline ? Math.max(0, Math.ceil((localDeadline - now) / 1000)) : TURN_SECONDS;
 
   const players = online ? onlinePlayers : (gameState?.players.map((p, seat) => ({
@@ -252,7 +265,7 @@ export function Ludo2DGame({
   })) ?? []) as PublicPlayer[];
 
   const choices = selectedToken === null ? [] : legalMoves.filter((m) => m.tokenIndex === selectedToken);
-  const canRoll = Boolean(gameState && humanTurn && gameState.phase === "waiting_roll" && !onlineSnapshot?.state.phase?.includes("game_over"));
+  const canRoll = Boolean(gameState && humanTurn && gameState.phase === "waiting_roll");
   const isFinished = gameState?.phase === "game_over";
   const rollLabel = gameState?.ruleset.diceCount === 2 ? "Roll dice" : "Roll die";
 
