@@ -700,10 +700,12 @@ export class WhotLoungeScene3D {
    * Live table seats use the member's actual TRC identity, not a generated full-body character.
    * The sprite is a lightweight 3D billboard; its face image is optional and falls back to initials.
    */
-  private createAvatarPlaceholder(player: { id: string; avatarId: string }, slot: SeatLayoutSlot): THREE.Group {
+  private createAvatarPlaceholder(player: { id: string; avatarId: string; displayName: string; kind: string }, slot: SeatLayoutSlot): THREE.Group {
     const spec = getAvatarById(player.avatarId);
     const identity = this.currentPlayerIdentities[player.id] ?? {};
-    const username = identity.username?.trim().replace(/^@/, "") || "TRC member";
+    const isMember = player.kind !== "computer";
+    const username = identity.username?.trim().replace(/^@/, "") || player.displayName || "TRC member";
+    const label = isMember ? "@" + username.replace(/^@/, "") : username;
     const photoUrl = identity.profilePhotoUrl ?? "";
     const accent = spec?.visualPalette.accentHex ?? "#D4A359";
     const root = new THREE.Group();
@@ -742,19 +744,18 @@ export class WhotLoungeScene3D {
         ctx.font = "bold 72px sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(username.slice(0, 2).toUpperCase(), 160, 142);
+        ctx.fillText((isMember ? username : player.displayName).slice(0, 2).toUpperCase(), 160, 142);
       }
       ctx.restore();
 
       ctx.fillStyle = "#F8F7F3";
       ctx.font = "bold 26px sans-serif";
       ctx.textAlign = "center";
-      const label = "@" + username;
       const clipped = label.length > 19 ? label.slice(0, 18) + "…" : label;
       ctx.fillText(clipped, 160, 292, 266);
       ctx.fillStyle = accent;
       ctx.font = "bold 15px sans-serif";
-      ctx.fillText("TRC MEMBER", 160, 322);
+      ctx.fillText(isMember ? "TRC MEMBER" : "COMPUTER", 160, 322);
     };
     paint();
 
@@ -766,9 +767,9 @@ export class WhotLoungeScene3D {
     badge.scale.set(0.92, 1.04, 1);
     root.add(badge);
 
-    if (photoUrl.startsWith("https://")) {
+    if (isMember && photoUrl.startsWith("https://")) {
       photo.onload = () => {
-        if (this.disposed) return;
+        if (this.disposed || !root.parent) return;
         photoReady = true;
         paint();
         texture.needsUpdate = true;
@@ -801,7 +802,7 @@ export class WhotLoungeScene3D {
     });
   }
 
-  private rebuildSeats(players: readonly { id: string; avatarId: string }[], localSeatIndex: number): void {
+  private rebuildSeats(players: readonly { id: string; avatarId: string; displayName: string; kind: string }[], localSeatIndex: number): void {
     const gen = ++this.seatBuildGeneration;
 
     // Dispose previous seat avatars & chairs
