@@ -17,7 +17,7 @@ import {
   sanitizeScrabbleStateForViewer,
 } from "@/lib/games/scrabble/engine";
 import type { PlacedTile, ScrabbleGameState, ScrabbleTile } from "@/lib/games/scrabble/types";
-import { WINNER_TAKES_ALL, calculatePrizePool, validatePrizeFormula, type PrizeFormula } from "./finance";
+import { MANDATORY_HOUSE_COMMISSION_BPS, WINNER_TAKES_ALL, calculatePrizePool, validatePrizeFormula, type PrizeFormula } from "./finance";
 import { openEntry, refundEntry, settleMatch, type LedgerDeps } from "./ledger";
 import type { BoardStore } from "./memory-store";
 import {
@@ -259,7 +259,7 @@ export class BoardGameService {
       hostName: host.displayName,
       seated: seats.length,
       spectatorCount,
-      commissionBps: settings.commissionBps,
+      commissionBps: MANDATORY_HOUSE_COMMISSION_BPS,
       players: seats.map((s) => ({
         userId: s.userId,
         displayName: s.displayName,
@@ -959,7 +959,7 @@ export class BoardGameService {
       ruleset: match.ruleset,
       stake: match.stake,
       formula: match.formula,
-      commissionBps: settings.commissionBps,
+      commissionBps: MANDATORY_HOUSE_COMMISSION_BPS,
       payouts: match.payouts,
       commission: match.commission,
       settlementStatus: match.settlementStatus,
@@ -1221,8 +1221,8 @@ export class BoardGameService {
     const settings = await this.store.settings(game);
     const cleanedPatch = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
     const next: GameSettings = { ...settings, ...cleanedPatch, game, updatedAt: this.now() };
-    if (!Number.isInteger(next.commissionBps) || next.commissionBps < 0 || next.commissionBps > 2500) {
-      return fail(400, "COMMISSION", "Commission must be an integer from 0 to 2500 basis points.");
+    if (next.commissionBps !== MANDATORY_HOUSE_COMMISSION_BPS) {
+      return fail(400, "COMMISSION", "TRC wager games use a fixed 10% platform commission.");
     }
     if (next.minBuyIn < 1 || next.minBuyIn > next.maxBuyIn) {
       return fail(400, "STAKE", "Minimum buy-in must be >= 1 and cannot exceed maximum buy-in.");
@@ -1536,7 +1536,6 @@ export class BoardGameService {
     const state = current.state as ScrabbleGameState | CheckersGameState;
     const draw = "isDraw" in state && state.isDraw;
     if (current.stake > 0) {
-      const settings = await this.store.settings(current.game);
       const entries = (await this.store.entriesForMatch(current.id)).filter(
         (entry) => entry.status === "in_match" || entry.status === "settled",
       );
@@ -1544,7 +1543,7 @@ export class BoardGameService {
         buyInPerPlayer: current.stake,
         participantCount: entries.length,
         formula: current.formula,
-        commissionBps: settings.commissionBps,
+        commissionBps: MANDATORY_HOUSE_COMMISSION_BPS,
       });
       const ranking = rankPlayers(state);
       const drawIds = "winnerIds" in state && state.winnerIds.length > 0 ? state.winnerIds : state.players.map((player) => player.id);
