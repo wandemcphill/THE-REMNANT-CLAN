@@ -261,6 +261,14 @@ try {
   } catch (e) {
     buyerConfirmDenied = /only the trader can confirm/i.test(e.message || "");
   }
+  let buyerLegacyConfirmDenied = false;
+  try {
+    await runAsAuth(buyerId, (c) =>
+      c.query("select * from public.trc_p2p_confirm_fiat($1::uuid, $2::text)", [trcOrder.id, "sent"])
+    );
+  } catch (e) {
+    buyerLegacyConfirmDenied = /only the trader can confirm/i.test(e.message || "");
+  }
   const buyerBeforeTraderConfirm = await getBalance(`user:${buyerId}:trc_coin`);
   const escrowBeforeTraderConfirm = await getBalance(`trader:${traderId}:trc_coin:escrow`);
   const traderConfirm = (
@@ -283,6 +291,7 @@ try {
     "trc_coin user_buys: only trader confirms; escrow releases after the five-minute dispute window",
     proofDenied &&
       buyerConfirmDenied &&
+      buyerLegacyConfirmDenied &&
       buyerBeforeTraderConfirm === 0 &&
       escrowBeforeTraderConfirm >= 15 &&
       traderConfirm.status === "payment_confirming" &&
@@ -294,7 +303,7 @@ try {
       releasedTrcOrder.terms_snapshot?.trader_settlement?.account_number === "0123456789" &&
       releasedTrcOrder.terms_snapshot?.trader_settlement?.whatsapp_number === "+2348012345678" &&
       releasedTrcOrder.delivery_details?.customer_settlement?.whatsapp_number === "+2348022222222",
-    `proofDenied=${proofDenied}, customerConfirmDenied=${buyerConfirmDenied}, afterTraderConfirm=${traderConfirm.status}, escrowDuringWindow=${escrowDuringDisputeWindow}, worker=${JSON.stringify(releaseWorkerResult)}, finalStatus=${releasedTrcOrder.status}, buyerBalance=${buyerOrdinaryAfter}`
+    `proofDenied=${proofDenied}, customerConfirmDenied=${buyerConfirmDenied}, legacyCustomerConfirmDenied=${buyerLegacyConfirmDenied}, afterTraderConfirm=${traderConfirm.status}, escrowDuringWindow=${escrowDuringDisputeWindow}, worker=${JSON.stringify(releaseWorkerResult)}, finalStatus=${releasedTrcOrder.status}, buyerBalance=${buyerOrdinaryAfter}`
   );
 
   const outsiderId = await makeUser("p2p_outsider");
@@ -366,7 +375,7 @@ try {
   const sellEscrowAfterLock = await getBalance(`user:${coinSellerId}:trc_coin:escrow`);
   const traderFiatConfirm = (
     await runAsAuth(traderId, (c) =>
-      c.query("select * from public.trc_p2p_confirm_payment($1::uuid)", [sellOrder.id])
+      c.query("select * from public.trc_p2p_confirm_fiat($1::uuid, $2::text)", [sellOrder.id, "sent"])
     )
   ).rows[0];
   const sellerBeforeConfirm = await getBalance(`user:${coinSellerId}:trc_coin:withdrawable_prize`);
