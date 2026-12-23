@@ -288,6 +288,7 @@ export function MatchmakingModal({
                         onClick={() => {
                           setStake(amount);
                           setCustomStake("");
+                          setWagerTermsAccepted(false);
                         }}
                         className={`rounded-lg border px-3 py-2.5 font-mono text-xs tabular-nums transition-colors disabled:opacity-35 ${
                           !customStake && stake === amount
@@ -308,7 +309,7 @@ export function MatchmakingModal({
                       max={activeSettings.maxBuyIn}
                       placeholder={`Custom buy-in (${activeSettings.minBuyIn}–${activeSettings.maxBuyIn})`}
                       value={customStake}
-                      onChange={(e) => setCustomStake(e.target.value)}
+                      onChange={(e) => { setCustomStake(e.target.value); setWagerTermsAccepted(false); }}
                       className="w-full rounded-lg border border-white/10 bg-[#0B0E14] px-3 py-1.5 font-mono text-xs text-white placeholder:text-slate-500"
                     />
                   </div>
