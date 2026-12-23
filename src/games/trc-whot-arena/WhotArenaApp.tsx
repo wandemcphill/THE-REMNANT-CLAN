@@ -21,6 +21,7 @@ import {
   Compass,
   Eye,
   LayoutGrid,
+  Megaphone,
   Palette,
   Play,
   PlusCircle,
@@ -36,7 +37,7 @@ import { GiftStageOverlayHost } from '@/components/gifts/GiftStageOverlayHost';
 import { GameViewSwitch, useGameViewPreference } from '@/components/games/GameViewPreference';
 import { AvatarPreview3D } from '@/games/trc-whot-arena/components/AvatarPreview3D';
 import { CardThemeGallery3D } from '@/games/trc-whot-arena/components/CardThemeGallery3D';
-import { LeaderboardPanel, QuickMatchPanel, RoomsPanel, TournamentsPanel } from '@/games/trc-whot-arena/components/ArenaOnlinePanels';
+import { LeaderboardPanel, QuickMatchPanel, RequestsPanel, RoomsPanel, TournamentsPanel } from '@/games/trc-whot-arena/components/ArenaOnlinePanels';
 import { MatchHUD, type ActiveMatchMeta, type WaitlistState } from '@/games/trc-whot-arena/components/MatchHUD';
 import { WhotTable2D } from '@/games/trc-whot-arena/components/WhotTable2D';
 import { SoloSetupModal, type SoloLaunchConfig } from '@/games/trc-whot-arena/components/SoloSetupModal';
@@ -1212,6 +1213,27 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
           savedRulesets={profile.savedRulesets}
           onEnterMatch={(id) => enterOnlineMatch(id)}
           onWatchMatch={(id, code) => enterOnlineMatch(id, code)}
+          onClose={() => setModal('none')}
+        />
+      )}
+      {modal === 'requests' && (
+        <RequestsPanel
+          onOpenRoom={(room) => {
+            setDeepRoom({ ref: room.id, code: room.code ?? undefined });
+            setModal('rooms');
+          }}
+          onOpenTournament={(tournament) => {
+            setDeepTournament(tournament.id);
+            setModal('tournament');
+          }}
+          onPostRoom={() => {
+            setDeepRoom(null);
+            setModal('create_room');
+          }}
+          onCreateTournament={() => {
+            setDeepTournament(null);
+            setModal('tournament');
+          }}
           onClose={() => setModal('none')}
         />
       )}
