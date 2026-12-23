@@ -60,7 +60,7 @@ function sanitizeAIPracticeProgress(raw: unknown, highestAiLevel: number): AIPra
   const processedMatchIds = Array.isArray(value.processedMatchIds)
     ? value.processedMatchIds.filter((id): id is string => typeof id === "string" && id.length <= 120).slice(-128)
     : [];
-  return { level: highestAiLevel, gamesPlayed, wins, processedMatchIds };
+  return { version: 1, level: highestAiLevel, gamesPlayed, wins, processedMatchIds };
 }
 
 export const DEFAULT_PREFERENCES: PlayerPreferences = {
