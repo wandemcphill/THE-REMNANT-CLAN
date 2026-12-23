@@ -586,6 +586,7 @@ function RoomCreator({ config, savedRulesets, initialMaxPlayers = 4, initialTitl
       customRuleset: saved,
       maxPlayers: form.maxPlayers,
       stake: form.stake,
+       termsAccepted: form.stake > 0 && form.termsAccepted,
       prizePreset: form.stake > 0 ? form.prizePreset : undefined,
       spectatorsAllowed: form.spectatorsAllowed,
       waitlistAllowed: form.waitlistAllowed,
