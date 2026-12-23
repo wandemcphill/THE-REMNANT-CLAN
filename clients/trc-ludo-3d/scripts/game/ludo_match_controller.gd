@@ -164,8 +164,9 @@ func _spawn_tokens() -> void:
 			tok.position = LudoBoardCoords.get_token_world_pos(p.color, i, prog)
 			tokens_root.add_child(tok)
 			_token_nodes[_tok_key(p.color, i)] = tok
-	if _online:
-		_relayout_all_tokens()
+	# The same local practice state may have been handed off from the 2D renderer.
+	# Always place from the engine state, not the renderer's initial base-token defaults.
+	_relayout_all_tokens()
 
 
 func _spawn_dice(theme: Dictionary) -> void:
