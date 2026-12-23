@@ -138,6 +138,10 @@ export async function PATCH(request: Request) {
         typeof incoming.mute_reactions === "boolean"
           ? incoming.mute_reactions
           : current.mute_reactions,
+      show_birthday:
+        typeof incoming.show_birthday === "boolean"
+          ? incoming.show_birthday
+          : current.show_birthday,
     };
   }
 
