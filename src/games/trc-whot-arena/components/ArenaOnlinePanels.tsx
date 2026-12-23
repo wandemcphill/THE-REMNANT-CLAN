@@ -632,7 +632,14 @@ function RoomCreator({ config, savedRulesets, initialMaxPlayers = 4, initialTitl
         </label>
         <label className="text-xs font-semibold text-[#C8CDD8]">
           Buy-in
-          <select className={`${inputCls} mt-1`} value={form.stake} onChange={(e) => set('stake', Number(e.target.value))}>
+          <select
+              className={`${inputCls} mt-1`}
+              value={form.stake}
+              onChange={(e) => {
+                set('stake', Number(e.target.value));
+                set('termsAccepted', false);
+              }}
+            >
             {stakeOptions(config).map((s) => (
               <option key={s} value={s}>
                 {s === 0 ? 'Free' : trc(s)}
@@ -670,7 +677,7 @@ function RoomCreator({ config, savedRulesets, initialMaxPlayers = 4, initialTitl
         {form.stake > 0 && (
           <label className="col-span-2 flex items-start gap-2 rounded-lg border border-[#F5C542]/25 bg-[#17140D] p-3 text-xs text-[#E7E9EE]">
             <input type="checkbox" checked={form.termsAccepted} onChange={(e) => set('termsAccepted', e.target.checked)} className="mt-0.5" />
-            <span>I confirm the {trc(form.stake)} buy-in for my own seat. It is reserved in escrow when the room is created; platform commission applies to the final pot.</span>
+            <span>I confirm the {trc(form.stake)} buy-in for my own seat. It is reserved in escrow when the room is created; a 10% platform commission applies to the final pot.</span>
           </label>
         )}
         <label className="text-xs font-semibold text-[#C8CDD8]">
@@ -804,7 +811,7 @@ function RoomLobby({ roomRef, code, onEnterMatch, onWatchMatch, onBack, onClose 
           { !d.you.seated && room.status === 'open' && room.stakeTrc > 0 ? (
             <label className="flex items-start gap-2 rounded-lg border border-[#F5C542]/25 bg-[#17140D] p-3 text-xs text-[#E7E9EE]">
               <input type="checkbox" checked={joinTerms} onChange={(e) => setJoinTerms(e.target.checked)} className="mt-0.5" />
-              <span>I accept the {trc(room.stakeTrc)} buy-in for my seat. The entry is reserved in escrow when I join; the platform commission is applied to the final pot.</span>
+              <span>I accept the {trc(room.stakeTrc)} buy-in for my seat. The entry is reserved in escrow when I join; a 10% platform commission applies to the final pot.</span>
             </label>
           ) : null}
 
