@@ -70,16 +70,20 @@ export const supabaseRoomRentalGateway: RoomRentalGateway = {
     for (const rental of data ?? []) {
       const game = rental.game as RentableGame;
       let status: string | null = null;
+      let matchId: string | null = null;
       if (game === "whot") {
-        const { data: room, error: roomError } = await db.from("trc_whot_rooms").select("status").eq("id", rental.room_id).maybeSingle();
+        const { data: room, error: roomError } = await db.from("trc_whot_rooms").select("status,match_id").eq("id", rental.room_id).maybeSingle();
         if (roomError) throw new Error(roomError.message);
         status = room?.status ?? null;
+        matchId = typeof room?.match_id === "string" ? room.match_id : null;
       } else {
-        const { data: room, error: roomError } = await db.from("trc_board_rooms").select("status").eq("id", rental.room_id).eq("game", game).maybeSingle();
+        const { data: room, error: roomError } = await db.from("trc_board_rooms").select("status,match_id").eq("id", rental.room_id).eq("game", game).maybeSingle();
         if (roomError) throw new Error(roomError.message);
         status = room?.status ?? null;
       }
-      if (status === "live" || status === "in_progress") {
+      // A match id means the room was successfully started even if its room row has since
+      // moved to "completed". Its host rent must settle, never be refunded by reconciliation.
+      if (matchId || status === "live" || status === "in_progress") {
         await supabaseRoomRentalGateway.settle(game, rental.room_id);
       } else if (status === null || status === "cancelled" || status === "completed" || Date.parse(String(rental.expires_at)) <= Date.now()) {
         await supabaseRoomRentalGateway.refund(game, rental.room_id);
