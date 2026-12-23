@@ -69,7 +69,15 @@ export function TournamentsTab({ config }: { config: PublicConfig | null }) {
           <input className="trc-field mt-1 w-full" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="Lekki Open" />
         </label>
         <RulesetPicker value={ruleset} onChange={setRuleset} config={config} />
-        <Segmented label="Entrants" value={size} options={sizes.map((n) => ({ id: n, label: `${n} players` }))} onChange={setSize} />
+        <Segmented
+          label="Entrants"
+          value={size}
+          options={sizes.map((n) => ({ id: n, label: `${n} players` }))}
+          onChange={(next) => {
+            setSize(next);
+            setFinalTableSize(next === 16 ? 4 : next === 36 ? 3 : 2);
+          }}
+        />
         <Segmented
           label="Players per table"
           value={tableSize}
