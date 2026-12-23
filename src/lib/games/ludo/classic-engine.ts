@@ -183,13 +183,15 @@ function applyMove(input: LudoState, tokenIndex: number, dieIndex: number): Move
   }
 
   if (finishedCount(state, player.color) === TOKENS_PER_PLAYER) {
-    state.winnerColor = player.color;
-    state.finishOrder = [player.color];
-    state.phase = "game_over";
-    state.remainingDice = [];
-    state.pendingExtraRoll = false;
-    events.push({ type: "GAME_OVER", winnerColor: player.color, winnerName: player.name });
-    return { ok: true, state, events, legalMoves: [] };
+    if (!state.finishOrder.includes(player.color)) state.finishOrder.push(player.color);
+    if (!state.tournamentPlacementMode || state.finishOrder.length >= state.players.length - state.forfeited.length) {
+      state.winnerColor = state.finishOrder[0] ?? player.color;
+      state.phase = "game_over";
+      state.remainingDice = [];
+      state.pendingExtraRoll = false;
+      events.push({ type: "GAME_OVER", winnerColor: state.winnerColor, winnerName: state.players.find((p) => p.color === state.winnerColor)?.name ?? player.name });
+      return { ok: true, state, events, legalMoves: [] };
+    }
   }
 
   if (state.pendingExtraRoll) {
