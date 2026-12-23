@@ -210,7 +210,8 @@ export function LudoGameProvider({ mode, viewerName, viewerPhotoUrl = "", initia
                 if (snapshot) onPracticeStateChange?.(snapshot);
               }
               return;
-            }\n            if (kind === "SETTINGS_CHANGED") {
+            }
+            if (kind === "SETTINGS_CHANGED") {
               const tier = payload.qualityTier;
               if (typeof tier === "string" && (QUALITY_TIERS as readonly string[]).includes(tier)) {
                 setSettings((prev) => {
