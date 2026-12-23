@@ -14,7 +14,7 @@ const localDate = (iso: string) => new Intl.DateTimeFormat("en-NG", { dateStyle:
 
 export function PlatformSponsoredRafflesAdmin({ initialRaffles, treasuryBalance }: { initialRaffles: Raffle[]; treasuryBalance: number }) {
   const router = useRouter();
-  const [raffles, setRaffles] = useState(initialRaffles);
+  const raffles = initialRaffles;
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [pool, setPool] = useState("30000");
