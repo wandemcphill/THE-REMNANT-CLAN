@@ -1479,8 +1479,8 @@ export class BoardGameService {
     return { ok: true, state: sanitizeScrabbleStateForViewer(state, sessionId), ai };
   }
 
-  async processDue(): Promise<{
-    try { await this.rentals.reconcileActive?.(); } catch (error) { console.error("[board-games] private room rental reconciliation failed", error); } forfeits: number; refunds: number; settled: number; expiredRooms: number; expiredTickets: number }> {
+  async processDue(): Promise<{ forfeits: number; refunds: number; settled: number; expiredRooms: number; expiredTickets: number }> {
+    try { await this.rentals.reconcileActive?.(); } catch (error) { console.error("[board-games] private room rental reconciliation failed", error); }
     const now = this.now();
     let forfeits = 0;
     let refunds = 0;
