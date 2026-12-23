@@ -53,6 +53,7 @@ describe("Phase 12 board-games acceptance coverage", () => {
       game: "scrabble",
       name: "4P High Stakes",
       entryFee: 1_000,
+      termsAccepted: true,
       maxPlayers: 4,
       ruleset: "standard_english",
       formula: WINNER_TAKES_ALL,
@@ -60,9 +61,9 @@ describe("Phase 12 board-games acceptance coverage", () => {
     expect(room.ok).toBe(true);
     if (!room.ok) return;
 
-    await service.joinRoom(P2, room.room.id);
-    await service.joinRoom(P3, room.room.id);
-    const joined4 = await service.joinRoom(P4, room.room.id);
+    await service.joinRoom(P2, room.room.id, undefined, true);
+    await service.joinRoom(P3, room.room.id, undefined, true);
+    const joined4 = await service.joinRoom(P4, room.room.id, undefined, true);
     expect(joined4.ok && joined4.matchId).toBeTruthy();
     if (!joined4.ok || !joined4.matchId) return;
 
@@ -122,6 +123,7 @@ describe("Phase 12 board-games acceptance coverage", () => {
       game: "scrabble",
       name: "80/20 Split",
       entryFee: 1_000,
+      termsAccepted: true,
       maxPlayers: 4,
       ruleset: "standard_english",
       formula: TOP_TWO_80_20,
@@ -129,9 +131,9 @@ describe("Phase 12 board-games acceptance coverage", () => {
     expect(room.ok).toBe(true);
     if (!room.ok) return;
 
-    await service.joinRoom(P2, room.room.id);
-    await service.joinRoom(P3, room.room.id);
-    const j4 = await service.joinRoom(P4, room.room.id);
+    await service.joinRoom(P2, room.room.id, undefined, true);
+    await service.joinRoom(P3, room.room.id, undefined, true);
+    const j4 = await service.joinRoom(P4, room.room.id, undefined, true);
     expect(j4.ok && j4.matchId).toBeTruthy();
     if (!j4.ok || !j4.matchId) return;
 
@@ -202,13 +204,14 @@ describe("Phase 12 board-games acceptance coverage", () => {
       game: "scrabble",
       name: "Exact 80/20 Split",
       entryFee: 2_000,
+      termsAccepted: true,
       maxPlayers: 2,
       ruleset: "standard_english",
       formula: TOP_TWO_80_20,
     });
     expect(room2.ok).toBe(true);
     if (!room2.ok) return;
-    const j2b = await service.joinRoom(P2, room2.room.id);
+    const j2b = await service.joinRoom(P2, room2.room.id, undefined, true);
     if (!j2b.ok || !j2b.matchId) return;
     const s2b = await service.snapshot(P2, j2b.matchId);
     if (!s2b.ok) return;
@@ -229,13 +232,14 @@ describe("Phase 12 board-games acceptance coverage", () => {
       game: "scrabble",
       name: "Resign Leader Test",
       entryFee: 500,
+      termsAccepted: true,
       maxPlayers: 2,
       ruleset: "standard_english",
     });
     expect(room.ok).toBe(true);
     if (!room.ok) return;
 
-    const join = await service.joinRoom(P2, room.room.id);
+    const join = await service.joinRoom(P2, room.room.id, undefined, true);
     expect(join.ok && join.matchId).toBeTruthy();
     if (!join.ok || !join.matchId) return;
 
@@ -268,6 +272,7 @@ describe("Phase 12 board-games acceptance coverage", () => {
       game: "scrabble",
       name: "Tournament Spectators",
       entryFee: 0,
+      termsAccepted: true,
       maxPlayers: 2,
       ruleset: "tournament_challenge",
       allowSpectators: true,
@@ -276,7 +281,7 @@ describe("Phase 12 board-games acceptance coverage", () => {
     });
     expect(room.ok).toBe(true);
     if (!room.ok) return;
-    const joined = await service.joinRoom(P2, room.room.id);
+    const joined = await service.joinRoom(P2, room.room.id, undefined, true);
     expect(joined.ok && joined.matchId).toBeTruthy();
     if (!joined.ok || !joined.matchId) return;
     const matchId = joined.matchId;
@@ -358,12 +363,13 @@ describe("Phase 12 board-games acceptance coverage", () => {
       game: "checkers",
       name: "10x10 Draw Split",
       entryFee: 500,
+      termsAccepted: true,
       maxPlayers: 2,
       ruleset: "international_draughts",
     });
     expect(room.ok).toBe(true);
     if (!room.ok) return;
-    const j2 = await service.joinRoom(P2, room.room.id);
+    const j2 = await service.joinRoom(P2, room.room.id, undefined, true);
     expect(j2.ok && j2.matchId).toBeTruthy();
     if (!j2.ok || !j2.matchId) return;
 
@@ -421,6 +427,7 @@ describe("Phase 12 board-games acceptance coverage", () => {
       name: "VIP Checkers",
       visibility: "private",
       entryFee: 0,
+      termsAccepted: true,
       maxPlayers: 2,
       ruleset: "english_american",
     });
@@ -441,12 +448,13 @@ describe("Phase 12 board-games acceptance coverage", () => {
     if (!invitedView.ok) return;
     expect(invitedView.room.code).toBe(priv.room.code);
 
-    const unauthorizedJoin = await service.joinRoom(P3, priv.room.id);
+    const unauthorizedJoin = await service.joinRoom(P3, priv.room.id, undefined, true);
     expect(unauthorizedJoin.ok).toBe(false);
     if (!unauthorizedJoin.ok) expect(unauthorizedJoin.status).toBe(403);
 
     // Matchmaking queueStatus + full cancel refund
-    const q = await service.enqueue(P1, { game: "checkers", ruleset: "english_american", entryFee: 250, playerCount: 2 });
+    const q = await service.enqueue(P1, { game: "checkers", ruleset: "english_american", entryFee: 250,
+      termsAccepted: true, playerCount: 2 });
     expect(q.ok).toBe(true);
     if (!q.ok) return;
     expect(poster.balance(`user:${P1}:trc_coin`)).toBe(750);
@@ -475,11 +483,12 @@ describe("Phase 12 board-games acceptance coverage", () => {
       game: "checkers",
       name: "Retry Recovery",
       entryFee: 200,
+      termsAccepted: true,
       maxPlayers: 2,
       ruleset: "english_american",
     });
     if (!paidRoom.ok) return;
-    const paidJoin = await service.joinRoom(P2, paidRoom.room.id);
+    const paidJoin = await service.joinRoom(P2, paidRoom.room.id, undefined, true);
     if (!paidJoin.ok || !paidJoin.matchId) return;
 
     const origPost = poster.post.bind(poster);
@@ -517,10 +526,12 @@ describe("Phase 12 board-games acceptance coverage", () => {
 
     // Admin suspend + unsuspend + dispute resolution
     await service.adminSuspend("checkers", `@user_${P3.slice(0, 4)}`, "Review", null);
-    const blockedCreate = await service.createRoom(P3, { game: "checkers", name: "Suspended", entryFee: 0, ruleset: "english_american" });
+    const blockedCreate = await service.createRoom(P3, { game: "checkers", name: "Suspended", entryFee: 0,
+      termsAccepted: true, ruleset: "english_american" });
     expect(blockedCreate.ok).toBe(false);
     await service.adminUnsuspend("checkers", P3);
-    const allowedCreate = await service.createRoom(P3, { game: "checkers", name: "Restored", entryFee: 0, ruleset: "english_american" });
+    const allowedCreate = await service.createRoom(P3, { game: "checkers", name: "Restored", entryFee: 0,
+      termsAccepted: true, ruleset: "english_american" });
     expect(allowedCreate.ok).toBe(true);
 
     const disp = await service.openDispute(P2, paidJoin.matchId, "Check payout ref");
