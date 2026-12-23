@@ -38,6 +38,62 @@ export interface WhotRuntime {
 
 // ── best-effort side channels ────────────────────────────────────────────────
 
+export interface WhotPublicIdentity {
+  userId: string;
+  username: string | null;
+  displayName: string | null;
+  profilePhotoUrl: string | null;
+}
+
+const publicIdentityCache = new Map<string, { value: WhotPublicIdentity; at: number }>();
+const PUBLIC_IDENTITY_TTL_MS = 30_000;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+/** Minimal member identity used in game tables. Never returns private profile or wallet fields. */
+export async function publicIdentitiesOf(userIds: readonly string[]): Promise<WhotPublicIdentity[]> {
+  const ids = [...new Set(userIds.filter((id) => typeof id === "string" && UUID_RE.test(id)))];
+  if (ids.length === 0) return [];
+  const now = Date.now();
+  const missing = ids.filter((id) => {
+    const hit = publicIdentityCache.get(id);
+    return !hit || now - hit.at >= PUBLIC_IDENTITY_TTL_MS;
+  });
+  if (missing.length > 0) {
+    const db = createServiceRoleClient();
+    if (db) {
+      const { data, error } = await db
+        .from("profiles")
+        .select("id, username, display_name, avatar_url, profile_photo_flagged")
+        .in("id", missing);
+      if (!error) {
+        for (const row of (data ?? []) as Array<Record<string, unknown>>) {
+          const id = typeof row.id === "string" ? row.id : "";
+          if (!id) continue;
+          const photo = typeof row.avatar_url === "string" && /^https:\/\//i.test(row.avatar_url) && row.profile_photo_flagged !== true
+            ? row.avatar_url
+            : null;
+          publicIdentityCache.set(id, {
+            at: now,
+            value: {
+              userId: id,
+              username: typeof row.username === "string" && row.username.trim() ? row.username.trim().replace(/^@/, "") : null,
+              displayName: typeof row.display_name === "string" && row.display_name.trim() ? row.display_name.trim() : null,
+              profilePhotoUrl: photo,
+            },
+          });
+        }
+      }
+    }
+    if (publicIdentityCache.size > 4000) publicIdentityCache.clear();
+  }
+  return ids.flatMap((id) => {
+    const hit = publicIdentityCache.get(id);
+    return hit && now - hit.at < PUBLIC_IDENTITY_TTL_MS ? [hit.value] : [];
+  });
+}
+
+
+
 const nameCache = new Map<string, { name: string | null; at: number }>();
 
 export async function profileNameOf(userId: string): Promise<string | null> {
