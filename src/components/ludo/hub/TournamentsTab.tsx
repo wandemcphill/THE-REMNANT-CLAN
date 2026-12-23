@@ -13,7 +13,7 @@ function localInputValue(ms: number): string {
   return d.toISOString().slice(0, 16);
 }
 
-/** Tournaments of 8, 16 or 32 players with at most four per table. Invited players enter free; the host pays the fee. */
+/** Tournaments of 8, 16, 32 or 36 players with at most four per table. Invited players enter free; the host pays the fee. */
 export function TournamentsTab({ config }: { config: PublicConfig | null }) {
   const router = useRouter();
   const sizes = config?.tournamentSizes?.length ? config.tournamentSizes : [8, 16, 32];
