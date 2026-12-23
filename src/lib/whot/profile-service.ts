@@ -56,7 +56,7 @@ function sanitizeAIPracticeProgress(raw: unknown, highestAiLevel: number): AIPra
     ? Math.max(0, Math.min(gamesPlayed, Math.floor(value.wins)))
     : 0;
   const processedMatchIds = Array.isArray(value.processedMatchIds)
-    ? value.processedMatchIds.filter((id): id is string => typeof id === "string" && id.length <= 120).slice(-30)
+    ? value.processedMatchIds.filter((id): id is string => typeof id === "string" && id.length <= 120).slice(-128)
     : [];
   return { level: highestAiLevel, gamesPlayed, wins, processedMatchIds };
 }
