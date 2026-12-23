@@ -260,7 +260,7 @@ export class WhotRoomService {
           version: 0,
           createdAt: now,
           updatedAt: now,
-          expiresAt: visibility === "private" ? now + rentalDurationHours * 60 * 60_000 : null,
+          expiresAt: isRentedPrivateRoom ? now + rentalDurationHours * 60 * 60_000 : null,
           closedAt: null,
         });
       } catch (err) {
