@@ -447,34 +447,62 @@ export class LudoTournamentService {
         console.error("[ludo] tournament advancement rejected: qualifiers exceed planned seats", tournamentId, roundNumber);
         return;
       }
+      // Rebalance if no-shows or cancellations reduced the number of verified qualifiers.
+      // Keep entrants evenly distributed and never create more tables than the planned round contains.
+      const activeTableCount = uniqueIds.length === 0
+        ? 0
+        : Math.min(roundPlan.length, Math.ceil(uniqueIds.length / t.tableSize));
+      const baseSeats = activeTableCount > 0 ? Math.floor(uniqueIds.length / activeTableCount) : 0;
+      const extraSeats = activeTableCount > 0 ? uniqueIds.length % activeTableCount : 0;
+      const groupSizes = Array.from(
+        { length: activeTableCount },
+        (_, index) => baseSeats + (index < extraSeats ? 1 : 0)
+      );
       const shuffled = seededShuffle(uniqueIds, "ludo-tournament-round:" + tournamentId + ":" + roundNumber);
       let cursor = 0;
       for (let index = 0; index < roundPlan.length; index += 1) {
         const p = roundPlan[index];
         const row = roundRows[index];
+        const groupSize = groupSizes[index] ?? 0;
+        const assigned = shuffled.slice(cursor, cursor + groupSize);
+        cursor += groupSize;
         if (!row || row.status !== "pending") continue;
-        const assigned = shuffled.slice(cursor, cursor + p.seatsExpected);
-        cursor += p.seatsExpected;
 
         if (assigned.length === 0) {
-          await this.store.updateTable(row.id, {
-            playerIds: [], winnerUserId: null, qualifierUserIds: [], status: "completed", readyDeadlineAtMs: null,
+          await this.store.populatePendingTable(row.id, {
+            playerIds: [],
+            seatsExpected: p.seatsExpected,
+            winnerUserId: null,
+            qualifierUserIds: [],
+            status: "completed",
+            readyDeadlineAtMs: null,
           });
           continue;
         }
         if (assigned.length === 1) {
-          await this.store.updateTable(row.id, {
-            playerIds: assigned, seatsExpected: 1, winnerUserId: assigned[0], qualifierUserIds: assigned, status: "completed", readyDeadlineAtMs: null,
+          const populated = await this.store.populatePendingTable(row.id, {
+            playerIds: assigned,
+            seatsExpected: 1,
+            winnerUserId: assigned[0],
+            qualifierUserIds: assigned,
+            status: "completed",
+            readyDeadlineAtMs: null,
           });
-          await this.store.updateEntry(tournamentId, assigned[0], { readyAtMs: null, status: "active" });
+          if (populated) await this.store.updateEntry(tournamentId, assigned[0], { readyAtMs: null, status: "active" });
           continue;
         }
 
-        await this.store.updateTable(row.id, {
-          playerIds: assigned, seatsExpected: assigned.length, winnerUserId: null, qualifierUserIds: [], status: "ready",
+        const populated = await this.store.populatePendingTable(row.id, {
+          playerIds: assigned,
+          seatsExpected: assigned.length,
+          winnerUserId: null,
+          qualifierUserIds: [],
+          status: "ready",
           readyDeadlineAtMs: now + settings.tournamentReadyGraceSeconds * 1000,
         });
-        for (const id of assigned) await this.store.updateEntry(tournamentId, id, { readyAtMs: null, status: "active" });
+        if (populated) {
+          for (const id of assigned) await this.store.updateEntry(tournamentId, id, { readyAtMs: null, status: "active" });
+        }
       }
       await this.store.updateTournament(tournamentId, { currentRound: roundNumber });
     }
