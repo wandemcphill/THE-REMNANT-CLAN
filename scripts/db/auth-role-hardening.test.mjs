@@ -50,10 +50,23 @@ async function makeUser(label, role = "member") {
     id,
     `${label}-${id}@test.invalid`,
   ]);
-  await admin.query(
-    "insert into public.profiles (id, username, display_name, role) values ($1, $2, $3, $4)",
-    [id, username, label, role]
-  );
+  // Preserve explicit fixture roles through guard_profile_role_on_insert.
+  // The trusted context is limited to this seed transaction; application guards stay enabled.
+  await admin.query("begin");
+  try {
+    await admin.query(
+      "select set_config('request.jwt.claim.role', 'service_role', true), set_config('request.jwt.claims', $1, true)",
+      [JSON.stringify({ role: "service_role" })]
+    );
+    await admin.query(
+      "insert into public.profiles (id, username, display_name, role) values ($1, $2, $3, $4)",
+      [id, username, label, role]
+    );
+    await admin.query("commit");
+  } catch (err) {
+    await admin.query("rollback").catch(() => {});
+    throw err;
+  }
   return { id, username };
 }
 
