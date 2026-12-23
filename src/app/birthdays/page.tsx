@@ -18,7 +18,7 @@ export default async function BirthdaysPage() {
   const [{ data: birthdayProfiles, error: birthdayError }, { data: wishes }] = await Promise.all([
     user
       ? supabase.rpc("trc_list_birthday_profiles")
-      : Promise.resolve({ data: [] as unknown[] , error: null }),
+      : Promise.resolve({ data: [] as unknown[], error: null }),
     supabase
       .from("birthday_wishes")
       .select(
