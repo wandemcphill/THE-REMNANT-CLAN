@@ -56,8 +56,9 @@ describe("bracket planner", () => {
       8: [2, 1],
       16: [4, 1],
       32: [8, 2, 1],
+      36: [9, 3, 1],
     } as const;
-    for (const size of [8, 16, 32] as const) {
+    for (const size of [8, 16, 32, 36] as const) {
       const plan = planBracket(size);
       const rounds = [...new Set(plan.map((p) => p.roundNumber))];
       expect(rounds.map((r) => plan.filter((p) => p.roundNumber === r).length)).toEqual([...shapes[size]]);
@@ -71,6 +72,7 @@ describe("bracket planner", () => {
       }
     }
     expect(() => planBracket(12 as never)).toThrow();
+    expect(planBracket(36).filter((p) => p.roundNumber === 1)).toHaveLength(9);
   });
 
   it("shuffles deterministically per tournament", () => {
