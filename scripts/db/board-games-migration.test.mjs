@@ -95,13 +95,23 @@ try {
     ],
   );
 
-  await c.query("update public.trc_board_settings set commission_bps = 1200 where game = 'scrabble'");
-  const audits = await c.query(
-    "select (before_row->>'commission_bps')::int as before_bps, (after_row->>'commission_bps')::int as after_bps from public.trc_board_settings_audit where game = 'scrabble' order by id desc limit 1",
+  await rejects(
+    () => c.query("update public.trc_board_settings set commission_bps = 1200 where game = 'scrabble'"),
+    /trc_board_settings_fixed_commission_10_percent/,
   );
-  assert.equal(audits.rows[0].before_bps, 1000);
-  assert.equal(audits.rows[0].after_bps, 1200);
-  await c.query("update public.trc_board_settings set commission_bps = 1000 where game = 'scrabble'");
+  const fixedRate = await c.query("select commission_bps from public.trc_board_settings where game = 'scrabble'");
+  assert.equal(fixedRate.rows[0].commission_bps, 1000);
+
+  // The audit trigger still records operator changes to other settings, while
+  // the commission constraint prevents any non-10% wager configuration.
+  await c.query("update public.trc_board_settings set enabled = false where game = 'scrabble'");
+  const audits = await c.query(
+    "select (before_row->>'enabled')::boolean as before_enabled, (after_row->>'enabled')::boolean as after_enabled, (after_row->>'commission_bps')::int as after_bps from public.trc_board_settings_audit where game = 'scrabble' order by id desc limit 1",
+  );
+  assert.equal(audits.rows[0].before_enabled, true);
+  assert.equal(audits.rows[0].after_enabled, false);
+  assert.equal(audits.rows[0].after_bps, 1000);
+  await c.query("update public.trc_board_settings set enabled = true where game = 'scrabble'");
 
   // ── 2. Ledger safety & 4P 1,000 TRC wager -> 400 fee + 3,600 prize ─────────
   for (const [i, u] of [A, B, C, D].entries()) {
