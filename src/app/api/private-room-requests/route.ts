@@ -86,7 +86,15 @@ export async function POST(request: Request) {
     publicName(auth.db, auth.userId),
   ]);
   const expiry = room.expiresAt ?? new Date(now + 24 * 60 * 60_000).toISOString();
-  const { data, error } = await auth.db.from("trc_game_private_room_requests").upsert({
+  const { data: existing, error: existingError } = await auth.db.from("trc_game_private_room_requests")
+    .select("id,status")
+    .eq("game", game).eq("room_id", roomId).eq("requester_user_id", auth.userId)
+    .maybeSingle();
+  if (existingError) return NextResponse.json({ ok: false, error: "Could not check your previous request." }, { status: 500 });
+  if (existing?.status === "approved") return NextResponse.json({ ok: false, error: "The host has already approved your access request." }, { status: 409 });
+  if (existing?.status === "pending") return NextResponse.json({ ok: false, error: "You already have a pending request for this room." }, { status: 409 });
+
+  const payload = {
     game,
     room_id: roomId,
     room_name: room.name,
@@ -99,11 +107,15 @@ export async function POST(request: Request) {
     created_at: new Date(now).toISOString(),
     decided_at: null,
     expires_at: expiry,
-  }, { onConflict: "game,room_id,requester_user_id" })
+  };
+  const query = existing
+    ? auth.db.from("trc_game_private_room_requests").update(payload).eq("id", existing.id)
+    : auth.db.from("trc_game_private_room_requests").insert(payload);
+  const { data, error } = await query
     .select("id,game,room_id,room_name,host_name,requester_name,status,created_at,expires_at")
     .single();
   if (error) return NextResponse.json({ ok: false, error: "Could not submit the private-room request." }, { status: 500 });
-  return NextResponse.json({ ok: true, request: data }, { status: 201 });
+  return NextResponse.json({ ok: true, request: data }, { status: existing ? 200 : 201 });
 }
 
 export async function PATCH(request: Request) {
