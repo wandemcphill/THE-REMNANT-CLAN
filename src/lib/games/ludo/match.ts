@@ -1,5 +1,5 @@
 import { chooseMove, type Rng } from "./ai";
-import { advanceTurn, cloneState, createInitialState, currentPlayer } from "./core";
+import { advanceTurn, cloneState, createInitialState, currentPlayer, finishedCount } from "./core";
 import { rollDiceFromSeed } from "./rng";
 import { createRulesetConfig, rulesEngineFor } from "./rulesets";
 import type {
