@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search, Ticket, Gift, Clock3, Users, Coins, ShieldCheck } from "lucide-react";
 import { InlineAdultDeclaration } from "@/components/age/InlineAdultDeclaration";
