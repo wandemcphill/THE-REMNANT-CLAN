@@ -116,12 +116,29 @@ export async function POST(request: Request) {
   ]);
   const expiry = room.expiresAt ?? new Date(now + 24 * 60 * 60_000).toISOString();
   const { data: existing, error: existingError } = await auth.db.from("trc_game_private_room_requests")
-    .select("id,status")
+    .select("id,status,expires_at")
     .eq("game", game).eq("room_id", roomId).eq("requester_user_id", auth.userId)
     .maybeSingle();
   if (existingError) return NextResponse.json({ ok: false, error: "Could not check your previous request." }, { status: 500 });
-  if (existing?.status === "approved") return NextResponse.json({ ok: false, error: "The host has already approved your access request." }, { status: 409 });
-  if (existing?.status === "pending") return NextResponse.json({ ok: false, error: "You already have a pending request for this room." }, { status: 409 });
+  const existingExpiry = existing?.expires_at ? Date.parse(String(existing.expires_at)) : 0;
+  const existingStillActive = Boolean(existing) && existingExpiry > now;
+  if (existingStillActive && existing?.status === "approved") {
+    return NextResponse.json({ ok: false, error: "The host has already approved your access request." }, { status: 409 });
+  }
+  if (existingStillActive && existing?.status === "pending") {
+    return NextResponse.json({ ok: false, error: "You already have a pending request for this room." }, { status: 409 });
+  }
+  if (existing && ["pending", "approved"].includes(String(existing.status)) && !existingStillActive) {
+    const { data: expired, error: expireError } = await auth.db.from("trc_game_private_room_requests")
+      .update({ status: "expired", decided_at: new Date(now).toISOString() })
+      .eq("id", existing.id)
+      .eq("status", existing.status)
+      .lte("expires_at", new Date(now).toISOString())
+      .select("id").maybeSingle();
+    if (expireError || !expired) {
+      return NextResponse.json({ ok: false, error: "Your previous request changed. Refresh and try again." }, { status: 409 });
+    }
+  }
 
   const payload = {
     game,
@@ -138,12 +155,13 @@ export async function POST(request: Request) {
     expires_at: expiry,
   };
   const query = existing
-    ? auth.db.from("trc_game_private_room_requests").update(payload).eq("id", existing.id)
+    ? auth.db.from("trc_game_private_room_requests")
+        .update(payload).eq("id", existing.id).in("status", ["declined", "cancelled", "expired"])
     : auth.db.from("trc_game_private_room_requests").insert(payload);
   const { data, error } = await query
     .select("id,game,room_id,room_name,host_name,requester_name,status,created_at,expires_at")
-    .single();
-  if (error) return NextResponse.json({ ok: false, error: "Could not submit the private-room request." }, { status: 500 });
+    .maybeSingle();
+  if (error || !data) return NextResponse.json({ ok: false, error: "Could not submit the private-room request. It may have changed; refresh and try again." }, { status: 409 });
   return NextResponse.json({ ok: true, request: data }, { status: existing ? 200 : 201 });
 }
 
