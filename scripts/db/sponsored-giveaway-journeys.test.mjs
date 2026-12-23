@@ -120,11 +120,20 @@ try{
  const obaEntry=await auth(obaEntrant,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid,false,null) r",[obaCampaign.id]));
  const obaEntryReplay=await auth(obaEntrant,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid,false,null) r",[obaCampaign.id]));
  pass("optional sponsor follow request does not gate free entry or duplicate TRC IDs",obaEntry.rows[0].r.already_entered===false && obaEntryReplay.rows[0].r.already_entered===true,JSON.stringify({first:obaEntry.rows[0].r,replay:obaEntryReplay.rows[0].r}));
- await admin.query("update public.trc_sponsored_giveaways set draw_at=now()-interval '1 minute' where id=$1",[obaCampaign.id]);
+ // Exercise the authenticated admin scheduling RPC, then let the disposable DB clock pass the cutoff.
+ await auth(adminId,c=>c.query(
+  "select public.trc_sponsored_giveaway_set_draw_at($1::uuid,now()+interval '2 seconds')",
+  [obaCampaign.id]
+ ));
+ await admin.query("select pg_sleep(2.1)");
  const obaWorker=(await admin.query("select public.trc_sponsored_giveaway_process_due_draws(20) r")).rows[0].r;
- const obaWinner=(await admin.query("select id,payout_status,ledger_transaction_id from public.trc_sponsored_giveaway_winners where giveaway_id=$1",[obaCampaign.id])).rows[0];
+ const obaWinner=(await admin.query("select id,payout_status,ledger_transaction_id from public.trc_sponsored_giveaway_winners where giveaway_id=$1",[obaCampaign.id])).rows[0] ?? null;
+ const obaState=(await admin.query(
+  "select g.status,g.draw_at,g.entries_count,(select count(*)::int from public.trc_sponsored_giveaway_entries e where e.giveaway_id=g.id) actual_entries,(select count(*)::int from public.trc_sponsored_giveaway_winners w where w.giveaway_id=g.id) winners from public.trc_sponsored_giveaways g where g.id=$1",
+  [obaCampaign.id]
+ )).rows[0];
  const obaPrize=(await admin.query("select balance from public.trc_coin_balance_projections bp join public.trc_coin_accounts a on a.id=bp.account_id where a.code=$1",[`user:${obaEntrant}:trc_coin:withdrawable_prize`])).rows[0]?.balance;
- pass("OBA system draw credits the eligible winner immediately without follow verification",Number(obaWorker.failed)===0 && obaWinner.payout_status==="paid" && Boolean(obaWinner.ledger_transaction_id) && Number(obaPrize)===10000,JSON.stringify({worker:obaWorker,winner:obaWinner,prize:obaPrize}));
+ pass("OBA system draw credits the eligible winner immediately without follow verification",Number(obaWorker.failed)===0 && Number(obaWorker.processed)>=1 && obaWinner?.payout_status==="paid" && Boolean(obaWinner?.ledger_transaction_id) && Number(obaPrize)===10000,JSON.stringify({worker:obaWorker,state:obaState,winner:obaWinner,prize:obaPrize}));
  const obaFinalize=(await admin.query("select public.trc_sponsored_giveaway_process_due_draws(20) r")).rows[0].r;
  const obaRefund=(await admin.query("select status,draw_refunded_amount,draw_result_note from public.trc_sponsored_giveaways where id=$1",[obaCampaign.id])).rows[0];
  const obaWallet=(await admin.query("select balance from public.trc_coin_balance_projections bp join public.trc_coin_accounts a on a.id=bp.account_id where a.code=$1",[`user:${obaId}:trc_coin`])).rows[0]?.balance;
