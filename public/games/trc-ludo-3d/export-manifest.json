@@ -17,7 +17,7 @@
     {
       "name": "index.html",
       "bytes": 4891,
-      "sha256": "107f43a2be3e499460090b34aa2f4ed281adeb745da47ab2caee33c4c81ac30b"
+      "sha256": "d29ae361855730f231c01d6dd800102482e445298e9416c855a0a4c83b8c6e3e"
     },
     {
       "name": "index.icon.png",
@@ -31,8 +31,8 @@
     },
     {
       "name": "index.pck",
-      "bytes": 1962496,
-      "sha256": "144cbbe1ff6479f92f52ce971ae21eddc8c06c6f39f18ef0ba8c08218f9e7aa8"
+      "bytes": 1962464,
+      "sha256": "bbe152fc0f8cbdf6e2508a555539e8093c85027930ac4472e780065649a8f4a7"
     },
     {
       "name": "index.png",
