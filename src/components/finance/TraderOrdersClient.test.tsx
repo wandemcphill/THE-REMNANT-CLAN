@@ -62,6 +62,33 @@ describe("TraderOrdersClient", () => {
     expect(screen.queryByRole("link", { name: "Message coin seller on WhatsApp" })).not.toBeInTheDocument();
   });
 
+  it("shows the trader confirmation window and does not offer trader-side dispute", () => {
+    const order = {
+      id: "order-trader-confirmed",
+      lock_txn_id: "lock-trader-confirmed",
+      direction: "user_sells" as const,
+      asset_unit: "trc_coin" as const,
+      coin_qty: 7,
+      quoted_rate_ngn: 100,
+      fiat_total: 700,
+      fiat_currency: "NGN",
+      payment_method: "Bank transfer",
+      status: "payment_confirming",
+      payment_window_expires_at: "2026-12-24T12:00:00Z",
+      first_confirmation_at: "2026-12-23T00:00:00Z",
+      trader_transfer_confirmed_at: "2026-12-23T00:00:00Z",
+      proof_json: null,
+      terms_snapshot: { customer_settlement: { whatsapp_number: "+2348098765432" } },
+      delivery_details: {},
+      created_at: "2026-12-23T00:00:00Z",
+      customer: { username: "member_one", display_name: "Member One" },
+    };
+    render(<TraderOrdersClient orders={[order]} loadError={null} />);
+
+    expect(screen.getByText(/customer can dispute during the five-minute escrow window/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Open dispute" })).not.toBeInTheDocument();
+  });
+
   it("renders an empty state with a path back to offers", () => {
     render(<TraderOrdersClient orders={[]} loadError={null} />);
     expect(screen.getByText("No marketplace orders yet")).toBeInTheDocument();

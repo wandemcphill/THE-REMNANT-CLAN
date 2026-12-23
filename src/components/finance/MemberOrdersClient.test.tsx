@@ -62,6 +62,63 @@ describe("MemberOrdersClient", () => {
     expect(screen.queryByRole("link", { name: "Message coin seller on WhatsApp" })).not.toBeInTheDocument();
   });
 
+  it("lets the customer dispute a TRC Coin transfer without a customer confirmation button", async () => {
+    const order = {
+      id: "order-member-dispute",
+      lock_txn_id: "lock-member-dispute",
+      direction: "user_sells" as const,
+      asset_unit: "trc_coin" as const,
+      coin_qty: 5,
+      quoted_rate_ngn: 100,
+      fiat_total: 500,
+      fiat_currency: "NGN",
+      payment_method: "Bank transfer",
+      status: "payment_confirming",
+      payment_window_expires_at: "2026-12-24T12:00:00Z",
+      first_confirmation_at: "2026-12-23T00:00:00Z",
+      trader_transfer_confirmed_at: "2026-12-23T00:00:00Z",
+      proof_json: null,
+      terms_snapshot: { trader_settlement: { whatsapp_number: "+2348012345678" } },
+      delivery_details: {},
+      created_at: "2026-12-23T00:00:00Z",
+      trader: { username: "trader_one", display_name: "Trader One" },
+    };
+    render(<MemberOrdersClient orders={[order]} loadError={null} />);
+
+    expect(screen.getByRole("button", { name: "Open dispute" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /I have made payment|I have received payment/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/trader has marked the transfer/i)).toBeInTheDocument();
+  });
+
+  it("lets a customer dispute immediately while a TRC Coin transfer is pending", () => {
+    const order = {
+      id: "order-member-pending-dispute",
+      lock_txn_id: "lock-member-pending-dispute",
+      direction: "user_sells" as const,
+      asset_unit: "trc_coin" as const,
+      coin_qty: 5,
+      quoted_rate_ngn: 100,
+      fiat_total: 500,
+      fiat_currency: "NGN",
+      payment_method: "Bank transfer",
+      status: "payment_pending",
+      payment_window_expires_at: "2026-12-24T12:00:00Z",
+      first_confirmation_at: null,
+      trader_transfer_confirmed_at: null,
+      proof_json: null,
+      terms_snapshot: { trader_settlement: { whatsapp_number: "+2348012345678" } },
+      delivery_details: {},
+      created_at: "2026-12-23T00:00:00Z",
+      trader: { username: "trader_one", display_name: "Trader One" },
+    };
+    render(<MemberOrdersClient orders={[order]} loadError={null} />);
+
+    expect(screen.getByRole("button", { name: "Open dispute" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancel unpaid order" })).toBeInTheDocument();
+    expect(screen.getByText(/if money has moved, open a dispute instead/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /I have made payment|I have received payment/i })).not.toBeInTheDocument();
+  });
+
   it("renders an empty state with a path back to the buy book", () => {
     render(<MemberOrdersClient orders={[]} loadError={null} />);
     expect(screen.getByText("No marketplace orders yet")).toBeInTheDocument();

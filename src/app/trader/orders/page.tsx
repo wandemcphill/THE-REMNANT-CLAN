@@ -17,7 +17,7 @@ export default async function TraderOrdersPage() {
     supabase
       .from("trc_p2p_orders")
       .select(
-        "id, lock_txn_id, direction, asset_unit, coin_qty, quoted_rate_ngn, fiat_total, fiat_currency, payment_method, status, payment_window_expires_at, fiat_sender_confirmed_at, fiat_receiver_confirmed_at, first_confirmation_at, proof_json, terms_snapshot, delivery_details, created_at, customer:profiles!trc_p2p_orders_customer_user_id_fkey(username, display_name)"
+        "id, lock_txn_id, direction, asset_unit, coin_qty, quoted_rate_ngn, fiat_total, fiat_currency, payment_method, status, payment_window_expires_at, fiat_sender_confirmed_at, fiat_receiver_confirmed_at, first_confirmation_at, trader_transfer_confirmed_at, proof_json, terms_snapshot, delivery_details, created_at, customer:profiles!trc_p2p_orders_customer_user_id_fkey(username, display_name)"
       )
       .eq("trader_user_id", user.id)
       .order("created_at", { ascending: false })
@@ -41,7 +41,7 @@ export default async function TraderOrdersPage() {
     <div>
       <PageHeader
         title="Orders"
-        description="Message customers on WhatsApp, mark fiat sent or received, and release escrow only after both sides confirm inside TRC. Add receipts only when opening a dispute. TikTok Coin delivery keeps its separate proof flow."
+        description="Message customers on WhatsApp and confirm your TRC Coin transfer once fiat has been sent or received. The customer has five minutes to dispute an unreceived transfer; otherwise escrow releases automatically. TikTok Coin delivery keeps its separate proof flow."
       />
       <TraderOrdersClient
         orders={(data || []) as TraderP2pOrder[]}

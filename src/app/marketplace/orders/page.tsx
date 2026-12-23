@@ -19,7 +19,7 @@ export default async function MarketplaceOrdersPage() {
     supabase
       .from("trc_p2p_orders")
       .select(
-        "id, lock_txn_id, direction, asset_unit, coin_qty, quoted_rate_ngn, fiat_total, fiat_currency, payment_method, status, payment_window_expires_at, fiat_sender_confirmed_at, fiat_receiver_confirmed_at, first_confirmation_at, proof_json, terms_snapshot, delivery_details, created_at, trader:profiles!trc_p2p_orders_trader_user_id_fkey(username, display_name)"
+        "id, lock_txn_id, direction, asset_unit, coin_qty, quoted_rate_ngn, fiat_total, fiat_currency, payment_method, status, payment_window_expires_at, fiat_sender_confirmed_at, fiat_receiver_confirmed_at, first_confirmation_at, trader_transfer_confirmed_at, proof_json, terms_snapshot, delivery_details, created_at, trader:profiles!trc_p2p_orders_trader_user_id_fkey(username, display_name)"
       )
       .eq("customer_user_id", user.id)
       .order("created_at", { ascending: false })
@@ -44,7 +44,7 @@ export default async function MarketplaceOrdersPage() {
       <PageHeader
         eyebrow="Marketplace"
         title="Your Orders & Escrow"
-        description="View payout details, message traders on WhatsApp, confirm TRC Coin payments on both sides, open a dispute when needed, and rate traders. TikTok Coin orders retain their delivery-proof flow."
+        description="View payout details and message traders on WhatsApp. Traders confirm TRC Coin transfers; customers can dispute an unreceived transfer before escrow releases. TikTok Coin orders retain their separate delivery-proof flow."
         action={
           <Link href="/wallet" className="trc-btn-quiet">
             Wallet
