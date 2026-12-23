@@ -23,7 +23,7 @@ export interface BracketEntrant {
 }
 
 export function qualifyingSlotsFor(tableCount: number, tableSize: number): number {
-  const per = tableCount === 1 ? 1 : tableCount <= 2 ? 3 : 2;
+  const per = tableCount === 1 ? 1 : tableSize <= 3 ? 1 : 2;
   return Math.min(per, Math.max(1, tableSize - 1));
 }
 
@@ -61,7 +61,7 @@ export function buildTournamentState(params: {
     formula: params.formula,
   });
   return {
-    tournamentId: params.tournamentId,
+    tournamentId: params.tournamentId,\n    progression,
     name: params.name,
     seed: params.seed,
     ruleset: { ...params.ruleset, lockedForTournament: true },
@@ -81,7 +81,7 @@ export function buildTournamentState(params: {
           roundNumber: 1,
           seatPlayerIds: ids,
           status: 'scheduled',
-          qualifyingSlots: qualifyingSlotsFor(tables.length, ids.length),
+          qualifyingSlots: tables.length === 1 ? 1 : Math.min(progression.qualifiersPerTable, ids.length - 1),
           qualifierIds: [],
           eliminatedIds: [],
           standings: [],
