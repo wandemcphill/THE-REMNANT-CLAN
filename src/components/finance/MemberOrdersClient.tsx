@@ -812,7 +812,7 @@ export function MemberOrdersClient({
                 />
               ) : null}
 
-              {(assetUnit === "tiktok_coin" || order.status === "created") && customerCanCancel(order.status) ? (
+              {customerCanCancel(order.status) ? (
                 confirmCancelId === order.id ? (
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     <button
