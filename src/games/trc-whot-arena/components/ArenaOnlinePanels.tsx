@@ -272,6 +272,8 @@ export function RoomsPanel({
   initialStatus,
   initialRoomRef,
   savedRulesets = [],
+  initialMaxPlayers,
+  initialTitle,
   onEnterMatch,
   onWatchMatch,
   onClose,
@@ -279,6 +281,8 @@ export function RoomsPanel({
   initialRoomRef?: { ref: string; code?: string };
   initialTab?: RoomsTab;
   initialKind?: 'casual' | 'competition';
+  initialMaxPlayers?: 2 | 3 | 4 | 5 | 6;
+  initialTitle?: string;
   initialStatus?: 'open' | 'live';
   savedRulesets?: WhotRuleset[];
   onEnterMatch: (matchId: string) => void;
@@ -302,7 +306,7 @@ export function RoomsPanel({
         ))}
       </div>
       {tab === 'browse' && <RoomBrowser initialKind={initialKind} initialStatus={initialStatus} onOpen={(ref) => setOpenRef({ ref })} />}
-      {tab === 'create' && <RoomCreator config={config} savedRulesets={savedRulesets} onCreated={(id) => setOpenRef({ ref: id })} />}
+      {tab === 'create' && <RoomCreator config={config} savedRulesets={savedRulesets} initialMaxPlayers={initialMaxPlayers} initialTitle={initialTitle} onCreated={(id) => setOpenRef({ ref: id })} />}
       {tab === 'code' && <JoinByCode onOpen={(ref, code) => setOpenRef({ ref, code })} />}
     </Shell>
   );
@@ -545,13 +549,13 @@ function RoomBrowser({ initialKind, initialStatus, onOpen }: { initialKind?: 'ca
   );
 }
 
-function RoomCreator({ config, savedRulesets, onCreated }: { config: WhotConfig | null; savedRulesets: WhotRuleset[]; onCreated: (roomId: string) => void }) {
+function RoomCreator({ config, savedRulesets, initialMaxPlayers = 4, initialTitle = '', onCreated }: { config: WhotConfig | null; savedRulesets: WhotRuleset[]; initialMaxPlayers?: 2 | 3 | 4 | 5 | 6; initialTitle?: string; onCreated: (roomId: string) => void }) {
   const [form, setForm] = useState({
     kind: 'casual' as 'casual' | 'competition',
-    title: '',
+    title: initialTitle,
     visibility: 'public' as 'public' | 'private',
     rulesetId: 'TRC_WHOT_STANDARD_V1',
-    maxPlayers: 4,
+    maxPlayers: initialMaxPlayers,
     stake: 0,
     prizePreset: 'winner_takes_all' as keyof typeof PRIZE_PRESETS,
     spectatorsAllowed: true,
