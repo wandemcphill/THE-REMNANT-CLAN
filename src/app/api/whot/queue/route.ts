@@ -21,6 +21,7 @@ export async function POST(request: Request) {
         rulesetId: str(body.rulesetId) ?? "TRC_WHOT_STANDARD_V1",
         playerCount: num(body.playerCount) ?? 2,
         stake: num(body.stake) ?? 0,
+        termsAccepted: body.termsAccepted === true,
       })
     );
   });
