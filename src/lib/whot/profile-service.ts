@@ -135,23 +135,36 @@ export class WhotProfileService {
   }
 
   async updatePreferences(userId: string, patch: Record<string, unknown>): Promise<ServiceResult<{ preferences: PlayerPreferences; highestAiLevel: number; aiPracticeProgress: AIPracticeProgress }>> {
-    const [cur, existing] = await Promise.all([
-      this.getPreferences(userId),
-      this.store.one("preferences", { userId }),
-    ]);
-    const next = sanitizePreferences(patch, cur.preferences);
-    // Unlocks are awarded only by recordPracticeResult after a completed five-game challenge.
-    // A preferences PATCH can never grant AI difficulty levels.
-    const level = cur.highestAiLevel;
-    const progress = sanitizeAIPracticeProgress((existing?.data ?? {}).aiPracticeProgress, level);
-    const row: Partial<PreferenceRow> = {
-      userId,
-      data: { ...next, aiPracticeProgress: progress } as unknown as Record<string, unknown>,
-      highestAiLevel: level,
-      updatedAt: Date.now(),
-    };
-    await this.store.upsert("preferences", row, ["userId"]);
-    return ok({ preferences: next, highestAiLevel: level, aiPracticeProgress: progress });
+    // Compare-and-set prevents a simultaneous preferences update from overwriting a just-recorded game result.
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      const existing = await this.store.one("preferences", { userId });
+      const level = Math.max(1, Math.min(MAX_AI_LEVEL, existing?.highestAiLevel ?? 1));
+      const currentData = (existing?.data ?? {}) as Record<string, unknown>;
+      const next = sanitizePreferences(patch, sanitizePreferences(currentData));
+      // Unlocks are awarded only by recordPracticeResult after a completed five-game challenge.
+      // A preferences PATCH can never grant AI difficulty levels.
+      const progress = sanitizeAIPracticeProgress(currentData.aiPracticeProgress, level);
+      const updatedAt = Math.max(Date.now(), (existing?.updatedAt ?? 0) + 1);
+      const row: Partial<PreferenceRow> = {
+        userId,
+        data: { ...next, aiPracticeProgress: progress } as unknown as Record<string, unknown>,
+        highestAiLevel: level,
+        updatedAt,
+      };
+      if (existing) {
+        const changed = await this.store.update("preferences", { userId, updatedAt: existing.updatedAt }, row);
+        if (changed.length === 0) continue;
+      } else {
+        try {
+          await this.store.insert("preferences", row);
+        } catch (error) {
+          if (error instanceof StoreConflictError) continue;
+          throw error;
+        }
+      }
+      return ok({ preferences: next, highestAiLevel: level, aiPracticeProgress: progress });
+    }
+    return fail(409, "PROFILE_BUSY", "Your WHOT preferences changed at the same time. Please try again.");
   }
 
   /** Records one completed free practice match; each match id can count only once. */
@@ -165,46 +178,62 @@ export class WhotProfileService {
     if (typeof input.won !== "boolean" || typeof input.matchId !== "string" || input.matchId.trim().length < 1 || input.matchId.length > 120) {
       return fail(400, "INVALID_RESULT", "A completed practice result is required");
     }
-    const existing = await this.store.one("preferences", { userId });
-    const highestAiLevel = Math.max(1, Math.min(MAX_AI_LEVEL, existing?.highestAiLevel ?? 1));
-    const data = (existing?.data ?? {}) as Record<string, unknown>;
-    let progress = sanitizeAIPracticeProgress(data.aiPracticeProgress, highestAiLevel);
-    if (progress.processedMatchIds.includes(input.matchId)) {
-      return ok({ highestAiLevel, aiPracticeProgress: progress, promoted: false, challengeReset: false, replayed: true });
-    }
-    if (input.level !== highestAiLevel) {
-      return fail(409, "LEVEL_NOT_CURRENT", "Only matches at your currently unlocked level count toward the next level");
-    }
-    // Master has no further qualification level; matches remain free and unrestricted.
-    if (highestAiLevel === MAX_AI_LEVEL) {
-      return ok({ highestAiLevel, aiPracticeProgress: progress, promoted: false, challengeReset: false, replayed: false });
-    }
-
-    const gamesPlayed = progress.gamesPlayed + 1;
-    const wins = progress.wins + (input.won ? 1 : 0);
-    const processedMatchIds = [...progress.processedMatchIds, input.matchId].slice(-30);
-    let nextLevel = highestAiLevel;
-    let promoted = false;
-    let challengeReset = false;
-    if (gamesPlayed >= 5) {
-      if (wins >= 3) {
-        nextLevel = Math.min(MAX_AI_LEVEL, highestAiLevel + 1);
-        promoted = nextLevel > highestAiLevel;
-      } else {
-        challengeReset = true;
+    // Compare-and-set makes match result recording idempotent even if the client retries or two results arrive together.
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      const existing = await this.store.one("preferences", { userId });
+      const highestAiLevel = Math.max(1, Math.min(MAX_AI_LEVEL, existing?.highestAiLevel ?? 1));
+      const data = (existing?.data ?? {}) as Record<string, unknown>;
+      let progress = sanitizeAIPracticeProgress(data.aiPracticeProgress, highestAiLevel);
+      if (progress.processedMatchIds.includes(input.matchId)) {
+        return ok({ highestAiLevel, aiPracticeProgress: progress, promoted: false, challengeReset: false, replayed: true });
       }
-      progress = { level: nextLevel, gamesPlayed: 0, wins: 0, processedMatchIds };
-    } else {
-      progress = { level: highestAiLevel, gamesPlayed, wins, processedMatchIds };
+      if (input.level !== highestAiLevel) {
+        return fail(409, "LEVEL_NOT_CURRENT", "Only matches at your currently unlocked level count toward the next level");
+      }
+      // Master has no further qualification level; matches remain free and unrestricted.
+      if (highestAiLevel === MAX_AI_LEVEL) {
+        return ok({ highestAiLevel, aiPracticeProgress: progress, promoted: false, challengeReset: false, replayed: false });
+      }
+
+      const gamesPlayed = progress.gamesPlayed + 1;
+      const wins = progress.wins + (input.won ? 1 : 0);
+      const processedMatchIds = [...progress.processedMatchIds, input.matchId].slice(-128);
+      let nextLevel = highestAiLevel;
+      let promoted = false;
+      let challengeReset = false;
+      if (gamesPlayed >= 5) {
+        if (wins >= 3) {
+          nextLevel = Math.min(MAX_AI_LEVEL, highestAiLevel + 1);
+          promoted = nextLevel > highestAiLevel;
+        } else {
+          challengeReset = true;
+        }
+        progress = { level: nextLevel, gamesPlayed: 0, wins: 0, processedMatchIds };
+      } else {
+        progress = { level: highestAiLevel, gamesPlayed, wins, processedMatchIds };
+      }
+      const preferences = sanitizePreferences(data);
+      const updatedAt = Math.max(Date.now(), (existing?.updatedAt ?? 0) + 1);
+      const row: Partial<PreferenceRow> = {
+        userId,
+        data: { ...preferences, aiPracticeProgress: progress },
+        highestAiLevel: nextLevel,
+        updatedAt,
+      };
+      if (existing) {
+        const changed = await this.store.update("preferences", { userId, updatedAt: existing.updatedAt }, row);
+        if (changed.length === 0) continue;
+      } else {
+        try {
+          await this.store.insert("preferences", row);
+        } catch (error) {
+          if (error instanceof StoreConflictError) continue;
+          throw error;
+        }
+      }
+      return ok({ highestAiLevel: nextLevel, aiPracticeProgress: progress, promoted, challengeReset, replayed: false });
     }
-    const preferences = sanitizePreferences(data);
-    await this.store.upsert("preferences", {
-      userId,
-      data: { ...preferences, aiPracticeProgress: progress },
-      highestAiLevel: nextLevel,
-      updatedAt: Date.now(),
-    }, ["userId"]);
-    return ok({ highestAiLevel: nextLevel, aiPracticeProgress: progress, promoted, challengeReset, replayed: false });
+    return fail(409, "PROFILE_BUSY", "Your WHOT progress changed at the same time. Please retry this match result.");
   }
 
   async stats(userId: string): Promise<PlayerStatsRow | null> {
