@@ -303,7 +303,7 @@ export function Ludo2DGame({
         <div className="rounded-2xl border border-white/10 bg-[#101a1d] p-2 sm:p-4">
           <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {players.map((p) => (
-              <PlayerCard key={p.color} name={p.displayName} photo={p.profilePhotoUrl} ai={p.isAi} color={p.color} active={activeColorValue === p.color} connected={p.connected} complete={finishedCount(gameState, p.color as LudoColor)} />
+              <PlayerCard key={p.color} name={p.username ? `@${p.username}` : p.displayName} photo={p.profilePhotoUrl} ai={p.isAi} color={p.color} active={activeColorValue === p.color} connected={p.connected} complete={finishedCount(gameState, p.color as LudoColor)} />
             ))}
           </div>
           <LudoMiniBoard state={gameState} selectableMoves={humanTurn && gameState.phase === "select_move" ? legalMoves : []} onSelectToken={chooseToken} />
