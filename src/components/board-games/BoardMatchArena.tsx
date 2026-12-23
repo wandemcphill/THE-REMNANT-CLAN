@@ -551,7 +551,7 @@ export function BoardMatchArena({
                         </span>
                       )}
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-white">{p.displayName}</p>
+                        <p className="truncate text-sm font-semibold text-white">{p.username ? `@${p.username.replace(/^@/, "")}` : p.displayName}</p>
                         <p className="text-[11px] text-slate-400">
                           Rating {p.rating} · {p.connected ? "In seat" : "Away"}
                           {scrPlayer ? ` · ${scrPlayer.rackCount} tiles` : ""}
