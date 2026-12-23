@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import type { RulesetId } from "@/lib/games/ludo/types";
-import { planBracket, seededShuffle } from "./bracket";
+import { planBracket, planBracketForEntrants, seededShuffle } from "./bracket";
 import { holdHostFee, isLedgerEnabled, refundHeldFee, settleHeldFee, type LudoLedgerDeps } from "./ledger";
 import type { LudoMatchService } from "./match-service";
 import { rulesetEnabled, rulesetVersionFor, tournamentFeeFor } from "./settings";
 import {
+  DuplicateKeyError,
   fail,
   type FeeState,
   type LudoStore,
@@ -114,6 +115,7 @@ export class LudoTournamentService {
       tableSize: tableSize as 2 | 3 | 4,
       qualifiersPerTable,
       finalTableSize: finalTableSize as 2 | 3 | 4,
+      progressionVersion: 1,
       status: "registration",
       startsAtMs: input.startsAtMs,
       feeTrc,
