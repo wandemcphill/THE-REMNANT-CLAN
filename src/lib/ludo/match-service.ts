@@ -221,7 +221,7 @@ export class LudoMatchService {
     if (!me && !isStaff && !(await this.hooks.canSpectate?.(match, userId))) {
       return fail(403, "NOT_A_PLAYER", "You are not seated in this match");
     }
-    return { ok: true, snapshot: this.toSnapshot(match, players, me) };
+    return { ok: true, snapshot: await this.toSnapshot(match, players, me) };
   }
 
   /**
@@ -245,10 +245,24 @@ export class LudoMatchService {
     return { events, resync: false };
   }
 
-  private toSnapshot(match: MatchRecord, players: MatchPlayerRecord[], me: MatchPlayerRecord | null): MatchSnapshot {
+  private async usernameFor(userId: string | null): Promise<string | null> {
+    if (!userId) return null;
+    const now = this.now();
+    const cached = this.usernameCache.get(userId);
+    if (cached && now - cached.at < 30_000) return cached.username;
+    const profile = await this.store.getUser(userId);
+    const username = profile?.username?.trim().replace(/^@/, "") || null;
+    if (this.usernameCache.size > 2000) this.usernameCache.clear();
+    this.usernameCache.set(userId, { username, at: now });
+    return username;
+  }
+
+  private async toSnapshot(match: MatchRecord, players: MatchPlayerRecord[], me: MatchPlayerRecord | null): Promise<MatchSnapshot> {
     const live = match.status === "live" && match.state.phase !== "game_over";
     const active = live ? activeColor(match.state) : null;
     const yourTurn = Boolean(me && !me.forfeited && active === me.color);
+    const usernames = await Promise.all(players.map(async (player) => [player.userId, player.isAi ? null : await this.usernameFor(player.userId)] as const));
+    const usernameByUserId = new Map(usernames);
     return {
       matchId: match.id,
       kind: match.kind,
@@ -262,6 +276,7 @@ export class LudoMatchService {
         color: p.color,
         userId: p.userId,
         displayName: p.displayName,
+        username: usernameByUserId.get(p.userId) ?? null,
         profilePhotoUrl: p.isAi ? null : p.profilePhotoUrl,
         isAi: p.isAi,
         connected: p.isAi ? true : p.connected,
@@ -369,7 +384,7 @@ export class LudoMatchService {
       // Replay of an action we already applied: answer with the current state, apply nothing.
       const prior = await this.store.listEvents(input.matchId);
       if (prior.some((e) => (e.payload as { clientActionId?: string }).clientActionId === input.clientActionId)) {
-        return { ok: true, snapshot: this.toSnapshot(match, players, me), replayed: true };
+        return { ok: true, snapshot: await this.toSnapshot(match, players, me), replayed: true };
       }
 
       if (match.status !== "live" || match.state.phase === "game_over") return fail(409, "MATCH_OVER", "This match has ended");
@@ -417,7 +432,7 @@ export class LudoMatchService {
     await this.finalize(matchId);
     const match = (await this.store.getMatch(matchId))!;
     const players = await this.store.getPlayers(matchId);
-    return { ok: true, snapshot: this.toSnapshot(match, players, players.find((p) => p.userId === userId) ?? null), replayed: false };
+    return { ok: true, snapshot: await this.toSnapshot(match, players, players.find((p) => p.userId === userId) ?? null), replayed: false };
   }
 
   /**
