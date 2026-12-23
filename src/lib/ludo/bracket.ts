@@ -1,4 +1,4 @@
-import { hashStringToSeed, seededRandom } from "@/lib/games/ludo/rng";
+import { hashStringToSeed, seededRandom } from "./seeded-random";
 import type { TournamentSize } from "./types";
 
 export interface PlannedTable {
