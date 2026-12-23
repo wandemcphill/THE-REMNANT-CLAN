@@ -109,6 +109,8 @@ describe("tournament registration", () => {
     expect(await ctx.tournaments.create(o, { ...base, size: 12 })).toMatchObject({ ok: false, code: "BAD_SIZE" });
     expect(await ctx.tournaments.create(o, { ...base, size: 8, startsAtMs: ctx.clock.t + 1000 })).toMatchObject({ ok: false, code: "BAD_START" });
     expect(await ctx.tournaments.create(o, { ...base, size: 8, name: "" })).toMatchObject({ ok: false, code: "BAD_NAME" });
+    expect(await ctx.tournaments.create(o, { ...base, size: 8, tableSize: 5 })).toMatchObject({ ok: false, code: "BAD_TABLE_SIZE" });
+    expect(await ctx.tournaments.create(o, { ...base, size: 8, tableSize: 2, qualifiersPerTable: 2 })).toMatchObject({ ok: false, code: "BAD_QUALIFIERS" });
     await ctx.store.updateSettings({ tournamentSizes: [8] }, o);
     expect(await ctx.tournaments.create(o, { ...base, size: 16 })).toMatchObject({ ok: false, code: "BAD_SIZE" });
   });
