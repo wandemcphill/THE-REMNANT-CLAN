@@ -11,6 +11,9 @@ import type { TurnDirection } from '@/lib/games/whot/rulesets/types';
 export interface SpectatorPublicPlayer {
   readonly id: string;
   readonly displayName: string;
+  /** Public TRC identity fields are enriched by the authenticated match route; absent for offline/bot seats. */
+  readonly username?: string | null;
+  readonly profilePhotoUrl?: string | null;
   readonly avatarId: string;
   readonly seatIndex: number;
   readonly kind: 'human' | 'computer';
