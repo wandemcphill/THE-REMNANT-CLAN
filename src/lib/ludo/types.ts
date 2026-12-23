@@ -165,6 +165,9 @@ export interface TournamentRecord {
   rulesetId: RulesetId;
   rulesetVersion: string;
   size: TournamentSize;
+  tableSize: PlayerCount;
+  qualifiersPerTable: number;
+  finalTableSize: PlayerCount;
   status: TournamentStatus;
   startsAtMs: number;
   feeTrc: number;
@@ -211,6 +214,7 @@ export interface TournamentTableRecord {
   matchId: string | null;
   status: "pending" | "ready" | "live" | "completed";
   winnerUserId: string | null;
+  qualifierUserIds: string[];
   readyDeadlineAtMs: number | null;
   createdAtMs: number;
 }
