@@ -19,7 +19,8 @@ import {
 import type { PlacedTile, ScrabbleGameState, ScrabbleTile } from "@/lib/games/scrabble/types";
 import { MANDATORY_HOUSE_COMMISSION_BPS, WINNER_TAKES_ALL, calculatePrizePool, validatePrizeFormula, type PrizeFormula } from "./finance";
 import { openEntry, refundEntry, settleMatch, type LedgerDeps } from "./ledger";
-import { noOpRoomRentalGateway, PRIVATE_ROOM_RENT_TRC, type RentalDurationHours, type RoomRentalGateway } from "@/lib/games/private-room-rentals";
+import { noOpRoomRentalGateway, type RentalDurationHours, type RoomRentalGateway } from "@/lib/games/private-room-rentals";
+import type { PrivateRoomGame } from "@/lib/games/private-room-access";
 import type { BoardStore } from "./memory-store";
 import {
   CHECKERS_RULES,
@@ -156,6 +157,7 @@ export class BoardGameService {
     private readonly realValue: () => boolean = () => false,
     private readonly onTick?: (matchId: string, version: number) => void,
     private readonly rentals: RoomRentalGateway = noOpRoomRentalGateway,
+    private readonly privateRoomAccess: (game: PrivateRoomGame, roomId: string, userId: string) => Promise<boolean> = async () => false,
   ) {}
 
   private ledger(): LedgerDeps {
@@ -251,12 +253,16 @@ export class BoardGameService {
     const spectatorCount = room.matchId ? (await this.store.spectators(room.matchId)).length : 0;
     const isSeated = viewerId ? seats.some((s) => s.userId === viewerId) : false;
     const invited = viewerId && viewerId !== "guest" ? await this.store.invite(room.id, viewerId) : null;
+    const approvedRequest = viewerId && viewerId !== "guest" && room.visibility === "private"
+      ? await this.privateRoomAccess(room.game, room.id, viewerId)
+      : false;
     const canSeeCode =
       room.visibility === "public" ||
       room.hostId === viewerId ||
       isSeated ||
       invited?.status === "accepted" ||
       invited?.status === "pending" ||
+      approvedRequest ||
       (suppliedCode != null && suppliedCode.toUpperCase() === room.code);
     return {
       ...room,
@@ -419,12 +425,16 @@ export class BoardGameService {
     const gated = await this.gate(userId, room.game, room.entryFee);
     if (!gated.ok) return gated;
     const invite = await this.store.invite(room.id, userId);
+    const approvedRequest = room.visibility === "private"
+      ? await this.privateRoomAccess(room.game, room.id, userId)
+      : false;
     const allowed =
       room.visibility === "public" ||
       room.hostId === userId ||
       (code && code.trim().toUpperCase() === room.code) ||
       invite?.status === "accepted" ||
-      invite?.status === "pending";
+      invite?.status === "pending" ||
+      approvedRequest;
     if (!allowed) return fail(403, "PRIVATE", "This private room needs an invite or the room code.");
     const profile = await this.store.profile(userId);
     const rating = await this.ratingFor(userId, room.game, room.ruleset);
