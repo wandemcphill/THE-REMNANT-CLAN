@@ -25,17 +25,13 @@ export default async function WalletPage({
     redirect("/auth?mode=login&next=/wallet");
   }
 
-  const { data: me } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .maybeSingle();
+  const { data: me, error: meError } = await supabase.rpc("trc_get_my_profile");
 
-  if (!me) {
+  if (meError || !me) {
     redirect("/auth?mode=login&next=/wallet");
   }
 
-  const currentUser = me as Profile;
+  const currentUser = me as unknown as Profile;
   const [
     { summary, error: summaryError },
     { rows: transactions, error: txError },
