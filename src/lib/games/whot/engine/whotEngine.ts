@@ -742,7 +742,7 @@ export function applyPlayerAction(prevState: WhotMatchState, action: PlayerActio
           reason: 'penalty',
         })
       );
-      if (state.drawPile.length === 0 && state.ruleset.marketExhaustionPolicy === 'end_round_lowest_points') {
+      if (state.drawPile.length === 0 && (state.ruleset.marketExhaustionPolicy === 'end_round_lowest_points' || drawn.length === 0)) {
         const best = selectMarketExhaustionWinner(state);
         finalizeRound(state, best.id, 'market_exhausted');
         return state;
@@ -779,9 +779,8 @@ export function applyPlayerAction(prevState: WhotMatchState, action: PlayerActio
     );
 
     if (
-      drawn.length === 0 &&
       state.drawPile.length === 0 &&
-      state.ruleset.marketExhaustionPolicy === 'end_round_lowest_points'
+      (state.ruleset.marketExhaustionPolicy === 'end_round_lowest_points' || drawn.length === 0)
     ) {
       const best = selectMarketExhaustionWinner(state);
       finalizeRound(state, best.id, 'market_exhausted');
