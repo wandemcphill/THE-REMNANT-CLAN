@@ -95,6 +95,7 @@ type ActiveModal =
   | 'quick_match'
   | 'rooms'
   | 'create_room'
+  | 'create_challenge'
   | 'competitions'
   | 'watch_live'
   | 'requests'
@@ -1207,11 +1208,13 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
       )}
 
       {modal === 'quick_match' && <QuickMatchPanel onEnterMatch={(id) => enterOnlineMatch(id)} onClose={() => setModal('none')} />}
-      {(modal === 'rooms' || modal === 'create_room' || modal === 'competitions' || modal === 'watch_live') && (
+      {(modal === 'rooms' || modal === 'create_room' || modal === 'create_challenge' || modal === 'competitions' || modal === 'watch_live') && (
         <RoomsPanel
-          initialTab={modal === 'create_room' ? 'create' : 'browse'}
+          initialTab={modal === 'create_room' || modal === 'create_challenge' ? 'create' : 'browse'}
           initialRoomRef={deepRoom ?? undefined}
           initialKind={modal === 'competitions' ? 'competition' : undefined}
+          initialMaxPlayers={modal === 'create_challenge' ? 2 : undefined}
+          initialTitle={modal === 'create_challenge' ? 'TRC 1 vs 1 Challenge' : undefined}
           initialStatus={modal === 'watch_live' ? 'live' : undefined}
           savedRulesets={profile.savedRulesets}
           onEnterMatch={(id) => enterOnlineMatch(id)}
@@ -1231,7 +1234,7 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
           }}
           onPostRoom={() => {
             setDeepRoom(null);
-            setModal('create_room');
+            setModal('create_challenge');
           }}
           onCreateTournament={() => {
             setDeepTournament(null);
