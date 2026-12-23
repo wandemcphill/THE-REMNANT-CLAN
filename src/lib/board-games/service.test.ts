@@ -55,9 +55,11 @@ describe("board game prize math", () => {
 describe("board game rooms, escrow, and matches", () => {
   it("filters rooms and keeps private tables off the public list", async () => {
     const { games } = harness({ [A]: 5000, [B]: 5000 });
-    const created = await games.createRoom(A, { game: "checkers", name: "Five hundred", ruleset: "english_american", entryFee: 500, visibility: "public" });
+    const created = await games.createRoom(A, { game: "checkers", name: "Five hundred", ruleset: "english_american", entryFee: 500,
+      termsAccepted: true, visibility: "public" });
     expect(created.ok).toBe(true);
-    await games.createRoom(A, { game: "scrabble", name: "Hidden", ruleset: "standard_english", entryFee: 0, visibility: "private" });
+    await games.createRoom(A, { game: "scrabble", name: "Hidden", ruleset: "standard_english", entryFee: 0,
+      termsAccepted: true, visibility: "private" });
     const listed = await games.listRooms({ game: "checkers", wagered: true, minBuyIn: 100, maxBuyIn: 500, available: true, spectators: true });
     expect(listed.map((room) => room.name)).toEqual(["Five hundred"]);
     const hidden = await games.listRooms({ game: "scrabble" });
@@ -68,7 +70,7 @@ describe("board game rooms, escrow, and matches", () => {
 
   it("rejects a short balance and does not open a seat", async () => {
     const { games, poster } = harness({ [A]: 50 });
-    const created = await games.createRoom(A, { game: "checkers", name: "Too rich", ruleset: "english_american", entryFee: 500 });
+    const created = await games.createRoom(A, { game: "checkers", name: "Too rich", ruleset: "english_american", entryFee: 500, termsAccepted: true });
     expect(created.ok).toBe(false);
     if (!created.ok) expect(created.code).toBe("INSUFFICIENT_FUNDS");
     expect(await games.listRooms({})).toHaveLength(0);
@@ -77,13 +79,14 @@ describe("board game rooms, escrow, and matches", () => {
 
   it("holds a stake once, refunds a cancel, and pays the verified winner once", async () => {
     const { games, poster } = harness({ [A]: 5000, [B]: 5000 });
-    const room = await games.createRoom(A, { game: "checkers", name: "Stakes", ruleset: "english_american", entryFee: 1000, spectatorDelaySeconds: 30, turnTimerSeconds: 120 });
+    const room = await games.createRoom(A, { game: "checkers", name: "Stakes", ruleset: "english_american", entryFee: 1000,
+      termsAccepted: true, spectatorDelaySeconds: 30, turnTimerSeconds: 120 });
     expect(room.ok).toBe(true);
     if (!room.ok) return;
-    const again = await games.joinRoom(A, room.room.id);
+    const again = await games.joinRoom(A, room.room.id, undefined, true);
     expect(again.ok).toBe(false);
     expect(poster.balance(`user:${A}:trc_coin`)).toBe(4000);
-    const joined = await games.joinRoom(B, room.room.id);
+    const joined = await games.joinRoom(B, room.room.id, undefined, true);
     expect(joined.ok).toBe(true);
     if (!joined.ok || !joined.matchId) return;
     expect(poster.balance(`user:${B}:trc_coin`)).toBe(4000);
@@ -103,10 +106,11 @@ describe("board game rooms, escrow, and matches", () => {
 
   it("refunds a cancelled room in full", async () => {
     const { games, poster } = harness({ [A]: 2000, [B]: 2000 });
-    const room = await games.createRoom(A, { game: "scrabble", name: "Cancel me", ruleset: "standard_english", entryFee: 500, maxPlayers: 4 });
+    const room = await games.createRoom(A, { game: "scrabble", name: "Cancel me", ruleset: "standard_english", entryFee: 500,
+      termsAccepted: true, maxPlayers: 4 });
     expect(room.ok).toBe(true);
     if (!room.ok) return;
-    await games.joinRoom(B, room.room.id);
+    await games.joinRoom(B, room.room.id, undefined, true);
     const cancelled = await games.cancelRoom(A, room.room.id);
     expect(cancelled.ok).toBe(true);
     expect(poster.balance(`user:${A}:trc_coin`)).toBe(2000);
@@ -115,15 +119,15 @@ describe("board game rooms, escrow, and matches", () => {
 
   it("does not pair different stakes or rulesets, and blocks a second queue ticket", async () => {
     const { games } = harness({ [A]: 5000, [B]: 5000, [C]: 5000 });
-    const first = await games.enqueue(A, { game: "checkers", ruleset: "english_american", entryFee: 500 });
-    const other = await games.enqueue(B, { game: "checkers", ruleset: "international_draughts", entryFee: 500 });
+    const first = await games.enqueue(A, { game: "checkers", ruleset: "english_american", entryFee: 500, termsAccepted: true });
+    const other = await games.enqueue(B, { game: "checkers", ruleset: "international_draughts", entryFee: 500, termsAccepted: true });
     expect(first.ok && other.ok).toBe(true);
     if (!first.ok || !other.ok) return;
     expect(first.matchId).toBeNull();
     expect(other.matchId).toBeNull();
-    const duplicate = await games.enqueue(A, { game: "checkers", ruleset: "english_american", entryFee: 500 });
+    const duplicate = await games.enqueue(A, { game: "checkers", ruleset: "english_american", entryFee: 500, termsAccepted: true });
     expect(duplicate.ok).toBe(false);
-    const partner = await games.enqueue(C, { game: "checkers", ruleset: "english_american", entryFee: 500 });
+    const partner = await games.enqueue(C, { game: "checkers", ruleset: "english_american", entryFee: 500, termsAccepted: true });
     expect(partner.ok).toBe(true);
     if (!partner.ok) return;
     expect(partner.matchId).toBeTruthy();
@@ -131,10 +135,11 @@ describe("board game rooms, escrow, and matches", () => {
 
   it("keeps scrabble racks private, rejects illegal checkers moves, and ignores gifts", async () => {
     const { games } = harness();
-    const room = await games.createRoom(A, { game: "scrabble", name: "Letters", ruleset: "standard_english", entryFee: 0, allowSpectators: true });
+    const room = await games.createRoom(A, { game: "scrabble", name: "Letters", ruleset: "standard_english", entryFee: 0,
+      termsAccepted: true, allowSpectators: true });
     expect(room.ok).toBe(true);
     if (!room.ok) return;
-    const joined = await games.joinRoom(B, room.room.id);
+    const joined = await games.joinRoom(B, room.room.id, undefined, true);
     expect(joined.ok && joined.matchId).toBeTruthy();
     if (!joined.ok || !joined.matchId) return;
     const watching = await games.snapshot(E, joined.matchId, { spectate: true });
@@ -148,7 +153,7 @@ describe("board game rooms, escrow, and matches", () => {
     const checkers = await games.createRoom(C, { game: "checkers", name: "Board", ruleset: "english_american", entryFee: 0 });
     expect(checkers.ok).toBe(true);
     if (!checkers.ok) return;
-    const seated = await games.joinRoom(D, checkers.room.id);
+    const seated = await games.joinRoom(D, checkers.room.id, undefined, true);
     expect(seated.ok && seated.matchId).toBeTruthy();
     if (!seated.ok || !seated.matchId) return;
     const before = await games.snapshot(C, seated.matchId);
@@ -170,7 +175,7 @@ describe("board game rooms, escrow, and matches", () => {
     const room = await games.createRoom(A, { game: "checkers", name: "Quiet", ruleset: "international_draughts", visibility: "private", entryFee: 0 });
     expect(room.ok).toBe(true);
     if (!room.ok) return;
-    const blocked = await games.joinRoom(B, room.room.id);
+    const blocked = await games.joinRoom(B, room.room.id, undefined, true);
     expect(blocked.ok).toBe(false);
     const joined = await games.joinRoom(B, room.room.id, room.room.code);
     expect(joined.ok).toBe(true);
@@ -191,12 +196,13 @@ describe("board game rooms, escrow, and matches", () => {
       name: "Delay",
       ruleset: "english_american",
       entryFee: 100,
+      termsAccepted: true,
       spectatorDelaySeconds: 30,
       turnTimerSeconds: 180,
     });
     expect(room.ok).toBe(true);
     if (!room.ok) return;
-    const joined = await games.joinRoom(B, room.room.id);
+    const joined = await games.joinRoom(B, room.room.id, undefined, true);
     expect(joined.ok && joined.matchId).toBeTruthy();
     if (!joined.ok || !joined.matchId) return;
     const opening = await games.snapshot(A, joined.matchId);

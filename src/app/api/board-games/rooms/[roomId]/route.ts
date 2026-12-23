@@ -23,6 +23,6 @@ export async function POST(request: Request, context: { params: Promise<{ roomId
       return respond(await rt.games.invite(user.userId, roomId, target));
     }
     if (action === "respond") return respond(await rt.games.respondInvite(user.userId, roomId, body.accept !== false));
-    return respond(await rt.games.joinRoom(user.userId, roomId, str(body.code)));
+    return respond(await rt.games.joinRoom(user.userId, roomId, str(body.code), body.termsAccepted === true));
   });
 }

@@ -50,6 +50,8 @@ var pending_match_config: Dictionary = {
 
 ## Last authoritative snapshot payload handed over by the host before the match scene was ready.
 var pending_snapshot: Dictionary = {}
+## Local practice state transferred from the 2D renderer when switching to 3D.
+var pending_practice_snapshot: Dictionary = {}
 ## Loadouts per seat colour for the current online match: {"0": {"board": "classic", ...}}
 var seat_loadouts: Dictionary = {}
 ## Palettes for themes the server says are in use at this table (covers admin-created themes).
@@ -231,6 +233,25 @@ func _on_host_init(data: Dictionary) -> void:
 			"all_human_local": false,
 			"custom_names": [],
 		}
+		pending_practice_snapshot = {}
+		var incoming_state: Variant = off.get("initialState", null)
+		if typeof(incoming_state) == TYPE_DICTIONARY:
+			var browser_players: Array = []
+			for player in incoming_state.get("players", []):
+				if typeof(player) == TYPE_DICTIONARY:
+					browser_players.append({
+						"color": int(player.get("color", 0)),
+						"displayName": str(player.get("name", "Player")),
+						"profilePhotoUrl": "",
+					"connected": true,
+					"forfeited": false,
+					"isAi": bool(player.get("isAi", false)),
+				})
+			pending_practice_snapshot = {
+				"state": incoming_state.duplicate(true),
+				"players": browser_players,
+				"matchId": str(incoming_state.get("matchId", "trc-ludo-practice")),
+			}
 		_go_to_match()
 	elif mode == "online":
 		pending_match_config = {"mode": "online"}

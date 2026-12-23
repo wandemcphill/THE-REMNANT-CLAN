@@ -1,7 +1,7 @@
 /**
  * Integer TRC Coin prize math for Scrabble and Checkers.
- * Commission basis points come from the game's settings row (default 1,000 = 10%).
- * This does not mint coins and does not use Whot's fixed commission constant.
+ * TRC wager games use one fixed 10% platform commission across WHOT, Scrabble and Checkers.
+ * This does not mint coins.
  */
 
 export type PrizePresetId = "winner_takes_all" | "top_two_80_20" | "top_three_70_20_10" | "custom";
@@ -27,6 +27,8 @@ export interface PrizePool {
   totalDistributed: number;
   formula: PrizeFormula;
 }
+
+export const MANDATORY_HOUSE_COMMISSION_BPS = 1_000;
 
 export const WINNER_TAKES_ALL: PrizeFormula = {
   presetId: "winner_takes_all",
@@ -75,7 +77,7 @@ export function calculatePrizePool(input: {
 }): PrizePool {
   const buyIn = Math.max(0, Math.floor(input.buyInPerPlayer));
   const count = Math.max(0, Math.floor(input.participantCount));
-  const bps = Math.max(0, Math.floor(input.commissionBps));
+  const bps = MANDATORY_HOUSE_COMMISSION_BPS;
   const check = validatePrizeFormula(input.formula, Math.max(count, 2));
   if (!check.valid) throw new Error(check.errors.join(" "));
   if (buyIn === 0 || count === 0) {

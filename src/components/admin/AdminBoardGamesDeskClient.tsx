@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { MANDATORY_HOUSE_COMMISSION_BPS } from "@/lib/board-games/finance";
 import { CHECKERS_RULES, SCRABBLE_RULES, type DisputeRow, type GameId, type GameSettings, type LedgerRefRow, type MatchRow, type SuspensionRow } from "@/lib/board-games/model";
 import type { RoomView } from "@/lib/board-games/service";
 
@@ -158,7 +159,7 @@ export function AdminBoardGamesDeskClient() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-black capitalize">{game} Rules &amp; Economy Controls</h2>
           <span className="text-xs text-[var(--trc-ink-muted)]">
-            Commission: {(draft.commissionBps / 100).toFixed(1).replace(/\.0$/, "")}% ({draft.commissionBps} bps)
+            Fixed commission: {(MANDATORY_HOUSE_COMMISSION_BPS / 100).toFixed(0)}% ({MANDATORY_HOUSE_COMMISSION_BPS} bps)
           </span>
         </div>
 
@@ -196,17 +197,10 @@ export function AdminBoardGamesDeskClient() {
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <label className="text-xs font-semibold">
-            Commission (bps, 1000=10%)
-            <input
-              className={`${field} mt-1`}
-              type="number"
-              min={0}
-              max={2500}
-              value={draft.commissionBps}
-              onChange={(e) => setDraft({ ...draft, commissionBps: Number(e.target.value) })}
-            />
-          </label>
+          <div className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-xs">
+            <p className="font-semibold">Platform commission: fixed 10%</p>
+            <p className="mt-1 text-[var(--trc-ink-muted)]">The same 10% applies to every TRC Coin wager game and cannot be changed per game.</p>
+          </div>
           <label className="text-xs font-semibold">
             Min Buy-In (TRC)
             <input
@@ -308,7 +302,7 @@ export function AdminBoardGamesDeskClient() {
                 game,
                 enabled: draft.enabled,
                 wageringEnabled: draft.wageringEnabled,
-                commissionBps: draft.commissionBps,
+                commissionBps: MANDATORY_HOUSE_COMMISSION_BPS,
                 minBuyIn: draft.minBuyIn,
                 maxBuyIn: draft.maxBuyIn,
                 rulesets: draft.rulesets,

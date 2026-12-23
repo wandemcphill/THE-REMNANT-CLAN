@@ -22,7 +22,7 @@ export const LUDO_INTENT_TYPES = ["REQUEST_ROLL", "SELECT_MOVE", "RESIGN"] as co
 export type LudoIntentType = (typeof LUDO_INTENT_TYPES)[number];
 
 /** Mirrors UI_REQUEST_KINDS in bridge_protocol.gd. */
-export const UI_REQUEST_KINDS = ["LEAVE_MATCH", "REQUEST_SNAPSHOT", "REMATCH", "SETTINGS_CHANGED", "HEARTBEAT"] as const;
+export const UI_REQUEST_KINDS = ["LEAVE_MATCH", "REQUEST_SNAPSHOT", "REMATCH", "SETTINGS_CHANGED", "HEARTBEAT", "PRACTICE_STATE"] as const;
 export type UiRequestKind = (typeof UI_REQUEST_KINDS)[number];
 
 /** Mirrors INBOUND_TYPES in bridge_protocol.gd. */

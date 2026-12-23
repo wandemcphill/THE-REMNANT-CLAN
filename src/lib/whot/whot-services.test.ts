@@ -91,10 +91,10 @@ describe("quick match: exact stake matching and money flow", () => {
     await enablePaid(a, b, c);
     const funded = store.ledger.total();
 
-    expect((await rt.matchmaking.enqueue(a, { rulesetId: "TRC_WHOT_STANDARD_V1", playerCount: 2, stake: 500 })).ok).toBe(true);
-    const other = await rt.matchmaking.enqueue(c, { rulesetId: "TRC_WHOT_STANDARD_V1", playerCount: 2, stake: 1000 });
+    expect((await rt.matchmaking.enqueue(a, { rulesetId: "TRC_WHOT_STANDARD_V1", playerCount: 2, stake: 500, termsAccepted: true })).ok).toBe(true);
+    const other = await rt.matchmaking.enqueue(c, { rulesetId: "TRC_WHOT_STANDARD_V1", playerCount: 2, stake: 1000, termsAccepted: true });
     expect(other.ok && other.status.state).toBe("queued"); // different stake: must not pair with `a`
-    const paired = await rt.matchmaking.enqueue(b, { rulesetId: "TRC_WHOT_STANDARD_V1", playerCount: 2, stake: 500 });
+    const paired = await rt.matchmaking.enqueue(b, { rulesetId: "TRC_WHOT_STANDARD_V1", playerCount: 2, stake: 500, termsAccepted: true });
     expect(paired.ok && paired.status.state).toBe("matched");
     expect(store.ledger.wallet(a)).toBe(500);
     expect(store.ledger.wallet(b)).toBe(500);
@@ -129,14 +129,29 @@ describe("quick match: exact stake matching and money flow", () => {
     expect(store.ledger.total()).toBe(funded);
   });
 
+  it("requires paid quick-match consent before reserving the buy-in", async () => {
+    const a = newUser(1000);
+    await enablePaid(a);
+    const refused = await rt.matchmaking.enqueue(a, { rulesetId: "TRC_WHOT_STANDARD_V1", playerCount: 2, stake: 500 });
+    expect(refused.ok).toBe(false);
+    if (!refused.ok) expect(refused.code).toBe("TERMS_REQUIRED");
+    expect(store.ledger.wallet(a)).toBe(1000);
+    expect(store.ledger.balance(ESCROW_ACCOUNT)).toBe(0);
+    const accepted = await rt.matchmaking.enqueue(a, {
+      rulesetId: "TRC_WHOT_STANDARD_V1", playerCount: 2, stake: 500, termsAccepted: true,
+    });
+    expect(accepted.ok).toBe(true);
+    expect(store.ledger.wallet(a)).toBe(500);
+  });
+
   it("refunds a cancelled queue entry and rejects paid play until the operator gates are open", async () => {
     const a = newUser(1000);
-    const blocked = await rt.matchmaking.enqueue(a, { rulesetId: "TRC_WHOT_STANDARD_V1", playerCount: 2, stake: 500 });
+    const blocked = await rt.matchmaking.enqueue(a, { rulesetId: "TRC_WHOT_STANDARD_V1", playerCount: 2, stake: 500, termsAccepted: true });
     expect(blocked.ok).toBe(false); // paid disabled + not eligible
     expect(store.ledger.wallet(a)).toBe(1000);
 
     await enablePaid(a);
-    expect((await rt.matchmaking.enqueue(a, { rulesetId: "TRC_WHOT_STANDARD_V1", playerCount: 2, stake: 500 })).ok).toBe(true);
+    expect((await rt.matchmaking.enqueue(a, { rulesetId: "TRC_WHOT_STANDARD_V1", playerCount: 2, stake: 500, termsAccepted: true })).ok).toBe(true);
     expect(store.ledger.wallet(a)).toBe(500);
     await rt.matchmaking.cancel(a);
     expect(store.ledger.wallet(a)).toBe(1000);
@@ -146,9 +161,9 @@ describe("quick match: exact stake matching and money flow", () => {
   it("rejects stakes that break the commission arithmetic, and never allows AI/free-ruleset mixing in paid queues", async () => {
     const a = newUser(5000);
     await enablePaid(a);
-    const bad = await rt.matchmaking.enqueue(a, { rulesetId: "TRC_WHOT_STANDARD_V1", playerCount: 2, stake: 555 });
+    const bad = await rt.matchmaking.enqueue(a, { rulesetId: "TRC_WHOT_STANDARD_V1", playerCount: 2, stake: 555, termsAccepted: true });
     expect(bad.ok).toBe(false);
-    const unknown = await rt.matchmaking.enqueue(a, { rulesetId: "NOPE", playerCount: 2, stake: 500 });
+    const unknown = await rt.matchmaking.enqueue(a, { rulesetId: "NOPE", playerCount: 2, stake: 500, termsAccepted: true });
     expect(unknown.ok).toBe(false);
     expect(store.ledger.wallet(a)).toBe(5000);
   });
@@ -157,8 +172,8 @@ describe("quick match: exact stake matching and money flow", () => {
     const [a, b] = [newUser(1000), newUser(1000)];
     await enablePaid(a, b);
     const funded = store.ledger.total();
-    await rt.matchmaking.enqueue(a, { rulesetId: "TRC_WHOT_STANDARD_V1", playerCount: 2, stake: 500 });
-    await rt.matchmaking.enqueue(b, { rulesetId: "TRC_WHOT_STANDARD_V1", playerCount: 2, stake: 500 });
+    await rt.matchmaking.enqueue(a, { rulesetId: "TRC_WHOT_STANDARD_V1", playerCount: 2, stake: 500, termsAccepted: true });
+    await rt.matchmaking.enqueue(b, { rulesetId: "TRC_WHOT_STANDARD_V1", playerCount: 2, stake: 500, termsAccepted: true });
     const st = await rt.matchmaking.status(a);
     if (st.state !== "matched") throw new Error("expected matched");
     store.ledger.ambiguousNext = 1; // first payout posts, then the connection "resets"
@@ -180,8 +195,8 @@ describe("quick match: exact stake matching and money flow", () => {
     const [a, b] = [newUser(1000), newUser(1000)];
     await enablePaid(a, b);
     const funded = store.ledger.total();
-    await rt.matchmaking.enqueue(a, { rulesetId: "TRC_WHOT_STANDARD_V1", playerCount: 2, stake: 500 });
-    await rt.matchmaking.enqueue(b, { rulesetId: "TRC_WHOT_STANDARD_V1", playerCount: 2, stake: 500 });
+    await rt.matchmaking.enqueue(a, { rulesetId: "TRC_WHOT_STANDARD_V1", playerCount: 2, stake: 500, termsAccepted: true });
+    await rt.matchmaking.enqueue(b, { rulesetId: "TRC_WHOT_STANDARD_V1", playerCount: 2, stake: 500, termsAccepted: true });
     const st = await rt.matchmaking.status(a);
     if (st.state !== "matched") throw new Error("expected matched");
     const tok = await rt.matches.issueSession(st.matchId, a);
@@ -201,8 +216,8 @@ describe("quick match: exact stake matching and money flow", () => {
   it("abandons and refunds everyone when nobody shows up", async () => {
     const [a, b] = [newUser(1000), newUser(1000)];
     await enablePaid(a, b);
-    await rt.matchmaking.enqueue(a, { rulesetId: "TRC_WHOT_STANDARD_V1", playerCount: 2, stake: 500 });
-    await rt.matchmaking.enqueue(b, { rulesetId: "TRC_WHOT_STANDARD_V1", playerCount: 2, stake: 500 });
+    await rt.matchmaking.enqueue(a, { rulesetId: "TRC_WHOT_STANDARD_V1", playerCount: 2, stake: 500, termsAccepted: true });
+    await rt.matchmaking.enqueue(b, { rulesetId: "TRC_WHOT_STANDARD_V1", playerCount: 2, stake: 500, termsAccepted: true });
     const st = await rt.matchmaking.status(a);
     if (st.state !== "matched") throw new Error("expected matched");
     clock.t += 10 * 60_000;

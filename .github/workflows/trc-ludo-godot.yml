@@ -98,19 +98,31 @@ jobs:
           mkdir -p "$export_dir"
           cp -a public/games/trc-ludo-3d/. "$export_dir/"
 
-          git fetch origin "$PR_BRANCH"
-          git checkout -B "$PR_BRANCH" "origin/$PR_BRANCH"
-          rm -rf public/games/trc-ludo-3d
-          mkdir -p public/games/trc-ludo-3d
-          cp -a "$export_dir/." public/games/trc-ludo-3d/
-          git add public/games/trc-ludo-3d
-
-          if git diff --cached --quiet; then
-            echo "The committed Ludo Web export is already current."
-            exit 0
-          fi
-
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "build(ludo): refresh Godot 4.3 Web export [skip ci]"
-          git push origin "HEAD:$PR_BRANCH"
+
+          # A second export workflow can advance the PR branch while this runner
+          # is generating files. Always reset to the latest remote head before
+          # restoring the export, and retry if another runner pushes first.
+          for attempt in 1 2 3; do
+            git fetch origin "$PR_BRANCH"
+            git reset --hard "origin/$PR_BRANCH"
+            git clean -fd -- public/games/trc-ludo-3d
+            mkdir -p public/games/trc-ludo-3d
+            cp -a "$export_dir/." public/games/trc-ludo-3d/
+            git add public/games/trc-ludo-3d
+
+            if git diff --cached --quiet; then
+              echo "The committed Ludo Web export is already current."
+              exit 0
+            fi
+
+            git commit -m "build(ludo): refresh Godot 4.3 Web export [skip ci]"
+            if git push origin "HEAD:$PR_BRANCH"; then
+              exit 0
+            fi
+            echo "The PR branch advanced during export commit attempt $attempt; retrying against its latest head."
+          done
+
+          echo "Could not update the Ludo Web export after three branch-race retries."
+          exit 1

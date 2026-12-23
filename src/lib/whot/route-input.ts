@@ -32,6 +32,8 @@ export function parseRoomInput(body: Record<string, unknown>): CreateRoomInput {
     minPlayers: n(body.minPlayers),
     stake: n(body.stake),
     termsAccepted: b(body.termsAccepted),
+    rentalDurationHours: n(body.rentalDurationHours) === 48 ? 48 : 24,
+    rentalTermsAccepted: b(body.rentalTermsAccepted),
     prizePreset: s(body.prizePreset) as CreateRoomInput["prizePreset"],
     prizeFormula: formula(body.prizeFormula),
     spectatorsAllowed: b(body.spectatorsAllowed),

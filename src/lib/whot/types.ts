@@ -101,6 +101,7 @@ export interface RoomRow {
   version: number;
   createdAt: number;
   updatedAt: number;
+  expiresAt?: number | null;
   closedAt: number | null;
 }
 

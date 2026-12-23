@@ -5,6 +5,7 @@ import { Coins, Loader2, Search, ShieldCheck, X } from "lucide-react";
 import { SCRABBLE_RULESETS } from "@/lib/games/scrabble/constants";
 import { listEnabledCheckersRulesets } from "@/lib/games/checkers/rulesets";
 import type { GameId, GameSettings, TicketRow } from "@/lib/board-games/model";
+import { MANDATORY_HOUSE_COMMISSION_BPS } from "@/lib/board-games/finance";
 
 interface MatchmakingModalProps {
   defaultGame: GameId;
@@ -42,6 +43,7 @@ export function MatchmakingModal({
   const [elapsedSec, setElapsedSec] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [wagerTermsAccepted, setWagerTermsAccepted] = useState(false);
 
   const checkersRulesets = listEnabledCheckersRulesets();
   const wageringAllowed = realValueEnabled && activeSettings.wageringEnabled;
@@ -95,6 +97,7 @@ export function MatchmakingModal({
           game,
           ruleset,
           entryFee: effectiveStake,
+          termsAccepted: effectiveStake > 0 && wagerTermsAccepted,
           playerCount: game === "checkers" ? 2 : playerCount,
           ratingMin,
           ratingMax,
@@ -285,6 +288,7 @@ export function MatchmakingModal({
                         onClick={() => {
                           setStake(amount);
                           setCustomStake("");
+                          setWagerTermsAccepted(false);
                         }}
                         className={`rounded-lg border px-3 py-2.5 font-mono text-xs tabular-nums transition-colors disabled:opacity-35 ${
                           !customStake && stake === amount
@@ -305,7 +309,7 @@ export function MatchmakingModal({
                       max={activeSettings.maxBuyIn}
                       placeholder={`Custom buy-in (${activeSettings.minBuyIn}–${activeSettings.maxBuyIn})`}
                       value={customStake}
-                      onChange={(e) => setCustomStake(e.target.value)}
+                      onChange={(e) => { setCustomStake(e.target.value); setWagerTermsAccepted(false); }}
                       className="w-full rounded-lg border border-white/10 bg-[#0B0E14] px-3 py-1.5 font-mono text-xs text-white placeholder:text-slate-500"
                     />
                   </div>
@@ -314,13 +318,19 @@ export function MatchmakingModal({
                   <p className="mt-2 flex items-center gap-1.5 text-[11px] text-slate-400">
                     <Coins className="h-3.5 w-3.5 text-[#D4A359]" />
                     <span>
-                      Prize pool: {Math.floor(effectiveStake * playerCount * (1 - activeSettings.commissionBps / 10_000)).toLocaleString()} TRC after{" "}
-                      {(activeSettings.commissionBps / 100).toFixed(1).replace(/\.0$/, "")}% commission.
+                      Prize pool: {Math.floor(effectiveStake * playerCount * (1 - MANDATORY_HOUSE_COMMISSION_BPS / 10_000)).toLocaleString()} TRC after{" "}
+                      {(MANDATORY_HOUSE_COMMISSION_BPS / 100).toFixed(0)}% commission.
                     </span>
                   </p>
                 ) : null}
               </div>
 
+              {effectiveStake > 0 ? (
+                <label className="flex items-start gap-2 rounded-lg border border-[#D4A359]/25 bg-[#D4A359]/5 p-3 text-xs text-slate-300">
+                  <input type="checkbox" checked={wagerTermsAccepted} onChange={(e) => setWagerTermsAccepted(e.target.checked)} className="mt-0.5 accent-[#D4A359]" />
+                  <span>I accept the {effectiveStake.toLocaleString()} TRC matchmaking buy-in. It is reserved in escrow and a fixed 10% commission is deducted before payouts. Cancellation refunds the reserved stake.</span>
+                </label>
+              ) : null}
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-slate-300">Rating Range</label>
                 <div className="grid grid-cols-3 gap-1 rounded-lg border border-white/10 bg-[#0B0E14] p-1">
@@ -349,7 +359,7 @@ export function MatchmakingModal({
 
               <button
                 type="button"
-                disabled={busy}
+                disabled={busy || (effectiveStake > 0 && !wagerTermsAccepted)}
                 onClick={() => void handleFindMatch()}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#D4A359] px-4 py-3 text-sm font-semibold text-[#0C0F14] transition-colors hover:bg-[#E2B56E] disabled:opacity-50"
               >

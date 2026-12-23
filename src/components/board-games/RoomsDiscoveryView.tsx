@@ -67,6 +67,7 @@ export function RoomsDiscoveryView({
   const [inviteStatus, setInviteStatus] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
   const [busyAction, setBusyAction] = useState(false);
+  const [joinTermsAccepted, setJoinTermsAccepted] = useState(false);
 
   const loadRooms = useCallback(async () => {
     setLoading(true);
@@ -152,7 +153,7 @@ export function RoomsDiscoveryView({
     };
   }, [roomId, codeInput, router]);
 
-  async function joinRoom(targetRoomId: string, game: GameId, code?: string) {
+  async function joinRoom(targetRoomId: string, game: GameId, code?: string, termsAccepted = false) {
     setBusyAction(true);
     setError(null);
     setWaitingError(null);
@@ -160,7 +161,7 @@ export function RoomsDiscoveryView({
       const res = await fetch(`/api/board-games/rooms/${encodeURIComponent(targetRoomId)}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: "join", code }),
+        body: JSON.stringify({ action: "join", code, termsAccepted }),
       });
       const json = await res.json();
       if (!json.ok) {
@@ -292,6 +293,18 @@ export function RoomsDiscoveryView({
                   <span>{copiedLink ? "Link Copied" : `Code: ${activeRoom.code}`}</span>
                 </button>
               ) : null}
+              {isHost && activeRoom.visibility === "private" ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const href = `${window.location.origin}/games/private-requests?game=${activeRoom.game}&roomId=${encodeURIComponent(activeRoom.id)}`;
+                    navigator.clipboard?.writeText(href).then(() => { setCopiedLink(true); window.setTimeout(() => setCopiedLink(false), 1800); }).catch(() => setWaitingError("Could not copy access-request link."));
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200"
+                >
+                  <Copy className="h-3.5 w-3.5" /> Copy access request link
+                </button>
+              ) : null}
               <Link href={`/games/${defaultGame}/rooms`} className="rounded-lg border border-white/15 px-3 py-2 text-xs text-slate-300">
                 All Rooms
               </Link>
@@ -350,11 +363,17 @@ export function RoomsDiscoveryView({
             )}
 
             <div className="flex flex-wrap gap-2">
+              {!isSeated && activeRoom.entryFee > 0 && activeRoom.status === "open" ? (
+                <label className="max-w-xl flex items-start gap-2 text-xs text-slate-300">
+                  <input type="checkbox" checked={joinTermsAccepted} onChange={(e) => setJoinTermsAccepted(e.target.checked)} className="mt-0.5 accent-[#D4A359]" />
+                  <span>I accept the {activeRoom.entryFee.toLocaleString()} TRC buy-in for my seat. It is held in escrow, and the platform deducts a fixed 10% commission before payouts. The host’s room rent is separate.</span>
+                </label>
+              ) : null}
               {!isSeated && activeRoom.status === "open" && activeRoom.seated < activeRoom.maxPlayers ? (
                 <button
                   type="button"
-                  disabled={busyAction}
-                  onClick={() => void joinRoom(activeRoom.id, activeRoom.game, activeRoom.code ?? (codeInput || undefined))}
+                  disabled={busyAction || (activeRoom.entryFee > 0 && !joinTermsAccepted)}
+                  onClick={() => void joinRoom(activeRoom.id, activeRoom.game, activeRoom.code ?? (codeInput || undefined), activeRoom.entryFee === 0 || joinTermsAccepted)}
                   className="rounded-lg bg-[#D4A359] px-4 py-2 text-xs font-semibold text-[#0C0F14] hover:bg-[#E2B56E]"
                 >
                   Join Table{activeRoom.entryFee > 0 ? ` (${activeRoom.entryFee} TRC)` : ""}
@@ -659,11 +678,12 @@ export function RoomsDiscoveryView({
                         type="button"
                         disabled={busyAction}
                         onClick={() => {
-                          if (room.visibility === "private" && !room.code) {
+                          if (room.entryFee > 0 || (room.visibility === "private" && !room.code)) {
                             setCodeModalRoom(room);
-                            setCodeInput("");
+                            setCodeInput(room.code ?? "");
+                            setJoinTermsAccepted(false);
                           } else {
-                            void joinRoom(room.id, room.game, room.code ?? undefined);
+                            void joinRoom(room.id, room.game, room.code ?? undefined, true);
                           }
                         }}
                         className="shrink-0 whitespace-nowrap rounded-lg bg-[#D4A359] px-4 py-2 text-xs font-semibold text-[#0C0F14] transition-colors hover:bg-[#E2B56E]"
@@ -684,14 +704,14 @@ export function RoomsDiscoveryView({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              void joinRoom(codeModalRoom.id, codeModalRoom.game, codeInput);
+              void joinRoom(codeModalRoom.id, codeModalRoom.game, codeInput || codeModalRoom.code || undefined, codeModalRoom.entryFee === 0 || joinTermsAccepted);
             }}
             className="w-full max-w-sm space-y-4 rounded-2xl border border-white/15 bg-[#131820] p-6"
           >
             <div>
-              <h3 className="font-display text-base font-semibold text-white">Private Room Code</h3>
+              <h3 className="font-display text-base font-semibold text-white">{codeModalRoom.entryFee > 0 ? "Confirm Wager Entry" : "Private Room Access"}</h3>
               <p className="mt-1 text-xs text-slate-400">
-                Enter the code to join <strong>{codeModalRoom.name}</strong>.
+                Enter the room code if required to join <strong>{codeModalRoom.name}</strong>. Approved access requests do not need a code.
               </p>
             </div>
             <input
@@ -700,9 +720,14 @@ export function RoomsDiscoveryView({
               onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
               placeholder="e.g. A4F92C"
               aria-label="Private room code"
-              required
               className="w-full rounded-lg border border-white/15 bg-[#0B0E14] px-3 py-2 font-mono text-sm uppercase text-white"
             />
+            {codeModalRoom.entryFee > 0 ? (
+              <label className="flex items-start gap-2 text-xs text-slate-300">
+                <input type="checkbox" checked={joinTermsAccepted} onChange={(e) => setJoinTermsAccepted(e.target.checked)} className="mt-0.5 accent-[#D4A359]" />
+                <span>I accept the {codeModalRoom.entryFee.toLocaleString()} TRC buy-in. It is held in escrow and a fixed 10% platform commission is deducted before payouts. The host’s private room rent is not part of my buy-in.</span>
+              </label>
+            ) : null}
             {error ? <p className="text-xs text-rose-300">{error}</p> : null}
             <div className="flex justify-end gap-2">
               <button
@@ -712,8 +737,8 @@ export function RoomsDiscoveryView({
               >
                 Cancel
               </button>
-              <button type="submit" disabled={busyAction} className="rounded-lg bg-[#D4A359] px-4 py-2 text-xs font-semibold text-[#0C0F14]">
-                Join Private Table
+              <button type="submit" disabled={busyAction || (codeModalRoom.entryFee > 0 && !joinTermsAccepted)} className="rounded-lg bg-[#D4A359] px-4 py-2 text-xs font-semibold text-[#0C0F14]">
+                Join Table
               </button>
             </div>
           </form>

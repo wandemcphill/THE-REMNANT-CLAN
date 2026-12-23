@@ -142,6 +142,7 @@ function when(ms: number | null | undefined): string {
 export function QuickMatchPanel({ onEnterMatch, onClose }: { onEnterMatch: (matchId: string) => void; onClose: () => void }) {
   const config = useConfig();
   const [stake, setStake] = useState(0);
+  const [wagerTermsAccepted, setWagerTermsAccepted] = useState(false);
   const [players, setPlayers] = useState(2);
   const [rulesetId, setRulesetId] = useState('TRC_WHOT_STANDARD_V1');
   const [status, setStatus] = useState<QueueStatus>({ state: 'idle' });
@@ -181,7 +182,7 @@ export function QuickMatchPanel({ onEnterMatch, onClose }: { onEnterMatch: (matc
   const join = async () => {
     setBusy(true);
     setError(null);
-    const r = await whotApi.queueJoin({ rulesetId, playerCount: players, stake });
+    const r = await whotApi.queueJoin({ rulesetId, playerCount: players, stake, termsAccepted: stake > 0 && wagerTermsAccepted });
     setBusy(false);
     if (!r.ok) return setError(r.error);
     setStatus(r.status);
@@ -222,7 +223,7 @@ export function QuickMatchPanel({ onEnterMatch, onClose }: { onEnterMatch: (matc
             Stake
             <div className="mt-1 flex flex-wrap gap-2">
               {stakeOptions(config).map((s) => (
-                <button key={s} type="button" onClick={() => setStake(s)} aria-pressed={stake === s} className={`rounded-lg border px-3 py-2 text-sm font-bold ${stake === s ? 'border-[#F5C542] bg-[#F5C542]/15 text-[#F5C542]' : 'border-white/15 text-[#E7E9EE]'}`}>
+                <button key={s} type="button" onClick={() => { setStake(s); setWagerTermsAccepted(false); }} aria-pressed={stake === s} className={`rounded-lg border px-3 py-2 text-sm font-bold ${stake === s ? 'border-[#F5C542] bg-[#F5C542]/15 text-[#F5C542]' : 'border-white/15 text-[#E7E9EE]'}`}>
                   {s === 0 ? 'Free' : trc(s)}
                 </button>
               ))}
@@ -251,8 +252,14 @@ export function QuickMatchPanel({ onEnterMatch, onClose }: { onEnterMatch: (matc
             {stake > 0 && <span className="mt-1 block text-[11px] text-[#9EA4B3]">Paid tables only use rulesets approved for paid competition.</span>}
           </label>
           <PrizeBox stake={stake} players={players} preset="winner_takes_all" />
+          {stake > 0 && (
+            <label className="flex items-start gap-2 rounded-lg border border-[#F5C542]/25 bg-[#17140D] p-3 text-xs text-[#E7E9EE]">
+              <input type="checkbox" checked={wagerTermsAccepted} onChange={(e) => setWagerTermsAccepted(e.target.checked)} className="mt-0.5" />
+              <span>I confirm the {trc(stake)} TRC Coin buy-in is reserved from my wallet when I join this queue. A fixed 10% platform commission is deducted from the final pot; I receive a refund if I cancel or no match is formed.</span>
+            </label>
+          )}
           <div className="text-xs text-[#9EA4B3]">{waiting > 0 ? `${waiting} player${waiting === 1 ? '' : 's'} already waiting at this stake.` : 'Nobody is waiting at this stake yet. You will be first in line.'}</div>
-          <button type="button" data-testid="quick-match-join" className={`${btnPrimary} w-full`} onClick={join} disabled={busy || !config?.enabled}>
+          <button type="button" data-testid="quick-match-join" className={`${btnPrimary} w-full`} onClick={join} disabled={busy || !config?.enabled || (stake > 0 && !wagerTermsAccepted)}>
             {stake > 0 ? `Find a ${trc(stake)} match` : 'Find a free match'}
           </button>
           <p className="text-[11px] text-[#7C8496]">No opponents? You can always practise offline against the computer from the lobby.</p>
@@ -558,6 +565,8 @@ function RoomCreator({ config, savedRulesets, initialMaxPlayers = 4, initialTitl
     maxPlayers: initialMaxPlayers,
     stake: 0,
     termsAccepted: false,
+    rentalDurationHours: 24 as 24 | 48,
+    rentalTermsAccepted: false,
     prizePreset: 'winner_takes_all' as keyof typeof PRIZE_PRESETS,
     spectatorsAllowed: true,
     waitlistAllowed: true,
@@ -577,6 +586,11 @@ function RoomCreator({ config, savedRulesets, initialMaxPlayers = 4, initialTitl
   const submit = async () => {
     setBusy(true);
     setError(null);
+    const isRentedPrivateRoom = form.kind === "casual" && form.visibility === "private" && form.stake > 0;
+    if (isRentedPrivateRoom && !form.rentalTermsAccepted) {
+      setBusy(false);
+      return setError("Confirm the separate private-room rental charge before creating this room.");
+    }
     const startsAt = form.startsAt ? new Date(form.startsAt).getTime() : undefined;
     const r = await whotApi.createRoom({
       kind: form.kind,
@@ -586,7 +600,9 @@ function RoomCreator({ config, savedRulesets, initialMaxPlayers = 4, initialTitl
       customRuleset: saved,
       maxPlayers: form.maxPlayers,
       stake: form.stake,
-       termsAccepted: form.stake > 0 && form.termsAccepted,
+      termsAccepted: form.stake > 0 && form.termsAccepted,
+      rentalDurationHours: form.rentalDurationHours,
+      rentalTermsAccepted: isRentedPrivateRoom && form.rentalTermsAccepted,
       prizePreset: form.stake > 0 ? form.prizePreset : undefined,
       spectatorsAllowed: form.spectatorsAllowed,
       waitlistAllowed: form.waitlistAllowed,
@@ -690,6 +706,22 @@ function RoomCreator({ config, savedRulesets, initialMaxPlayers = 4, initialTitl
             <input className={`${inputCls} mt-1`} value={form.passcode} maxLength={24} onChange={(e) => set('passcode', e.target.value)} />
           </label>
         )}
+        {form.kind === "casual" && form.visibility === "private" && form.stake > 0 && (
+          <div className="col-span-2 space-y-2 rounded-lg border border-[#F5C542]/25 bg-[#17140D] p-3 text-xs text-[#E7E9EE]">
+            <label className="flex items-center justify-between gap-3">
+              <span className="font-semibold">Private room duration</span>
+              <select className={inputCls} value={form.rentalDurationHours} onChange={(e) => { set("rentalDurationHours", Number(e.target.value) as 24 | 48); set("rentalTermsAccepted", false); }}>
+                <option value={24}>24 hours · 200 TRC</option>
+                <option value={48}>48 hours · 300 TRC</option>
+              </select>
+            </label>
+            <p className="text-[#9EA4B3]">This is a separate host rental charge. It is not part of participant buy-ins or the prize pool.</p>
+            <label className="flex items-start gap-2">
+              <input type="checkbox" checked={form.rentalTermsAccepted} onChange={(e) => set("rentalTermsAccepted", e.target.checked)} className="mt-0.5" />
+              <span>I agree to pay {form.rentalDurationHours === 24 ? "200" : "300"} TRC for this private room duration.</span>
+            </label>
+          </div>
+        )}
       </div>
       <div className="flex flex-wrap gap-4 text-xs text-[#C8CDD8]">
         <label className="flex items-center gap-2">
@@ -700,7 +732,7 @@ function RoomCreator({ config, savedRulesets, initialMaxPlayers = 4, initialTitl
         </label>
       </div>
       <PrizeBox stake={form.stake} players={form.maxPlayers} preset={form.prizePreset} />
-      <button type="button" className={`${btnPrimary} w-full`} onClick={submit} disabled={busy || form.title.trim().length < 3 || (form.stake > 0 && !form.termsAccepted)}>
+      <button type="button" className={`${btnPrimary} w-full`} onClick={submit} disabled={busy || form.title.trim().length < 3 || (form.stake > 0 && !form.termsAccepted) || (form.kind === 'casual' && form.visibility === 'private' && form.stake > 0 && !form.rentalTermsAccepted)}>
         Create room
       </button>
     </div>
@@ -738,6 +770,7 @@ function RoomLobby({ roomRef, code, onEnterMatch, onWatchMatch, onBack, onClose 
   const [busy, setBusy] = useState(false);
   const [terms, setTerms] = useState(false);
   const [joinTerms, setJoinTerms] = useState(false);
+  const [requestLinkCopied, setRequestLinkCopied] = useState(false);
   const entered = useRef(false);
 
   const load = useCallback(async () => {
@@ -779,6 +812,15 @@ function RoomLobby({ roomRef, code, onEnterMatch, onWatchMatch, onBack, onClose 
       {!room && !error && <p className="py-6 text-center text-sm text-[#9EA4B3]">Loading…</p>}
       {room && d && (
         <div className="space-y-3">
+          {room.visibility === "private" && d.you.isHost && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#F5C542]/20 bg-[#17140D] p-3">
+              <p className="text-xs text-[#C8CDD8]">Share a separate access-request link. Members can ask you for approval without using the public requests feed.</p>
+              <button type="button" className={btnGhost} onClick={() => {
+                const href = `${window.location.origin}/games/private-requests?game=whot&roomId=${encodeURIComponent(room.id)}`;
+                void navigator.clipboard.writeText(href).then(() => { setRequestLinkCopied(true); window.setTimeout(() => setRequestLinkCopied(false), 2200); }).catch(() => setError("Could not copy the access-request link."));
+              }}>{requestLinkCopied ? "Copied" : "Copy access-request link"}</button>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
             <Fact label="Status" value={room.status.replace('_', ' ')} />
             <Fact label="Seats" value={`${room.seatsTaken}/${room.maxPlayers}`} />

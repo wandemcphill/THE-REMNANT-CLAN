@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Coins, Globe, Lock, ShieldAlert, X } from "lucide-react";
 import { SCRABBLE_RULESETS } from "@/lib/games/scrabble/constants";
 import { listEnabledCheckersRulesets } from "@/lib/games/checkers/rulesets";
-import { calculatePrizePool, validatePrizeFormula, type PrizeFormula } from "@/lib/board-games/finance";
+import { MANDATORY_HOUSE_COMMISSION_BPS, calculatePrizePool, validatePrizeFormula, type PrizeFormula } from "@/lib/board-games/finance";
 import type { GameId, GameSettings, RoomVisibility } from "@/lib/board-games/model";
 
 interface CreateRoomModalProps {
@@ -29,6 +29,9 @@ export function CreateRoomModal({
     defaultGame === "scrabble" ? "TRC Scrabble Champions Table" : "TRC Checkers Arena Match",
   );
   const [visibility, setVisibility] = useState<RoomVisibility>("public");
+  const [rentalDurationHours, setRentalDurationHours] = useState<24 | 48>(24);
+  const [rentalTermsAccepted, setRentalTermsAccepted] = useState(false);
+  const [wagerTermsAccepted, setWagerTermsAccepted] = useState(false);
   const [isWagered, setIsWagered] = useState(false);
   const activeSettings = settings[game];
   const [entryFee, setEntryFee] = useState(() => Math.max(activeSettings.minBuyIn, Math.min(500, activeSettings.maxBuyIn)));
@@ -68,6 +71,8 @@ export function CreateRoomModal({
   );
 
   const wageringAllowed = realValueEnabled && activeSettings.wageringEnabled;
+  const roomRent = rentalDurationHours === 24 ? 200 : 300;
+  const needsRoomRent = visibility === "private" && isWagered;
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -147,12 +152,12 @@ export function CreateRoomModal({
         buyInPerPlayer: entryFee,
         participantCount: maxPlayers,
         formula,
-        commissionBps: activeSettings.commissionBps,
+        commissionBps: MANDATORY_HOUSE_COMMISSION_BPS,
       });
     } catch {
       return null;
     }
-  }, [isWagered, entryFee, maxPlayers, formula, formulaValidation.valid, activeSettings.commissionBps]);
+  }, [isWagered, entryFee, maxPlayers, formula, formulaValidation.valid, MANDATORY_HOUSE_COMMISSION_BPS]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -161,8 +166,17 @@ export function CreateRoomModal({
       setError(formulaValidation.errors.join(" "));
       return;
     }
-    if (isWagered && entryFee > walletBalance) {
-      setError(`Insufficient TRC Coins. Your spendable balance is ${walletBalance.toLocaleString()} TRC.`);
+    if (isWagered && !wagerTermsAccepted) {
+      setError("Confirm the TRC buy-in, escrow and fixed 10% platform commission before creating this wager room.");
+      return;
+    }
+    if (needsRoomRent && !rentalTermsAccepted) {
+      setError("Confirm the separate private-room rental charge before creating this room.");
+      return;
+    }
+    const totalHostDebit = (isWagered ? entryFee : 0) + (needsRoomRent ? roomRent : 0);
+    if (totalHostDebit > walletBalance) {
+      setError(`Insufficient TRC Coins. This room requires ${totalHostDebit.toLocaleString()} TRC from your spendable balance.`);
       return;
     }
 
@@ -184,6 +198,9 @@ export function CreateRoomModal({
           allowSpectatorChat: activeSettings.spectatorsEnabled && allowSpectators ? allowSpectatorChat : false,
           spectatorDelaySeconds: isWagered && allowSpectators ? spectatorDelaySeconds : 0,
           formula,
+          termsAccepted: isWagered && wagerTermsAccepted,
+          rentalDurationHours,
+          rentalTermsAccepted: needsRoomRent && rentalTermsAccepted,
         }),
       });
       const json = await response.json();
@@ -390,7 +407,7 @@ export function CreateRoomModal({
               <div>
                 <p className="text-sm font-medium text-white">Entry Type</p>
                 <p className="text-xs text-slate-400">
-                  Wagers hold stakes in TRC escrow with {(activeSettings.commissionBps / 100).toFixed(1).replace(/\.0$/, "")}% commission
+                  Wagers hold stakes in TRC escrow with 10% commission
                 </p>
               </div>
               <div className="flex items-center gap-1 rounded-lg border border-white/10 bg-[#161C26] p-1">
@@ -424,6 +441,31 @@ export function CreateRoomModal({
                     ? "Real-value wagering is gated on this deployment. Create a Free Ranked table instead."
                     : "Wagering is currently switched off for this game by TRC staff."}
                 </span>
+              </div>
+            ) : null}
+
+            {isWagered ? (
+              <div className="space-y-3 border-t border-white/10 pt-3">
+                <label className="flex items-start gap-2 text-xs text-slate-300">
+                  <input type="checkbox" checked={wagerTermsAccepted} onChange={(e) => setWagerTermsAccepted(e.target.checked)} className="mt-0.5 accent-[#D4A359]" />
+                  <span>I confirm the TRC Coin buy-in is held in escrow and the platform deducts a fixed 10% commission from the wager pool before prize distribution.</span>
+                </label>
+                {needsRoomRent ? (
+                  <div className="space-y-2 rounded-lg border border-amber-300/20 bg-amber-300/5 p-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-xs font-semibold text-white">Private room rental (separate from the wager)</p>
+                      <select value={rentalDurationHours} onChange={(e) => { setRentalDurationHours(Number(e.target.value) as 24 | 48); setRentalTermsAccepted(false); }} className="rounded-md border border-white/15 bg-[#0B0E14] px-2 py-1 text-xs text-white">
+                        <option value={24}>24 hours · 200 TRC</option>
+                        <option value={48}>48 hours · 300 TRC</option>
+                      </select>
+                    </div>
+                    <p className="text-xs text-slate-400">The host pays {roomRent} TRC separately. This rental charge is not added to any player's buy-in, escrow pool or winner's prize.</p>
+                    <label className="flex items-start gap-2 text-xs text-slate-300">
+                      <input type="checkbox" checked={rentalTermsAccepted} onChange={(e) => setRentalTermsAccepted(e.target.checked)} className="mt-0.5 accent-[#D4A359]" />
+                      <span>I agree to pay {roomRent} TRC for this private room duration.</span>
+                    </label>
+                  </div>
+                ) : null}
               </div>
             ) : null}
 
@@ -567,7 +609,7 @@ export function CreateRoomModal({
                     </span>
                     <span className="text-slate-500">·</span>
                     <span>
-                      Platform Fee ({(activeSettings.commissionBps / 100).toFixed(1).replace(/\.0$/, "")}%):{" "}
+                      Platform Fee (10%):{" "}
                       <strong className="font-mono tabular-nums text-slate-200">{previewCalc.houseCommissionAmount.toLocaleString()} TRC</strong>
                     </span>
                     <span className="text-slate-500">·</span>

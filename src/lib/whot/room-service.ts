@@ -16,6 +16,8 @@ import {
   type PrizePoolBreakdown,
 } from "@/lib/games/whot/marketplace/finance";
 import type { WhotRuleset } from "@/lib/games/whot/rulesets/types";
+import { noOpRoomRentalGateway, type RentalDurationHours, type RoomRentalGateway } from "@/lib/games/private-room-rentals";
+import type { PrivateRoomGame } from "@/lib/games/private-room-access";
 import { openEntry, refundEntry, type LedgerDeps } from "./ledger";
 import { fitFormula, type WhotMatchService } from "./match-service";
 import { resolveRuleset, type ProfileLookup } from "./matchmaking";
@@ -40,6 +42,8 @@ export interface RoomDeps {
   notify?: NotifyFn;
   realValue?: () => boolean;
   now?: () => number;
+  rentals?: RoomRentalGateway;
+  privateRoomAccess?: (game: PrivateRoomGame, roomId: string, userId: string) => Promise<boolean>;
 }
 
 export interface CreateRoomInput {
@@ -53,6 +57,8 @@ export interface CreateRoomInput {
   minPlayers?: number;
   stake?: number;
   termsAccepted?: boolean;
+  rentalDurationHours?: RentalDurationHours;
+  rentalTermsAccepted?: boolean;
   prizePreset?: keyof typeof PRIZE_PRESETS | "custom";
   prizeFormula?: PrizeDistributionFormula;
   spectatorsAllowed?: boolean;
@@ -112,6 +118,7 @@ export interface RoomListing {
   matchId: string | null;
   gamesPlayed: number;
   createdAt: number;
+  expiresAt?: number | null;
 }
 
 export function previewPrize(stake: number, players: number, formula: PrizeDistributionFormula): PrizePoolBreakdown | null {
@@ -158,6 +165,12 @@ export class WhotRoomService {
     const stakeCheck = validateStake(settings, stake);
     if (!stakeCheck.ok) return stakeCheck;
     const paid = stake > 0;
+    const visibility: RoomRow["visibility"] = input.visibility === "private" ? "private" : "public";
+    const rentalDurationHours: RentalDurationHours = input.rentalDurationHours === 48 ? 48 : 24;
+    const isRentedPrivateRoom = kind === "casual" && visibility === "private" && paid;
+    if (isRentedPrivateRoom && input.rentalTermsAccepted !== true) {
+      return fail(400, "RENTAL_TERMS_REQUIRED", "Confirm the separate private-room rental charge: 200 TRC for 24 hours or 300 TRC for 48 hours.");
+    }
     if (paid && input.termsAccepted !== true) {
       return fail(400, "TERMS_REQUIRED", `Confirm the ${stake} TRC buy-in, escrow terms and 10% platform commission before creating this room.`);
     }
@@ -222,7 +235,7 @@ export class WhotRoomService {
           code: makeCode(),
           hostUserId: hostId,
           kind,
-          visibility: input.visibility === "private" ? "private" : "public",
+          visibility,
           title,
           description,
           status: "open",
@@ -247,6 +260,7 @@ export class WhotRoomService {
           version: 0,
           createdAt: now,
           updatedAt: now,
+          expiresAt: isRentedPrivateRoom ? now + rentalDurationHours * 60 * 60_000 : null,
           closedAt: null,
         });
       } catch (err) {
@@ -259,6 +273,18 @@ export class WhotRoomService {
       if (!seated.ok) {
         await this.store.update("rooms", { id: room.id }, { status: "cancelled", closedAt: now, updatedAt: now });
         return seated;
+      }
+    }
+    if (isRentedPrivateRoom) {
+      try {
+        const rental = await (this.deps.rentals ?? noOpRoomRentalGateway).hold({
+          game: "whot", roomId: room.id, hostUserId: hostId, durationHours: rentalDurationHours,
+        });
+        await this.store.update("rooms", { id: room.id }, { expiresAt: rental.expiresAt, updatedAt: now });
+        room.expiresAt = rental.expiresAt;
+      } catch (error) {
+        await this.cancelInternal(room, "private-room rental could not be reserved");
+        return fail(402, "ROOM_RENTAL", error instanceof Error ? error.message : "Could not reserve the private-room rental.");
       }
     }
     return ok({ room: (await this.listingFor((await this.store.one("rooms", { id: room.id }))!, hostId, true))! });
@@ -322,6 +348,7 @@ export class WhotRoomService {
       matchId: room.status === "live" && room.spectatorsAllowed ? room.matchId : null,
       gamesPlayed: room.gamesPlayed,
       createdAt: room.createdAt,
+      expiresAt: room.expiresAt ?? null,
     };
   }
 
@@ -377,7 +404,10 @@ export class WhotRoomService {
     const seated = seats.some((s) => s.userId === viewerId);
     const mine = await this.store.one("waitlist", { roomId: room.id, userId: viewerId, status: "queued" });
     const waitlisted = mine != null;
-    if (room.visibility === "private" && !isHost && !seated && !waitlisted && ctx.code?.toUpperCase() !== room.code) {
+    const approvedRequest = room.visibility === "private" && !isHost && !seated
+      ? await this.deps.privateRoomAccess?.("whot", room.id, viewerId) ?? false
+      : false;
+    if (room.visibility === "private" && !isHost && !seated && !waitlisted && !approvedRequest && ctx.code?.toUpperCase() !== room.code) {
       return fail(404, "ROOM_NOT_FOUND", "Room not found");
     }
     const ahead = mine ? await this.store.count("waitlist", { roomId: room.id, status: "queued", seq: { lt: mine.seq } }) : 0;
@@ -396,6 +426,7 @@ export class WhotRoomService {
     if (room.visibility === "public") return true;
     if (room.hostUserId === userId) return true;
     if (ctx.code && ctx.code.toUpperCase() === room.code) return true;
+    if (await this.deps.privateRoomAccess?.("whot", room.id, userId)) return true;
     return (await this.store.count("roomSeats", { roomId: room.id, userId })) > 0 || (await this.store.count("waitlist", { roomId: room.id, userId, status: "queued" })) > 0;
   };
 
@@ -404,7 +435,10 @@ export class WhotRoomService {
   async join(ref: string, userId: string, ctx: { code?: string; passcode?: string; termsAccepted?: boolean } = {}): Promise<ServiceResult<{ room: RoomListing; seat: number }>> {
     const room = await this.resolve(ref);
     if (!room) return fail(404, "ROOM_NOT_FOUND", "Room not found");
-    if (room.visibility === "private" && room.hostUserId !== userId && ctx.code?.toUpperCase() !== room.code) return fail(404, "ROOM_NOT_FOUND", "Room not found");
+    const approvedRequest = room.visibility === "private" && room.hostUserId !== userId
+      ? await this.deps.privateRoomAccess?.("whot", room.id, userId) ?? false
+      : false;
+    if (room.visibility === "private" && room.hostUserId !== userId && !approvedRequest && ctx.code?.toUpperCase() !== room.code) return fail(404, "ROOM_NOT_FOUND", "Room not found");
     if (!passOk(room, ctx.passcode)) return fail(403, "BAD_PASSCODE", "Wrong room passcode");
     if (room.stakeTrc > 0 && ctx.termsAccepted !== true) {
       return fail(400, "TERMS_REQUIRED", `Accept the ${room.stakeTrc} TRC buy-in, escrow terms and 10% platform commission before joining.`);
@@ -598,6 +632,13 @@ export class WhotRoomService {
         formula: room.prizeFormula,
       });
       await this.store.update("rooms", { id: room.id }, { matchId: match.id, updatedAt: now });
+      if (room.kind === "casual" && room.visibility === "private" && room.stakeTrc > 0) {
+        try {
+          await (this.deps.rentals ?? noOpRoomRentalGateway).settle("whot", room.id);
+        } catch (rentalError) {
+          console.error("[whot] rental settlement pending; match remains live for reconciliation", room.id, rentalError);
+        }
+      }
       await this.deps.notify?.(seats.map((s) => s.userId), { title: "Your Whot game is starting", body: room.title, url: `/games/whot-arena/match/${match.id}` });
       return ok({ matchId: match.id });
     } catch (err) {
@@ -630,6 +671,8 @@ export class WhotRoomService {
       }
     }
     await this.store.update("waitlist", { roomId: room.id, status: "queued" }, { status: "expired", resolvedAt: now });
+    try { await (this.deps.rentals ?? noOpRoomRentalGateway).refund("whot", room.id); }
+    catch (error) { console.error("[whot] private room rent refund pending", error); }
     if (seats.length > 0) {
       await this.deps.notify?.(seats.map((s) => s.userId), { title: "Room cancelled", body: `${room.title} was cancelled (${reason}). Any stake has been refunded.`, url: "/games/whot-arena" });
     }
@@ -672,6 +715,7 @@ export class WhotRoomService {
   async sweep(): Promise<{ started: number; cancelled: number; closed: number; reconciled: number }> {
     const now = this.now();
     const settings = await loadSettings(this.store, now);
+    try { await this.deps.rentals?.reconcileActive?.(); } catch (error) { console.error("[whot] private room rental reconciliation failed", error); }
     let started = 0;
     let cancelled = 0;
     let closed = 0;
@@ -696,8 +740,22 @@ export class WhotRoomService {
         cancelled += 1;
       }
     }
-    // Idle casual rooms
+    // End a private wager room at the exact end of the host's paid 24/48-hour rental.
+    // Cancellation refunds any still-held player entry and the room-rent clearing account.
+    for (const r of await this.store.select("rooms", {
+      kind: "casual",
+      visibility: "private",
+      status: "open",
+      expiresAt: { lte: now },
+    })) {
+      await this.cancelInternal(r, "private-room rental expired");
+      cancelled += 1;
+    }
+
+    // Idle casual rooms. A rented private wager room follows its selected 24/48-hour expiry,
+    // not the shorter default idle timeout.
     for (const r of await this.store.select("rooms", { kind: "casual", status: "open", updatedAt: { lt: now - settings.roomTtlMinutes * 60_000 } })) {
+      if (r.visibility === "private" && r.stakeTrc > 0 && r.expiresAt != null) continue;
       await this.cancelInternal(r, "idle timeout");
       cancelled += 1;
     }

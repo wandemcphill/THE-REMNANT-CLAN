@@ -22,6 +22,7 @@ export function LudoRoomClient({ roomId, viewerId }: { roomId: string; viewerId:
   const [loadError, setLoadError] = useState<string | null>(null);
   const [identifiers, setIdentifiers] = useState("");
   const [busy, setBusy] = useState(false);
+  const [requestLinkCopied, setRequestLinkCopied] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const routed = useRef(false);
 
@@ -102,6 +103,12 @@ export function LudoRoomClient({ roomId, viewerId }: { roomId: string; viewerId:
     <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr]">
       <div className="space-y-5">
         <Card title={room.name}>
+          {isHost && open ? (
+            <button type="button" className="trc-btn-quiet min-h-9 rounded-lg px-3 text-xs" onClick={() => {
+              const href = `${window.location.origin}/games/private-requests?game=ludo&roomId=${encodeURIComponent(room.id)}`;
+              void navigator.clipboard.writeText(href).then(() => { setRequestLinkCopied(true); window.setTimeout(() => setRequestLinkCopied(false), 1800); }).catch(() => setError("Could not copy access-request link."));
+            }}>{requestLinkCopied ? "Access link copied" : "Copy private-room request link"}</button>
+          ) : null}
           <p className="text-sm text-[var(--trc-ink-muted)]">
             {rulesetLabel(room.rulesetId)} <span className="text-xs">({room.rulesetVersion})</span> · {room.playerCount} players · {room.status.replace("_", " ")}
             {open ? ` · closes in ${countdown(room.expiresAtMs - now)}` : ""}
