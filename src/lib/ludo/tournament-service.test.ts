@@ -132,6 +132,21 @@ describe("tournament registration", () => {
 });
 
 describe("tournament play", () => {
+  it("launches a 36-player tournament into nine four-player heats with a valid final path", async () => {
+    const ctx = setup();
+    const t = await newTournament(ctx, 36);
+    await register(ctx, t.id, 36);
+    const launched = await ctx.tournaments.launch(ctx.users[0].id, t.id);
+    expect(launched.ok).toBe(true);
+    const tables = await ctx.store.listTables(t.id);
+    const roundCounts = [1, 2, 3].map((round) => tables.filter((table) => table.roundNumber === round).length);
+    expect(roundCounts).toEqual([9, 3, 1]);
+    const firstRound = tables.filter((table) => table.roundNumber === 1);
+    expect(firstRound.every((table) => table.playerIds.length === 4)).toBe(true);
+    expect(new Set(firstRound.flatMap((table) => table.playerIds)).size).toBe(36);
+    expect(tables.find((table) => table.isFinal)?.seatsExpected).toBe(3);
+  });
+
   it("runs an 8-player bracket: 2 tables of 4, then a final, advancing only from completed matches", async () => {
     const ctx = setup();
     const t = await newTournament(ctx, 8);
