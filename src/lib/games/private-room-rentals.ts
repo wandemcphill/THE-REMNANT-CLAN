@@ -19,6 +19,7 @@ export interface RoomRentalGateway {
   hold(input: RoomRentalInput): Promise<{ amountTrc: number; expiresAt: number }>;
   settle(game: RentableGame, roomId: string): Promise<void>;
   refund(game: RentableGame, roomId: string): Promise<void>;
+  reconcileActive?(): Promise<void>;
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -57,6 +58,33 @@ export const supabaseRoomRentalGateway: RoomRentalGateway = {
   },
   async refund(game, roomId) {
     await callRpc("trc_game_room_rent_refund", { p_game: game, p_room_id: roomId });
+  },
+  async reconcileActive() {
+    const db = createServiceRoleClient();
+    if (!db) throw new Error("Private room rentals require the Supabase service role.");
+    const { data, error } = await db.from("trc_game_room_rentals")
+      .select("game,room_id,expires_at")
+      .eq("status", "held")
+      .limit(200);
+    if (error) throw new Error(error.message || "Could not reconcile room rentals.");
+    for (const rental of data ?? []) {
+      const game = rental.game as RentableGame;
+      let status: string | null = null;
+      if (game === "whot") {
+        const { data: room, error: roomError } = await db.from("trc_whot_rooms").select("status").eq("id", rental.room_id).maybeSingle();
+        if (roomError) throw new Error(roomError.message);
+        status = room?.status ?? null;
+      } else {
+        const { data: room, error: roomError } = await db.from("trc_board_rooms").select("status").eq("id", rental.room_id).eq("game", game).maybeSingle();
+        if (roomError) throw new Error(roomError.message);
+        status = room?.status ?? null;
+      }
+      if (status === "live" || status === "in_progress") {
+        await supabaseRoomRentalGateway.settle(game, rental.room_id);
+      } else if (status === null || status === "cancelled" || status === "completed" || Date.parse(String(rental.expires_at)) <= Date.now()) {
+        await supabaseRoomRentalGateway.refund(game, rental.room_id);
+      }
+    }
   },
 };
 
