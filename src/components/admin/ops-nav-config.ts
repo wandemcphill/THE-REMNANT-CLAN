@@ -195,6 +195,13 @@ export const ADMIN_OPS_ITEMS: readonly OpsNavItem[] = [
     activePath: "/admin/finance",
   },
   {
+    href: "/admin/platform-raffles",
+    label: "Platform Raffles",
+    icon: Ticket,
+    group: "treasury_draws",
+    adminOnly: true,
+  },
+  {
     href: "/admin/finance#arena-prize-desk",
     label: "Arena Prizes",
     icon: Tv,
