@@ -1,7 +1,7 @@
 import type { Difficulty, LudoEvent, LudoState, RulesetId } from "@/lib/games/ludo/types";
 
 export type PlayerCount = 2 | 3 | 4;
-export type TournamentSize = 8 | 16 | 32;
+export type TournamentSize = 8 | 16 | 32 | 36;
 export type MatchKind = "quick" | "room" | "tournament";
 export type MatchStatus = "waiting" | "live" | "completed" | "cancelled" | "abandoned";
 
