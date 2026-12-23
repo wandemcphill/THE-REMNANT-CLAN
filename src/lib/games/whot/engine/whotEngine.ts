@@ -484,6 +484,14 @@ function drawCardsFromMarket(state: WhotMatchState, player: WhotPlayerState, cou
   return drawn;
 }
 
+function selectMarketExhaustionWinner(state: WhotMatchState): WhotPlayerState {
+  return state.players.slice().sort((a, b) =>
+    calculateHandPoints(a.hand, state.ruleset) - calculateHandPoints(b.hand, state.ruleset) ||
+    a.hand.length - b.hand.length ||
+    a.seatIndex - b.seatIndex
+  )[0];
+}
+
 function finalizeRound(state: WhotMatchState, winnerId: string, reason: 'check_up' | 'market_exhausted'): void {
   state.roundWinnerId = winnerId;
   const winner = state.players.find((p) => p.id === winnerId)!;
@@ -735,7 +743,7 @@ export function applyPlayerAction(prevState: WhotMatchState, action: PlayerActio
         })
       );
       if (state.drawPile.length === 0 && state.ruleset.marketExhaustionPolicy === 'end_round_lowest_points') {
-        const best = state.players.slice().sort((a, b) => calculateHandPoints(a.hand, state.ruleset) - calculateHandPoints(b.hand, state.ruleset))[0];
+        const best = selectMarketExhaustionWinner(state);
         finalizeRound(state, best.id, 'market_exhausted');
         return state;
       }
@@ -775,9 +783,7 @@ export function applyPlayerAction(prevState: WhotMatchState, action: PlayerActio
       state.drawPile.length === 0 &&
       state.ruleset.marketExhaustionPolicy === 'end_round_lowest_points'
     ) {
-      const best = state.players
-        .slice()
-        .sort((a, b) => calculateHandPoints(a.hand, state.ruleset) - calculateHandPoints(b.hand, state.ruleset))[0];
+      const best = selectMarketExhaustionWinner(state);
       finalizeRound(state, best.id, 'market_exhausted');
       return state;
     }
