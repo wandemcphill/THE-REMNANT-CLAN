@@ -16,7 +16,7 @@ function localInputValue(ms: number): string {
 /** Tournaments of 8, 16, 32 or 36 players with at most four per table. Invited players enter free; the host pays the fee. */
 export function TournamentsTab({ config }: { config: PublicConfig | null }) {
   const router = useRouter();
-  const sizes = config?.tournamentSizes?.length ? config.tournamentSizes : [8, 16, 32];
+  const sizes = config?.tournamentSizes?.length ? config.tournamentSizes : [8, 16, 32, 36];
   const [mine, setMine] = useState<TournamentRecord[]>([]);
   const [invites, setInvites] = useState<Array<{ tournament: TournamentRecord; organiserName: string }>>([]);
   const [name, setName] = useState("");
