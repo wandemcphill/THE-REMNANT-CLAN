@@ -513,6 +513,16 @@ export const supabaseLudoStore: LudoStore = {
   async updateTable(id, patch) {
     await updateOne("trc_ludo_tournament_tables", { id }, toRow(patch));
   },
+  async completeTableIfLive(id, patch) {
+    const { data, error } = await client()
+      .from("trc_ludo_tournament_tables")
+      .update({ ...toRow(patch), status: "completed" })
+      .eq("id", id)
+      .eq("status", "live")
+      .select("id");
+    if (error) throw new Error(error.message);
+    return Array.isArray(data) && data.length === 1;
+  },
   async claimTableStatus(id, from, to) {
     return claimStatus("trc_ludo_tournament_tables", id, from, to);
   },
