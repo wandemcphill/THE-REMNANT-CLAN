@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { resolveNextRequestArenaAuth } from "@/lib/arena/http-handlers";
-import type { AuthoritativeInputCommand } from "@/lib/boxing/combat-authority";
+import { parseAuthoritativeInputCommand } from "@/lib/boxing/combat-authority";
 import { getBoxingEcosystemService } from "@/lib/boxing/ecosystem-service";
 import { handleBoxingError, readJsonBody, withAuthenticatedMember } from "@/lib/boxing/runtime";
 import { sanitizeText } from "@/lib/boxing/validation";
@@ -44,9 +44,9 @@ export async function PATCH(
   const { roomId } = await context.params;
   return withAuthenticatedMember(request, async ({ userId }) => {
     const body = await readJsonBody(request);
-    const command = body.command as AuthoritativeInputCommand | undefined;
-    if (!command || typeof command.type !== "string") {
-      return NextResponse.json({ ok: false, error: "Valid combat command required.", code: "VALIDATION_ERROR" }, { status: 400 });
+    const command = parseAuthoritativeInputCommand(body.command);
+    if (!command) {
+      return NextResponse.json({ ok: false, error: "Invalid combat command payload.", code: "VALIDATION_ERROR" }, { status: 400 });
     }
     const room = await getBoxingEcosystemService().submitRoomCombatInput({
       userId,
