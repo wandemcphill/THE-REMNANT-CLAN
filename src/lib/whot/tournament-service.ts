@@ -234,15 +234,16 @@ export class WhotTournamentService {
 
   // ── register / withdraw / cancel ─────────────────────────────────────────────
 
-  async register(ref: string, userId: string, code?: string): Promise<ServiceResult<{ slot: number }>> {
+  async register(ref: string, userId: string, ctx: { code?: string; termsAccepted?: boolean } = {}): Promise<ServiceResult<{ slot: number }>> {
     const t = await this.resolve(ref);
     if (!t) return fail(404, "NOT_FOUND", "Tournament not found");
-    if (t.visibility === "private" && t.organiserUserId !== userId && code?.toUpperCase() !== t.code) return fail(404, "NOT_FOUND", "Tournament not found");
+    if (t.visibility === "private" && t.organiserUserId !== userId && ctx.code?.toUpperCase() !== t.code) return fail(404, "NOT_FOUND", "Tournament not found");
     const now = this.now();
     const settings = await loadSettings(this.store, now);
     if (t.status !== "registration" || (t.regClosesAt != null && t.regClosesAt <= now)) return fail(409, "CLOSED", "Registration is closed");
     if (await isSuspended(this.store, userId, now)) return fail(403, "SUSPENDED", "Your account is suspended from TRC Whot Arena.");
     if (t.stakeTrc > 0) {
+      if (ctx.termsAccepted !== true) return fail(400, "TERMS_REQUIRED", `Confirm the ${t.stakeTrc} TRC tournament entry, escrow terms and 10% platform commission before registering.`);
       const g = await paidPlayGate(this.gate(), settings, userId);
       if (!g.ok) return g;
     }
