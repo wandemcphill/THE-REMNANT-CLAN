@@ -149,7 +149,7 @@ export function HybridTouchControls({
 
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 bottom-2 z-10 flex items-end justify-between gap-2 px-2 md:hidden"
+      className="pointer-events-none absolute inset-x-0 bottom-2 z-10 flex items-end justify-between gap-2 px-2 [@media(hover:hover)_and_(pointer:fine)]:hidden"
       data-testid="boxing-hybrid-controls"
       style={{ touchAction: "none", userSelect: "none" }}
     >
