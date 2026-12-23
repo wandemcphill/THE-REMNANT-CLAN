@@ -97,14 +97,16 @@ export async function PATCH(request: Request) {
   if (interests !== undefined) update.interests = interests;
 
   if (body.privacy_settings && typeof body.privacy_settings === "object") {
-    const { data: existing } = await supabase
-      .from("profiles")
-      .select("privacy_settings")
-      .eq("id", user.id)
-      .maybeSingle();
+    const { data: existing, error: existingError } = await supabase.rpc("trc_get_my_profile");
+    if (existingError || !existing) {
+      return NextResponse.json(
+        { error: "Could not load your private profile settings" },
+        { status: 503 },
+      );
+    }
 
     const current = normalizePrivacySettings(
-      (existing?.privacy_settings as Record<string, boolean> | undefined) ?? undefined,
+      (existing as { privacy_settings?: Record<string, boolean> }).privacy_settings,
     );
     const incoming = body.privacy_settings as Record<string, unknown>;
     update.privacy_settings = {
@@ -143,39 +145,24 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "No valid profile fields provided" }, { status: 400 });
   }
 
-  let { data, error } = await supabase
+  const { error } = await supabase
     .from("profiles")
     .update(update)
-    .eq("id", user.id)
-    .select("*")
-    .single();
-
-  if (error && (error.code === "42703" || error.code === "PGRST204" || /column .* does not exist|could not find/i.test(error.message))) {
-    const coreUpdate: Record<string, unknown> = { ...update };
-    delete coreUpdate.age_display;
-    delete coreUpdate.education_level;
-    delete coreUpdate.profession;
-    delete coreUpdate.interests;
-    delete coreUpdate.privacy_settings;
-    delete coreUpdate.hide_from_leaderboards;
-
-    if (Object.keys(coreUpdate).length > 0) {
-      const retry = await supabase
-        .from("profiles")
-        .update(coreUpdate)
-        .eq("id", user.id)
-        .select("*")
-        .single();
-      data = retry.data;
-      error = retry.error;
-    }
-  }
+    .eq("id", user.id);
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
 
-  return NextResponse.json({ ok: true, profile: data });
+  const { data: profile, error: profileError } = await supabase.rpc("trc_get_my_profile");
+  if (profileError || !profile) {
+    return NextResponse.json(
+      { error: "Profile was saved, but could not be reloaded" },
+      { status: 500 },
+    );
+  }
+
+  return NextResponse.json({ ok: true, profile });
 }
 
 export async function DELETE() {
