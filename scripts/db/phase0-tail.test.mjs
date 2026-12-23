@@ -69,10 +69,21 @@ async function makeUser(label, role = "member") {
     id,
     `${label}-${id}@test.invalid`,
   ]);
-  await admin.query(
+  const insertProfile = () => admin.query(
     "insert into public.profiles (id, username, display_name, role) values ($1, $2, $3, $4)",
     [id, `${label}_${id.slice(0, 8)}`, label, role]
   );
+  if (role === "mumcy_imisi") {
+    // Seed the canonical platform identity before mandatory auto-follow is active for members.
+    await admin.query("alter table public.profiles disable trigger trg_profiles_ensure_platform_follow");
+    try {
+      await insertProfile();
+    } finally {
+      await admin.query("alter table public.profiles enable trigger trg_profiles_ensure_platform_follow");
+    }
+  } else {
+    await insertProfile();
+  }
   await admin.query("select public.trc_coin_ensure_member_classifications($1::uuid)", [id]);
   return id;
 }
