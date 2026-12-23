@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServiceRoleClient } from "@/lib/automation-auth";
+import { hasApprovedPrivateRoomRequest } from "@/lib/games/private-room-access";
+import { noOpRoomRentalGateway, supabaseRoomRentalGateway } from "@/lib/games/private-room-rentals";
 import { resolveNextRequestArenaAuth, type ArenaRequestAuth } from "@/lib/arena/http-handlers";
 import { allowArenaRead, arenaReadKey } from "@/lib/arena/read-rate-limit";
 import { MemoryBoardStore } from "./memory-store";
@@ -50,7 +52,7 @@ export function getBoardRuntime(): BoardRuntime {
   rehearsal ??= new MemoryBoardStore(null);
   const store = persistent ? new SupabaseBoardStore() : rehearsal;
   runtime = {
-    games: new BoardGameService(store, Date.now, () => persistent && boardRealValueEnv(), broadcastBoardTick),
+    games: new BoardGameService(store, Date.now, () => persistent && boardRealValueEnv(), broadcastBoardTick, persistent ? supabaseRoomRentalGateway : noOpRoomRentalGateway, persistent ? hasApprovedPrivateRoomRequest : undefined),
     persistent,
   };
   return runtime;
@@ -68,7 +70,7 @@ export function getAdminBoardRuntime(): BoardRuntime {
     return adminRuntime;
   }
   adminRuntime ??= {
-    games: new BoardGameService(new SupabaseBoardStore(), Date.now, () => boardRealValueEnv(), broadcastBoardTick),
+    games: new BoardGameService(new SupabaseBoardStore(), Date.now, () => boardRealValueEnv(), broadcastBoardTick, supabaseRoomRentalGateway, hasApprovedPrivateRoomRequest),
     persistent: true,
   };
   return adminRuntime;
