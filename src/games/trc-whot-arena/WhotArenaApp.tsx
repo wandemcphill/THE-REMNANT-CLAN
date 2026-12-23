@@ -627,6 +627,7 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
             ...prev,
             highestUnlockedAiLevel: nextLevel,
             aiPracticeProgress: {
+              version: 1,
               level: nextLevel,
               gamesPlayed: reset ? 0 : gamesPlayed,
               wins: reset ? 0 : wins,
