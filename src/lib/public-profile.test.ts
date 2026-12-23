@@ -153,12 +153,12 @@ describe("public profile column classification", () => {
       "utf8",
     );
 
-    expect(migration).toMatch(/create or replace function public\\.trc_get_my_profile\\(\\)/i);
-    expect(migration).toMatch(/v_user_id uuid := auth\\.uid\\(\\)/i);
-    expect(migration).toMatch(/create or replace function public\\.trc_list_directory_profiles\\(\\)/i);
+    expect(migration).toMatch(/create or replace function public\.trc_get_my_profile\(\)/i);
+    expect(migration).toMatch(/v_user_id uuid := auth\.uid\(\)/i);
+    expect(migration).toMatch(/create or replace function public\.trc_list_directory_profiles\(\)/i);
     expect(migration).toMatch(/privacy_settings ->> 'discoverable'/i);
-    expect(migration).toMatch(/create or replace function public\\.trc_admin_list_profiles\\(\\)/i);
-    expect(migration).toMatch(/private\\.is_admin\\(\\)/i);
+    expect(migration).toMatch(/create or replace function public\.trc_admin_list_profiles\(\)/i);
+    expect(migration).toMatch(/private\.is_admin\(\)/i);
   });
 
   it("builds a select list without wildcards or duplicates", () => {
