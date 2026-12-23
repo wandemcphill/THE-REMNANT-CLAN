@@ -1,5 +1,5 @@
 /**
- * Real-player tournaments (4-32). Entry stakes are escrowed at registration; every table is a real, server
+ * Real-player tournaments (4-36). Entry stakes are escrowed at registration; every table is a real, server
  * authoritative Whot match (no AI, no simulation); rounds advance only from verified table results; the pot is paid
  * (10% commission first) to the final standings when the champion is crowned. Cancelled / under-subscribed
  * tournaments refund every entry.
@@ -113,7 +113,7 @@ export class WhotTournamentService {
     const minPlayers = Number(input.minPlayers ?? Math.min(size, 4));
     const progression = { tableSize: Number(input.tableSize ?? 4), qualifiersPerTable: Number(input.qualifiersPerTable ?? 2), finalTableSize: Number(input.finalTableSize ?? 4) };
     if (![2, 3, 4, 5, 6].includes(progression.tableSize) || ![2, 3, 4, 5, 6].includes(progression.finalTableSize) || !Number.isInteger(progression.qualifiersPerTable) || progression.qualifiersPerTable < 1 || progression.qualifiersPerTable >= progression.tableSize) return fail(400, "INVALID_PROGRESSION", "Choose valid table size, qualifiers per table and final table size.");
-    if (!Number.isInteger(size) || size < 4 || size > 32) return fail(400, "INVALID_SIZE", "A tournament has 4 to 32 players");
+    if (!Number.isInteger(size) || size < 4 || size > 36) return fail(400, "INVALID_SIZE", "A tournament has 4 to 36 players");
     if (!Number.isInteger(minPlayers) || minPlayers < 4 || minPlayers > size) return fail(400, "INVALID_SIZE", "minPlayers must be between 4 and the size");
     const startsAt = Number(input.startsAt);
     if (!Number.isFinite(startsAt) || startsAt < now + MIN_LEAD_MS || startsAt > now + MAX_LEAD_MS) return fail(400, "INVALID_START", "Start time must be between 5 minutes and 60 days from now");
