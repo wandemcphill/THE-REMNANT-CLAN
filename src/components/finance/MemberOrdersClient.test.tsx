@@ -114,7 +114,8 @@ describe("MemberOrdersClient", () => {
     render(<MemberOrdersClient orders={[order]} loadError={null} />);
 
     expect(screen.getByRole("button", { name: "Open dispute" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Cancel unpaid order" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancel unpaid order" })).toBeInTheDocument();
+    expect(screen.getByText(/if money has moved, open a dispute instead/i)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /I have made payment|I have received payment/i })).not.toBeInTheDocument();
   });
 
