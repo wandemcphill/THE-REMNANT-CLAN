@@ -150,7 +150,7 @@ export function LudoTournamentClient({ tournamentId }: { tournamentId: string })
     <div className="space-y-5">
       <Card title={t.name}>
         <p className="text-sm text-[var(--trc-ink-muted)]">
-          {rulesetLabel(t.rulesetId)} <span className="text-xs">({t.rulesetVersion})</span> · {t.size} players · tables of up to four · {t.status}
+          {rulesetLabel(t.rulesetId)} <span className="text-xs">({t.rulesetVersion})</span> · {t.size} players · heats of up to {t.tableSize} · {t.qualifiersPerTable} advance per heat · final up to {t.finalTableSize} · {t.status}
           {registration ? ` · starts ${formatDate(t.startsAtMs)} (${countdown(untilStart)})` : ""}
           {t.status === "live" ? ` · round ${t.currentRound}` : ""}
         </p>
@@ -231,6 +231,11 @@ export function LudoTournamentClient({ tournamentId }: { tournamentId: string })
                         </p>
                         <p className="mt-1 text-[var(--trc-ink-muted)]">{x.players.map((p) => p.displayName).join(", ") || "To be decided"}</p>
                         {x.winnerUserId ? <p className="mt-1 text-emerald-300">Winner: {x.players.find((p) => p.userId === x.winnerUserId)?.displayName ?? "-"}</p> : null}
+                        {x.qualifierUserIds.length > 0 ? (
+                          <p className="mt-1 text-emerald-200/80">
+                            {x.isFinal ? "Final placements" : "Advancing"}: {x.players.filter((player) => x.qualifierUserIds.includes(player.userId)).map((player) => player.displayName).join(", ")}
+                          </p>
+                        ) : null}
                         {x.status === "ready" && x.readyDeadlineAtMs ? <p className="mt-1 text-amber-300">Ready check closes in {countdown(x.readyDeadlineAtMs - (now + skew.current))}</p> : null}
                       </li>
                     ))}

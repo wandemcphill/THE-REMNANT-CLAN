@@ -125,10 +125,15 @@ try {
     raffle_tickets: 0,
     loyalty_points: 5,
   });
+  const luckySecondMember = await makeUser("lucky_second_member", "member", {
+    raffle_tickets: 0,
+    loyalty_points: 0,
+  });
   const luckyId = await createGiveaway({
     title: "Lucky Journey",
     giveaway_type: "lucky_draw",
     ticket_cost: 0,
+    winner_count: 2,
     created_by: ownerId,
   });
 
@@ -137,6 +142,9 @@ try {
       c.query("select public.enter_clan_giveaway($1::uuid) as r", [luckyId])
     )
   ).rows[0].r;
+  await runAsAuth(luckySecondMember, (c) =>
+    c.query("select public.enter_clan_giveaway($1::uuid) as r", [luckyId])
+  );
   const luckyEnterReplay = (
     await runAsAuth(luckyMember, (c) =>
       c.query("select public.enter_clan_giveaway($1::uuid) as r", [luckyId])
@@ -180,9 +188,9 @@ try {
   ).rows[0];
   pass(
     "lucky_draw: admin draw selects winner once; replay does not re-award +100",
-    luckyDraw?.winners_selected === 1 &&
+    luckyDraw?.winners_selected === 2 &&
       luckyDraw?.replayed === false &&
-      luckyDrawReplay?.winners_selected === 1 &&
+      luckyDrawReplay?.winners_selected === 2 &&
       luckyDrawReplay?.replayed === true &&
       luckyAfterDraw?.status === "completed" &&
       luckyAfterDraw?.is_winner === true &&
@@ -195,6 +203,10 @@ try {
   // ---------------------------------------------------------------------------
   const pinMember = await makeUser("pin_member", "member", {
     raffle_tickets: 2,
+    loyalty_points: 0,
+  });
+  const pinSecondMember = await makeUser("pin_second_member", "member", {
+    raffle_tickets: 1,
     loyalty_points: 0,
   });
   const pinId = await createGiveaway({
@@ -220,6 +232,9 @@ try {
       c.query("select public.enter_clan_giveaway($1::uuid) as r", [pinId])
     )
   ).rows[0].r;
+  await runAsAuth(pinSecondMember, (c) =>
+    c.query("select public.enter_clan_giveaway($1::uuid) as r", [pinId])
+  );
   const pinTicketsAfterEnter = (
     await admin.query("select raffle_tickets, loyalty_points from public.profiles where id = $1", [
       pinMember,
@@ -250,7 +265,7 @@ try {
     "recharge_card: draw assigns PIN to winner with revealed_at (secret preserved)",
     pinDraw?.winners_selected === 1 &&
       pinDraw?.replayed === false &&
-      assigned?.winner === pinMember &&
+      [pinMember, pinSecondMember].includes(assigned?.winner) &&
       assigned?.revealed === true &&
       assigned?.secret_pin === secret &&
       assigned?.is_redeemed === false,

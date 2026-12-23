@@ -23,7 +23,7 @@ export interface BracketEntrant {
 }
 
 export function qualifyingSlotsFor(tableCount: number, tableSize: number): number {
-  const per = tableCount === 1 ? 1 : tableCount <= 2 ? 3 : 2;
+  const per = tableCount === 1 ? 1 : tableSize <= 3 ? 1 : 2;
   return Math.min(per, Math.max(1, tableSize - 1));
 }
 
@@ -36,6 +36,7 @@ export function buildTournamentState(params: {
   entrants: readonly BracketEntrant[];
   entryFee: number;
   formula: PrizeDistributionFormula;
+  progression?: { tableSize: number; qualifiersPerTable: number; finalTableSize: number };
 }): TournamentState {
   if (params.entrants.length < 4) throw new Error('A tournament needs at least 4 players.');
   const participants: TournamentParticipant[] = params.entrants
@@ -51,10 +52,14 @@ export function buildTournamentState(params: {
       totalPoints: 0,
       wins: 0,
     }));
-  const tables = allocateTournamentTables(
-    participants.map((p) => p.playerId),
-    params.seed + 101
-  );
+  const progression = params.progression ?? { tableSize: 4, qualifiersPerTable: 2, finalTableSize: 4 };
+  if (![2, 3, 4, 5, 6].includes(progression.tableSize) || ![2, 3, 4, 5, 6].includes(progression.finalTableSize) || !Number.isInteger(progression.qualifiersPerTable) || progression.qualifiersPerTable < 1 || progression.qualifiersPerTable >= progression.tableSize) throw new Error('Invalid tournament progression settings.');
+  const firstCap = participants.length <= progression.finalTableSize
+    ? progression.finalTableSize
+    : participants.length <= progression.tableSize
+      ? (participants.length % progression.finalTableSize === 0 ? progression.finalTableSize : participants.length)
+      : progression.tableSize;
+  const tables = allocateTournamentTables(participants.map((p) => p.playerId), params.seed + 101, firstCap);
   const breakdown = calculatePrizePool({
     buyInPerPlayer: params.entryFee,
     participantCount: participants.length,
@@ -62,6 +67,7 @@ export function buildTournamentState(params: {
   });
   return {
     tournamentId: params.tournamentId,
+    progression,
     name: params.name,
     seed: params.seed,
     ruleset: { ...params.ruleset, lockedForTournament: true },
@@ -81,7 +87,7 @@ export function buildTournamentState(params: {
           roundNumber: 1,
           seatPlayerIds: ids,
           status: 'scheduled',
-          qualifyingSlots: qualifyingSlotsFor(tables.length, ids.length),
+          qualifyingSlots: tables.length === 1 ? 1 : Math.min(progression.qualifiersPerTable, ids.length - 1),
           qualifierIds: [],
           eliminatedIds: [],
           standings: [],

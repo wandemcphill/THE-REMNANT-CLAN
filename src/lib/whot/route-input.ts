@@ -59,6 +59,10 @@ export function parseTournamentInput(body: Record<string, unknown>): CreateTourn
     regClosesAt: n(body.regClosesAt),
     visibility: body.visibility === "private" ? "private" : "public",
     spectatorsAllowed: b(body.spectatorsAllowed),
+    tableSize: n(body.tableSize),
+    qualifiersPerTable: n(body.qualifiersPerTable),
+    finalTableSize: n(body.finalTableSize),
+    victoryMode: s(body.victoryMode) as CreateTournamentInput["victoryMode"],
   };
 }
 

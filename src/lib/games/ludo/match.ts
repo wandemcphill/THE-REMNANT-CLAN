@@ -1,7 +1,8 @@
 import { chooseMove, type Rng } from "./ai";
-import { advanceTurn, cloneState, createInitialState, currentPlayer } from "./core";
+import { advanceTurn, cloneState, createInitialState, currentPlayer, finishedCount } from "./core";
 import { rollDiceFromSeed } from "./rng";
 import { createRulesetConfig, rulesEngineFor } from "./rulesets";
+import { TOKENS_PER_PLAYER } from "./types";
 import type {
   EngineError,
   LegalMove,
@@ -25,6 +26,7 @@ export function createMatch(input: {
   ruleset?: RulesetConfig;
   players: PlayerConfig[];
   startingPlayerIdx?: number;
+  tournamentPlacementMode?: boolean;
 }): LudoState {
   const ruleset = input.ruleset ?? createRulesetConfig(input.rulesetId ?? "classic");
   return createInitialState({
@@ -32,6 +34,7 @@ export function createMatch(input: {
     ruleset,
     players: input.players,
     startingPlayerIdx: input.startingPlayerIdx,
+    tournamentPlacementMode: input.tournamentPlacementMode,
   });
 }
 
@@ -99,7 +102,12 @@ export function runComputerTurns(
 export function forfeitSeat(input: LudoState, color: LudoColor, reason: string): { state: LudoState; events: LudoEvent[] } {
   const state = cloneState(input);
   const events: LudoEvent[] = [];
-  if (state.phase === "game_over" || state.forfeited.includes(color) || !state.players.some((p) => p.color === color)) {
+  if (
+    state.phase === "game_over" ||
+    state.forfeited.includes(color) ||
+    !state.players.some((p) => p.color === color) ||
+    (state.tournamentPlacementMode && finishedCount(state, color) === TOKENS_PER_PLAYER)
+  ) {
     return { state, events };
   }
   state.actionSeq += 1;
@@ -107,8 +115,21 @@ export function forfeitSeat(input: LudoState, color: LudoColor, reason: string):
   state.tokens[color] = state.tokens[color].map(() => -1);
   events.push({ type: "PLAYER_FORFEITED", color, reason });
 
-  const active = state.players.filter((p) => !state.forfeited.includes(p.color));
-  if (active.length <= 1) {
+  const active = state.players.filter((p) =>
+    !state.forfeited.includes(p.color) &&
+    !(state.tournamentPlacementMode && finishedCount(state, p.color) === TOKENS_PER_PLAYER)
+  );
+  if (state.tournamentPlacementMode && active.length <= 1) {
+    if (active[0] && !state.finishOrder.includes(active[0].color)) state.finishOrder.push(active[0].color);
+    state.phase = "game_over";
+    state.remainingDice = [];
+    state.pendingExtraRoll = false;
+    state.winnerColor = state.finishOrder[0] ?? null;
+    const winner = state.players.find((p) => p.color === state.winnerColor);
+    if (winner) events.push({ type: "GAME_OVER", winnerColor: winner.color, winnerName: winner.name, reason: "forfeit" });
+    return { state, events };
+  }
+  if (!state.tournamentPlacementMode && active.length <= 1) {
     const winner = active[0];
     state.phase = "game_over";
     state.remainingDice = [];

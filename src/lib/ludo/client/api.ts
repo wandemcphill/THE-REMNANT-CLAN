@@ -120,7 +120,7 @@ export class LudoApi {
   myTournaments() {
     return this.call<{ tournaments: TournamentRecord[]; invites: Array<{ tournament: TournamentRecord; organiserName: string }> }>("GET", "/tournaments");
   }
-  createTournament(body: { name: string; rulesetId: RulesetId; size: number; startsAtMs: number }) {
+  createTournament(body: { name: string; rulesetId: RulesetId; size: number; startsAtMs: number; tableSize: number; qualifiersPerTable: number; finalTableSize: number }) {
     return this.call<{ view: TournamentView }>("POST", "/tournaments", body);
   }
   tournament(tournamentId: string) {

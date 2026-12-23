@@ -32,6 +32,7 @@ export function createInitialState(input: {
   ruleset: RulesetConfig;
   players: PlayerConfig[];
   startingPlayerIdx?: number;
+  tournamentPlacementMode?: boolean;
 }): LudoState {
   const { players } = input;
   if (players.length < 2 || players.length > 4) throw new Error("A Ludo match needs 2-4 players");
@@ -53,6 +54,7 @@ export function createInitialState(input: {
     consecutiveSixes: 0,
     pendingExtraRoll: false,
     winnerColor: null,
+    tournamentPlacementMode: Boolean(input.tournamentPlacementMode),
     finishOrder: [],
     forfeited: [],
     turnNumber: 1,
@@ -105,7 +107,10 @@ export function advanceTurn(state: LudoState, events: LudoEvent[]): void {
   state.rolledDice = [];
   state.remainingDice = [];
   let next = (state.currentPlayerIdx + 1) % state.players.length;
-  for (let i = 0; i < state.players.length && state.forfeited.includes(state.players[next].color); i += 1) {
+  for (let i = 0; i < state.players.length; i += 1) {
+    const color = state.players[next].color;
+    const finished = state.tournamentPlacementMode && finishedCount(state, color) === TOKENS_PER_PLAYER;
+    if (!state.forfeited.includes(color) && !finished) break;
     next = (next + 1) % state.players.length;
   }
   state.currentPlayerIdx = next;

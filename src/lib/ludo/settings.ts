@@ -8,8 +8,8 @@ export function defaultLudoSettings(nowMs = Date.now()): LudoSettings {
     classicEnabled: true,
     naijaEnabled: true,
     roomFeeTrc: { "2": 5, "3": 8, "4": 10 },
-    tournamentFeeTrc: { "8": 50, "16": 90, "32": 160 },
-    tournamentSizes: [8, 16, 32],
+    tournamentFeeTrc: { "8": 50, "16": 90, "32": 160, "36": 0 },
+    tournamentSizes: [8, 16, 32, 36],
     revenueBps: 10_000,
     treasuryBps: 0,
     burnBps: 0,
@@ -64,7 +64,7 @@ export function validateSettingsPatch(current: LudoSettings, patch: Partial<Ludo
       }
     }
   }
-  if (!next.tournamentSizes.every((s) => s === 8 || s === 16 || s === 32)) return "tournamentSizes may only contain 8, 16, 32";
+  if (!next.tournamentSizes.every((s) => s === 8 || s === 16 || s === 32 || s === 36)) return "tournamentSizes may only contain 8, 16, 32, 36";
   if (!next.rentalDurationsDays.every((d) => Number.isInteger(d) && d > 0 && d <= 365)) return "rentalDurationsDays must be 1..365";
   for (const [k, v] of Object.entries(next.classicOverrides)) {
     if (k === "safeSquares") {

@@ -949,12 +949,12 @@ export function TournamentsPanel({ initialId, onEnterMatch, onWatchMatch, onClos
 }
 
 function TournamentCreator({ config, onBack, onCreated, onClose }: { config: WhotConfig | null; onBack: () => void; onCreated: (id: string) => void; onClose: () => void }) {
-  const [f, setF] = useState({ name: '', size: 8, stake: 0, preset: 'winner_takes_all' as keyof typeof PRIZE_PRESETS, startsAt: '' });
+  const [f, setF] = useState({ name: '', size: 8, stake: 0, preset: 'winner_takes_all' as keyof typeof PRIZE_PRESETS, startsAt: '', tableSize: 4, qualifiersPerTable: 2, finalTableSize: 4, victoryMode: 'finish_out' as 'finish_out' | 'deck_exhaustion_lowest_points' });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const submit = async () => {
     setBusy(true);
-    const r = await whotApi.createTournament({ name: f.name.trim(), size: f.size, stake: f.stake, prizePreset: f.stake > 0 ? f.preset : undefined, startsAt: f.startsAt ? new Date(f.startsAt).getTime() : 0, visibility: 'public', spectatorsAllowed: true });
+    const r = await whotApi.createTournament({ name: f.name.trim(), size: f.size, stake: f.stake, prizePreset: f.stake > 0 ? f.preset : undefined, startsAt: f.startsAt ? new Date(f.startsAt).getTime() : 0, visibility: 'public', spectatorsAllowed: true, tableSize: f.tableSize, qualifiersPerTable: f.qualifiersPerTable, finalTableSize: f.finalTableSize, victoryMode: f.victoryMode });
     setBusy(false);
     if (!r.ok) return setError(r.error);
     onCreated(r.tournament.id);
@@ -973,7 +973,7 @@ function TournamentCreator({ config, onBack, onCreated, onClose }: { config: Who
         <label className="text-xs font-semibold text-[#C8CDD8]">
           Size
           <select className={`${inputCls} mt-1`} value={f.size} onChange={(e) => setF({ ...f, size: Number(e.target.value) })}>
-            {[4, 8, 16, 32].map((n) => (
+            {[4, 8, 16, 32, 36].map((n) => (
               <option key={n} value={n}>
                 {n} players
               </option>
@@ -988,6 +988,31 @@ function TournamentCreator({ config, onBack, onCreated, onClose }: { config: Who
                 {s === 0 ? 'Free' : trc(s)}
               </option>
             ))}
+          </select>
+        </label>
+        <label className="text-xs font-semibold text-[#C8CDD8]">
+          WHOT victory rule
+          <select className={`${inputCls} mt-1`} value={f.victoryMode} onChange={(e) => setF({ ...f, victoryMode: e.target.value as typeof f.victoryMode })}>
+            <option value="finish_out">Finish-out · first to clear their hand wins</option>
+            <option value="deck_exhaustion_lowest_points">Deck exhaustion · lowest hand points wins</option>
+          </select>
+        </label>
+        <label className="text-xs font-semibold text-[#C8CDD8]">
+          Players per table
+          <select className={`${inputCls} mt-1`} value={f.tableSize} onChange={(e) => { const tableSize = Number(e.target.value); setF({ ...f, tableSize, qualifiersPerTable: Math.min(f.qualifiersPerTable, tableSize - 1) }); }}>
+            {[2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n} players</option>)}
+          </select>
+        </label>
+        <label className="text-xs font-semibold text-[#C8CDD8]">
+          Advance from each table
+          <select className={`${inputCls} mt-1`} value={f.qualifiersPerTable} onChange={(e) => setF({ ...f, qualifiersPerTable: Number(e.target.value) })}>
+            {Array.from({ length: f.tableSize - 1 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n} advance</option>)}
+          </select>
+        </label>
+        <label className="text-xs font-semibold text-[#C8CDD8]">
+          Final table size
+          <select className={`${inputCls} mt-1`} value={f.finalTableSize} onChange={(e) => setF({ ...f, finalTableSize: Number(e.target.value) })}>
+            {[2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n} players</option>)}
           </select>
         </label>
         <label className="col-span-2 text-xs font-semibold text-[#C8CDD8]">

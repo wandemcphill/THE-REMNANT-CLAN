@@ -69,10 +69,24 @@ async function makeUser(label, role = "member") {
     id,
     `${label}-${id}@test.invalid`,
   ]);
-  await admin.query(
+  const insertProfile = () => admin.query(
     "insert into public.profiles (id, username, display_name, role) values ($1, $2, $3, $4)",
     [id, `${label}_${id.slice(0, 8)}`, label, role]
   );
+  // Administrative fixtures preserve explicit roles through the guarded profile trigger.
+  // Scope the service-role JWT context to this insert transaction; never disable production guards.
+  await admin.query("begin");
+  try {
+    await admin.query(
+      "select set_config('request.jwt.claim.role', 'service_role', true), set_config('request.jwt.claims', $1, true)",
+      [JSON.stringify({ role: "service_role" })]
+    );
+    await insertProfile();
+    await admin.query("commit");
+  } catch (err) {
+    await admin.query("rollback").catch(() => {});
+    throw err;
+  }
   await admin.query("select public.trc_coin_ensure_member_classifications($1::uuid)", [id]);
   return id;
 }
@@ -129,6 +143,7 @@ try {
   // Test 1: draw_giveaway_winners sets trc.trusted_rpc='1' under service_role
   // ---------------------------------------------------------------------------
   const winnerId = await makeUser("ga_winner");
+  const secondEntrantId = await makeUser("ga_second_entrant");
   await admin.query("begin");
   await admin.query("select set_config('trc.trusted_rpc', '1', true)");
   await admin.query("update public.profiles set loyalty_points = 10 where id = $1", [winnerId]);
@@ -136,20 +151,22 @@ try {
 
   const ga = (
     await admin.query(
-      "insert into public.giveaways (title, description, prize_summary, ticket_cost, winner_count, ends_at) values ('Tail GA', 'Test', '5000', 1, 1, now() + interval '1 day') returning id"
+      "insert into public.giveaways (title, description, prize_summary, ticket_cost, winner_count, ends_at) values ('Tail GA', 'Test', '5000', 1, 2, now() + interval '1 day') returning id"
     )
   ).rows[0];
   await runAsAuth(winnerId, (c) => c.query("select public.enter_clan_giveaway($1::uuid)", [ga.id]));
+  await runAsAuth(secondEntrantId, (c) => c.query("select public.enter_clan_giveaway($1::uuid)", [ga.id]));
   const drawRes = (
     await runAsServiceRole((c) => c.query("select public.draw_giveaway_winners($1::uuid) as r", [ga.id]))
   ).rows[0].r;
   const winnerAfter = (
     await admin.query("select loyalty_points from public.profiles where id = $1", [winnerId])
   ).rows[0];
-  // 10 + 10 (enter_clan_giveaway) + 100 (draw_giveaway_winners) = 120
+  // Both distinct entrants are selected; the original account must receive +100.
+  // 10 initial + 10 for entering + 100 from the draw = 120.
   pass(
     "draw_giveaway_winners persists +100 winner loyalty_points under service_role",
-    drawRes.winners_selected === 1 && winnerAfter.loyalty_points === 120,
+    drawRes.winners_selected === 2 && winnerAfter.loyalty_points === 120,
     `winners=${drawRes.winners_selected}, points=${winnerAfter.loyalty_points} (exp 120)`
   );
 

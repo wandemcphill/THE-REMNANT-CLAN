@@ -25,12 +25,25 @@ async function seedUser(id, name, role = "member") {
     id,
     `${name}@queue-test.invalid`,
   ]);
-  await c.query(
-    `insert into public.profiles (id, username, display_name, role)
-     values ($1, $2, $3, $4)
-     on conflict (id) do nothing`,
-    [id, name, name, role]
-  );
+  // Expansion DB is cloned before the Phase 0 owner fixture is seeded.
+  // Preserve the explicit platform-owner role through the guarded profile trigger.
+  await c.query("begin");
+  try {
+    await c.query(
+      "select set_config('request.jwt.claim.role', 'service_role', true), set_config('request.jwt.claims', $1, true)",
+      [JSON.stringify({ role: "service_role" })]
+    );
+    await c.query(
+      `insert into public.profiles (id, username, display_name, role)
+       values ($1, $2, $3, $4)
+       on conflict (id) do nothing`,
+      [id, name, name, role]
+    );
+    await c.query("commit");
+  } catch (err) {
+    await c.query("rollback").catch(() => {});
+    throw err;
+  }
 }
 
 try {

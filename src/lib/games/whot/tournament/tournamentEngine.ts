@@ -1,5 +1,5 @@
 /**
- * Deterministic Tournament Arena Engine (up to 32 participants).
+ * Deterministic Tournament Arena Engine (up to 36 participants).
  * - Even table allocation (2..6 per table, NEVER a 1-player table; e.g., 32 -> 5,5,5,5,6,6).
  * - Deterministic elimination, qualification, reseating, Final Table, Champion determination.
  * - Separate tournament financial accounting (hosting fee never mixed into prize pool).
@@ -54,6 +54,8 @@ export interface TournamentFinances {
 }
 
 export interface TournamentState {
+  /** Immutable organiser-selected progression settings, snapshotted when the tournament launches. */
+  progression?: { tableSize: number; qualifiersPerTable: number; finalTableSize: number };
   tournamentId: string;
   name: string;
   seed: number;
@@ -125,8 +127,9 @@ export function createDemoTournament(params?: {
   sponsorContribution?: number;
   fundingModel?: TournamentFinances['fundingModel'];
   formula?: PrizeDistributionFormula;
+  progression?: { tableSize: number; qualifiersPerTable: number; finalTableSize: number };
 }): TournamentState {
-  const count = Math.max(4, Math.min(32, params?.participantCount ?? 32));
+  const count = Math.max(4, Math.min(36, params?.participantCount ?? 32));
   const seed = params?.seed ?? 20261216;
   const ruleset = { ...(params?.ruleset ?? TRC_WHOT_STANDARD_V1), lockedForTournament: true };
   const avatarIds = [
@@ -173,16 +176,15 @@ export function createDemoTournament(params?: {
     formula,
   });
 
-  const firstTables = allocateTournamentTables(
-    participants.map((p) => p.playerId),
-    seed + 101
-  );
-
-  const qualifyingPerTable = firstTables.length === 1 ? 1 : firstTables.length <= 2 ? 3 : 2;
+  const progression = params?.progression ?? { tableSize: 4, qualifiersPerTable: 2, finalTableSize: 4 };
+  const firstCap = participants.length <= progression.finalTableSize ? progression.finalTableSize : progression.tableSize;
+  const firstTables = allocateTournamentTables(participants.map((p) => p.playerId), seed + 101, firstCap);
+  const qualifyingPerTable = firstTables.length === 1 ? 1 : progression.qualifiersPerTable;
 
   return {
     tournamentId: params?.tournamentId ?? `trc_cup_${seed}`,
-    name: params?.name ?? 'TRC WHOT ARENA 32-Player Championship',
+    progression,
+    name: params?.name ?? 'TRC WHOT ARENA Championship',
     seed,
     ruleset,
     rulesLocked: true,
@@ -365,9 +367,17 @@ export function advanceTournamentRound(
 
   // Create next round with reseated qualifiers
   const nextRoundNum = activeRound.roundNumber + 1;
-  const nextTablesRaw = allocateTournamentTables(allQualifiers, state.seed + nextRoundNum * 503);
+  const progression = state.progression ?? { tableSize: 4, qualifiersPerTable: 2, finalTableSize: 4 };
+  const nextCap = allQualifiers.length <= progression.finalTableSize
+    ? progression.finalTableSize
+    : allQualifiers.length === 3 && progression.finalTableSize === 2 && progression.tableSize === 2
+      ? 3
+      : allQualifiers.length <= progression.tableSize
+        ? (allQualifiers.length % progression.finalTableSize === 0 ? progression.finalTableSize : allQualifiers.length)
+        : progression.tableSize;
+  const nextTablesRaw = allocateTournamentTables(allQualifiers, state.seed + nextRoundNum * 503, nextCap);
   const isFinal = nextTablesRaw.length === 1;
-  const nextQualSlots = isFinal ? 1 : nextTablesRaw.length === 2 ? 3 : 2;
+  const nextQualSlots = isFinal ? 1 : progression.qualifiersPerTable;
 
   state.currentRound = nextRoundNum;
   state.rounds.push({

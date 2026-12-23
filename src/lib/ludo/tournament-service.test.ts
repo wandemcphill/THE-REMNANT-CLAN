@@ -1,18 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { planBracket, seededShuffle } from "./bracket";
+import { planBracket, planBracketForEntrants, seededShuffle } from "./bracket";
 import { LUDO_ESCROW_ACCOUNT, LUDO_FEE_ACCOUNT } from "./ledger";
 import { actAs, playToEnd, setup, type Ctx } from "./test-kit";
 import type { TournamentSize } from "./types";
 
 const START_IN = 10 * 60_000;
 
-async function newTournament(ctx: Ctx, size: TournamentSize, ruleset: "classic" | "naija" = "naija") {
+async function newTournament(ctx: Ctx, size: TournamentSize, ruleset: "classic" | "naija" = "naija", progression: { tableSize?: number; qualifiersPerTable?: number; finalTableSize?: number } = {}) {
   const organiser = ctx.users[0];
   const res = await ctx.tournaments.create(organiser.id, {
     name: `Cup ${size}`,
     rulesetId: ruleset,
     size,
     startsAtMs: ctx.clock.t + START_IN,
+    tableSize: progression.tableSize ?? 4,
+    qualifiersPerTable: progression.qualifiersPerTable ?? 1,
+    finalTableSize: progression.finalTableSize ?? (size === 16 ? 4 : size === 36 ? 3 : 2),
   });
   if (!res.ok) throw new Error(`create failed: ${res.code}`);
   return res.view.tournament;
@@ -51,26 +54,52 @@ async function runBracket(ctx: Ctx, tid: string) {
 }
 
 describe("bracket planner", () => {
-  it("seats at most four per table and ends in a single final", () => {
+  it("supports default winner-advances brackets and automatic byes", () => {
     const shapes = {
       8: [2, 1],
       16: [4, 1],
       32: [8, 2, 1],
+      36: [9, 3, 1],
     } as const;
-    for (const size of [8, 16, 32] as const) {
+    for (const size of [8, 16, 32, 36] as const) {
       const plan = planBracket(size);
       const rounds = [...new Set(plan.map((p) => p.roundNumber))];
       expect(rounds.map((r) => plan.filter((p) => p.roundNumber === r).length)).toEqual([...shapes[size]]);
       expect(plan.every((p) => p.seatsExpected >= 2 && p.seatsExpected <= 4)).toBe(true);
       expect(plan.filter((p) => p.isFinal)).toHaveLength(1);
+      expect(plan.find((p) => p.isFinal)?.seatsExpected).toBe(({ 8: 2, 16: 4, 32: 2, 36: 3 } as const)[size]);
       expect(plan.filter((p) => p.roundNumber === 1).reduce((a, p) => a + p.seatsExpected, 0)).toBe(size);
-      // Every table of a later round is fed by distinct, existing tables of the previous round.
       for (const p of plan.filter((x) => x.roundNumber > 1)) {
-        const prev = plan.filter((x) => x.roundNumber === p.roundNumber - 1).map((x) => x.tableNumber);
-        expect(p.feeders.every((f) => prev.includes(f))).toBe(true);
+        const prevCount = plan.filter((x) => x.roundNumber === p.roundNumber - 1).length;
+        expect(p.feeders).toEqual(Array.from({ length: prevCount }, (_, i) => i + 1));
       }
     }
     expect(() => planBracket(12 as never)).toThrow();
+    expect(() => planBracket(8, 2, 1, 3)).toThrow();
+    expect(planBracket(36).filter((p) => p.roundNumber === 1)).toHaveLength(9);
+  });
+
+  it("plans configurable two-qualifier progression to a final four", () => {
+    const plan = planBracket(36, 4, 2, 4);
+    const rounds = [...new Set(plan.map((p) => p.roundNumber))];
+    const roundPlans = rounds.map((round) => plan.filter((p) => p.roundNumber === round));
+    expect(roundPlans.map((round) => round.length)).toEqual([9, 5, 3, 2, 1]);
+    expect(roundPlans.map((round) => round.reduce((sum, table) => sum + table.seatsExpected, 0))).toEqual([36, 18, 10, 6, 4]);
+    expect(roundPlans.at(-1)?.[0]).toMatchObject({ isFinal: true, seatsExpected: 4 });
+  });
+
+  it("falls back to a smaller viable final when no-shows leave an odd number", () => {
+    const plan = planBracketForEntrants(5, 2, 1, 4);
+    const firstRound = plan.filter((table) => table.roundNumber === 1 && !table.isFinal);
+    expect(firstRound.map((table) => table.seatsExpected)).toEqual([2, 2, 1]);
+    expect(plan.find((table) => table.isFinal)?.seatsExpected).toBe(3);
+  });
+
+  it("supports 36-player two-person heats without singleton tables being played", () => {
+    const plan = planBracket(36, 2, 1, 2);
+    const rounds = [...new Set(plan.map((p) => p.roundNumber))];
+    expect(rounds.map((round) => plan.filter((p) => p.roundNumber === round).length)).toEqual([18, 9, 5, 3, 2, 1]);
+    expect(plan.filter((p) => p.seatsExpected === 1).every((p) => !p.isFinal)).toBe(true);
   });
 
   it("shuffles deterministically per tournament", () => {
@@ -89,6 +118,8 @@ describe("tournament registration", () => {
     expect(await ctx.tournaments.create(o, { ...base, size: 12 })).toMatchObject({ ok: false, code: "BAD_SIZE" });
     expect(await ctx.tournaments.create(o, { ...base, size: 8, startsAtMs: ctx.clock.t + 1000 })).toMatchObject({ ok: false, code: "BAD_START" });
     expect(await ctx.tournaments.create(o, { ...base, size: 8, name: "" })).toMatchObject({ ok: false, code: "BAD_NAME" });
+    expect(await ctx.tournaments.create(o, { ...base, size: 8, tableSize: 5 })).toMatchObject({ ok: false, code: "BAD_TABLE_SIZE" });
+    expect(await ctx.tournaments.create(o, { ...base, size: 8, tableSize: 2, qualifiersPerTable: 2 })).toMatchObject({ ok: false, code: "BAD_QUALIFIERS" });
     await ctx.store.updateSettings({ tournamentSizes: [8] }, o);
     expect(await ctx.tournaments.create(o, { ...base, size: 16 })).toMatchObject({ ok: false, code: "BAD_SIZE" });
   });
@@ -130,9 +161,38 @@ describe("tournament registration", () => {
 });
 
 describe("tournament play", () => {
+  it("launches a 36-player tournament into nine four-player heats with a valid final path", async () => {
+    const ctx = setup();
+    const t = await newTournament(ctx, 36);
+    await register(ctx, t.id, 36);
+    const launched = await ctx.tournaments.launch(ctx.users[0].id, t.id);
+    expect(launched.ok).toBe(true);
+    const tables = await ctx.store.listTables(t.id);
+    const roundCounts = [1].map((round) => tables.filter((table) => table.roundNumber === round).length);
+    expect(roundCounts).toEqual([9]);
+    const firstRound = tables.filter((table) => table.roundNumber === 1);
+    expect(firstRound.every((table) => table.playerIds.length === 4)).toBe(true);
+    expect(new Set(firstRound.flatMap((table) => table.playerIds)).size).toBe(36);
+    expect(tables.some((table) => table.isFinal)).toBe(false); // Later rounds are created from actual qualifiers.
+  });
+
+  it("keeps pre-migration tournaments on their existing pre-generated bracket path", async () => {
+    const ctx = setup();
+    const t = await newTournament(ctx, 8);
+    await ctx.store.updateTournament(t.id, { progressionVersion: 0 });
+    await register(ctx, t.id, 8);
+    ctx.clock.t += START_IN;
+    await ctx.tournaments.sweep();
+    const tables = await ctx.store.listTables(t.id);
+    expect(tables).toHaveLength(3);
+    expect(tables.filter((table) => table.roundNumber === 1)).toHaveLength(2);
+    expect(tables.find((table) => table.roundNumber === 2)?.status).toBe("pending");
+  });
+
   it("runs an 8-player bracket: 2 tables of 4, then a final, advancing only from completed matches", async () => {
     const ctx = setup();
     const t = await newTournament(ctx, 8);
+    expect(t.progressionVersion).toBe(1);
     await register(ctx, t.id, 8);
     // Countdown and scheduled launch.
     const early = await ctx.tournaments.view(t.id, ctx.users[1].id);
@@ -142,7 +202,7 @@ describe("tournament play", () => {
     expect((await ctx.tournaments.sweep()).launched).toBe(1);
 
     let tables = await ctx.store.listTables(t.id);
-    expect(tables.map((x) => [x.roundNumber, x.status, x.playerIds.length])).toEqual([[1, "ready", 4], [1, "ready", 4], [2, "pending", 0]]);
+    expect(tables.map((x) => [x.roundNumber, x.status, x.playerIds.length])).toEqual([[1, "ready", 4], [1, "ready", 4]]);
     // Seats are unique across the bracket.
     const seated = tables.flatMap((x) => x.playerIds);
     expect(new Set(seated).size).toBe(8);
@@ -174,6 +234,69 @@ describe("tournament play", () => {
     expect(entries.filter((e) => e.status === "eliminated")).toHaveLength(7);
     expect((await ctx.store.getStats(champion.championUserId!)).tournamentsWon).toBe(1);
   }, 60_000);
+
+  it("advances the configured top two verified finishers from each four-player heat", async () => {
+    const ctx = setup();
+    const t = await newTournament(ctx, 8, "naija", { tableSize: 4, qualifiersPerTable: 2, finalTableSize: 4 });
+    expect(t.tableSize).toBe(4);
+    expect(t.qualifiersPerTable).toBe(2);
+    expect(t.finalTableSize).toBe(4);
+    await register(ctx, t.id, 8);
+    ctx.clock.t += START_IN;
+    await ctx.tournaments.sweep();
+
+    const finished = await runBracket(ctx, t.id);
+    expect(finished.status).toBe("completed");
+    const tables = await ctx.store.listTables(t.id);
+    const heats = tables.filter((table) => table.roundNumber === 1);
+    const final = tables.find((table) => table.isFinal)!;
+    expect(heats).toHaveLength(2);
+    expect(heats.every((table) => table.qualifierUserIds.length === 2)).toBe(true);
+
+    for (const heat of heats) {
+      const match = (await ctx.store.getMatch(heat.matchId!))!;
+      const players = await ctx.store.getPlayers(match.id);
+      const verified = match.state.finishOrder
+        .map((color) => players.find((player) => player.color === color)?.userId)
+        .filter((id): id is string => Boolean(id));
+      expect(heat.qualifierUserIds).toEqual(verified.slice(0, 2));
+      expect(heat.winnerUserId).toBe(verified[0]);
+    }
+    expect(final.playerIds.sort()).toEqual(heats.flatMap((table) => table.qualifierUserIds).sort());
+    expect(final.qualifierUserIds).toHaveLength(2);
+    expect(final.winnerUserId).toBe(finished.championUserId);
+  }, 120_000);
+
+  it("replans from five actual qualifiers after no-shows and still reaches a final", async () => {
+    const ctx = setup({ userCount: 16 });
+    const t = await newTournament(ctx, 16, "naija", { tableSize: 2, qualifiersPerTable: 1, finalTableSize: 4 });
+    await register(ctx, t.id, 16);
+    ctx.clock.t += START_IN;
+    await ctx.tournaments.sweep();
+
+    const firstRound = (await ctx.store.listTables(t.id)).filter((table) => table.roundNumber === 1);
+    expect(firstRound).toHaveLength(8);
+    for (const table of firstRound.slice(0, 5)) {
+      for (const userId of table.playerIds) {
+        const ready = await ctx.tournaments.ready(userId, t.id);
+        if (!ready.ok) throw new Error("ready failed: " + ready.code);
+      }
+    }
+
+    const settings = await ctx.store.getSettings();
+    ctx.clock.t += (settings.tournamentReadyGraceSeconds + 1) * 1000;
+    await ctx.tournaments.sweep();
+    await runBracket(ctx, t.id);
+
+    const allTables = await ctx.store.listTables(t.id);
+    const secondRound = allTables.filter((table) => table.roundNumber === 2);
+    expect(secondRound).toHaveLength(3);
+    expect(secondRound.filter((table) => table.playerIds.length === 2)).toHaveLength(2);
+    expect(secondRound.filter((table) => table.playerIds.length === 1 && table.status === "completed")).toHaveLength(1);
+    const final = allTables.find((table) => table.isFinal)!;
+    expect(final.playerIds).toHaveLength(3); // The requested final four was unreachable after three first-round no-shows.
+    expect((await ctx.store.getTournament(t.id))!.status).toBe("completed");
+  }, 180_000);
 
   it("runs 16 and 32 player brackets to a single champion", async () => {
     for (const size of [16, 32] as const) {

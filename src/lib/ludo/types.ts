@@ -1,7 +1,7 @@
 import type { Difficulty, LudoEvent, LudoState, RulesetId } from "@/lib/games/ludo/types";
 
 export type PlayerCount = 2 | 3 | 4;
-export type TournamentSize = 8 | 16 | 32;
+export type TournamentSize = 8 | 16 | 32 | 36;
 export type MatchKind = "quick" | "room" | "tournament";
 export type MatchStatus = "waiting" | "live" | "completed" | "cancelled" | "abandoned";
 
@@ -165,6 +165,11 @@ export interface TournamentRecord {
   rulesetId: RulesetId;
   rulesetVersion: string;
   size: TournamentSize;
+  tableSize: PlayerCount;
+  qualifiersPerTable: number;
+  finalTableSize: PlayerCount;
+  /** 0 = legacy pre-generated bracket; 1 = round-by-round verified bracket. */
+  progressionVersion: 0 | 1;
   status: TournamentStatus;
   startsAtMs: number;
   feeTrc: number;
@@ -211,6 +216,7 @@ export interface TournamentTableRecord {
   matchId: string | null;
   status: "pending" | "ready" | "live" | "completed";
   winnerUserId: string | null;
+  qualifierUserIds: string[];
   readyDeadlineAtMs: number | null;
   createdAtMs: number;
 }
@@ -389,6 +395,8 @@ export interface LudoStore {
   getTable(id: string): Promise<TournamentTableRecord | null>;
   getTableByMatch(matchId: string): Promise<TournamentTableRecord | null>;
   updateTable(id: string, patch: Partial<TournamentTableRecord>): Promise<void>;
+  completeTableIfLive(id: string, patch: Pick<TournamentTableRecord, "winnerUserId" | "qualifierUserIds"> & Partial<Pick<TournamentTableRecord, "matchId">>): Promise<boolean>;
+  populatePendingTable(id: string, patch: Pick<TournamentTableRecord, "playerIds" | "seatsExpected" | "winnerUserId" | "qualifierUserIds" | "readyDeadlineAtMs" | "status">): Promise<boolean>;
   claimTableStatus(id: string, from: TournamentTableRecord["status"], to: TournamentTableRecord["status"]): Promise<boolean>;
   // ledger
   insertRefIfAbsent(ref: LedgerRef): Promise<{ ref: LedgerRef; inserted: boolean }>;

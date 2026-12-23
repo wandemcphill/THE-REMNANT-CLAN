@@ -395,6 +395,28 @@ describe("rooms, spectating and waiting list", () => {
 });
 
 describe("tournaments", () => {
+  it("accepts a 36-player tournament and snapshots the selected WHOT victory rule", async () => {
+    const organiser = newUser();
+    const created = await rt.tournaments.create(organiser, {
+      name: "Lagos 36",
+      size: 36,
+      minPlayers: 4,
+      stake: 0,
+      startsAt: clock.t + 3_600_000,
+      tableSize: 4,
+      qualifiersPerTable: 2,
+      finalTableSize: 4,
+      victoryMode: "deck_exhaustion_lowest_points",
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    expect(created.tournament.size).toBe(36);
+    expect(created.tournament.progression).toEqual({ tableSize: 4, qualifiersPerTable: 2, finalTableSize: 4 });
+    expect(created.tournament.victoryMode).toBe("deck_exhaustion_lowest_points");
+    const saved = await store.one("tournaments", { id: created.tournament.id });
+    expect(saved?.ruleset.marketExhaustionPolicy).toBe("end_round_lowest_points");
+  });
+
   it("requires a paid tournament entrant to confirm their contribution before escrow", async () => {
     const organiser = newUser(1000);
     const entrant = newUser(1000);
