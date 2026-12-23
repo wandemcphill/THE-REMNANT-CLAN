@@ -55,6 +55,7 @@ export interface CreateTournamentInput {
   tableSize?: number;
   qualifiersPerTable?: number;
   finalTableSize?: number;
+  /** @deprecated Legacy clients may still send this; new tournaments always use finish-out. */
   victoryMode?: "finish_out" | "deck_exhaustion_lowest_points";
 }
 
@@ -111,11 +112,14 @@ export class WhotTournamentService {
     const paid = stake > 0;
     const baseRuleset = resolveRuleset(input.rulesetId ?? "TRC_WHOT_STANDARD_V1", paid);
     if (!baseRuleset) return fail(400, "RULESET_NOT_ALLOWED", paid ? "Only approved rulesets can be played for TRC Coin" : "Unknown ruleset");
-    const victoryMode = input.victoryMode ?? "finish_out";
-    if (victoryMode !== "finish_out" && victoryMode !== "deck_exhaustion_lowest_points") return fail(400, "INVALID_VICTORY_MODE", "Choose a supported WHOT victory mode");
+    // Every newly created WHOT tournament is a finish-out event: the first player to
+    // clear their hand wins each table. Ignore the legacy points-based mode field so
+    // older clients cannot create new tournaments that decide winners by counting cards.
+    // Existing tournaments keep their already-saved ruleset and are not rewritten here.
     const ruleset: WhotRuleset = {
       ...baseRuleset,
-      marketExhaustionPolicy: victoryMode === "deck_exhaustion_lowest_points" ? "end_round_lowest_points" : "reshuffle_discard",
+      totalRounds: 1,
+      marketExhaustionPolicy: "reshuffle_discard",
     };
     const size = Number(input.size ?? 8);
     const minPlayers = Number(input.minPlayers ?? Math.min(size, 4));
