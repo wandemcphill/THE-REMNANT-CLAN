@@ -38,6 +38,8 @@ export function HybridTouchControls({
 }: HybridTouchControlsProps) {
   const joystickPointer = useRef<ActivePointer | null>(null);
   const gesturePointer = useRef<ActivePointer | null>(null);
+  const headGuardPointer = useRef<number | null>(null);
+  const bodyGuardPointer = useRef<number | null>(null);
   const nextHand = useRef<PunchHand>("lead");
   const [stickOffset, setStickOffset] = useState({ x: 0, y: 0 });
 
@@ -117,14 +119,32 @@ export function HybridTouchControls({
     onAction(result.action);
   };
 
-  const captureButton = (event: ReactPointerEvent<HTMLButtonElement>, held: (value: boolean) => void) => {
+  const captureButton = (
+    event: ReactPointerEvent<HTMLButtonElement>,
+    held: (value: boolean) => void,
+    activePointer: { current: number | null },
+  ) => {
+    if (activePointer.current !== null) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
+    activePointer.current = event.pointerId;
     held(true);
   };
 
-  const releaseButton = (event: ReactPointerEvent<HTMLButtonElement>, held: (value: boolean) => void) => {
+  const releaseButton = (
+    event: ReactPointerEvent<HTMLButtonElement>,
+    held: (value: boolean) => void,
+    activePointer: { current: number | null },
+  ) => {
+    if (activePointer.current !== event.pointerId) return;
+    activePointer.current = null;
     held(false);
+  };
+
+  const cancelGesture = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (gesturePointer.current?.pointerId === event.pointerId) {
+      gesturePointer.current = null;
+    }
   };
 
   return (
@@ -160,8 +180,8 @@ export function HybridTouchControls({
             type="button"
             aria-label="Hold head guard"
             data-testid="boxing-gesture-head-guard"
-            onPointerDown={(event) => captureButton(event, onGuardChange)}
-            onPointerUp={(event) => releaseButton(event, onGuardChange)}
+            onPointerDown={(event) => captureButton(event, onGuardChange, headGuardPointer)}
+            onPointerUp={(event) => releaseButton(event, onGuardChange, headGuardPointer)}
             onPointerCancel={(event) => releaseButton(event, onGuardChange)}
             onLostPointerCapture={(event) => releaseButton(event, onGuardChange)}
             className="min-h-10 min-w-[58px] rounded-xl border border-sky-300/50 bg-sky-950/80 px-2 text-[9px] font-black text-sky-100 shadow-lg active:bg-sky-500 active:text-slate-950"
@@ -173,8 +193,8 @@ export function HybridTouchControls({
             type="button"
             aria-label="Hold body guard"
             data-testid="boxing-gesture-body-guard"
-            onPointerDown={(event) => captureButton(event, onBodyGuardChange)}
-            onPointerUp={(event) => releaseButton(event, onBodyGuardChange)}
+            onPointerDown={(event) => captureButton(event, onBodyGuardChange, bodyGuardPointer)}
+            onPointerUp={(event) => releaseButton(event, onBodyGuardChange, bodyGuardPointer)}
             onPointerCancel={(event) => releaseButton(event, onBodyGuardChange)}
             onLostPointerCapture={(event) => releaseButton(event, onBodyGuardChange)}
             className="min-h-10 min-w-[58px] rounded-xl border border-sky-300/40 bg-sky-950/75 px-2 text-[9px] font-black text-sky-100 shadow-lg active:bg-sky-500 active:text-slate-950"
@@ -220,8 +240,8 @@ export function HybridTouchControls({
         data-testid="boxing-punch-gesture-pad"
         onPointerDown={beginGesture}
         onPointerUp={endGesture}
-        onPointerCancel={() => { gesturePointer.current = null; }}
-        onLostPointerCapture={() => { gesturePointer.current = null; }}
+        onPointerCancel={cancelGesture}
+        onLostPointerCapture={cancelGesture}
         onContextMenu={(event) => event.preventDefault()}
         style={{ touchAction: "none" }}
       >
