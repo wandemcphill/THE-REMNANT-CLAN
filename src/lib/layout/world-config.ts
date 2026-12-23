@@ -26,6 +26,7 @@ const STAGE_PREFIXES = [
   "/battles",
   "/quizzes",
   "/giveaways",
+  "/active-giveaways",
   "/missions",
   "/recap",
 ] as const;
