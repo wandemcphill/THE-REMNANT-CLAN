@@ -13,30 +13,22 @@ export default async function AdminAudiencePage() {
 
   if (!user) redirect("/auth?next=/admin/audience&mode=login");
 
-  const { data: me } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .maybeSingle();
+  const { data: me } = await supabase.rpc("trc_get_my_profile");
 
-  if (!me || !isClanAdmin((me as Profile).role)) {
+  if (!me || !isClanAdmin((me as unknown as Profile).role)) {
     redirect("/");
   }
 
   const [
     { data: crmRows },
-    { data: allProfiles },
+    { data: allProfiles, error: profilesError },
     { data: affiliateMemberships },
   ] = await Promise.all([
     supabase
       .from("member_audience_crm")
-      .select(
-        "*, member:profiles!member_audience_crm_user_id_fkey(username, display_name, city, country, state_of_origin)"
-      )
+      .select("*")
       .order("updated_at", { ascending: false }),
-    supabase
-      .from("profiles")
-      .select("id, username, display_name, city, country, state_of_origin, role"),
+    supabase.rpc("trc_admin_list_profiles"),
     supabase
       .from("affiliate_community_members")
       .select(
@@ -44,17 +36,23 @@ export default async function AdminAudiencePage() {
       ),
   ]);
 
-  const profilesList = (allProfiles || []) as Pick<
-    Profile,
-    "id" | "username" | "display_name" | "city" | "country" | "state_of_origin" | "role"
-  >[];
+  if (profilesError) {
+    throw new Error("Unable to load the administrator profile roster");
+  }
+
+  const profilesList = (allProfiles || []) as unknown as Profile[];
+  const profileById = new Map(profilesList.map((profile) => [profile.id, profile]));
+  const crmRowsWithMembers = (crmRows || []).map((row) => ({
+    ...row,
+    member: profileById.get(row.user_id) ?? null,
+  }));
 
   return (
     
     <PageFrame>
     <AudienceInsightsClient
       rows={
-        (crmRows || []) as (MemberAudienceCrm & {
+        crmRowsWithMembers as (MemberAudienceCrm & {
           member?: Pick<
             Profile,
             "username" | "display_name" | "city" | "country" | "state_of_origin"
@@ -74,7 +72,7 @@ export default async function AdminAudiencePage() {
         }))
       }
       totalRegistered={profilesList.length}
-      viewerRole={(me as Profile).role}
+      viewerRole={(me as unknown as Profile).role}
     />
     </PageFrame>
   );

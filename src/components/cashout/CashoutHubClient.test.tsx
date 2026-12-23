@@ -65,7 +65,6 @@ describe("CashoutHubClient", () => {
         currentUser={member}
         settings={closedSettings}
         myRequests={[]}
-        stats={{ completed_payouts: 0, total_coins_converted: 0 }}
       />
     );
 

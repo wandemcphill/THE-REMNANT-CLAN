@@ -11,30 +11,32 @@ export default async function CashoutPage() {
       data: { user },
     },
     { data: settings },
-    { data: stats },
   ] = await Promise.all([
     supabase.auth.getUser(),
     supabase.from("cashout_settings").select("*").eq("id", "trc").maybeSingle(),
-    supabase.rpc("get_cashout_desk_stats"),
   ]);
 
-  let currentUser: Profile | null = null;
+  let currentUser: Pick<Profile, "id" | "username" | "tiktok_handle"> | null = null;
   let myRequests: CoinCashoutRequest[] = [];
   if (user) {
     const [{ data: me }, { data: reqs }] = await Promise.all([
-      supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+      supabase
+        .from("profiles")
+        .select("id, username, tiktok_handle")
+        .eq("id", user.id)
+        .maybeSingle(),
       supabase
         .from("coin_cashout_requests")
         .select("*")
         .eq("user_id", user.id)
         .order("created_at", { ascending: false }),
     ]);
-    currentUser = (me as Profile | null) ?? null;
+    currentUser = (me as Pick<Profile, "id" | "username" | "tiktok_handle"> | null) ?? null;
     myRequests = (reqs || []) as CoinCashoutRequest[];
   }
 
   // Legacy TikTok desk is frozen for the TRC Coin rollout.
-  // Never present sample rates or fake payout stats as live financial data.
+  // This legacy TikTok cashout desk is frozen; live totals are not shown publicly.
   const liveSettings = settings as CashoutSettings | null;
   const frozenSettings: CashoutSettings | null = liveSettings
     ? { ...liveSettings, is_desk_open: false }
@@ -63,12 +65,6 @@ export default async function CashoutPage() {
       currentUser={currentUser}
       settings={frozenSettings}
       myRequests={myRequests}
-      stats={
-        (stats as { completed_payouts: number; total_coins_converted: number } | null) ?? {
-          completed_payouts: 0,
-          total_coins_converted: 0,
-        }
-      }
     />
     </PageFrame>
   );

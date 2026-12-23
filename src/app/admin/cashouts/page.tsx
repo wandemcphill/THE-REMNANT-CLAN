@@ -14,7 +14,7 @@ export default async function AdminCashoutsPage() {
 
   const { data: me } = await supabase
     .from("profiles")
-    .select("*")
+    .select("id, role")
     .eq("id", user.id)
     .maybeSingle();
   if (!me || !isClanAdmin((me as Profile).role)) redirect("/");

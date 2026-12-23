@@ -39,6 +39,9 @@ jobs:
       - name: Unit tests
         run: npm run test --ignore-scripts -- --pool=threads --maxWorkers=1 src/lib/age/service.test.ts
 
+      - name: Targeted security regression tests
+        run: npm run test --ignore-scripts -- --pool=threads --maxWorkers=1 src/lib/public-profile.test.ts src/components/cashout/CashoutHubClient.test.tsx
+
       - name: TypeScript validation
         env:
           NODE_OPTIONS: --max-old-space-size=6144

@@ -29,6 +29,7 @@ export interface ProfilePrivacySettings {
   discoverable: boolean;
   allow_dm_requests: boolean;
   mute_reactions: boolean;
+  show_birthday: boolean;
 }
 
 export interface Profile {

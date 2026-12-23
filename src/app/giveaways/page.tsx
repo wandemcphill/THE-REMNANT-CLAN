@@ -40,13 +40,13 @@ export default async function GiveawaysPage() {
 
   if (user) {
     const [{ data: me }, { data: myEntries }, { data: pins }, { data: mySponsoredEntries }, { data: privateCampaigns }] = await Promise.all([
-      supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+      supabase.rpc("trc_get_my_profile"),
       supabase.from("giveaway_entries").select("giveaway_id").eq("user_id", user.id),
       supabase.from("recharge_pins").select("*").eq("winner_user_id", user.id),
       db.from("trc_sponsored_giveaway_entries").select("giveaway_id,user_id").eq("user_id", user.id),
       db.from("trc_sponsored_giveaway_owner").select("*").order("created_at", { ascending: false }),
     ]);
-    currentUser = (me as Profile | null) ?? null;
+    currentUser = (me as unknown as Profile | null) ?? null;
     const { data: adminWinnerRows } = await db.from("trc_sponsored_giveaway_admin_winners").select("*").order("selected_at", { ascending: false });
     if (adminWinnerRows?.length) sponsoredWinnerRows = adminWinnerRows;
     myEnteredIds = (myEntries || []).map((e) => e.giveaway_id);

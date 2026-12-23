@@ -115,7 +115,7 @@ export default async function LivePage() {
   if (user) {
     const [{ data: me }, { data: myIVotes }, { data: myPledges }] =
       await Promise.all([
-        supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+        supabase.rpc("trc_get_my_profile"),
         supabase
           .from("live_interactive_votes")
           .select("session_id, choice")
@@ -125,7 +125,7 @@ export default async function LivePage() {
           .select("entry_id")
           .eq("follower_user_id", user.id),
       ]);
-    currentUser = (me as Profile | null) ?? null;
+    currentUser = (me as unknown as Profile | null) ?? null;
     for (const v of myIVotes || []) {
       myInteractiveVotes[v.session_id as string] = v.choice as "a" | "b";
     }

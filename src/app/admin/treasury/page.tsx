@@ -20,14 +20,10 @@ export default async function AdminTreasuryPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/auth?mode=login&next=/admin/treasury");
 
-  const { data: me } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .maybeSingle();
+  const { data: me } = await supabase.rpc("trc_get_my_profile");
   if (!me) redirect("/");
 
-  const profile = me as Profile;
+  const profile = me as unknown as Profile;
   const isOwner = isPlatformOwnerRole(profile.role);
   const { data: adminProfiles } = isOwner
     ? await supabase.from("profiles").select("id, username").eq("role", "mumcy_imisi").order("username")

@@ -21,10 +21,10 @@ export default async function AdminPage({
   } = await supabase.auth.getUser();
 
   const { data: me } = user
-    ? await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle()
+    ? await supabase.rpc("trc_get_my_profile")
     : { data: null };
 
-  const currentUser = me as Profile | null;
+  const currentUser = me as unknown as Profile | null;
   const gate = resolveAdminPageGate({
     userId: user?.id,
     role: currentUser?.role,
@@ -49,7 +49,7 @@ export default async function AdminPage({
 
   const [
     { data: settings },
-    { data: members },
+    { data: members, error: membersError },
     { data: inquiries },
     { data: verifications },
     { data: campaigns },
@@ -65,10 +65,7 @@ export default async function AdminPage({
     m7,
   ] = await Promise.all([
     supabase.from("clan_settings").select("*").eq("id", "trc").maybeSingle(),
-    supabase
-      .from("profiles")
-      .select("*")
-      .order("created_at", { ascending: true }),
+    supabase.rpc("trc_admin_list_profiles"),
     supabase
       .from("ad_inquiries")
       .select("*")
@@ -114,6 +111,10 @@ export default async function AdminPage({
         .in("status", ["scheduled", "open", "closed"])
         .not("draw_at", "is", null),
     ]);
+
+  if (membersError) {
+    throw new Error("Unable to load the administrator member roster");
+  }
 
   const isOwner = isPlatformOwnerRole(currentUser.role);
   const initialTab =
@@ -222,7 +223,7 @@ export default async function AdminPage({
           updated_at: new Date().toISOString(),
         }
       }
-      members={(members || []) as Profile[]}
+      members={(members || []) as unknown as Profile[]}
       inquiries={inquiries || []}
       pendingVerifications={verifications || []}
       campaigns={(campaigns || []) as AdCampaign[]}

@@ -14,15 +14,11 @@ export default async function BirthdaysPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // Birthday day and month are hidden from anon (PRD section 3), so the celebrant list is for signed-in users only.
-  const [{ data: birthdayProfiles }, { data: wishes }] = await Promise.all([
+  // Birthdays are shown only to signed-in members and only when the member opts in.
+  const [{ data: birthdayProfiles, error: birthdayError }, { data: wishes }] = await Promise.all([
     user
-      ? supabase
-          .from("profiles")
-          .select("*")
-          .not("birth_day", "is", null)
-          .not("birth_month", "is", null)
-      : Promise.resolve({ data: [] }),
+      ? supabase.rpc("trc_list_birthday_profiles")
+      : Promise.resolve({ data: [] as unknown[], error: null }),
     supabase
       .from("birthday_wishes")
       .select(
@@ -32,18 +28,21 @@ export default async function BirthdaysPage() {
       .limit(30),
   ]);
 
+  if (birthdayError) {
+    throw new Error("The opt-in birthday list is temporarily unavailable");
+  }
+
   let currentUser: Profile | null = null;
   if (user) {
-    const { data: me } = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", user.id)
-      .maybeSingle();
-    currentUser = (me as Profile | null) ?? null;
+    const { data: me, error: meError } = await supabase.rpc("trc_get_my_profile");
+    if (meError) {
+      throw new Error("Unable to load your profile");
+    }
+    currentUser = (me as unknown as Profile | null) ?? null;
   }
 
   const { todaysCelebrants, upcomingCelebrants } = splitTodayAndUpcomingBirthdays(
-    (birthdayProfiles || []) as Profile[]
+    (birthdayProfiles || []) as unknown as Profile[]
   );
 
   return (

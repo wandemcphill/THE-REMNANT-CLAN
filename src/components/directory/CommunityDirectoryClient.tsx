@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/StatePrimitives";
 import {
-  Compass,
   Globe2,
   MapPin,
   Search,
@@ -28,7 +27,6 @@ export type DirectoryProfile = Pick<
   | "role"
   | "is_verified"
   | "avatar_url"
-  | "state_of_origin"
   | "city"
   | "country"
   | "player_level"
@@ -102,7 +100,6 @@ export function CommunityDirectoryClient({
         p.tiktok_handle,
         p.city,
         p.country,
-        p.state_of_origin,
         ...item.communities.map((c) => c.community_name),
       ]
         .filter(Boolean)
@@ -130,7 +127,7 @@ export function CommunityDirectoryClient({
           <p className="mt-1.5 text-xs sm:text-sm text-zinc-300 leading-relaxed">
             Browse verified TRC Leaders, Affiliates, and Subscribed Community
             Members across Nigeria, the UK, Canada, the US, Europe, and beyond —
-            including their State of Origin, current city, and subscribed
+            including their city, country, and subscribed
             communities.
           </p>
         </div>
@@ -190,7 +187,7 @@ export function CommunityDirectoryClient({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search name, @username, State of Origin..."
+            placeholder="Search name, @username, city, country..."
             className="trc-field pl-10"
           />
         </div>
@@ -350,14 +347,6 @@ export function CommunityDirectoryClient({
                         <strong>
                           {[p.city, p.country].filter(Boolean).join(", ")}
                         </strong>
-                      </span>
-                    </div>
-                  )}
-                  {p.state_of_origin && (
-                    <div className="flex items-center gap-1.5 text-zinc-400">
-                      <Compass className="h-3 w-3 text-emerald-400 shrink-0" />
-                      <span className="truncate">
-                        Origin: <strong>{p.state_of_origin}</strong>
                       </span>
                     </div>
                   )}

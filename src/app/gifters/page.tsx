@@ -38,12 +38,9 @@ export default async function GiftersPage() {
 
   let currentUser: Profile | null = null;
   if (user) {
-    const { data: me } = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", user.id)
-      .maybeSingle();
-    currentUser = (me as Profile | null) ?? null;
+    const { data: me, error: meError } = await supabase.rpc("trc_get_my_profile");
+    if (meError) throw new Error("Unable to load your member profile");
+    currentUser = (me as unknown as Profile | null) ?? null;
   }
 
   // Anon rows carry only PUBLIC_PROFILE_COLUMNS; hidden columns are absent at runtime.
@@ -56,17 +53,21 @@ export default async function GiftersPage() {
     ["mumcy_imisi", "chief_moderator", "moderator"].includes(currentUser.role);
 
   if (isStaffViewer && profiles.length > 0) {
-    const syncRows = (
-      await supabase
-        .from("profiles")
-        .select("id, tiktok_synced_at")
-        .in(
-          "id",
-          profiles.filter((p) => Boolean(p.tiktok_handle)).map((p) => p.id)
-        )
-    ).data;
+    const { data: syncRows, error: syncStatesError } = await supabase.rpc(
+      "trc_get_profile_sync_states",
+      {
+        p_user_ids: profiles.filter((p) => Boolean(p.tiktok_handle)).map((p) => p.id),
+      },
+    );
+    if (syncStatesError) {
+      // Sync metadata is optional; a failed lookup must not break the public gifter page.
+    }
+    const syncStateRows = (syncRows ?? []) as Array<{
+      id: string;
+      tiktok_synced_at: string | null;
+    }>;
     const syncedAtById = new Map(
-      (syncRows || []).map((r) => [r.id as string, r.tiktok_synced_at as string | null])
+      syncStateRows.map((r) => [r.id, r.tiktok_synced_at])
     );
 
     const staleTargets = profiles

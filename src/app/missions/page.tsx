@@ -25,14 +25,14 @@ export default async function MissionsPage() {
   if (user) {
     const today = new Date().toISOString().slice(0, 10);
     const [{ data: me }, { data: done }] = await Promise.all([
-      supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+      supabase.rpc("trc_get_my_profile"),
       supabase
         .from("user_missions")
         .select("mission_id")
         .eq("user_id", user.id)
         .eq("completed_date", today),
     ]);
-    currentUser = (me as Profile | null) ?? null;
+    currentUser = (me as unknown as Profile | null) ?? null;
     completedMissionIds = (done || []).map((d) => d.mission_id);
   }
 

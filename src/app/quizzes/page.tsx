@@ -67,7 +67,7 @@ export default async function QuizzesPage() {
 
   if (user) {
     const [{ data: me }, { data: myResps }] = await Promise.all([
-      supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+      supabase.rpc("trc_get_my_profile"),
       questionIds.length > 0
         ? supabase
             .from("quiz_responses")
@@ -76,7 +76,7 @@ export default async function QuizzesPage() {
             .in("question_id", questionIds)
         : Promise.resolve({ data: [] }),
     ]);
-    currentUser = (me as Profile | null) ?? null;
+    currentUser = (me as unknown as Profile | null) ?? null;
     for (const r of myResps || []) {
       myAnsweredMap[r.question_id] = {
         selectedIndex: r.selected_index,

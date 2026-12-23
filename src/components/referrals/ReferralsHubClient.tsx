@@ -31,7 +31,6 @@ interface ReferralsHubClientProps {
     | "role"
     | "is_verified"
     | "referrals_count"
-    | "loyalty_points"
   >[];
   myInvites: Pick<
     Profile,

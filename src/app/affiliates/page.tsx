@@ -46,12 +46,9 @@ export default async function AffiliatesPage() {
 
   let currentUser: Profile | null = null;
   if (user) {
-    const { data: me } = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", user.id)
-      .maybeSingle();
-    currentUser = (me as Profile | null) ?? null;
+    const { data: me, error: meError } = await supabase.rpc("trc_get_my_profile");
+    if (meError) throw new Error("Unable to load your member profile");
+    currentUser = (me as unknown as Profile | null) ?? null;
   }
 
   const affiliates = (data || []) as AffiliateCommunity[];
