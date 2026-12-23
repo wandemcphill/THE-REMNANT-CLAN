@@ -369,7 +369,12 @@ export function BoardGamesClient({
       ) : null}
 
       {view === "solo" && game === "checkers" ? (
-        <CheckersSoloView settings={ctx.settings.checkers} viewerName={ctx.signedIn ? ctx.profile.displayName : "You"} />
+        <CheckersSoloView
+          settings={ctx.settings.checkers}
+          viewerName={ctx.signedIn ? ctx.profile.displayName : "You"}
+          viewerUsername={ctx.signedIn ? ctx.profile.username : null}
+          viewerAvatarUrl={ctx.signedIn ? ctx.profile.avatarUrl : null}
+        />
       ) : null}
 
       {view === "rooms" ? (
