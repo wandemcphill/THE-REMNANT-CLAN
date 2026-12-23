@@ -31,6 +31,7 @@ import type { TrcBoxingGameModuleProps } from "./integration/TrcBoxingBridge";
 import { trcProductionAssetProvider } from "./integration/BoxingAssetProvider";
 import { buildBoxingVenue, type BoxingVenueHandle } from "./venue/BoxingVenueBuilder";
 import { HybridTouchControls } from "./controls/HybridTouchControls";
+import { BoxingImpactEffects } from "./engine/BoxingImpactEffects";
 
 export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -102,6 +103,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
     let scene: THREE.Scene | null = null;
     let pmremTarget: THREE.WebGLRenderTarget | null = null;
     let venue: BoxingVenueHandle | null = null;
+    let impactEffects: BoxingImpactEffects | null = null;
     let playerRig: LoadedFighterRig | null = null;
     let cpuRig: LoadedFighterRig | null = null;
     let sound: BoxingSoundEngine | null = null;
@@ -154,6 +156,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
     renderer.domElement.addEventListener("webglcontextrestored", onContextRestored);
 
     scene = new THREE.Scene();
+    impactEffects = new BoxingImpactEffects(scene);
     scene.background = new THREE.Color("#070b14");
     scene.fog = new THREE.FogExp2("#070b14", 0.022);
 
@@ -237,6 +240,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
           sound: sound!,
           ringSurfaceY: venue.ringSurfaceY,
           onCameraShake: (strength) => camCtrl.triggerImpactShake(strength),
+          onImpact: (position, kind) => impactEffects?.trigger(position, kind),
         });
         engineRef.current = matchEngine;
         setLoading(false);
@@ -281,6 +285,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
             ringSurfaceY: venue?.ringSurfaceY ?? 1.05,
             phase: camPhase,
           });
+          impactEffects?.update(dt, camCtrl.camera);
 
           if (renderer && scene) {
             renderer.render(scene, camCtrl.camera);
@@ -359,6 +364,8 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
       playerRig?.dispose();
       cpuRig?.dispose();
       venue?.dispose();
+      impactEffects?.dispose();
+      impactEffects = null;
       pmremTarget?.dispose();
       if (scene) disposeObject3DTree(scene);
       if (renderer) {
