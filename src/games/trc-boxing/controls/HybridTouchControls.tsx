@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { mapPunchGesture, type PunchHand } from "./TouchGestureMapper";
 import type { AttackActionKey } from "../combat/BoxingMatchEngine";
@@ -36,6 +36,15 @@ export function HybridTouchControls({
   onTechnique,
   onToggleAssist,
 }: HybridTouchControlsProps) {
+  const [isTouchDevice, setIsTouchDevice] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(pointer: coarse)");
+    const update = () => setIsTouchDevice(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
   const joystickPointer = useRef<ActivePointer | null>(null);
   const gesturePointer = useRef<ActivePointer | null>(null);
   const headGuardPointer = useRef<number | null>(null);
@@ -150,7 +159,7 @@ export function HybridTouchControls({
 
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 bottom-2 z-10 flex items-end justify-between gap-2 px-2 [@media(hover:hover)_and_(pointer:fine)]:hidden"
+      className={`pointer-events-none absolute inset-x-0 bottom-2 z-10 flex items-end justify-between gap-2 px-2 ${isTouchDevice ? "flex" : "hidden"}`}
       data-testid="boxing-hybrid-controls"
       style={{ touchAction: "none", userSelect: "none" }}
     >
