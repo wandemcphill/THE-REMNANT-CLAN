@@ -140,11 +140,9 @@ export class WhotProfileService {
       this.store.one("preferences", { userId }),
     ]);
     const next = sanitizePreferences(patch, cur.preferences);
-    let level = cur.highestAiLevel;
-    if (typeof patch.highestAiLevel === "number" && Number.isInteger(patch.highestAiLevel)) {
-      // Legacy clients can only advance the cosmetic ladder one level at a time, now capped at five.
-      level = Math.max(level, Math.min(MAX_AI_LEVEL, Math.min(patch.highestAiLevel, level + 1)));
-    }
+    // Unlocks are awarded only by recordPracticeResult after a completed five-game challenge.
+    // A preferences PATCH can never grant AI difficulty levels.
+    const level = cur.highestAiLevel;
     const progress = sanitizeAIPracticeProgress((existing?.data ?? {}).aiPracticeProgress, level);
     const row: Partial<PreferenceRow> = {
       userId,
