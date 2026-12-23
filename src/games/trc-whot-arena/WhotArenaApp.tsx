@@ -97,6 +97,7 @@ type ActiveModal =
   | 'create_room'
   | 'competitions'
   | 'watch_live'
+  | 'requests'
   | 'tournament'
   | 'leaderboards'
   | 'my_stats'
@@ -1035,6 +1036,7 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
                   { icon: Users, tint: 'text-[#F5C542]', title: 'Friendly Room', text: 'Host a free table and share the code.', online: true, onClick: () => openOnline('create_room') },
                   { icon: PlusCircle, tint: 'text-[#2CEAA3]', title: 'Create a Competition', text: 'Bookable room with buy-in, schedule and transparent prize split.', online: true, onClick: () => openOnline('create_room') },
                   { icon: Compass, tint: 'text-[#F5C542]', title: 'Find a Room', text: 'Filter public tables by stake, seats, rules and time.', online: true, onClick: () => openOnline('rooms') },
+                  { icon: Megaphone, tint: 'text-[#2CEAA3]', title: 'Requests & Challenges', text: 'Accept 1 vs 1 challenges, join public seats, or recruit for tournaments.', online: true, onClick: () => openOnline('requests') },
                   { icon: Calendar, tint: 'text-[#FF4D2E]', title: 'Scheduled Competitions', text: 'Upcoming booked events with locked terms.', online: true, onClick: () => openOnline('competitions') },
                   { icon: Eye, tint: 'text-[#2CEAA3]', title: 'Watch Live', text: 'Spectate tables, react, and join the next game from the waiting list.', online: true, onClick: () => openOnline('watch_live') },
                   { icon: Trophy, tint: 'text-[#F5C542]', title: 'Leaderboards', text: 'Daily to all-time boards from verified results.', online: false, onClick: () => setModal('leaderboards') },
