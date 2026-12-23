@@ -236,7 +236,7 @@ try {
   // Test 3: Persisted trc_live_chat_mutes blocks INSERT via RLS and unmute restores
   // ---------------------------------------------------------------------------
   const chatterId = await makeUser("live_chatter");
-  const modId = delegateId; // chief moderator fixture already created for the staff permission tests
+  const modId = ownerId; // platform owner is an explicitly authorized staff account for this RLS test
 
   await runAsAuth(chatterId, (c) =>
     c.query("insert into public.live_chat_messages (user_id, body) values ($1::uuid, 'hello!')", [
