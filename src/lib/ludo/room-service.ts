@@ -35,6 +35,7 @@ export class LudoRoomService {
       matches: LudoMatchService;
       ledger?: LudoLedgerDeps | null;
       now?: () => number;
+      privateRoomAccess?: (game: "ludo", roomId: string, userId: string) => Promise<boolean>;
     }
   ) {}
 
