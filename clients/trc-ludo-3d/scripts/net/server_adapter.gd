@@ -140,6 +140,68 @@ static func load_snapshot(engine: LudoEngine, snap: Dictionary) -> bool:
 	return true
 
 
+static func snake_to_camel(key: String) -> String:
+	var parts := key.split("_", false)
+	if parts.is_empty():
+		return key
+	var out := parts[0]
+	for i in range(1, parts.size()):
+		out += parts[i].capitalize()
+	return out
+
+
+static func to_web(value: Variant) -> Variant:
+	if typeof(value) == TYPE_DICTIONARY:
+		var out := {}
+		for k in value.keys():
+			out[snake_to_camel(str(k))] = to_web(value[k])
+		return out
+	if typeof(value) == TYPE_ARRAY:
+		var arr: Array = []
+		for item in value:
+			arr.append(to_web(item))
+		return arr
+	if typeof(value) == TYPE_FLOAT and is_equal_approx(value, round(value)):
+		return int(round(value))
+	return value
+
+
+## Canonical camelCase LudoState consumed by the React 2D engine. No profile or account identifiers are included.
+static func practice_state_for_web(engine: LudoEngine) -> Dictionary:
+	var raw := engine.get_state_dict()
+	var state: Dictionary = to_web(raw)
+	var tokens: Dictionary = {}
+	var raw_tokens: Dictionary = raw.get("tokens", {})
+	for color in raw_tokens.keys():
+		var progress: Array = []
+		for token in raw_tokens[color]:
+			if typeof(token) == TYPE_DICTIONARY:
+				progress.append(int(token.get("progress", -1)))
+			else:
+				progress.append(int(token))
+		tokens[str(color)] = progress
+	state["tokens"] = tokens
+	var phases: Array[String] = ["waiting_roll", "select_move", "game_over"]
+	state["phase"] = phases[clampi(int(raw.get("phase", 0)), 0, 2)]
+	var winner := int(raw.get("winner_color", -1))
+	state["winnerColor"] = null if winner < 0 else winner
+	var ruleset: Dictionary = to_web(engine.ruleset.to_dict())
+	ruleset["rulesetId"] = "naija" if engine.ruleset.ruleset_id == LudoTypes.RulesetId.NAIJA else "classic"
+	state["ruleset"] = ruleset
+	var difficulty_names: Array[String] = ["easy", "normal", "hard"]
+	var players: Array = []
+	for player in engine.players:
+		players.append({
+			"color": player.color,
+			"name": player.name,
+			"userId": null,
+			"isAi": player.is_ai,
+			"aiDifficulty": difficulty_names[clampi(player.ai_difficulty, 0, 2)],
+		})
+	state["players"] = players
+	return state
+
+
 static func _ruleset_dict(state: Dictionary, snap: Dictionary) -> Dictionary:
 	var d: Dictionary = {}
 	if typeof(state.get("ruleset")) == TYPE_DICTIONARY:
