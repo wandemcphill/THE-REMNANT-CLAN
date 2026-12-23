@@ -157,6 +157,7 @@ export const STAGE_RAIL_LINKS: readonly NavLinkSpec[] = [
   { href: "/battles", label: "Box Games", shortLabel: "Boxes" },
   { href: "/quizzes", label: "Quiz Hub", shortLabel: "Quiz" },
   { href: "/giveaways", label: "Giveaways", shortLabel: "Prizes" },
+  { href: "/active-giveaways", label: "Active Giveaways & Raffles", shortLabel: "Draws" },
   { href: "/missions", label: "Daily Tasks", shortLabel: "Tasks" },
   { href: "/recap", label: "Nightly Recap", shortLabel: "Recap" },
 ];
