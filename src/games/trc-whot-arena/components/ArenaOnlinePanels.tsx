@@ -622,7 +622,7 @@ function RoomCreator({ config, savedRulesets, initialMaxPlayers = 4, initialTitl
         </label>
         <label className="text-xs font-semibold text-[#C8CDD8]">
           Seats
-          <select className={`${inputCls} mt-1`} value={form.maxPlayers} onChange={(e) => set('maxPlayers', Number(e.target.value))}>
+          <select className={`${inputCls} mt-1`} value={form.maxPlayers} onChange={(e) => set('maxPlayers', Number(e.target.value) as 2 | 3 | 4 | 5 | 6)}>
             {[2, 3, 4, 5, 6].map((n) => (
               <option key={n} value={n}>
                 {n} players
