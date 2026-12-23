@@ -99,7 +99,7 @@ export function ActiveGiveawaysClient({ currentUser, freeGiveaways, paidRaffles,
           <span>Only people aged 18 or older may enter. You must save your 18+ declaration before the Join button will accept an entry.</span>
         </div>
         <div className="mt-3">
-          <InlineAdultDeclaration source="giveaway" onConfirmed={() => setAdultConfirmed(true)} />
+          <InlineAdultDeclaration source="raffle" onConfirmed={markAdultConfirmed} />
         </div>
       </header>
 
