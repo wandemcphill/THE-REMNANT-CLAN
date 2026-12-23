@@ -64,7 +64,6 @@ export function buildTournamentState(params: {
   return {
     tournamentId: params.tournamentId,
     progression,
-    progression,
     name: params.name,
     seed: params.seed,
     ruleset: { ...params.ruleset, lockedForTournament: true },
