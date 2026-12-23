@@ -591,13 +591,13 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
         <div ref={containerRef} className="h-full w-full" />
         <HybridTouchControls
           movementAssist={hud.movementAssist && hud.defenseAssist}
-          hasTechnique={setup.fighter.equippedTechniques.length > 0}
+          techniqueLabels={setup.fighter.equippedTechniques.map((id) => TECHNIQUE_CATALOG[id]?.name ?? id)}
           onMove={setMoveDir}
           onAction={triggerAction}
           onGuardChange={setGuard}
           onBodyGuardChange={setBodyGuard}
           onDodge={() => triggerAction("bob_weave")}
-          onTechnique={() => triggerAction("technique_0")}
+          onTechnique={(slot) => triggerAction(`technique_${slot}` as AttackActionKey)}
           onToggleAssist={() => setMovementAssist(!(hud.movementAssist && hud.defenseAssist))}
         />
 
