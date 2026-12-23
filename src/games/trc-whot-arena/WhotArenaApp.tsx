@@ -4,7 +4,7 @@
  * TRC WHOT ARENA — application shell.
  *
  * Two clearly separated modes share one 3D lounge:
- *  - PRACTICE: offline play against the 20-level computer. Free, local, no results, no wallet, no prizes.
+ *  - PRACTICE: offline one-on-one practice against the five-level computer. Free, local, no results, no wallet, no prizes.
  *  - ONLINE: server-authoritative tables (quick match, rooms, competitions, tournaments, spectating). The browser sends
  *    intents; the server owns shuffles, rules, timers, escrow and settlement and returns a per-viewer projection.
  *
@@ -897,7 +897,7 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
               </div>
             </div>
             <p className="max-w-md text-sm leading-relaxed text-[#E7E9EE]/90 sm:text-base">
-              Authentic 54-card Nigerian Whot in a 3D Lagos gaming lounge. Practise against 20 computer tiers, or play real people in rooms, competitions and tournaments.
+              Authentic 54-card Nigerian Whot in a 3D Lagos gaming lounge. Practise one-on-one against five computer difficulty levels, or play real people in rooms, competitions and tournaments.
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <button
@@ -1226,7 +1226,7 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
           onSelectRulesetForPlay={(ruleset, launchNow) => {
             if (!launchNow) return setModal('none');
             launchPractice({
-              seats: [humanSeat(), ...PRACTICE_OPPONENTS.slice(0, Math.max(1, ruleset.minPlayers - 1)).map((o, i) => ({ id: `ai_custom_${i + 1}`, displayName: o.name, avatarId: o.avatarId, kind: 'computer' as const, aiLevel: Math.min(profile.highestUnlockedAiLevel, 20) }))],
+              seats: [humanSeat(), ...PRACTICE_OPPONENTS.slice(0, Math.max(1, ruleset.minPlayers - 1)).map((o, i) => ({ id: `ai_custom_${i + 1}`, displayName: o.name, avatarId: o.avatarId, kind: 'computer' as const, aiLevel: Math.min(profile.highestUnlockedAiLevel, 5) }))],
               ruleset,
               cardTheme: profile.preferredCardTheme,
               title: `Custom Rules: ${ruleset.name}`,
