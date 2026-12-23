@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Expand, Loader2, RefreshCw, Volume2, VolumeX, Wifi, WifiOff, Zap } from "lucide-react";
 import { LudoGameProvider, useLudoSession, type LudoPlayMode } from "./LudoGameProvider";
+import { GameViewSwitch, useGameViewPreference } from "@/components/games/GameViewPreference";
+import { Ludo2DGame } from "./Ludo2DGame";
 
 export const LUDO_BUILD_PATH = "/games/trc-ludo-3d/index.html";
 const READY_TIMEOUT_MS = 45_000;
@@ -162,11 +164,22 @@ function Stage({ backHref, backLabel }: { backHref: string; backLabel: string })
   );
 }
 
-/** Wires the trusted bridge host (and, online, the polling session) to the Godot iframe. */
-export default function LudoGameStage({ mode, viewerName, viewerPhotoUrl = "", backHref = "/ludo", backLabel = "Back to Ludo" }: { mode: LudoPlayMode; viewerName: string; viewerPhotoUrl?: string; backHref?: string; backLabel?: string }) {
+function PresentationStage(props: { mode: LudoPlayMode; viewerName: string; viewerPhotoUrl: string; backHref: string; backLabel: string }) {
+  const { mode: viewMode, choose, ready } = useGameViewPreference("ludo", "3d");
   return (
-    <LudoGameProvider mode={mode} viewerName={viewerName} viewerPhotoUrl={viewerPhotoUrl}>
-      <Stage backHref={backHref} backLabel={backLabel} />
-    </LudoGameProvider>
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-[var(--trc-ink-muted)]">Choose how you want to play. Your match uses the same rules and state in either view.</p>
+        {ready ? <GameViewSwitch value={viewMode} onChange={choose} /> : null}
+      </div>
+      {viewMode === "2d"
+        ? <Ludo2DGame mode={props.mode} viewerName={props.viewerName} viewerPhotoUrl={props.viewerPhotoUrl} backHref={props.backHref} backLabel={props.backLabel} />
+        : <LudoGameProvider mode={props.mode} viewerName={props.viewerName} viewerPhotoUrl={props.viewerPhotoUrl}><Stage backHref={props.backHref} backLabel={props.backLabel} /></LudoGameProvider>}
+    </div>
   );
+}
+
+/** The same match can be rendered by the existing Godot 3D client or the new React 2D client. */
+export default function LudoGameStage({ mode, viewerName, viewerPhotoUrl = "", backHref = "/ludo", backLabel = "Back to Ludo" }: { mode: LudoPlayMode; viewerName: string; viewerPhotoUrl?: string; backHref?: string; backLabel?: string }) {
+  return <PresentationStage mode={mode} viewerName={viewerName} viewerPhotoUrl={viewerPhotoUrl} backHref={backHref} backLabel={backLabel} />;
 }
