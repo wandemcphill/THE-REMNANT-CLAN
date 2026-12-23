@@ -26,7 +26,7 @@ export async function POST(request: Request) {
         startsAtMs: Number(body.startsAtMs),
         tableSize: Number(body.tableSize ?? 4),
         qualifiersPerTable: Number(body.qualifiersPerTable ?? 1),
-        finalTableSize: Number(body.finalTableSize ?? 2),
+        finalTableSize: body.finalTableSize === undefined ? undefined : Number(body.finalTableSize),
       })
     );
   });
