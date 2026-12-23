@@ -75,6 +75,7 @@ export interface MatchSnapshot {
     color: number;
     userId: string | null;
     displayName: string;
+    username?: string | null;
     profilePhotoUrl: string | null;
     isAi: boolean;
     connected: boolean;
