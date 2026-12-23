@@ -558,6 +558,8 @@ function RoomCreator({ config, savedRulesets, initialMaxPlayers = 4, initialTitl
     maxPlayers: initialMaxPlayers,
     stake: 0,
     termsAccepted: false,
+    rentalDurationHours: 24 as 24 | 48,
+    rentalTermsAccepted: false,
     prizePreset: 'winner_takes_all' as keyof typeof PRIZE_PRESETS,
     spectatorsAllowed: true,
     waitlistAllowed: true,
@@ -577,6 +579,11 @@ function RoomCreator({ config, savedRulesets, initialMaxPlayers = 4, initialTitl
   const submit = async () => {
     setBusy(true);
     setError(null);
+    const isRentedPrivateRoom = form.kind === "casual" && form.visibility === "private" && form.stake > 0;
+    if (isRentedPrivateRoom && !form.rentalTermsAccepted) {
+      setBusy(false);
+      return setError("Confirm the separate private-room rental charge before creating this room.");
+    }
     const startsAt = form.startsAt ? new Date(form.startsAt).getTime() : undefined;
     const r = await whotApi.createRoom({
       kind: form.kind,
@@ -586,7 +593,9 @@ function RoomCreator({ config, savedRulesets, initialMaxPlayers = 4, initialTitl
       customRuleset: saved,
       maxPlayers: form.maxPlayers,
       stake: form.stake,
-       termsAccepted: form.stake > 0 && form.termsAccepted,
+      termsAccepted: form.stake > 0 && form.termsAccepted,
+      rentalDurationHours: form.rentalDurationHours,
+      rentalTermsAccepted: isRentedPrivateRoom && form.rentalTermsAccepted,
       prizePreset: form.stake > 0 ? form.prizePreset : undefined,
       spectatorsAllowed: form.spectatorsAllowed,
       waitlistAllowed: form.waitlistAllowed,
@@ -690,6 +699,22 @@ function RoomCreator({ config, savedRulesets, initialMaxPlayers = 4, initialTitl
             <input className={`${inputCls} mt-1`} value={form.passcode} maxLength={24} onChange={(e) => set('passcode', e.target.value)} />
           </label>
         )}
+        {form.kind === "casual" && form.visibility === "private" && form.stake > 0 && (
+          <div className="col-span-2 space-y-2 rounded-lg border border-[#F5C542]/25 bg-[#17140D] p-3 text-xs text-[#E7E9EE]">
+            <label className="flex items-center justify-between gap-3">
+              <span className="font-semibold">Private room duration</span>
+              <select className={inputCls} value={form.rentalDurationHours} onChange={(e) => { set("rentalDurationHours", Number(e.target.value) as 24 | 48); set("rentalTermsAccepted", false); }}>
+                <option value={24}>24 hours · 200 TRC</option>
+                <option value={48}>48 hours · 300 TRC</option>
+              </select>
+            </label>
+            <p className="text-[#9EA4B3]">This is a separate host rental charge. It is not part of participant buy-ins or the prize pool.</p>
+            <label className="flex items-start gap-2">
+              <input type="checkbox" checked={form.rentalTermsAccepted} onChange={(e) => set("rentalTermsAccepted", e.target.checked)} className="mt-0.5" />
+              <span>I agree to pay {form.rentalDurationHours === 24 ? "200" : "300"} TRC for this private room duration.</span>
+            </label>
+          </div>
+        )}
       </div>
       <div className="flex flex-wrap gap-4 text-xs text-[#C8CDD8]">
         <label className="flex items-center gap-2">
@@ -700,7 +725,7 @@ function RoomCreator({ config, savedRulesets, initialMaxPlayers = 4, initialTitl
         </label>
       </div>
       <PrizeBox stake={form.stake} players={form.maxPlayers} preset={form.prizePreset} />
-      <button type="button" className={`${btnPrimary} w-full`} onClick={submit} disabled={busy || form.title.trim().length < 3 || (form.stake > 0 && !form.termsAccepted)}>
+      <button type="button" className={`${btnPrimary} w-full`} onClick={submit} disabled={busy || form.title.trim().length < 3 || (form.stake > 0 && !form.termsAccepted) || (form.kind === 'casual' && form.visibility === 'private' && form.stake > 0 && !form.rentalTermsAccepted)}>
         Create room
       </button>
     </div>
