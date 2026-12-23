@@ -14,19 +14,15 @@ export default async function PassportPage() {
     redirect("/auth?next=/passport&mode=login");
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .maybeSingle();
+  const { data: profile, error: profileError } = await supabase.rpc("trc_get_my_profile");
 
-  if (!profile) {
+  if (profileError || !profile) {
     redirect("/auth?next=/passport&mode=login");
   }
 
   return (
     <PageFrame>
-      <ClanPassportClient profile={profile as Profile} />
+      <ClanPassportClient profile={profile as unknown as Profile} />
     </PageFrame>
   );
 }
