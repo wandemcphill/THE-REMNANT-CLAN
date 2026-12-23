@@ -53,7 +53,8 @@ alter table public.trc_ludo_tournament_tables
 
 -- Preserve the invariant that a table cannot record more qualifiers than it has entrants.
 alter table public.trc_ludo_tournament_tables
-  drop constraint if exists trc_ludo_tournament_tables_qualifier_count_check;
+  drop constraint if exists trc_ludo_tournament_tables_qualifier_count_check,
+  drop constraint if exists trc_ludo_tournament_tables_qualifier_membership_check;
 
 alter table public.trc_ludo_tournament_tables
   add constraint trc_ludo_tournament_tables_qualifier_count_check
