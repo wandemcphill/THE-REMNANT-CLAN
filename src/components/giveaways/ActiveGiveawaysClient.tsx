@@ -72,7 +72,7 @@ export function ActiveGiveawaysClient({ currentUser, freeGiveaways, paidRaffles,
       if (type === "paid") {
         setMessage(payload.entry?.already_entered
           ? "You already have your one entry for this raffle. No additional coins were debited."
-          : `Entry confirmed. ${money(payload.entry?.debited ?? 0)} TRC Coin has been debited. Your entry fee is separate from the prize pool.`);
+          : `Entry confirmed. ${money(payload.entry?.entry_fee ?? 0)} TRC Coin has been debited. Your entry fee is separate from the prize pool.`);
       } else {
         setMessage(payload.entry?.already_entered ? "You already have your one entry for this giveaway." : "Your free entry is confirmed.");
       }
