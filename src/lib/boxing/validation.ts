@@ -336,7 +336,7 @@ export function validateRecordMatchInput(body: Record<string, unknown>):
   }
   const scorecards = body.judgeScores.map((score) => {
     const clean = sanitizeText(score, 16);
-    const match = /^(\\d{1,3})-(\\d{1,3})$/.exec(clean);
+    const match = /^(\d{1,3})-(\d{1,3})$/.exec(clean);
     return match ? { clean, fighter: Number(match[1]), opponent: Number(match[2]) } : null;
   });
   if (scorecards.some((score) => score === null)) {
