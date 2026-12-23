@@ -284,7 +284,7 @@ export class LudoMatchService {
         seat: p.seat,
         color: p.color,
         userId: p.userId,
-        displayName: p.displayName,
+        displayName: usernameByUserId.get(p.userId) ? `@${usernameByUserId.get(p.userId)}` : p.displayName,
         username: usernameByUserId.get(p.userId) ?? null,
         profilePhotoUrl: p.isAi ? null : p.profilePhotoUrl,
         isAi: p.isAi,
