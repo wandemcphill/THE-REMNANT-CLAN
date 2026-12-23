@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Bot, Crown, History, Palette, Swords, Trophy, Users, BarChart3 } from "lucide-react";
 import type { PublicConfig } from "@/lib/ludo/client/api";
+import { GameViewSwitch, useGameViewPreference } from "@/components/games/GameViewPreference";
 import type { LudoTabId } from "@/lib/ludo/client/tabs";
 import { ComputerTab } from "./hub/ComputerTab";
 import { QuickPlayTab } from "./hub/QuickPlayTab";
@@ -26,6 +27,7 @@ export function LudoHubClient({ isAuthenticated, initialEnabled, initialTab }: {
   const [tab, setTab] = useState<LudoTabId>(isAuthenticated ? initialTab : "computer");
   const [enabled, setEnabled] = useState(initialEnabled);
   const [config, setConfig] = useState<PublicConfig | null>(null);
+  const { mode: viewMode, choose: setViewMode, ready: viewPreferenceReady } = useGameViewPreference("ludo", "3d");
 
   useEffect(() => {
     let alive = true;
@@ -61,9 +63,10 @@ export function LudoHubClient({ isAuthenticated, initialEnabled, initialTab }: {
       <section className="trc-sheet flex flex-wrap items-center gap-3 rounded-2xl p-4 text-sm text-[var(--trc-ink-muted)] sm:p-5">
         <Crown className="h-5 w-5 text-amber-300" aria-hidden />
         <p className="min-w-0 flex-1">
-          Traditional Nigerian Ludo in 3D. Dice are rolled and every move is checked on the TRC server, so nobody can cheat.
+          Traditional Nigerian Ludo. Dice are rolled and every move is checked on the TRC server, so nobody can cheat.
           {config && !config.realValueEnabled ? " Paid features are currently off: rooms, tournaments and theme purchases cost nothing and no TRC Coin moves." : ""}
         </p>
+        {viewPreferenceReady ? <GameViewSwitch value={viewMode} onChange={setViewMode} /> : null}
       </section>
 
       <nav aria-label="Ludo sections" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
