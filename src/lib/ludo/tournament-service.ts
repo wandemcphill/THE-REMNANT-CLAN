@@ -400,10 +400,14 @@ export class LudoTournamentService {
   }
 
   private async completeTable(table: TournamentTableRecord, qualifierUserIds: string[], matchId: string | null): Promise<void> {
-    if (!(await this.store.claimTableStatus(table.id, "live", "completed"))) return;
     const qualifiers = [...new Set(qualifierUserIds)].filter((id) => table.playerIds.includes(id));
     const winnerUserId = qualifiers[0] ?? null;
-    await this.store.updateTable(table.id, { winnerUserId, qualifierUserIds: qualifiers, ...(matchId ? { matchId } : {}) });
+    const completed = await this.store.completeTableIfLive(table.id, {
+      winnerUserId,
+      qualifierUserIds: qualifiers,
+      ...(matchId ? { matchId } : {}),
+    });
+    if (!completed) return;
     for (const id of table.playerIds) {
       if (qualifiers.includes(id)) continue;
       const e = await this.store.getEntry(table.tournamentId, id);
