@@ -66,6 +66,7 @@ export async function publicIdentitiesOf(userIds: readonly string[]): Promise<Wh
         .select("id, username, display_name, avatar_url, profile_photo_flagged")
         .in("id", missing);
       if (!error) {
+        if (publicIdentityCache.size > 4000) publicIdentityCache.clear();
         for (const row of (data ?? []) as Array<Record<string, unknown>>) {
           const id = typeof row.id === "string" ? row.id : "";
           if (!id) continue;
@@ -84,7 +85,6 @@ export async function publicIdentitiesOf(userIds: readonly string[]): Promise<Wh
         }
       }
     }
-    if (publicIdentityCache.size > 4000) publicIdentityCache.clear();
   }
   return ids.flatMap((id) => {
     const hit = publicIdentityCache.get(id);
