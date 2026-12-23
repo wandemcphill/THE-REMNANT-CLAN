@@ -15,6 +15,7 @@ import pg from "pg";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const MIGRATIONS_DIR = path.join(ROOT, "supabase", "migrations");
+const LEGACY_MIGRATIONS_DIR = path.join(ROOT, "supabase", "legacy-migrations");
 const BASELINE = path.join(ROOT, "supabase", "baseline", "live_schema_baseline.sql");
 const MIN_PUBLIC_TABLES = 100;
 
@@ -91,11 +92,24 @@ function loopbackClientConfig(raw) {
 
 // Same ordering as the Supabase CLI: numeric prefix first, then full filename.
 function migrationFiles() {
-  const key = (f) => f.match(/^\d+/)?.[0] ?? "";
-  return fs
-    .readdirSync(MIGRATIONS_DIR)
-    .filter((f) => f.endsWith(".sql"))
-    .sort((a, b) => (key(a) === key(b) ? (a < b ? -1 : a > b ? 1 : 0) : key(a) < key(b) ? -1 : 1));
+  const key = (file) => path.basename(file).match(/^\\d+/)?.[0] ?? "";
+  const files = [MIGRATIONS_DIR, LEGACY_MIGRATIONS_DIR].flatMap((dir) => {
+    if (!fs.existsSync(dir)) return [];
+    return fs
+      .readdirSync(dir)
+      .filter((file) => file.endsWith(".sql"))
+      .map((file) => path.join(dir, file));
+  });
+
+  // Keep the original filename ordering across both directories so the legacy
+  // replay remains deterministic after archived files leave Supabase CLI's scan path.
+  return files.sort((a, b) => {
+    const nameA = path.basename(a);
+    const nameB = path.basename(b);
+    return key(a) === key(b)
+      ? nameA < nameB ? -1 : nameA > nameB ? 1 : 0
+      : key(a) < key(b) ? -1 : 1;
+  });
 }
 
 // pg_cron is not available on a stock postgres image; cron calls are stubbed by BOOTSTRAP.
@@ -127,9 +141,10 @@ async function main() {
 
     const files = migrationFiles();
     let applied = 0;
-    for (const file of files) {
+    for (const migrationPath of files) {
+      const file = path.relative(ROOT, migrationPath).split(path.sep).join("/");
       try {
-        await runStatement(client, prepareSql(fs.readFileSync(path.join(MIGRATIONS_DIR, file), "utf8")));
+        await runStatement(client, prepareSql(fs.readFileSync(migrationPath, "utf8")));
         applied++;
       } catch (err) {
         failures.push({ file, error: err.message });
