@@ -666,7 +666,11 @@ export class BoardGameService {
         })),
     });
     if (room.visibility === "private" && room.entryFee > 0) {
-      await this.rentals.settle(room.game, room.id);
+      try {
+        await this.rentals.settle(room.game, room.id);
+      } catch (rentalError) {
+        console.error("[board-games] rental settlement pending; match remains active for reconciliation", room.id, rentalError);
+      }
     }
     return matchId;
   }
@@ -1475,7 +1479,8 @@ export class BoardGameService {
     return { ok: true, state: sanitizeScrabbleStateForViewer(state, sessionId), ai };
   }
 
-  async processDue(): Promise<{ forfeits: number; refunds: number; settled: number; expiredRooms: number; expiredTickets: number }> {
+  async processDue(): Promise<{
+    try { await this.rentals.reconcileActive?.(); } catch (error) { console.error("[board-games] private room rental reconciliation failed", error); } forfeits: number; refunds: number; settled: number; expiredRooms: number; expiredTickets: number }> {
     const now = this.now();
     let forfeits = 0;
     let refunds = 0;
