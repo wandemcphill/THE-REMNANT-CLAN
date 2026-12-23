@@ -86,7 +86,7 @@ begin
 
     if v_target.signature = 'public.trc_p2p_cancel_order(uuid,text)' then
       if position(
-        E'if v_uid = v_order.customer_user_id then\\n    null;'
+        E'if v_uid = v_order.customer_user_id then\n    null;'
         in v_definition
       ) = 0 then
         raise exception 'Expected customer cancellation branch was not found in %',
@@ -95,8 +95,8 @@ begin
 
       v_definition := replace(
         v_definition,
-        E'if v_uid = v_order.customer_user_id then\\n    null;',
-        E'if v_uid = v_order.customer_user_id then\\n    if v_order.asset_unit = ''trc_coin'' and v_order.status = ''payment_pending'' then\\n      raise exception ''TRC Coin orders cannot be cancelled by the customer after the payment window opens; open a dispute if the transfer is not completed'';\\n    end if;\\n    null;'
+        E'if v_uid = v_order.customer_user_id then\n    null;',
+        E'if v_uid = v_order.customer_user_id then\n    if v_order.asset_unit = ''trc_coin'' and v_order.status = ''payment_pending'' then\n      raise exception ''TRC Coin orders cannot be cancelled by the customer after the payment window opens; open a dispute if the transfer is not completed'';\n    end if;\n    null;'
       );
     end if;
 
