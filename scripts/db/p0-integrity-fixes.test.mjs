@@ -46,16 +46,22 @@ async function makeUser(label, role = "member") {
   const id = randomUUID();
   const email = `${label}-${id}@test.invalid`;
   const username = `${label}_${id.slice(0, 8)}`;
+  const metadata = JSON.stringify({ username, display_name: label });
+  const platformId = (
+    await admin.query("select public.trc_official_platform_profile_id() as id")
+  ).rows[0]?.id;
 
-  if (role === "mumcy_imisi" && !(await admin.query("select public.trc_official_platform_profile_id() as id")).rows[0]?.id) {
+  if (role === "mumcy_imisi" && !platformId) {
     // Bootstrap the first official profile in a clean replay. The normal auth.users
-    // profile trigger creates a member profile first, whose mandatory follow needs
-    // an already-configured official account. Skip auth triggers for this one test
-    // fixture insert, then insert the official profile as service_role so its
-    // AFTER INSERT self-follow guard can recognize and skip itself.
+    // trigger creates a member profile first, whose mandatory follow needs an
+    // already-configured official account. Skip auth triggers for this one fixture,
+    // then create the official profile as service_role so its own follow is skipped.
     await admin.query("set session_replication_role = replica");
     try {
-      await admin.query("insert into auth.users (id, email) values ($1, $2)", [id, email]);
+      await admin.query(
+        "insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3::jsonb)",
+        [id, email, metadata]
+      );
     } finally {
       await admin.query("set session_replication_role = origin");
     }
@@ -69,10 +75,10 @@ async function makeUser(label, role = "member") {
       await admin.query("select set_config('request.jwt.claim.role', '', false)");
     }
   } else {
-    await admin.query("insert into auth.users (id, email) values ($1, $2)", [id, email]);
+    // handle_new_auth_user creates the corresponding member profile using metadata.
     await admin.query(
-      "insert into public.profiles (id, username, display_name, role) values ($1, $2, $3, $4)",
-      [id, username, label, role]
+      "insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3::jsonb)",
+      [id, email, metadata]
     );
   }
   await admin.query(
