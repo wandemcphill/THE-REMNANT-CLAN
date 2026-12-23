@@ -136,7 +136,10 @@ export class LudoRoomService {
     const invites = await this.store.listInvites(roomId);
     const myInvite = invites.find((i) => i.invitedUserId === userId && i.status === "pending");
     const isHost = room.hostUserId === userId;
-    if (!mine && !myInvite && !isHost && !isStaff) return fail(403, "NOT_IN_ROOM", "You are not part of this room");
+    const approvedRequest = !mine && !myInvite && !isHost && !isStaff
+      ? await this.deps.privateRoomAccess?.("ludo", roomId, userId) ?? false
+      : false;
+    if (!mine && !myInvite && !isHost && !isStaff && !approvedRequest) return fail(403, "NOT_IN_ROOM", "You are not part of this room");
     const named = await Promise.all(
       invites.map(async (i) => ({ ...i, displayName: await this.displayNameFor(i.invitedUserId) }))
     );
@@ -214,7 +217,33 @@ export class LudoRoomService {
     const room = await this.store.getRoom(roomId);
     if (!room) return fail(404, "ROOM_NOT_FOUND", "Room not found");
     const invite = await this.store.getInvite(roomId, userId);
-    if (!invite || invite.status !== "pending") return fail(403, "NO_INVITE", "You do not have an open invitation to this room");
+    if (!invite || invite.status !== "pending") {
+      if (accept && room.status === "lobby" && await this.deps.privateRoomAccess?.("ludo", roomId, userId)) {
+        if (await this.store.getSuspension(userId)) return fail(403, "SUSPENDED", "Your Ludo access is suspended");
+        const active = await this.store.findActiveSeatForUser(userId);
+        if (active && active.roomId !== roomId) return fail(409, "IN_ROOM", "Leave your current room first");
+        if (await this.store.findActiveMatchForUser(userId)) return fail(409, "IN_MATCH", "Finish your current match first");
+        const seatsNow = await this.store.listSeats(roomId);
+        if (seatsNow.length >= room.playerCount) return fail(409, "ROOM_FULL", "This room is full");
+        for (let seat = 0; seat < room.playerCount; seat += 1) {
+          if (seatsNow.some((s) => s.seat === seat)) continue;
+          try {
+            await this.store.insertSeat({
+              roomId, userId, seat,
+              displayName: await this.displayNameFor(userId),
+              ready: false, connected: true, lastSeenAtMs: this.now(),
+              joinedAtMs: this.now(), leftAtMs: null,
+            });
+            return this.view(roomId, userId);
+          } catch (error) {
+            if (error instanceof SeatConflictError) continue;
+            throw error;
+          }
+        }
+        return fail(409, "ROOM_FULL", "This room is full");
+      }
+      return fail(403, "NO_INVITE", "You do not have an open invitation to this room");
+    }
     if (!accept) {
       await this.store.updateInvite(invite.id, { status: "declined", respondedAtMs: this.now() });
       return { ok: true, declined: true };
