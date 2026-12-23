@@ -52,7 +52,7 @@ export default async function BattlesPage() {
   if (user) {
     const [{ data: me }, { data: myApps }, { data: myVotes }, { data: mySponsors }] =
       await Promise.all([
-        supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+        supabase.rpc("trc_get_my_profile"),
         supabase.from("box_applications").select("event_id").eq("user_id", user.id),
         supabase
           .from("box_votes")
@@ -60,7 +60,7 @@ export default async function BattlesPage() {
           .eq("voter_id", user.id),
         supabase.rpc("trc_my_sponsor_companies"),
       ]);
-    currentUser = (me as Profile | null) ?? null;
+    currentUser = (me as unknown as Profile | null) ?? null;
     myAppliedEventIds = (myApps || []).map((a) => a.event_id);
     for (const v of myVotes || []) {
       myVotesByEvent[v.event_id] = v.application_id;
