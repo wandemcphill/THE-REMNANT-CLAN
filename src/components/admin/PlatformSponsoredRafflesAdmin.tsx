@@ -21,6 +21,7 @@ export function PlatformSponsoredRafflesAdmin({ initialRaffles, treasuryBalance 
   const [winners, setWinners] = useState("3");
   const [entryFee, setEntryFee] = useState("100");
   const [drawAt, setDrawAt] = useState("");
+  const [draftRequestSlug, setDraftRequestSlug] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -44,14 +45,16 @@ export function PlatformSponsoredRafflesAdmin({ initialRaffles, treasuryBalance 
       setError("Entry requirement must be a positive whole TRC amount."); return;
     }
     setBusy(true);
+    const requestSlug = draftRequestSlug || `platform-raffle-${crypto.randomUUID()}`;
+    if (!draftRequestSlug) setDraftRequestSlug(requestSlug);
     try {
       const { createClient } = await import("@/lib/supabase/client");
       const { data, error: rpcError } = await (createClient() as any).rpc("trc_platform_sponsored_raffle_create", {
-        p_payload: { title: title.trim(), description: description.trim(), prize_pool: Number(pool), winner_count: Number(winners), entry_fee: Number(entryFee), draw_at: draw.toISOString() },
+        p_payload: { slug: requestSlug, title: title.trim(), description: description.trim(), prize_pool: Number(pool), winner_count: Number(winners), entry_fee: Number(entryFee), draw_at: draw.toISOString() },
       });
       if (rpcError) throw rpcError;
       setMessage(`Raffle published. ${fmt(data.prize_pool)} TRC prize pool, ${fmt(data.entry_fee)} TRC entry, ${data.winner_count} winner(s). Entry fees are held separately from prizes.`);
-      setTitle(""); setDescription(""); setDrawAt("");
+      setTitle(""); setDescription(""); setDrawAt(""); setDraftRequestSlug(`platform-raffle-${crypto.randomUUID()}`);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not publish the raffle.");
