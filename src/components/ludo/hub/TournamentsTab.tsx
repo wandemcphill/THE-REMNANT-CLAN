@@ -82,7 +82,7 @@ export function TournamentsTab({ config }: { config: PublicConfig | null }) {
         <Segmented
           label="Qualifiers from each table"
           value={qualifiersPerTable}
-          options={Array.from({ length: Math.min(2, tableSize - 1) }, (_, i) => ({ id: i + 1, label: `${i + 1} advance` }))}
+          options={Array.from({ length: tableSize - 1 }, (_, i) => ({ id: i + 1, label: `${i + 1} advance` }))}
           onChange={setQualifiersPerTable}
         />
         <Segmented
