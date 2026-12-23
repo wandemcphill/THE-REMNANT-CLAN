@@ -1010,6 +1010,7 @@ function TournamentDetail({ id, onBack, onEnterMatch, onWatchMatch, onClose }: {
   const [d, setD] = useState<D | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [registerTerms, setRegisterTerms] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const load = useCallback(async () => {
     const r = await whotApi.tournament(id);
@@ -1020,10 +1021,10 @@ function TournamentDetail({ id, onBack, onEnterMatch, onWatchMatch, onClose }: {
   useEffect(() => {
     void whotApi.profile().then((r) => r.ok && setUserId(r.userId));
   }, []);
-  const act = async (a: 'register' | 'withdraw' | 'cancel' | 'launch') => {
+  const act = async (a: 'register' | 'withdraw' | 'cancel' | 'launch', termsAccepted = false) => {
     setBusy(true);
     setError(null);
-    const r = await whotApi.tournamentAction(id, a);
+    const r = await whotApi.tournamentAction(id, a, { termsAccepted });
     setBusy(false);
     if (!r.ok) return setError(r.error);
     if (a === 'cancel') return onBack();
@@ -1046,8 +1047,19 @@ function TournamentDetail({ id, onBack, onEnterMatch, onWatchMatch, onClose }: {
           </div>
           {t.prize?.isPaid && <PrizeBox stake={t.stakeTrc} players={t.size} preset={(t.prizeFormula.presetId === 'custom' ? 'winner_takes_all' : t.prizeFormula.presetId) as keyof typeof PRIZE_PRESETS} />}
           <div className="flex flex-wrap gap-2">
+            {t.status === 'registration' && !d.you.registered && t.stakeTrc > 0 ? (
+              <label className="flex items-start gap-2 rounded-lg border border-[#F5C542]/25 bg-[#17140D] p-3 text-xs text-[#E7E9EE]">
+                <input type="checkbox" checked={registerTerms} onChange={(e) => setRegisterTerms(e.target.checked)} className="mt-0.5" />
+                <span>I confirm the {trc(t.stakeTrc)} tournament entry. It is reserved in escrow when I register; a 10% platform commission applies to the final prize pool.</span>
+              </label>
+            ) : null}
             {t.status === 'registration' && !d.you.registered && (
-              <button type="button" className={btnPrimary} disabled={busy} onClick={() => act('register')}>
+              <button
+                type="button"
+                className={btnPrimary}
+                disabled={busy || (t.stakeTrc > 0 && !registerTerms)}
+                onClick={() => act('register', t.stakeTrc === 0 || registerTerms)}
+              >
                 {t.stakeTrc > 0 ? `Register (${trc(t.stakeTrc)})` : 'Register'}
               </button>
             )}
