@@ -96,6 +96,7 @@ export interface MatchSnapshot {
 export class LudoMatchService {
   readonly store: LudoStore;
   hooks: MatchHooks = {};
+  private readonly usernameCache = new Map<string, { username: string | null; at: number }>();
   private readonly nowFn: () => number;
   private readonly settingsTtl: number;
   private settingsCache: { at: number; value: LudoSettings } | null = null;
