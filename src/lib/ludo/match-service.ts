@@ -263,6 +263,13 @@ export class LudoMatchService {
     const yourTurn = Boolean(me && !me.forfeited && active === me.color);
     const usernames = await Promise.all(players.map(async (player) => [player.userId, player.isAi ? null : await this.usernameFor(player.userId)] as const));
     const usernameByUserId = new Map(usernames);
+    const displayState: LudoState = {
+      ...match.state,
+      players: match.state.players.map((player) => {
+        const username = player.userId ? usernameByUserId.get(player.userId) : null;
+        return username ? { ...player, name: `@${username}` } : player;
+      }),
+    };
     return {
       matchId: match.id,
       kind: match.kind,
@@ -270,7 +277,7 @@ export class LudoMatchService {
       rulesetVersion: match.rulesetVersion,
       status: match.status,
       stateVersion: match.stateVersion,
-      state: match.state,
+      state: displayState,
       players: players.map((p) => ({
         seat: p.seat,
         color: p.color,
