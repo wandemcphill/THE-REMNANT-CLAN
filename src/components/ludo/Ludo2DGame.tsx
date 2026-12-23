@@ -116,6 +116,7 @@ export function Ludo2DGame({
   const tokenRef = useRef<string | null>(null);
   const actionLock = useRef(false);
   const handledTimeoutRef = useRef("");
+  const playerSeatRef = useRef<number | null>(null);
   const [offlineState, setOfflineState] = useState<LudoState | null>(null);
   const [onlineSnapshot, setOnlineSnapshot] = useState<MatchSnapshot | null>(null);
   const [onlineSnapshotReceivedAt, setOnlineSnapshotReceivedAt] = useState(0);
@@ -145,6 +146,7 @@ export function Ludo2DGame({
     setConnection("live");
     setOnlineSnapshot(result.snapshot);
     setOnlineSnapshotReceivedAt(Date.now());
+    playerSeatRef.current = result.snapshot.yourSeat;
     if (result.snapshot.yourSeat !== null && !tokenRef.current) {
       const session = await api.reconnect(mode.matchId);
       if (session.ok) tokenRef.current = session.token;
@@ -173,13 +175,16 @@ export function Ludo2DGame({
     };
     void poll();
     const pollId = window.setInterval(() => void poll(), 1500);
-    const heartbeatId = window.setInterval(() => { if (!stopped) void api.heartbeat(mode.matchId); }, 15000);
+    const heartbeatId = window.setInterval(() => {
+      if (!stopped && playerSeatRef.current !== null) void api.heartbeat(mode.matchId);
+    }, 15000);
     return () => {
       stopped = true;
       window.clearInterval(pollId);
       window.clearInterval(heartbeatId);
       tokenRef.current = null;
-      void api.disconnect(mode.matchId);
+      if (playerSeatRef.current !== null) void api.disconnect(mode.matchId);
+      playerSeatRef.current = null;
     };
   }, [api, mode, refreshOnline]);
 
