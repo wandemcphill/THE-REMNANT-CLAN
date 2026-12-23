@@ -84,6 +84,9 @@ describe("public profile column classification", () => {
     for (const field of [
       "birth_day",
       "birth_month",
+      "education_level",
+      "profession",
+      "privacy_settings",
       "loyalty_points",
       "daily_streak",
       "raffle_tickets",
