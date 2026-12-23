@@ -22,12 +22,8 @@ export default async function AdminFinancePage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/auth?mode=login&next=/admin/finance");
 
-  const { data: me } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .maybeSingle();
-  if (!me || !isPlatformOwnerRole((me as Profile).role)) redirect("/");
+  const { data: me } = await supabase.rpc("trc_get_my_profile");
+  if (!me || !isPlatformOwnerRole((me as unknown as Profile).role)) redirect("/");
 
   const [
     { data: reconciliation },
