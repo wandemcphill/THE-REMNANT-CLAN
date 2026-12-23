@@ -53,17 +53,18 @@ async function makeUser(label, role = "member") {
     [id, `${label}_${id.slice(0, 8)}`, label, role]
   );
   // Administrative fixtures preserve explicit roles through the guarded profile trigger.
-  // Use the same service-role context the trusted test harness uses; never disable production guards.
-  await admin.query(
-    "select set_config('request.jwt.claim.role', 'service_role', false), set_config('request.jwt.claims', $1, false)",
-    [JSON.stringify({ role: "service_role" })]
-  );
+  // Scope the service-role JWT context to this insert transaction; never disable production guards.
+  await admin.query("begin");
   try {
-    await insertProfile();
-  } finally {
     await admin.query(
-      "select set_config('request.jwt.claim.role', '', false), set_config('request.jwt.claims', '', false)"
+      "select set_config('request.jwt.claim.role', 'service_role', true), set_config('request.jwt.claims', $1, true)",
+      [JSON.stringify({ role: "service_role" })]
     );
+    await insertProfile();
+    await admin.query("commit");
+  } catch (err) {
+    await admin.query("rollback").catch(() => {});
+    throw err;
   }
   await admin.query(
     "insert into public.trc_account_age_attestations (user_id,date_of_birth,adult_declaration_at,status,source,verification_status,attested_at,locked_at,legacy_sources) values ($1,null,now(),'attested','self_declared','self_declared',now(),now(),jsonb_build_object('declaration_type','18_plus_clickthrough'))",
