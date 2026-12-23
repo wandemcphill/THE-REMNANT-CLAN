@@ -371,6 +371,8 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
         selectedAvatarId: NIGERIAN_AVATAR_REGISTRY.some((a) => a.avatarId === p.avatarId) ? p.avatarId : prev.selectedAvatarId,
         preferredCardTheme: (p.cardTheme as CardThemeId) || prev.preferredCardTheme,
         graphicsQuality: p.graphics ?? prev.graphicsQuality,
+        highestUnlockedAiLevel: Math.max(1, Math.min(5, p.highestAiLevel ?? prev.highestUnlockedAiLevel)),
+        aiPracticeProgress: p.aiPracticeProgress ?? prev.aiPracticeProgress,
       }));
     });
     void whotApi.ads().then((r) => {
@@ -578,24 +580,64 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
     return () => window.clearTimeout(t);
   }, [screen, paused, isOnline, matchState]);
 
-  // Match completion: cosmetic progress only (tokens, AI unlock). Money and results live on the server.
+  // Match completion: offline computer progress is five games per level; three wins advance one level.
   useEffect(() => {
     if (screen !== 'playing' || displayState.phase !== 'match_over' || isSpectator) return;
     const id = displayState.matchId;
     if (settledRef.current.has(id)) return;
     settledRef.current.add(id);
     const won = displayState.matchWinnerId === localPlayerId;
-    setProfile((prev) => {
-      const unlock = !isOnline && won && Boolean(practiceMeta.aiLevel) && practiceMeta.aiLevel! >= prev.highestUnlockedAiLevel && prev.highestUnlockedAiLevel < 20;
-      return {
-        ...prev,
-        avatarCustomisationTokens: prev.avatarCustomisationTokens + 1,
-        highestUnlockedAiLevel: unlock ? prev.highestUnlockedAiLevel + 1 : prev.highestUnlockedAiLevel,
-      };
-    });
-    // Refresh the "resume" pointer and stats after a table finishes.
+    setProfile((prev) => ({
+      ...prev,
+      avatarCustomisationTokens: prev.avatarCustomisationTokens + 1,
+    }));
+
+    const level = practiceMeta.aiLevel;
+    if (!isOnline && level && level >= 1 && level <= 5) {
+      if (account && account !== 'loading') {
+        void whotApi.recordPracticeResult({ level, won, matchId: id }).then((result) => {
+          if (!result.ok) return;
+          setProfile((prev) => ({
+            ...prev,
+            highestUnlockedAiLevel: result.highestAiLevel,
+            aiPracticeProgress: result.aiPracticeProgress,
+          }));
+          setServerProfile((prev) => prev ? {
+            ...prev,
+            highestAiLevel: result.highestAiLevel,
+            aiPracticeProgress: result.aiPracticeProgress,
+          } : prev);
+        });
+      } else {
+        setProfile((prev) => {
+          if (level !== prev.highestUnlockedAiLevel || level >= 5) return prev;
+          const current = prev.aiPracticeProgress.level === level
+            ? prev.aiPracticeProgress
+            : { level, gamesPlayed: 0, wins: 0, processedMatchIds: [] };
+          if (current.processedMatchIds.includes(id)) return prev;
+          const gamesPlayed = current.gamesPlayed + 1;
+          const wins = current.wins + (won ? 1 : 0);
+          const processedMatchIds = [...current.processedMatchIds, id].slice(-30);
+          const promoted = gamesPlayed >= 5 && wins >= 3;
+          const reset = gamesPlayed >= 5;
+          const nextLevel = promoted ? Math.min(5, level + 1) : level;
+          return {
+            ...prev,
+            highestUnlockedAiLevel: nextLevel,
+            aiPracticeProgress: {
+              level: nextLevel,
+              gamesPlayed: reset ? 0 : gamesPlayed,
+              wins: reset ? 0 : wins,
+              processedMatchIds,
+            },
+          };
+        });
+      }
+    }
+
+    // Refresh the "resume" pointer and stats after an online table finishes.
     if (isOnline) void whotApi.profile().then((r) => r.ok && setServerProfile(r as unknown as WhotProfile));
-  }, [screen, displayState.phase, displayState.matchId, displayState.matchWinnerId, isSpectator, isOnline, localPlayerId, practiceMeta.aiLevel]);
+  }, [screen, displayState.phase, displayState.matchId, displayState.matchWinnerId, isSpectator, isOnline, localPlayerId, practiceMeta.aiLevel, account]);
 
   // ── Waiting list / room follow-up for tables that belong to a room ──
   const roomId = isOnline && snap ? snap.match.roomId : null;
@@ -654,7 +696,7 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
 
   const launchQuickSolo = useCallback(
     (aiLevelOverride?: number, opponentCount = 3) => {
-      const lvl = aiLevelOverride ?? Math.min(profile.highestUnlockedAiLevel, 20);
+      const lvl = aiLevelOverride ?? Math.min(profile.highestUnlockedAiLevel, 5);
       launchPractice({
         seats: [humanSeat(), ...PRACTICE_OPPONENTS.slice(0, opponentCount).map((o, i) => ({ id: `ai_opp_${i + 1}`, displayName: o.name, avatarId: o.avatarId, kind: 'computer' as const, aiLevel: lvl }))],
         ruleset: TRC_WHOT_STANDARD_V1,
@@ -957,7 +999,7 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
                   <div>
                     <Bot className="mb-3 h-7 w-7 text-[#F5C542]" />
                     <h2 className="font-[family-name:var(--font-trc-display)] text-lg font-bold text-white">Practice vs Computer</h2>
-                    <p className="mt-1 text-xs leading-relaxed text-[#9EA4B3]">20 tiers from Beginner to Master, 2 to 6 players. Offline, free, no results or prizes. Unlocked to Level {profile.highestUnlockedAiLevel}.</p>
+                    <p className="mt-1 text-xs leading-relaxed text-[#9EA4B3]">Five difficulty levels. Win 3 of 5 games to advance. Free computer practice, no coin entry or prizes. Unlocked to Level {profile.highestUnlockedAiLevel}.</p>
                   </div>
                   <div className="mt-4 text-xs font-bold text-[#F5C542]">Set up a table →</div>
                 </button>
@@ -1070,7 +1112,7 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
             }
             launchQuickSolo(practiceMeta.aiLevel, Math.max(1, matchState.players.length - 1));
           }}
-          onPlayNextAiLevel={!isOnline && practiceMeta.aiLevel && practiceMeta.aiLevel < 20 ? () => launchQuickSolo(practiceMeta.aiLevel! + 1, Math.max(1, matchState.players.length - 1)) : undefined}
+          onPlayNextAiLevel={!isOnline && practiceMeta.aiLevel && profile.highestUnlockedAiLevel > practiceMeta.aiLevel ? () => launchQuickSolo(profile.highestUnlockedAiLevel, Math.max(1, matchState.players.length - 1)) : undefined}
           onTogglePause={() => setPaused((p) => !p)}
           onExitToLobby={exitToLobby}
           onSelectCameraPreset={setCameraPreset}
@@ -1142,6 +1184,7 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
         <SoloSetupModal
           initialMode={modal}
           highestUnlockedAiLevel={profile.highestUnlockedAiLevel}
+          aiPracticeProgress={profile.aiPracticeProgress}
           availableRulesets={allRulesets}
           defaultCardTheme={profile.preferredCardTheme}
           defaultTableTheme={tableTheme}
