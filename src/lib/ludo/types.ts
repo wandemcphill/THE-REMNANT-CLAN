@@ -168,6 +168,8 @@ export interface TournamentRecord {
   tableSize: PlayerCount;
   qualifiersPerTable: number;
   finalTableSize: PlayerCount;
+  /** 0 = legacy pre-generated bracket; 1 = round-by-round verified bracket. */
+  progressionVersion: 0 | 1;
   status: TournamentStatus;
   startsAtMs: number;
   feeTrc: number;
