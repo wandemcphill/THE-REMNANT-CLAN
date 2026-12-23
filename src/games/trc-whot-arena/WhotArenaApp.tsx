@@ -33,7 +33,7 @@ import {
 } from 'lucide-react';
 import { GiftPickerModal } from '@/components/gifts/GiftPickerModal';
 import { GiftStageOverlayHost } from '@/components/gifts/GiftStageOverlayHost';
-import { useGameViewPreference } from '@/components/games/GameViewPreference';
+import { GameViewSwitch, useGameViewPreference } from '@/components/games/GameViewPreference';
 import { AvatarPreview3D } from '@/games/trc-whot-arena/components/AvatarPreview3D';
 import { CardThemeGallery3D } from '@/games/trc-whot-arena/components/CardThemeGallery3D';
 import { LeaderboardPanel, QuickMatchPanel, RoomsPanel, TournamentsPanel } from '@/games/trc-whot-arena/components/ArenaOnlinePanels';
