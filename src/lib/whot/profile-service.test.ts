@@ -1,23 +1,30 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { WhotProfileService } from "./profile-service";
-import type { PreferenceRow, WhotStore } from "./types";
+import { StoreConflictError, type PreferenceRow, type WhotStore } from "./types";
 
 function makeService() {
   const rows = new Map<string, PreferenceRow>();
   const store = {
     one: async (_table: string, where: { userId: string }) => rows.get(where.userId) ?? null,
-    upsert: async (_table: string, row: Partial<PreferenceRow>) => {
+    insert: async (_table: string, row: Partial<PreferenceRow>) => {
       if (!row.userId) throw new Error("userId required");
-      const previous = rows.get(row.userId);
-      const next = {
+      if (rows.has(row.userId)) throw new StoreConflictError();
+      const next: PreferenceRow = {
         userId: row.userId,
-        data: row.data ?? previous?.data ?? {},
-        highestAiLevel: row.highestAiLevel ?? previous?.highestAiLevel ?? 1,
-        updatedAt: row.updatedAt ?? previous?.updatedAt ?? 0,
+        data: row.data ?? {},
+        highestAiLevel: row.highestAiLevel ?? 1,
+        updatedAt: row.updatedAt ?? 0,
       };
       rows.set(row.userId, next);
       return next;
+    },
+    update: async (_table: string, where: { userId: string; updatedAt: number }, patch: Partial<PreferenceRow>) => {
+      const previous = rows.get(where.userId);
+      if (!previous || previous.updatedAt !== where.updatedAt) return [];
+      const next: PreferenceRow = { ...previous, ...patch, userId: where.userId };
+      rows.set(where.userId, next);
+      return [next];
     },
   } as unknown as WhotStore;
   return { service: new WhotProfileService(store, async () => null), rows };
@@ -115,4 +122,21 @@ test("WHOT practice ladder rejects levels outside the five-level progression", a
   });
   assert.equal(result.ok, false);
   if (!result.ok) assert.equal(result.code, "INVALID_LEVEL");
+});
+
+
+test("WHOT practice ladder keeps concurrent unique results with compare-and-set writes", async () => {
+  const { service } = makeService();
+  const [first, second] = await Promise.all([
+    service.recordPracticeResult("member-concurrent", { level: 1, won: true, matchId: "concurrent-a" }),
+    service.recordPracticeResult("member-concurrent", { level: 1, won: false, matchId: "concurrent-b" }),
+  ]);
+
+  assert.equal(first.ok, true);
+  assert.equal(second.ok, true);
+  const latest = await service.getPreferences("member-concurrent");
+  assert.equal(latest.highestAiLevel, 1);
+  assert.equal(latest.aiPracticeProgress.gamesPlayed, 2);
+  assert.equal(latest.aiPracticeProgress.wins, 1);
+  assert.equal(latest.aiPracticeProgress.processedMatchIds.length, 2);
 });
