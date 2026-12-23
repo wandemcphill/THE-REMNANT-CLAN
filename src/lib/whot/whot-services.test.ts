@@ -488,3 +488,44 @@ describe("custom rulesets and profile", () => {
     expect(paid.ok).toBe(false);
   });
 });
+
+
+describe("WHOT free computer practice ladder", () => {
+  it("requires three wins in five games, resets a failed challenge, and deduplicates match IDs without moving coins", async () => {
+    const userId = newUser();
+    const walletBefore = store.ledger.wallet(userId);
+
+    for (const [index, won] of [true, false, true, false, false].entries()) {
+      const result = await rt.profile.recordPracticeResult(userId, {
+        level: 1,
+        won,
+        matchId: `practice-fail-${index}`,
+      });
+      expect(result.ok).toBe(true);
+    }
+    let profile = await rt.profile.getPreferences(userId);
+    expect(profile.highestAiLevel).toBe(1);
+    expect(profile.aiPracticeProgress).toMatchObject({ level: 1, gamesPlayed: 0, wins: 0 });
+
+    for (const [index, won] of [true, false, true, true, false].entries()) {
+      const result = await rt.profile.recordPracticeResult(userId, {
+        level: 1,
+        won,
+        matchId: `practice-pass-${index}`,
+      });
+      expect(result.ok).toBe(true);
+    }
+    profile = await rt.profile.getPreferences(userId);
+    expect(profile.highestAiLevel).toBe(2);
+    expect(profile.aiPracticeProgress).toMatchObject({ level: 2, gamesPlayed: 0, wins: 0 });
+
+    const replay = await rt.profile.recordPracticeResult(userId, {
+      level: 1,
+      won: true,
+      matchId: "practice-pass-4",
+    });
+    expect(replay.ok && replay.replayed).toBe(true);
+    expect((await rt.profile.getPreferences(userId)).highestAiLevel).toBe(2);
+    expect(store.ledger.wallet(userId)).toBe(walletBefore);
+  });
+});
