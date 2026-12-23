@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
 
 type Game = "whot" | "scrabble" | "checkers" | "ludo";
 type RequestRow = {
@@ -45,9 +44,8 @@ function stamp(value: string) {
 }
 
 export function PrivateRoomRequestsClient() {
-  const search = useSearchParams();
-  const [game, setGame] = useState<Game>((search.get("game") as Game) || "whot");
-  const [roomId, setRoomId] = useState(search.get("roomId") ?? "");
+  const [game, setGame] = useState<Game>("whot");
+  const [roomId, setRoomId] = useState("");
   const [message, setMessage] = useState("");
   const [incoming, setIncoming] = useState<RequestRow[]>([]);
   const [outgoing, setOutgoing] = useState<RequestRow[]>([]);
@@ -69,7 +67,13 @@ export function PrivateRoomRequestsClient() {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const selected = params.get("game");
+    if (selected === "whot" || selected === "scrabble" || selected === "checkers" || selected === "ludo") setGame(selected);
+    setRoomId(params.get("roomId") ?? "");
+    void load();
+  }, [load]);
 
   const createRequest = async () => {
     setBusy(true); setError(null); setNotice(null);
