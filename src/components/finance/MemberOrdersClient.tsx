@@ -843,6 +843,11 @@ export function MemberOrdersClient({
                   </div>
                 )
               ) : null}
+              {assetUnit === "trc_coin" && order.status === "payment_pending" ? (
+                <p className="text-[11px] text-[var(--trc-ink-muted)]">
+                  Cancel only if no bank transfer has been sent or received. If money has moved, open a dispute instead.
+                </p>
+              ) : null}
 
               {canOpenDispute ? (
                 <div className="max-w-lg space-y-2 border-t border-[var(--trc-border)] pt-3">
