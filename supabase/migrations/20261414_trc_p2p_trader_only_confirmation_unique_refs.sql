@@ -357,7 +357,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_uid uuid := (select auth.uid());
   v_order public.trc_p2p_orders;
@@ -398,7 +398,7 @@ begin
     'message', 'Trader confirmation recorded. The customer may dispute while escrow is held; otherwise it releases automatically after five minutes.'
   );
 end;
-$;
+$$;
 
 revoke all on function public.trc_p2p_confirm_fiat(uuid, text) from public, anon;
 grant execute on function public.trc_p2p_confirm_fiat(uuid, text) to authenticated;
