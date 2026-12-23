@@ -704,8 +704,9 @@ export class WhotLoungeScene3D {
     const spec = getAvatarById(player.avatarId);
     const identity = this.currentPlayerIdentities[player.id] ?? {};
     const isMember = player.kind !== "computer";
-    const username = identity.username?.trim().replace(/^@/, "") || player.displayName || "TRC member";
-    const label = isMember ? "@" + username.replace(/^@/, "") : username;
+    const username = identity.username?.trim().replace(/^@/, "") || "";
+    const displayLabel = player.displayName?.trim() || "TRC member";
+    const label = isMember ? (username ? "@" + username : displayLabel) : displayLabel;
     const photoUrl = identity.profilePhotoUrl ?? "";
     const accent = spec?.visualPalette.accentHex ?? "#D4A359";
     const root = new THREE.Group();
@@ -744,7 +745,7 @@ export class WhotLoungeScene3D {
         ctx.font = "bold 72px sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText((isMember ? username : player.displayName).slice(0, 2).toUpperCase(), 160, 142);
+        ctx.fillText((username || displayLabel).slice(0, 2).toUpperCase(), 160, 142);
       }
       ctx.restore();
 
