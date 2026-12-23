@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { MANDATORY_HOUSE_COMMISSION_BPS } from "@/lib/board-games/finance";
 import { CHECKERS_RULES, SCRABBLE_RULES, type DisputeRow, type GameId, type GameSettings, type LedgerRefRow, type MatchRow, type SuspensionRow } from "@/lib/board-games/model";
 import type { RoomView } from "@/lib/board-games/service";
 
