@@ -340,8 +340,7 @@ security definer
 set search_path = ''
 as $function$
 begin
-  if coalesce(current_setting('trc.trusted_rpc', true), '') = '1'
-     or (select auth.role()) = 'service_role' then
+  if (select auth.role()) = 'service_role' then
     return new;
   end if;
 
