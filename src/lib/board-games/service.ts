@@ -101,6 +101,7 @@ export interface QueueInput {
   game: GameId;
   ruleset: string;
   entryFee?: number;
+  termsAccepted?: boolean;
   playerCount?: number;
   ratingMin?: number | null;
   ratingMax?: number | null;
@@ -543,6 +544,9 @@ export class BoardGameService {
     await this.processDue();
     const stake = Math.floor(input.entryFee ?? 0);
     if (stake < 0) return fail(400, "STAKE", "Stake cannot be negative.");
+    if (stake > 0 && input.termsAccepted !== true) {
+      return fail(400, "TERMS_REQUIRED", "Confirm the TRC Coin matchmaking buy-in is held in escrow and the platform deducts a fixed 10% commission before payouts.");
+    }
     const playerCount = input.playerCount ?? 2;
     const gated = await this.gate(userId, input.game, stake);
     if (!gated.ok) return gated;
