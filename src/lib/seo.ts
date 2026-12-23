@@ -63,6 +63,7 @@ export const PUBLIC_SEO_ROUTES: readonly SeoRoute[] = [
   { path: "/ajo", changeFrequency: "weekly", priority: 0.85 },
   { path: "/stickers", changeFrequency: "weekly", priority: 0.8 },
   { path: "/giveaways", changeFrequency: "daily", priority: 0.8 },
+  { path: "/active-giveaways", changeFrequency: "daily", priority: 0.85 },
   { path: "/directory", changeFrequency: "weekly", priority: 0.8 },
   { path: "/gifters", changeFrequency: "weekly", priority: 0.7 },
   { path: "/partners", changeFrequency: "weekly", priority: 0.7 },
@@ -161,6 +162,11 @@ export const PAGE_SEO: Record<string, PageSeo> = {
     title: "Giveaways & Recharge Card PINs | The Remnant Clan",
     description:
       "Enter legacy lucky draws and recharge card PIN drops on TRC. Separate from the paid weekday TRC Coin raffle on /raffle.",
+  },
+  "/active-giveaways": {
+    title: "Active Sponsored Giveaways & TRC Coin Raffles | TRC",
+    description:
+      "Search active TRC-sponsored giveaways and platform raffles. Free giveaways and paid-entry TRC Coin raffles are clearly labelled. 18+ only.",
   },
   "/raffle": {
     title: "Raffle Draws — Paid Tickets, Published Draw Rules | TRC",
