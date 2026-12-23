@@ -133,7 +133,7 @@ export const SoloSetupModal: React.FC<SoloSetupModalProps> = ({
             {mode === 'friendly' ? (
               <div>
                 <span className="mb-1.5 block text-xs font-medium text-[#9EA4B3]">
-                  Total Players Around 3D Table ({opponentCount + 1} Seats)
+                  Total Players Around the Table ({opponentCount + 1} Seats)
                 </span>
                 <div className="grid grid-cols-5 gap-1.5">
                   {[1, 2, 3, 4, 5].map((opps) => (
