@@ -25,6 +25,7 @@ export function createMatch(input: {
   ruleset?: RulesetConfig;
   players: PlayerConfig[];
   startingPlayerIdx?: number;
+  tournamentPlacementMode?: boolean;
 }): LudoState {
   const ruleset = input.ruleset ?? createRulesetConfig(input.rulesetId ?? "classic");
   return createInitialState({
@@ -32,6 +33,7 @@ export function createMatch(input: {
     ruleset,
     players: input.players,
     startingPlayerIdx: input.startingPlayerIdx,
+    tournamentPlacementMode: input.tournamentPlacementMode,
   });
 }
 
