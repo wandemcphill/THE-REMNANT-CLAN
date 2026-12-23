@@ -47,12 +47,11 @@ export default async function RafflePage() {
   }> = [];
 
   if (user) {
-    const { data: me } = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", user.id)
-      .maybeSingle();
-    currentUser = (me as Profile | null) ?? null;
+    const { data: me, error: meError } = await supabase.rpc("trc_get_my_profile");
+    if (meError || !me) {
+      throw new Error("Unable to load your member profile for the raffle");
+    }
+    currentUser = me as unknown as Profile;
 
     const { data: wallet } = await supabase.rpc("trc_coin_wallet_summary");
     if (wallet && typeof wallet === "object") {
