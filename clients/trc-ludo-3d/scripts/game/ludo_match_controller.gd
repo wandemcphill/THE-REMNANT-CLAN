@@ -115,7 +115,12 @@ func _start_new_match() -> void:
 
 	engine = LudoEngine.new()
 	engine.setup_match(players, ruleset, -1, "")
-	_my_color = players[0].color
+	if not GameState.pending_practice_snapshot.is_empty():
+		if not LudoServerAdapter.load_snapshot(engine, GameState.pending_practice_snapshot):
+			push_warning("TRC: ignored an invalid local practice snapshot while changing renderer")
+		GameState.pending_practice_snapshot = {}
+	_my_color = engine.players[0].color
+	ruleset = engine.ruleset
 
 	_board_theme = LudoThemes.resolve(GameState.selected_theme_id, GameState.server_theme_palettes)
 	board_3d.apply_theme(_board_theme)
@@ -126,6 +131,7 @@ func _start_new_match() -> void:
 	_rebuild_player_cards()
 	_world_ready = true
 	_update_hud_state("Tap Roll Dice to start!")
+	_publish_practice_state()
 	_check_ai_turn()
 
 
@@ -341,6 +347,7 @@ func _trigger_roll() -> void:
 	_is_animating = false
 	_update_hud_state(msg)
 	_refresh_token_highlights()
+	_publish_practice_state()
 	_check_ai_turn()
 
 
@@ -369,6 +376,7 @@ func _execute_move(token_idx: int, die_idx: int) -> void:
 	_is_animating = false
 	_update_hud_state(str(outcome["msg"]))
 	_refresh_token_highlights()
+	_publish_practice_state()
 	_check_ai_turn()
 
 
@@ -529,6 +537,12 @@ func _check_ai_turn() -> void:
 			_execute_move(chosen.token_index, chosen.die_index)
 
 
+
+func _publish_practice_state() -> void:
+	if _online or engine == null or not TrcBridge.is_connected_to_host():
+		return
+	TrcBridge.send_ui_request("PRACTICE_STATE", {"state": LudoServerAdapter.practice_state_for_web(engine)})
+
 func _format_dice(dice: Array) -> String:
 	if dice.size() == 1:
 		return str(dice[0])
@@ -540,6 +554,7 @@ func _handle_game_over(win_color: int, win_name: String) -> void:
 		_match_recorded = true
 		# Only offline practice is recorded on the device. Online results are recorded by the server.
 		if not _online:
+			_publish_practice_state()
 			var win_p: LudoTypes.PlayerConfig = engine.get_player_by_color(win_color)
 			var human_won: bool = win_p != null and not win_p.is_ai
 			GameState.record_match_result(
