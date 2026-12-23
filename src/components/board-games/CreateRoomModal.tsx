@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Coins, Globe, Lock, ShieldAlert, X } from "lucide-react";
 import { SCRABBLE_RULESETS } from "@/lib/games/scrabble/constants";
 import { listEnabledCheckersRulesets } from "@/lib/games/checkers/rulesets";
-import { calculatePrizePool, validatePrizeFormula, type PrizeFormula } from "@/lib/board-games/finance";
+import { MANDATORY_HOUSE_COMMISSION_BPS, calculatePrizePool, validatePrizeFormula, type PrizeFormula } from "@/lib/board-games/finance";
 import type { GameId, GameSettings, RoomVisibility } from "@/lib/board-games/model";
 
 interface CreateRoomModalProps {
@@ -147,12 +147,12 @@ export function CreateRoomModal({
         buyInPerPlayer: entryFee,
         participantCount: maxPlayers,
         formula,
-        commissionBps: activeSettings.commissionBps,
+        commissionBps: MANDATORY_HOUSE_COMMISSION_BPS,
       });
     } catch {
       return null;
     }
-  }, [isWagered, entryFee, maxPlayers, formula, formulaValidation.valid, activeSettings.commissionBps]);
+  }, [isWagered, entryFee, maxPlayers, formula, formulaValidation.valid, MANDATORY_HOUSE_COMMISSION_BPS]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -390,7 +390,7 @@ export function CreateRoomModal({
               <div>
                 <p className="text-sm font-medium text-white">Entry Type</p>
                 <p className="text-xs text-slate-400">
-                  Wagers hold stakes in TRC escrow with {(activeSettings.commissionBps / 100).toFixed(1).replace(/\.0$/, "")}% commission
+                  Wagers hold stakes in TRC escrow with 10% commission
                 </p>
               </div>
               <div className="flex items-center gap-1 rounded-lg border border-white/10 bg-[#161C26] p-1">
@@ -567,7 +567,7 @@ export function CreateRoomModal({
                     </span>
                     <span className="text-slate-500">·</span>
                     <span>
-                      Platform Fee ({(activeSettings.commissionBps / 100).toFixed(1).replace(/\.0$/, "")}%):{" "}
+                      Platform Fee (10%):{" "}
                       <strong className="font-mono tabular-nums text-slate-200">{previewCalc.houseCommissionAmount.toLocaleString()} TRC</strong>
                     </span>
                     <span className="text-slate-500">·</span>
