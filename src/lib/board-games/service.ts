@@ -380,6 +380,11 @@ export class BoardGameService {
         await this.store.saveRoom(room);
       } catch (error) {
         await refundEntry(this.ledger(), entry.entry.id);
+        // The hold RPC may have committed even if the response was lost. Its refund
+        // is idempotent and is a no-op when no rental row was created.
+        try { await this.rentals.refund(game, id); } catch (refundError) {
+          console.error("[board-games] ambiguous room rental hold refund pending", id, refundError);
+        }
         room.status = "cancelled";
         await this.store.saveRoom(room);
         return fail(402, "ROOM_RENTAL", error instanceof Error ? error.message : "Could not reserve the private room rental.");
