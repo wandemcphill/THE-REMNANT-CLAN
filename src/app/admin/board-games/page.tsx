@@ -9,7 +9,7 @@ export default async function AdminBoardGamesPage() {
       nextPath="/admin/board-games"
       eyebrow="Operations · Board games"
       title="Scrabble and Checkers"
-      description="Enable each game, set the house commission, and review live tables, disputes, and suspensions."
+      description="Enable each game, review the fixed 10% house commission, and manage buy-ins, live tables, disputes, and suspensions."
     >
       <AdminBoardGamesDeskClient />
     </AdminDeskShell>
