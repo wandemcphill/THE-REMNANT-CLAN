@@ -35,7 +35,7 @@ export async function GET(
     return NextResponse.json({ error: "Player profile not found" }, { status: 404 });
   }
 
-  const profileCard = rpcRes.data as Record<string, unknown>;
+  const profileCard = rpcRes.data as unknown as Record<string, unknown>;
   const targetRole = String(profileCard.role ?? "member") as ClanRole;
   const followTarget = followTargetForProfileRole(targetRole, userId);
 
