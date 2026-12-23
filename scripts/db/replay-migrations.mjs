@@ -92,7 +92,7 @@ function loopbackClientConfig(raw) {
 
 // Same ordering as the Supabase CLI: numeric prefix first, then full filename.
 function migrationFiles() {
-  const key = (file) => path.basename(file).match(/^\\d+/)?.[0] ?? "";
+  const key = (file) => path.basename(file).match(/^\d+/)?.[0] ?? "";
   const files = [MIGRATIONS_DIR, LEGACY_MIGRATIONS_DIR].flatMap((dir) => {
     if (!fs.existsSync(dir)) return [];
     return fs
