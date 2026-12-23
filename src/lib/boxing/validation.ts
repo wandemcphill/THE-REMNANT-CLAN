@@ -271,8 +271,13 @@ export function validateRecordMatchInput(body: Record<string, unknown>):
     return { ok: false, error: "Knockdown totals must be integers between 0 and 15." };
   }
 
-  if ((method === "KO" || method === "TKO") && (outcome === "draw" || knockdownsScored < 1)) {
-    return { ok: false, error: "A KO/TKO win must include at least one knockdown scored." };
+  if (
+    (method === "KO" || method === "TKO") &&
+    (outcome === "draw" ||
+      (outcome === "win" && knockdownsScored < 1) ||
+      (outcome === "loss" && knockdownsSuffered < 1))
+  ) {
+    return { ok: false, error: "A KO/TKO result must include the corresponding knockdown scored or suffered." };
   }
 
   if (!Array.isArray(body.rounds) || body.rounds.length !== endedRound) {
