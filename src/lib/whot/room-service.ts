@@ -633,7 +633,11 @@ export class WhotRoomService {
       });
       await this.store.update("rooms", { id: room.id }, { matchId: match.id, updatedAt: now });
       if (room.kind === "casual" && room.visibility === "private" && room.stakeTrc > 0) {
-        await (this.deps.rentals ?? noOpRoomRentalGateway).settle("whot", room.id);
+        try {
+          await (this.deps.rentals ?? noOpRoomRentalGateway).settle("whot", room.id);
+        } catch (rentalError) {
+          console.error("[whot] rental settlement pending; match remains live for reconciliation", room.id, rentalError);
+        }
       }
       await this.deps.notify?.(seats.map((s) => s.userId), { title: "Your Whot game is starting", body: room.title, url: `/games/whot-arena/match/${match.id}` });
       return ok({ matchId: match.id });
@@ -711,6 +715,7 @@ export class WhotRoomService {
   async sweep(): Promise<{ started: number; cancelled: number; closed: number; reconciled: number }> {
     const now = this.now();
     const settings = await loadSettings(this.store, now);
+    try { await this.deps.rentals?.reconcileActive?.(); } catch (error) { console.error("[whot] private room rental reconciliation failed", error); }
     let started = 0;
     let cancelled = 0;
     let closed = 0;
