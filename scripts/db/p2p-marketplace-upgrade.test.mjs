@@ -230,8 +230,20 @@ try {
     new Set(lockReferences).size === 2 &&
     lockReferences.every((reference) => /^P2P-LOCK-[a-f0-9]{32}$/.test(reference));
 
-  // A customer cannot cancel once the payment window is active. Let the trader
-  // cancel this synthetic unpaid order after expiry so the test restores capacity.
+  // A customer cannot cancel once the payment window is active; the customer
+  // must dispute if a bank transfer was sent. The trader may cancel this
+  // synthetic unpaid order after expiry so the test restores capacity.
+  let customerCancelDenied = false;
+  try {
+    await runAsAuth(secondBuyerId, (c) =>
+      c.query("select * from public.trc_p2p_cancel_order($1::uuid, $2)", [
+        secondOfferOrder.id,
+        "Customer cancellation should be blocked after payment window opens",
+      ])
+    );
+  } catch (e) {
+    customerCancelDenied = /cannot be cancelled by the customer/i.test(e.message || "");
+  }
   await admin.query(
     "update public.trc_p2p_orders set payment_window_expires_at=now()-interval '1 minute' where id=$1",
     [secondOfferOrder.id]
@@ -252,11 +264,12 @@ try {
   ).rows[0]?.reference;
   const uniqueOfferLockReferences =
     distinctOfferLockReferences &&
+    customerCancelDenied &&
     /^P2P-CXL-[a-f0-9]{32}$/.test(cancelReference || "");
   pass(
-    "same trader offer creates distinct collision-safe lock and cancellation references",
+    "same trader offer creates distinct refs; customer cancel is blocked and trader cancel is safe after expiry",
     uniqueOfferLockReferences,
-    JSON.stringify({ lockReferences, cancelReference })
+    JSON.stringify({ lockReferences, customerCancelDenied, cancelReference })
   );
 
   let proofDenied = false;
