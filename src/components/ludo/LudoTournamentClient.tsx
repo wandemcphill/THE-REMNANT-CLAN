@@ -233,7 +233,7 @@ export function LudoTournamentClient({ tournamentId }: { tournamentId: string })
                         {x.winnerUserId ? <p className="mt-1 text-emerald-300">Winner: {x.players.find((p) => p.userId === x.winnerUserId)?.displayName ?? "-"}</p> : null}
                         {x.qualifierUserIds.length > 0 ? (
                           <p className="mt-1 text-emerald-200/80">
-                            Advancing: {x.players.filter((player) => x.qualifierUserIds.includes(player.userId)).map((player) => player.displayName).join(", ")}
+                            {x.isFinal ? "Final placements" : "Advancing"}: {x.players.filter((player) => x.qualifierUserIds.includes(player.userId)).map((player) => player.displayName).join(", ")}
                           </p>
                         ) : null}
                         {x.status === "ready" && x.readyDeadlineAtMs ? <p className="mt-1 text-amber-300">Ready check closes in {countdown(x.readyDeadlineAtMs - (now + skew.current))}</p> : null}
