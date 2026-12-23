@@ -601,8 +601,14 @@ export class LudoMatchService {
     const live = await this.store.listMatches({ status: "live", limit: 200 });
     for (const m of live) {
       const players = await this.store.getPlayers(m.id);
+      const completedColors = new Set(m.state.finishOrder ?? []);
       const stale = players.filter(
-        (p) => !p.isAi && !p.forfeited && p.lastSeenAtMs !== null && now - p.lastSeenAtMs > settings.reconnectGraceSeconds * 1000
+        (p) =>
+          !p.isAi &&
+          !p.forfeited &&
+          p.lastSeenAtMs !== null &&
+          now - p.lastSeenAtMs > settings.reconnectGraceSeconds * 1000 &&
+          !(m.state.tournamentPlacementMode && completedColors.has(p.color as LudoColor))
       );
       for (const p of stale) {
         for (let attempt = 0; attempt < MAX_ACTION_RETRIES; attempt += 1) {
@@ -610,7 +616,11 @@ export class LudoMatchService {
           if (!match || match.status !== "live" || match.state.phase === "game_over") break;
           const fresh = await this.store.getPlayers(m.id);
           const seat = fresh.find((x) => x.seat === p.seat);
-          if (!seat || seat.forfeited) break;
+          if (
+            !seat ||
+            seat.forfeited ||
+            (match.state.tournamentPlacementMode && match.state.finishOrder.includes(seat.color as LudoColor))
+          ) break;
           const out = forfeitSeat(match.state, seat.color as LudoColor, "disconnected");
           const r = await this.progress({
             match, players: fresh, state: out.state, humanEvents: out.events,
