@@ -85,7 +85,7 @@ export class LudoTournamentService {
     }
     const tableSize = input.tableSize ?? 4;
     const qualifiersPerTable = input.qualifiersPerTable ?? 1;
-    const finalTableSize = input.finalTableSize ?? 2;
+    const finalTableSize = input.finalTableSize ?? (input.size === 16 ? 4 : input.size === 36 ? 3 : 2);
     if (![2, 3, 4].includes(tableSize)) return fail(400, "BAD_TABLE_SIZE", "Ludo tables must seat 2, 3 or 4 players");
     if (!Number.isInteger(qualifiersPerTable) || qualifiersPerTable < 1 || qualifiersPerTable >= tableSize) {
       return fail(400, "BAD_QUALIFIERS", "Qualifiers per table must be at least 1 and fewer than the table size");
