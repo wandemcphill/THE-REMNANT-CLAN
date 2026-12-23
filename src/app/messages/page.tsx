@@ -332,7 +332,7 @@ export default async function MessagesPage({
           .filter(
             (mp) =>
               mp.role === "member" &&
-              mp.id !== currentUser.id &&
+              mp.id !== currentUser!.id &&
               mp.discoverable !== false &&
               mp.allow_dm_requests !== false &&
               !blockedIds.has(mp.id),
