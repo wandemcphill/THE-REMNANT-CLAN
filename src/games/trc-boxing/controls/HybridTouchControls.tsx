@@ -159,7 +159,7 @@ export function HybridTouchControls({
 
   return (
     <div
-      className={`pointer-events-none absolute inset-x-0 bottom-2 z-10 flex items-end justify-between gap-2 px-2 ${isTouchDevice ? "flex" : "hidden"}`}
+      className={`pointer-events-none absolute inset-x-0 bottom-2 z-10 items-end justify-between gap-2 px-2 ${isTouchDevice ? "flex" : "hidden"}`}
       data-testid="boxing-hybrid-controls"
       style={{ touchAction: "none", userSelect: "none" }}
     >
