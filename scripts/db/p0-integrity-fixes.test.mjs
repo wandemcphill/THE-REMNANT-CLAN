@@ -52,16 +52,18 @@ async function makeUser(label, role = "member") {
     "insert into public.profiles (id, username, display_name, role) values ($1, $2, $3, $4)",
     [id, `${label}_${id.slice(0, 8)}`, label, role]
   );
-  if (role === "mumcy_imisi") {
-    // Seed the canonical platform identity before mandatory auto-follow is active for members.
-    await admin.query("alter table public.profiles disable trigger trg_profiles_ensure_platform_follow");
-    try {
-      await insertProfile();
-    } finally {
-      await admin.query("alter table public.profiles enable trigger trg_profiles_ensure_platform_follow");
-    }
-  } else {
+  // Administrative fixtures preserve explicit roles through the guarded profile trigger.
+  // Use the same service-role context the trusted test harness uses; never disable production guards.
+  await admin.query(
+    "select set_config('request.jwt.claim.role', 'service_role', false), set_config('request.jwt.claims', $1, false)",
+    [JSON.stringify({ role: "service_role" })]
+  );
+  try {
     await insertProfile();
+  } finally {
+    await admin.query(
+      "select set_config('request.jwt.claim.role', '', false), set_config('request.jwt.claims', '', false)"
+    );
   }
   await admin.query(
     "insert into public.trc_account_age_attestations (user_id,date_of_birth,adult_declaration_at,status,source,verification_status,attested_at,locked_at,legacy_sources) values ($1,null,now(),'attested','self_declared','self_declared',now(),now(),jsonb_build_object('declaration_type','18_plus_clickthrough'))",
