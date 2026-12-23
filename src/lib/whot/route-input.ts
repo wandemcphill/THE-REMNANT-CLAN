@@ -62,6 +62,7 @@ export function parseTournamentInput(body: Record<string, unknown>): CreateTourn
     tableSize: n(body.tableSize),
     qualifiersPerTable: n(body.qualifiersPerTable),
     finalTableSize: n(body.finalTableSize),
+    victoryMode: s(body.victoryMode) as CreateTournamentInput["victoryMode"],
   };
 }
 
