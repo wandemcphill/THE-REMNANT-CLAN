@@ -394,6 +394,7 @@ export interface LudoStore {
   getTableByMatch(matchId: string): Promise<TournamentTableRecord | null>;
   updateTable(id: string, patch: Partial<TournamentTableRecord>): Promise<void>;
   completeTableIfLive(id: string, patch: Pick<TournamentTableRecord, "winnerUserId" | "qualifierUserIds"> & Partial<Pick<TournamentTableRecord, "matchId">>): Promise<boolean>;
+  populatePendingTable(id: string, patch: Pick<TournamentTableRecord, "playerIds" | "seatsExpected" | "winnerUserId" | "qualifierUserIds" | "readyDeadlineAtMs" | "status">): Promise<boolean>;
   claimTableStatus(id: string, from: TournamentTableRecord["status"], to: TournamentTableRecord["status"]): Promise<boolean>;
   // ledger
   insertRefIfAbsent(ref: LedgerRef): Promise<{ ref: LedgerRef; inserted: boolean }>;
