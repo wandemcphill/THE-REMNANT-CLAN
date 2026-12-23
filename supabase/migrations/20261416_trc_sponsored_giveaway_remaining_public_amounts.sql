@@ -24,7 +24,7 @@ select
       where w.giveaway_id = g.id
     ), 0),
     0
-  )::smallint as winner_count,
+  )::integer as winner_count,
   g.prize_per_winner,
   g.status,
   g.draw_at,
@@ -65,7 +65,7 @@ select
       where w.giveaway_id = g.id
     ), 0),
     0
-  )::smallint as winner_count,
+  )::integer as winner_count,
   g.prize_per_winner,
   g.funding_source,
   g.funding_reference,
