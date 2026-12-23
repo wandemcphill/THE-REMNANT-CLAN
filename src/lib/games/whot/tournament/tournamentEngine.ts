@@ -54,6 +54,8 @@ export interface TournamentFinances {
 }
 
 export interface TournamentState {
+  /** Immutable organiser-selected progression settings, snapshotted when the tournament launches. */
+  progression?: { tableSize: number; qualifiersPerTable: number; finalTableSize: number };
   tournamentId: string;
   name: string;
   seed: number;
@@ -181,7 +183,7 @@ export function createDemoTournament(params?: {
   const qualifyingPerTable = firstTables.length === 1 ? 1 : firstTables.length <= 2 ? 3 : 2;
 
   return {
-    tournamentId: params?.tournamentId ?? `trc_cup_${seed}`,
+    tournamentId: params?.tournamentId ?? `trc_cup_${seed}`,\n    progression,
     name: params?.name ?? 'TRC WHOT ARENA 32-Player Championship',
     seed,
     ruleset,
