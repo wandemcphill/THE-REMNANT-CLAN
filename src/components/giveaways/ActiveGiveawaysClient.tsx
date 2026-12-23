@@ -34,6 +34,7 @@ export function ActiveGiveawaysClient({ currentUser, freeGiveaways, paidRaffles,
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<"all" | "free" | "paid">("all");
   const [adultConfirmed, setAdultConfirmed] = useState(false);
+  const markAdultConfirmed = useCallback(() => setAdultConfirmed(true), []);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
