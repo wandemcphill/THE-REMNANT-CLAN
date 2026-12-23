@@ -292,6 +292,18 @@ export function RoomsDiscoveryView({
                   <span>{copiedLink ? "Link Copied" : `Code: ${activeRoom.code}`}</span>
                 </button>
               ) : null}
+              {isHost && activeRoom.visibility === "private" ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const href = `${window.location.origin}/games/private-requests?game=${activeRoom.game}&roomId=${encodeURIComponent(activeRoom.id)}`;
+                    navigator.clipboard?.writeText(href).then(() => { setCopiedLink(true); window.setTimeout(() => setCopiedLink(false), 1800); }).catch(() => setWaitingError("Could not copy access-request link."));
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200"
+                >
+                  <Copy className="h-3.5 w-3.5" /> Copy access request link
+                </button>
+              ) : null}
               <Link href={`/games/${defaultGame}/rooms`} className="rounded-lg border border-white/15 px-3 py-2 text-xs text-slate-300">
                 All Rooms
               </Link>
