@@ -216,7 +216,7 @@ export function HybridTouchControls({
         <div className="flex max-w-[130px] flex-wrap justify-center gap-1">
           <button
             type="button"
-            onClick={onDodge
+            onClick={onDodge}
             data-testid="boxing-gesture-dodge"
             className="min-h-8 min-w-[40px] rounded-lg border border-slate-300/20 bg-slate-950/75 px-1.5 text-[8px] font-black text-white shadow-lg active:bg-slate-700"
           >
