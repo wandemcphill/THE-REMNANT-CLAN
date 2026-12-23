@@ -75,16 +75,17 @@ export function planBracket(
   size: TournamentSize,
   tableSize = 4,
   qualifiersPerTable = 1,
-  finalTableSize = 2
+  finalTableSize?: number
 ): PlannedTable[] {
   if (![8, 16, 32, 36].includes(size)) throw new Error("Tournament size must be 8, 16, 32 or 36");
   if (![2, 3, 4].includes(tableSize)) throw new Error("Ludo tables must seat 2, 3 or 4 players");
   if (!Number.isInteger(qualifiersPerTable) || qualifiersPerTable < 1 || qualifiersPerTable >= tableSize) {
     throw new Error("Qualifiers per table must be at least 1 and fewer than the table size");
   }
-  if (![2, 3, 4].includes(finalTableSize)) throw new Error("The final table must seat 2, 3 or 4 players");
+  const targetFinalTableSize = finalTableSize ?? (size === 16 ? 4 : size === 36 ? 3 : 2);
+  if (![2, 3, 4].includes(targetFinalTableSize)) throw new Error("The final table must seat 2, 3 or 4 players");
 
-  const solved = solveBracket(size, tableSize, qualifiersPerTable, finalTableSize, new Map());
+  const solved = solveBracket(size, tableSize, qualifiersPerTable, targetFinalTableSize, new Map());
   if (!solved || solved.finalists < 2 || solved.finalists > 4) {
     throw new Error("These tournament settings cannot produce a valid final");
   }
