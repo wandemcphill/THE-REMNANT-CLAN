@@ -44,41 +44,14 @@ async function runAsAuth(userId, fn) {
 
 async function makeUser(label, role = "member") {
   const id = randomUUID();
-  const email = `${label}-${id}@test.invalid`;
-  const username = `${label}_${id.slice(0, 8)}`;
-  const metadata = JSON.stringify({ username, display_name: label });
-
-  if (role !== "member") {
-    // Privileged identities in this disposable replay are trusted fixtures.
-    // Bypass auth/profile insert triggers while creating them, then explicitly
-    // apply the mandatory platform-follow rule after the official account exists.
-    await admin.query("set session_replication_role = replica");
-    try {
-      await admin.query(
-        "insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3::jsonb)",
-        [id, email, metadata]
-      );
-      await admin.query(
-        "insert into public.profiles (id, username, display_name, role) values ($1, $2, $3, $4)",
-        [id, username, label, role]
-      );
-    } finally {
-      await admin.query("set session_replication_role = origin");
-    }
-    await admin.query("select public.trc_ensure_official_platform_follow($1::uuid)", [id]);
-  } else {
-    // handle_new_auth_user creates the corresponding member profile using metadata.
-    await admin.query(
-      "insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3::jsonb)",
-      [id, email, metadata]
-    );
-    // Ensure the profile exists whether the auth trigger was enabled in this
-    // disposable fixture database or not.
-    await admin.query(
-      "insert into public.profiles (id, username, display_name, role) values ($1, $2, $3, $4) on conflict (id) do nothing",
-      [id, username, label, role]
-    );
-  }
+  await admin.query("insert into auth.users (id, email) values ($1, $2)", [
+    id,
+    `${label}-${id}@test.invalid`,
+  ]);
+  await admin.query(
+    "insert into public.profiles (id, username, display_name, role) values ($1, $2, $3, $4)",
+    [id, `${label}_${id.slice(0, 8)}`, label, role]
+  );
   await admin.query(
     "insert into public.trc_account_age_attestations (user_id,date_of_birth,adult_declaration_at,status,source,verification_status,attested_at,locked_at,legacy_sources) values ($1,null,now(),'attested','self_declared','self_declared',now(),now(),jsonb_build_object('declaration_type','18_plus_clickthrough'))",
     [id]
