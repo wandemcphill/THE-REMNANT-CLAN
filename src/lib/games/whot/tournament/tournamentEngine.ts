@@ -127,6 +127,7 @@ export function createDemoTournament(params?: {
   sponsorContribution?: number;
   fundingModel?: TournamentFinances['fundingModel'];
   formula?: PrizeDistributionFormula;
+  progression?: { tableSize: number; qualifiersPerTable: number; finalTableSize: number };
 }): TournamentState {
   const count = Math.max(4, Math.min(32, params?.participantCount ?? 32));
   const seed = params?.seed ?? 20261216;
@@ -175,15 +176,15 @@ export function createDemoTournament(params?: {
     formula,
   });
 
-  const firstTables = allocateTournamentTables(
-    participants.map((p) => p.playerId),
-    seed + 101
-  );
-
-  const qualifyingPerTable = firstTables.length === 1 ? 1 : firstTables.length <= 2 ? 3 : 2;
+  const progression = params?.progression ?? { tableSize: 4, qualifiersPerTable: 2, finalTableSize: 4 };
+  const firstCap = participants.length <= progression.finalTableSize ? progression.finalTableSize : progression.tableSize;
+  const firstTables = allocateTournamentTables(participants.map((p) => p.playerId), seed + 101, firstCap);
+  const qualifyingPerTable = firstTables.length === 1 ? 1 : progression.qualifiersPerTable;
 
   return {
-    tournamentId: params?.tournamentId ?? `trc_cup_${seed}`,\n    progression,
+    tournamentId: params?.tournamentId ?? `trc_cup_${seed}`,
+    progression,
+    progression,
     name: params?.name ?? 'TRC WHOT ARENA 32-Player Championship',
     seed,
     ruleset,
@@ -367,9 +368,11 @@ export function advanceTournamentRound(
 
   // Create next round with reseated qualifiers
   const nextRoundNum = activeRound.roundNumber + 1;
-  const nextTablesRaw = allocateTournamentTables(allQualifiers, state.seed + nextRoundNum * 503);
+  const progression = state.progression ?? { tableSize: 4, qualifiersPerTable: 2, finalTableSize: 4 };
+  const nextCap = allQualifiers.length <= progression.finalTableSize ? progression.finalTableSize : progression.tableSize;
+  const nextTablesRaw = allocateTournamentTables(allQualifiers, state.seed + nextRoundNum * 503, nextCap);
   const isFinal = nextTablesRaw.length === 1;
-  const nextQualSlots = isFinal ? 1 : nextTablesRaw.length === 2 ? 3 : 2;
+  const nextQualSlots = isFinal ? 1 : progression.qualifiersPerTable;
 
   state.currentRound = nextRoundNum;
   state.rounds.push({
