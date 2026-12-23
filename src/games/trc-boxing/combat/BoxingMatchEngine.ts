@@ -35,10 +35,12 @@ import {
   type UpperBodyZone,
 } from "./TargetingAssist";
 import type { BoxingSoundEngine } from "./BoxingSoundEngine";
+import { resolveGloveContact } from "./PunchCollision";
 export type { UpperBodyZone } from "./TargetingAssist";
 import {
   applyPunchFatigue,
   computeArmPerformance,
+  resolvePhysicalArm,
   createInitialFatigueState,
   recoverFatigueTick,
   type BoxerFatigueState,
@@ -54,6 +56,7 @@ export type AttackActionKey =
   | "uppercut_right"
   | "body_hook_left"
   | "body_hook_right"
+  | "power_punch"
   | "slip_left"
   | "slip_right"
   | "bob_weave"
@@ -109,6 +112,7 @@ interface ActiveStrike {
   attackerSide: "player" | "cpu";
   attackState: CombatStateName;
   strikeArm: StrikeArmRole;
+  accuracyPenalty: number;
   impactAtSec: number;
   resolved: boolean;
   damageBase: number;
@@ -125,6 +129,7 @@ interface FighterSim {
   profile: FighterAnimationProfile;
   attrs: FighterSubAttributes;
   pos: THREE.Vector3;
+  velocity: THREE.Vector3;
   yaw: number;
   hp: number;
   stamina: number;
@@ -233,6 +238,7 @@ export class BoxingMatchEngine {
       },
       attrs: playerAttrs,
       pos: new THREE.Vector3(-0.45, params.ringSurfaceY, 0.45),
+      velocity: new THREE.Vector3(),
       yaw: 0,
       hp: 100,
       stamina: 100,
@@ -268,6 +274,7 @@ export class BoxingMatchEngine {
       },
       attrs: cpuAttrs,
       pos: new THREE.Vector3(0.45, params.ringSurfaceY, -0.45),
+      velocity: new THREE.Vector3(),
       yaw: Math.PI,
       hp: 100,
       stamina: 100,
@@ -553,6 +560,12 @@ export class BoxingMatchEngine {
       isBody = isBody || attackState === "attack_body_left" || attackState === "attack_body_right" ||
         attackState === "attack_combo_body_long" || attackState === "attack_combo_body_medium" ||
         attackState === "attack_combo_body_short" || attackState === "attack_body_jab_long";
+    } else if (action === "power_punch") {
+      attackState = isBody ? "attack_body_right" : "attack_cross";
+      baseCost = 17;
+      baseDamage = 15.4;
+      staminaDamage = 10.5;
+      reach = 1.62;
     } else if (action === "jab") {
       attackState = "attack_jab";
       baseCost = 6;
@@ -681,7 +694,7 @@ export class BoxingMatchEngine {
     actor.stamina = Math.max(0, actor.stamina - baseCost * bodyTaxMultiplier);
     actor.roundThrown += 1;
 
-    const speedBonus = (0.88 + (actor.attrs.handSpeed / 100) * 0.3) * armPerf.speedMultiplier;
+    const effectiveHandSpeed = actor.attrs.handSpeed * armPerf.speedMultiplier;
     const isCounterBoosted = this.simTime <= actor.counterWindowUntil;
     if (isCounterBoosted) actor.counterWindowUntil = 0;
 
@@ -689,7 +702,7 @@ export class BoxingMatchEngine {
       (0.72 + (actor.attrs.power / 100) * 0.56) * fatigueFactor * armPerf.powerMultiplier;
     const finalDamage = baseDamage * powerFactor * (isCounterBoosted ? 1.32 : 1.0);
 
-    const attackerCue = resolveFighterClip(actor.profile, attackState, actor.attrs.handSpeed);
+    const attackerCue = resolveFighterClip(actor.profile, attackState, effectiveHandSpeed);
     if (preferredMixamoClipName) {
       attackerCue.descriptor = { ...attackerCue.descriptor, mixamoClipName: preferredMixamoClipName };
     }
@@ -707,7 +720,7 @@ export class BoxingMatchEngine {
       receiverProfile: target.profile,
       attackState,
       outcome: "clean_hit",
-      attackerHandSpeed: actor.attrs.handSpeed,
+      attackerHandSpeed: effectiveHandSpeed,
       attackerClipDurationSec: clipDurationSec,
       attackerClipIsMixamo: usingMixamoClip,
       attackerPreferredClipName: preferredMixamoClipName,
@@ -726,17 +739,15 @@ export class BoxingMatchEngine {
     this.playCue(actor, pairing.attackerCue, true);
     this.sound.playWhoosh();
 
-    // Subtle forward weight transfer step
-    const dirToTarget = new THREE.Vector3().subVectors(target.pos, actor.pos).normalize();
-    if (dirToTarget.lengthSq() > 0.01) {
-      actor.pos.addScaledVector(dirToTarget, 0.11);
-      this.clampToRing(actor.pos);
-    }
+    // Add a short lunge impulse; footwork remains available during recovery.
+    const dirToTarget = new THREE.Vector3().subVectors(target.pos, actor.pos).setY(0).normalize();
+    if (dirToTarget.lengthSq() > 0.01) actor.velocity.addScaledVector(dirToTarget, 0.46);
 
     this.activeStrike = {
       attackerSide: actor.side,
       attackState,
       strikeArm,
+      accuracyPenalty: armPerf.accuracyPenalty,
       impactAtSec: this.simTime + impactDelaySec,
       resolved: false,
       damageBase: finalDamage,
