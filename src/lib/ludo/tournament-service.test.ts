@@ -253,6 +253,37 @@ describe("tournament play", () => {
     expect(final.winnerUserId).toBe(finished.championUserId);
   }, 120_000);
 
+  it("replans from five actual qualifiers after no-shows and still reaches a final", async () => {
+    const ctx = setup({ userCount: 16 });
+    const t = await newTournament(ctx, 16, "naija", { tableSize: 2, qualifiersPerTable: 1, finalTableSize: 4 });
+    await register(ctx, t.id, 16);
+    ctx.clock.t += START_IN;
+    await ctx.tournaments.sweep();
+
+    const firstRound = (await ctx.store.listTables(t.id)).filter((table) => table.roundNumber === 1);
+    expect(firstRound).toHaveLength(8);
+    for (const table of firstRound.slice(0, 5)) {
+      for (const userId of table.playerIds) {
+        const ready = await ctx.tournaments.ready(userId, t.id);
+        if (!ready.ok) throw new Error("ready failed: " + ready.code);
+      }
+    }
+
+    const settings = await ctx.store.getSettings();
+    ctx.clock.t += (settings.tournamentReadyGraceSeconds + 1) * 1000;
+    await ctx.tournaments.sweep();
+    await runBracket(ctx, t.id);
+
+    const allTables = await ctx.store.listTables(t.id);
+    const secondRound = allTables.filter((table) => table.roundNumber === 2);
+    expect(secondRound).toHaveLength(3);
+    expect(secondRound.filter((table) => table.playerIds.length === 2)).toHaveLength(2);
+    expect(secondRound.filter((table) => table.playerIds.length === 1 && table.status === "completed")).toHaveLength(1);
+    const final = allTables.find((table) => table.isFinal)!;
+    expect(final.playerIds).toHaveLength(3); // The requested final four was unreachable after three first-round no-shows.
+    expect((await ctx.store.getTournament(t.id))!.status).toBe("completed");
+  }, 180_000);
+
   it("runs 16 and 32 player brackets to a single champion", async () => {
     for (const size of [16, 32] as const) {
       const ctx = setup();
