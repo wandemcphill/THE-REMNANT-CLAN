@@ -219,9 +219,9 @@ export class WhotProfileService {
         } else {
           challengeReset = true;
         }
-        progress = { level: nextLevel, gamesPlayed: 0, wins: 0, processedMatchIds };
+        progress = { version: 1, level: nextLevel, gamesPlayed: 0, wins: 0, processedMatchIds };
       } else {
-        progress = { level: highestAiLevel, gamesPlayed, wins, processedMatchIds };
+        progress = { version: 1, level: highestAiLevel, gamesPlayed, wins, processedMatchIds };
       }
       const preferences = sanitizePreferences(data);
       const updatedAt = Math.max(Date.now(), (existing?.updatedAt ?? 0) + 1);
