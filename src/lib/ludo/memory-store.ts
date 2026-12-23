@@ -452,6 +452,12 @@ export class InMemoryLudoStore implements LudoStore {
     const t = this.tables.get(id);
     if (t) Object.assign(t, clone(patch));
   }
+  async completeTableIfLive(id: string, patch: Pick<TournamentTableRecord, "winnerUserId" | "qualifierUserIds"> & Partial<Pick<TournamentTableRecord, "matchId">>) {
+    const t = this.tables.get(id);
+    if (!t || t.status !== "live") return false;
+    Object.assign(t, clone(patch), { status: "completed" });
+    return true;
+  }
   async claimTableStatus(id: string, from: TournamentTableRecord["status"], to: TournamentTableRecord["status"]) {
     const t = this.tables.get(id);
     if (!t || t.status !== from) return false;
