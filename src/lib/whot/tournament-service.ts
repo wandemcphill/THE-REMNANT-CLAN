@@ -52,6 +52,9 @@ export interface CreateTournamentInput {
   regClosesAt?: number;
   visibility?: "public" | "private";
   spectatorsAllowed?: boolean;
+  tableSize?: number;
+  qualifiersPerTable?: number;
+  finalTableSize?: number;
 }
 
 export interface TournamentListing {
@@ -76,6 +79,7 @@ export interface TournamentListing {
   currentRound: number;
   championUserId: string | null;
   createdAt: number;
+  progression: { tableSize: number; qualifiersPerTable: number; finalTableSize: number };
 }
 
 export class WhotTournamentService {
@@ -107,6 +111,8 @@ export class WhotTournamentService {
     if (!ruleset) return fail(400, "RULESET_NOT_ALLOWED", paid ? "Only approved rulesets can be played for TRC Coin" : "Unknown ruleset");
     const size = Number(input.size ?? 8);
     const minPlayers = Number(input.minPlayers ?? Math.min(size, 4));
+    const progression = { tableSize: Number(input.tableSize ?? 4), qualifiersPerTable: Number(input.qualifiersPerTable ?? 2), finalTableSize: Number(input.finalTableSize ?? 4) };
+    if (![2, 3, 4, 5, 6].includes(progression.tableSize) || ![2, 3, 4, 5, 6].includes(progression.finalTableSize) || !Number.isInteger(progression.qualifiersPerTable) || progression.qualifiersPerTable < 1 || progression.qualifiersPerTable >= progression.tableSize) return fail(400, "INVALID_PROGRESSION", "Choose valid table size, qualifiers per table and final table size.");
     if (!Number.isInteger(size) || size < 4 || size > 32) return fail(400, "INVALID_SIZE", "A tournament has 4 to 32 players");
     if (!Number.isInteger(minPlayers) || minPlayers < 4 || minPlayers > size) return fail(400, "INVALID_SIZE", "minPlayers must be between 4 and the size");
     const startsAt = Number(input.startsAt);
@@ -195,7 +201,9 @@ export class WhotTournamentService {
       regClosesAt: t.regClosesAt,
       currentRound: t.currentRound,
       championUserId: t.championUserId,
-      createdAt: t.createdAt,\n      progression: "progression" in t.state ? t.state.progression ?? { tableSize: 4, qualifiersPerTable: 2, finalTableSize: 4 } : { tableSize: 4, qualifiersPerTable: 2, finalTableSize: 4 },
+      createdAt: t.createdAt,
+      progression: "progression" in t.state ? t.state.progression ?? { tableSize: 4, qualifiersPerTable: 2, finalTableSize: 4 } : { tableSize: 4, qualifiersPerTable: 2, finalTableSize: 4 },
+      progression: "progression" in t.state ? t.state.progression ?? { tableSize: 4, qualifiersPerTable: 2, finalTableSize: 4 } : { tableSize: 4, qualifiersPerTable: 2, finalTableSize: 4 },
     };
   }
 
@@ -326,6 +334,7 @@ export class WhotTournamentService {
       entrants: entries.map((e) => ({ userId: e.userId, displayName: e.displayName, avatarId: e.avatarId, slot: e.slot })),
       entryFee: t.stakeTrc,
       formula: fitFormula(t.prizeFormula, entries.length),
+      progression: "progression" in t.state ? t.state.progression : undefined,
     });
     await this.store.update("tournaments", { id: t.id }, { state, currentRound: 1, version: t.version + 1 });
     await this.openRound(t.id, state, 1);
