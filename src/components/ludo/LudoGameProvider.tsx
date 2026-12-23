@@ -10,7 +10,7 @@ import { loadSettings, saveSettings, QUALITY_TIERS, type LudoClientSettings } fr
 
 export type LudoPlayMode =
   | { kind: "online"; matchId: string }
-  | { kind: "offline"; rulesetId: RulesetId; playerCount: 2 | 3 | 4; difficulty: Difficulty; initialState?: LudoState };
+  | { kind: "offline"; rulesetId: RulesetId; playerCount: 2 | 3 | 4; difficulty: Difficulty };
 
 interface LudoSessionContextValue {
   status: SessionStatus;
@@ -106,7 +106,7 @@ function practiceStateFromGodot(payload: Record<string, unknown>): LudoState | n
  * postMessage. Offline (vs Computer) play needs no session: the game runs its own local engine and nothing it
  * does can touch a wallet, a ranking or a statistic.
  */
-export function LudoGameProvider({ mode, viewerName, viewerPhotoUrl = "", onPracticeStateChange, children }: { mode: LudoPlayMode; viewerName: string; viewerPhotoUrl?: string; onPracticeStateChange?: (state: LudoState) => void; children: ReactNode }) {
+export function LudoGameProvider({ mode, viewerName, viewerPhotoUrl = "", initialPracticeState, onPracticeStateChange, children }: { mode: LudoPlayMode; viewerName: string; viewerPhotoUrl?: string; initialPracticeState?: LudoState; onPracticeStateChange?: (state: LudoState) => void; children: ReactNode }) {
   const router = useRouter();
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const hostRef = useRef<LudoBridgeHost | null>(null);
@@ -176,7 +176,7 @@ export function LudoGameProvider({ mode, viewerName, viewerPhotoUrl = "", onPrac
         themes: catalogue.map((t) => ({ id: t.id, name: t.name, kind: t.kind, palette: t.palette })),
         ...(mode.kind === "online"
           ? { mode: "online" }
-          : { mode: "offline", offline: { rulesetId: mode.rulesetId, playerCount: mode.playerCount, difficulty: mode.difficulty, initialState: mode.initialState ?? null } }),
+          : { mode: "offline", offline: { rulesetId: mode.rulesetId, playerCount: mode.playerCount, difficulty: mode.difficulty, initialState: initialPracticeState ?? null } }),
       });
 
       let hostSend: (type: Parameters<LudoBridgeHost["send"]>[0], data: unknown) => boolean = () => false;
