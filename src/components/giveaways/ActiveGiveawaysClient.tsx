@@ -148,7 +148,7 @@ export function ActiveGiveawaysClient({ currentUser, freeGiveaways, paidRaffles,
                   <div className="mt-4 rounded-xl bg-white/[0.04] p-4">
                     <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total prize pool</div>
                     <div className="mt-1 text-2xl font-black text-amber-300">{money(item.prize_pool)} TRC</div>
-                    <div className="mt-1 text-xs text-slate-300">{item.winner_count} winner{item.winner_count === 1 ? "" : "s"} · {money(item.prize_per_winner)} TRC each</div>
+                    <div className="mt-1 text-xs text-slate-300">Up to {item.winner_count} winner{item.winner_count === 1 ? "" : "s"} · {money(item.prize_per_winner)} TRC each</div>
                   </div>
                   <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
                     <div className="rounded-lg border border-white/10 p-3">
