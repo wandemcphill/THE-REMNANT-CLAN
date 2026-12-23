@@ -62,8 +62,12 @@ export default async function GiftersPage() {
     if (syncStatesError) {
       // Sync metadata is optional; a failed lookup must not break the public gifter page.
     }
+    const syncStateRows = (syncRows ?? []) as Array<{
+      id: string;
+      tiktok_synced_at: string | null;
+    }>;
     const syncedAtById = new Map(
-      (syncRows || []).map((r) => [r.id as string, r.tiktok_synced_at as string | null])
+      syncStateRows.map((r) => [r.id, r.tiktok_synced_at])
     );
 
     const staleTargets = profiles
