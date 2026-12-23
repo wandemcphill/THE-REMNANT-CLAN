@@ -101,7 +101,12 @@ export function runComputerTurns(
 export function forfeitSeat(input: LudoState, color: LudoColor, reason: string): { state: LudoState; events: LudoEvent[] } {
   const state = cloneState(input);
   const events: LudoEvent[] = [];
-  if (state.phase === "game_over" || state.forfeited.includes(color) || !state.players.some((p) => p.color === color)) {
+  if (
+    state.phase === "game_over" ||
+    state.forfeited.includes(color) ||
+    !state.players.some((p) => p.color === color) ||
+    (state.tournamentPlacementMode && finishedCount(state, color) === TOKENS_PER_PLAYER)
+  ) {
     return { state, events };
   }
   state.actionSeq += 1;
