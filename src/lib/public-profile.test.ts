@@ -112,12 +112,12 @@ describe("public profile column classification", () => {
       "utf8",
     );
     const revokedTableRead =
-      /revoke select on table public\\.profiles from public, anon, authenticated;/i;
+      /revoke select on table public\.profiles from public, anon, authenticated;/i;
     const revokePrivateColumns = migration.match(
-      /revoke select \\(([\\s\\S]*?)\\) on table public\\.profiles from anon, authenticated;/i,
+      /revoke select \(([\s\S]*?)\) on table public\.profiles from anon, authenticated;/i,
     );
     const grantPublicColumns = migration.match(
-      /grant select \\(([\\s\\S]*?)\\) on table public\\.profiles to anon, authenticated;/i,
+      /grant select \(([\s\S]*?)\) on table public\.profiles to anon, authenticated;/i,
     );
 
     expect(migration).toMatch(revokedTableRead);
