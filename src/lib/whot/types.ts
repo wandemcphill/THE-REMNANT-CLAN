@@ -147,7 +147,7 @@ export interface TournamentRow {
   visibility: "public" | "private";
   code: string;
   seed: number;
-  state: TournamentState | Record<string, never>;
+  state: TournamentState | { progression?: { tableSize: number; qualifiersPerTable: number; finalTableSize: number } };
   currentRound: number;
   championUserId: string | null;
   startsAt: number;
