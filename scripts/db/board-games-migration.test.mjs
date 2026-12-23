@@ -68,6 +68,7 @@ const w = (u) => `user:${u}:trc_coin`;
 const wp = (u) => `user:${u}:trc_coin:withdrawable_prize`;
 const ESCROW = "platform:trc_coin:board_escrow";
 const FEE = "platform:trc_coin:fee";
+const RENT_ESCROW = "platform:trc_coin:private_room_rent_escrow";
 
 const post = async (payload) =>
   (await c.query("select public.trc_board_post($1::jsonb) as r", [JSON.stringify(payload)])).rows[0].r;
@@ -130,6 +131,106 @@ try {
     ]);
   }
 
+  // ── 2. Private-room rent is separate from match stakes and prize escrow ──
+  const rent24RoomId = M(80);
+  await c.query(
+    `insert into public.trc_board_rooms (
+       id, game, name, host_id, visibility, code, entry_fee, max_players, ruleset,
+       turn_timer_seconds, match_duration_minutes, formula, status
+     ) values (
+       $1, 'scrabble', 'Private 24h rent test', $2, 'private', 'RENT24', 100, 2,
+       'standard_english', 90, 30,
+       '{"presetId":"winner_takes_all","firstPlacePercent":100,"secondPlaceEnabled":false,"secondPlacePercent":0,"thirdPlaceEnabled":false,"thirdPlacePercent":0}'::jsonb,
+       'open'
+     )`,
+    [rent24RoomId, A],
+  );
+  const rent24WalletBefore = await balance(w(A));
+  const rentEscrowBefore = await balance(RENT_ESCROW);
+  const matchEscrowBeforeRent = await balance(ESCROW);
+  const roomRentFeeBefore = await balance(FEE);
+  const held24 = (await c.query(
+    "select public.trc_game_room_rent_hold('scrabble', $1, $2, 24) as r",
+    [rent24RoomId, A],
+  )).rows[0].r;
+  assert.equal(Number(held24.amount_trc), 200);
+  assert.equal(held24.status, "held");
+  assert.equal(await balance(w(A)), rent24WalletBefore - 200);
+  assert.equal(await balance(RENT_ESCROW), rentEscrowBefore + 200);
+  assert.equal(await balance(ESCROW), matchEscrowBeforeRent);
+  const held24Replay = (await c.query(
+    "select public.trc_game_room_rent_hold('scrabble', $1, $2, 24) as r",
+    [rent24RoomId, A],
+  )).rows[0].r;
+  assert.equal(held24Replay.replayed, true);
+  assert.equal(await balance(w(A)), rent24WalletBefore - 200);
+  const rent24Expiry = (await c.query("select expires_at from public.trc_board_rooms where id = $1", [rent24RoomId])).rows[0].expires_at;
+  assert.ok(new Date(rent24Expiry).getTime() > Date.now() + 23 * 60 * 60_000);
+  const settled24 = (await c.query(
+    "select public.trc_game_room_rent_settle('scrabble', $1) as r",
+    [rent24RoomId],
+  )).rows[0].r;
+  assert.equal(settled24.status, "settled");
+  assert.equal(await balance(RENT_ESCROW), rentEscrowBefore);
+  assert.equal(await balance(FEE), roomRentFeeBefore + 200);
+  assert.equal(await balance(w(A)), rent24WalletBefore - 200);
+
+  const rent48RoomId = M(81);
+  await c.query(
+    `insert into public.trc_board_rooms (
+       id, game, name, host_id, visibility, code, entry_fee, max_players, ruleset,
+       turn_timer_seconds, match_duration_minutes, formula, status
+     ) values (
+       $1, 'checkers', 'Private 48h rent test', $2, 'private', 'RENT48', 100, 2,
+       'english_american', 60, 30,
+       '{"presetId":"winner_takes_all","firstPlacePercent":100,"secondPlaceEnabled":false,"secondPlacePercent":0,"thirdPlaceEnabled":false,"thirdPlacePercent":0}'::jsonb,
+       'open'
+     )`,
+    [rent48RoomId, B],
+  );
+  const rent48WalletBefore = await balance(w(B));
+  const held48 = (await c.query(
+    "select public.trc_game_room_rent_hold('checkers', $1, $2, 48) as r",
+    [rent48RoomId, B],
+  )).rows[0].r;
+  assert.equal(Number(held48.amount_trc), 300);
+  assert.equal(await balance(w(B)), rent48WalletBefore - 300);
+  assert.equal(await balance(RENT_ESCROW), rentEscrowBefore + 300);
+  const rent48Expiry = (await c.query("select expires_at from public.trc_board_rooms where id = $1", [rent48RoomId])).rows[0].expires_at;
+  assert.ok(new Date(rent48Expiry).getTime() > Date.now() + 47 * 60 * 60_000);
+  const refunded48 = (await c.query(
+    "select public.trc_game_room_rent_refund('checkers', $1) as r",
+    [rent48RoomId],
+  )).rows[0].r;
+  assert.equal(refunded48.status, "refunded");
+  assert.equal(await balance(w(B)), rent48WalletBefore);
+  assert.equal(await balance(RENT_ESCROW), rentEscrowBefore);
+  const refunded48Replay = (await c.query(
+    "select public.trc_game_room_rent_refund('checkers', $1) as r",
+    [rent48RoomId],
+  )).rows[0].r;
+  assert.equal(refunded48Replay.replayed, true);
+
+  const requestId = M(82);
+  await c.query(
+    `insert into public.trc_game_private_room_requests (
+       id, game, room_id, room_name, host_user_id, host_name,
+       requester_user_id, requester_name, message, status, expires_at
+     ) values ($1, 'scrabble', $2, 'Private 24h rent test', $3, 'Host', $4, 'Requester', 'please let me in', 'pending', now() + interval '24 hours')`,
+    [requestId, rent24RoomId, A, E],
+  );
+  await rejects(
+    () => c.query(
+      `insert into public.trc_game_private_room_requests (
+         game, room_id, room_name, host_user_id, host_name,
+         requester_user_id, requester_name, expires_at
+       ) values ('scrabble', $1, 'duplicate request', $2, 'Host', $3, 'Requester', now() + interval '24 hours')`,
+      [rent24RoomId, A, E],
+    ),
+    /duplicate key|unique constraint/i,
+  );
+
+  // ── 3. Ledger safety & 4P 1,000 TRC wager -> 400 fee + 3,600 prize ────────
   const feeBefore = await balance(FEE);
   const escrowBefore = await balance(ESCROW);
 
@@ -367,6 +468,8 @@ try {
     "trc_board_player_stats",
     "trc_board_social_events",
     "trc_board_disputes",
+    "trc_game_room_rentals",
+    "trc_game_private_room_requests",
   ]) {
     await rejects(() => c.query(`select * from public.${t}`), /permission denied/);
   }
@@ -375,6 +478,9 @@ try {
   await rejects(() => c.query("select public.trc_board_claim_queue('x',2,$1)", [claimId]), /permission denied|service role/);
   await rejects(() => c.query("select public.trc_board_commit_match($1,1,'{}'::jsonb,'{}'::jsonb)", [matchId]), /permission denied|service role/);
   await rejects(() => c.query("select public.trc_board_record_result('[]'::jsonb)"), /permission denied|service role/);
+  await rejects(() => c.query("select public.trc_game_room_rent_hold('scrabble', $1, $2, 24)", [M(80), A]), /permission denied/);
+  await rejects(() => c.query("select public.trc_game_room_rent_settle('scrabble', $1)", [M(80)]), /permission denied/);
+  await rejects(() => c.query("select public.trc_game_room_rent_refund('checkers', $1)", [M(81)]), /permission denied/);
 
   await c.query("reset role");
   await service();
