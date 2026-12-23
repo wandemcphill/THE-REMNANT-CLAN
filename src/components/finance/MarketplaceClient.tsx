@@ -330,6 +330,15 @@ export function MarketplaceClient({
       fail("Enter a positive coin quantity.");
       return;
     }
+    if (mode === "sell" && offer.asset_unit === "trc_coin") {
+      const withdrawable = Number(userWithdrawablePrize ?? 0);
+      if (!Number.isFinite(withdrawable) || numericQty > withdrawable) {
+        fail(
+          `You can sell at most ${formatTrcCoin(Math.max(0, withdrawable))} TRC from your Withdrawable Prize wallet.`
+        );
+        return;
+      }
+    }
 
     const trader = resolveTrader(offer);
     const isTikTok = offer.asset_unit === "tiktok_coin";
@@ -728,8 +737,13 @@ export function MarketplaceClient({
               offer.side === "sell"
                 ? Number(offer.available_qty ?? 0)
                 : Number(offer.buy_capacity ?? 0);
-            const maxAllowed =
+            const offerLimit =
               offer.max_qty != null ? Math.min(Number(offer.max_qty), cap) : cap;
+            const withdrawableLimit =
+              mode === "sell" && offer.asset_unit === "trc_coin"
+                ? Math.max(0, Number(userWithdrawablePrize ?? 0))
+                : Number.POSITIVE_INFINITY;
+            const maxAllowed = Math.min(offerLimit, withdrawableLimit);
             const currentQty = qtyByOffer[offer.id] ?? (quickTargetQty || String(offer.min_qty));
             const numericPreviewQty = Number(currentQty);
             const estimatedFiat =
@@ -876,7 +890,7 @@ export function MarketplaceClient({
                               onClick={() =>
                                 setQtyByOffer((prev) => ({
                                   ...prev,
-                                  [offer.id]: String(Math.floor(maxAllowed)),
+                                  [offer.id]: String(maxAllowed),
                                 }))
                               }
                               className="rounded border border-[var(--trc-border)] px-1.5 py-0.5 text-[10px] font-bold hover:border-[var(--trc-gold)] cursor-pointer"
@@ -889,13 +903,25 @@ export function MarketplaceClient({
                       <input
                         className={fieldClass}
                         inputMode="decimal"
+                        max={Number.isFinite(maxAllowed) ? maxAllowed : undefined}
+                        step="0.0001"
                         value={currentQty}
-                        onChange={(e) =>
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          const parsed = Number(value);
+                          const bounded =
+                            mode === "sell" &&
+                            offer.asset_unit === "trc_coin" &&
+                            value.trim() !== "" &&
+                            Number.isFinite(parsed) &&
+                            parsed > maxAllowed
+                              ? String(maxAllowed)
+                              : value;
                           setQtyByOffer((prev) => ({
                             ...prev,
-                            [offer.id]: e.target.value,
-                          }))
-                        }
+                            [offer.id]: bounded,
+                          }));
+                        }}
                       />
                     </label>
 
