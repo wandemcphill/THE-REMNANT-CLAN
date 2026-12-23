@@ -98,7 +98,7 @@ export function TournamentsTab({ config }: { config: PublicConfig | null }) {
         <Segmented
           label="Players per table"
           value={tableSize}
-          options={validFinalSizes(size, tableSize, qualifiersPerTable).map((n) => ({ id: n, label: `${n} players` }))}
+          options={[2, 3, 4].map((n) => ({ id: n, label: `${n} players` }))}
           onChange={(next) => {
             const nextQualifiers = Math.min(qualifiersPerTable, next - 1);
             setTableSize(next);
@@ -122,7 +122,7 @@ export function TournamentsTab({ config }: { config: PublicConfig | null }) {
         <Segmented
           label="Final table size"
           value={finalTableSize}
-          options={[2, 3, 4].map((n) => ({ id: n, label: `${n} players` }))}
+          options={validFinalSizes(size, tableSize, qualifiersPerTable).map((n) => ({ id: n, label: `${n} players` }))}
           onChange={setFinalTableSize}
         />
         <label className="block text-sm">
