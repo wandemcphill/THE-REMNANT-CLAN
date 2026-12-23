@@ -850,22 +850,6 @@ export class BoxingMatchEngine {
       return;
     }
 
-    attacker.rig.root.updateWorldMatrix(true, true);
-    defender.rig.root.updateWorldMatrix(true, true);
-    const targetCollider = this.getTargetCollider(defender, s.targetZone);
-    const gloveCenters = this.getStrikeGloveCenters(attacker, s.strikeArm);
-    const contact = resolveGloveContact(
-      gloveCenters,
-      targetCollider.center,
-      targetCollider.radius,
-      0.145 * (1 - s.accuracyPenalty),
-    );
-    if (!contact.hit) {
-      defender.counterWindowUntil = this.simTime + 0.95;
-      this.lastCallout = attacker.side === "player" ? "PUNCH MISSED" : "";
-      return;
-    }
-
     if (this.simTime <= defender.invulnerableUntil) {
       // Slipped / rolled cleanly! Open crisp counter-punch window
       defender.counterWindowUntil = this.simTime + 1.25;
@@ -880,6 +864,22 @@ export class BoxingMatchEngine {
         summary: defender.side === "player" ? "Clean slip counter window" : "Opponent slipped shot",
       });
       this.sound.playWhoosh();
+      return;
+    }
+
+    attacker.rig.root.updateWorldMatrix(true, true);
+    defender.rig.root.updateWorldMatrix(true, true);
+    const targetCollider = this.getTargetCollider(defender, s.targetZone);
+    const gloveCenters = this.getStrikeGloveCenters(attacker, s.strikeArm);
+    const contact = resolveGloveContact(
+      gloveCenters,
+      targetCollider.center,
+      targetCollider.radius,
+      0.145 * (1 - s.accuracyPenalty),
+    );
+    if (!contact.hit) {
+      defender.counterWindowUntil = this.simTime + 0.95;
+      this.lastCallout = attacker.side === "player" ? "PUNCH MISSED" : "";
       return;
     }
 
