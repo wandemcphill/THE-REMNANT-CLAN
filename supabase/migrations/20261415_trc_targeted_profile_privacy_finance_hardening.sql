@@ -48,8 +48,8 @@ as $function$
     public.trc_get_player_profile_card(p.id)
     || jsonb_build_object(
       'is_destiny_helper', coalesce(p.is_destiny_helper, false),
-      'discoverable', coalesce((p.privacy_settings ->> 'discoverable')::boolean, true),
-      'allow_dm_requests', coalesce((p.privacy_settings ->> 'allow_dm_requests')::boolean, true)
+      'discoverable', coalesce(p.privacy_settings ->> 'discoverable', 'true') <> 'false',
+      'allow_dm_requests', coalesce(p.privacy_settings ->> 'allow_dm_requests', 'true') <> 'false'
     )
   from public.profiles p
   where p.id = (select auth.uid())
