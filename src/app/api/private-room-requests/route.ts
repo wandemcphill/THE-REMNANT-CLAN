@@ -25,6 +25,35 @@ async function publicName(db: NonNullable<ReturnType<typeof createServiceRoleCli
   const row = data as { display_name?: string | null; username?: string | null } | null;
   return row?.display_name?.trim() || (row?.username ? `@${row.username}` : "TRC member");
 }
+async function roomStillRequestable(
+  db: NonNullable<ReturnType<typeof createServiceRoleClient>>,
+  game: PrivateRoomGame,
+  roomId: string,
+  hostId: string,
+): Promise<boolean> {
+  if (game === "scrabble" || game === "checkers") {
+    const { data, error } = await db.from("trc_board_rooms")
+      .select("host_id,visibility,status,expires_at")
+      .eq("id", roomId).eq("game", game).maybeSingle();
+    return !error && Boolean(data) && data.host_id === hostId && data.visibility === "private" &&
+      ["open", "forming"].includes(String(data.status)) &&
+      (!data.expires_at || Date.parse(String(data.expires_at)) > Date.now());
+  }
+  if (game === "whot") {
+    const { data, error } = await db.from("trc_whot_rooms")
+      .select("host_user_id,visibility,status,expires_at,kind")
+      .eq("id", roomId).maybeSingle();
+    return !error && Boolean(data) && data.host_user_id === hostId && data.visibility === "private" &&
+      data.kind === "casual" && data.status === "open" &&
+      (!data.expires_at || Date.parse(String(data.expires_at)) > Date.now());
+  }
+  const { data, error } = await db.from("trc_ludo_rooms")
+    .select("host_user_id,status,expires_at")
+    .eq("id", roomId).maybeSingle();
+  return !error && Boolean(data) && data.host_user_id === hostId && data.status === "lobby" &&
+    (!data.expires_at || Date.parse(String(data.expires_at)) > Date.now());
+}
+
 
 export async function GET(request: Request) {
   const auth = await signedIn(request);
@@ -130,7 +159,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ ok: false, error: "Choose a valid request and action." }, { status: 400 });
   }
   const { data: row, error: readError } = await auth.db.from("trc_game_private_room_requests")
-    .select("id,host_user_id,requester_user_id,status,expires_at")
+    .select("id,game,room_id,host_user_id,requester_user_id,status,expires_at")
     .eq("id", requestId).maybeSingle();
   if (readError || !row) return NextResponse.json({ ok: false, error: "Private-room request not found." }, { status: 404 });
   if (row.status !== "pending") return NextResponse.json({ ok: false, error: "This request has already been decided." }, { status: 409 });
@@ -143,11 +172,32 @@ export async function PATCH(request: Request) {
   if (hostAction && row.host_user_id !== auth.userId) return NextResponse.json({ ok: false, error: "Only the room host can decide this request." }, { status: 403 });
   if (action === "cancel" && row.requester_user_id !== auth.userId) return NextResponse.json({ ok: false, error: "Only the requester can cancel this request." }, { status: 403 });
 
+  if (action === "approve" && !(await roomStillRequestable(auth.db, row.game as PrivateRoomGame, String(row.room_id), String(row.host_user_id)))) {
+    return NextResponse.json({ ok: false, error: "This private room is no longer open for access requests." }, { status: 409 });
+  }
+
   const status = action === "approve" ? "approved" : action === "decline" ? "declined" : "cancelled";
   const { data, error } = await auth.db.from("trc_game_private_room_requests")
     .update({ status, decided_at: new Date().toISOString() })
     .eq("id", requestId).eq("status", "pending")
     .select("id,status,decided_at").maybeSingle();
   if (error || !data) return NextResponse.json({ ok: false, error: "This request changed before the action completed. Refresh and try again." }, { status: 409 });
+
+  if (action === "approve" && row.game === "ludo") {
+    const { error: inviteError } = await auth.db.from("trc_ludo_room_invites").upsert({
+      room_id: row.room_id,
+      invited_user_id: row.requester_user_id,
+      invited_by: row.host_user_id,
+      status: "pending",
+      created_at: new Date().toISOString(),
+      responded_at: null,
+    }, { onConflict: "room_id,invited_user_id" });
+    if (inviteError) {
+      await auth.db.from("trc_game_private_room_requests")
+        .update({ status: "pending", decided_at: null })
+        .eq("id", requestId).eq("status", "approved");
+      return NextResponse.json({ ok: false, error: "The room invitation could not be created. Please retry the approval." }, { status: 500 });
+    }
+  }
   return NextResponse.json({ ok: true, request: data });
 }
