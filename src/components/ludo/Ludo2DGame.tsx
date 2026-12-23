@@ -108,8 +108,15 @@ function pickTimeoutMove(state: LudoState, seed: string): LudoState {
 
 export function Ludo2DGame({
   mode, viewerName, viewerPhotoUrl = "", backHref = "/ludo", backLabel = "Back to Ludo",
+  initialPracticeState, onPracticeStateChange,
 }: {
-  mode: Mode; viewerName: string; viewerPhotoUrl?: string; backHref?: string; backLabel?: string;
+  mode: Mode;
+  viewerName: string;
+  viewerPhotoUrl?: string;
+  backHref?: string;
+  backLabel?: string;
+  initialPracticeState?: LudoState;
+  onPracticeStateChange?: (state: LudoState) => void;
 }) {
   const api = useMemo(() => new LudoApi(), []);
   const seedRef = useRef("");
@@ -158,11 +165,15 @@ export function Ludo2DGame({
     if (mode.kind !== "offline") return;
     const seed = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
     seedRef.current = seed;
-    const initial = buildOfflineMatch(mode, viewerName, seed);
+    const initial = initialPracticeState ?? buildOfflineMatch(mode, viewerName, seed);
     setOfflineState(runBots(initial, seed, mode.difficulty));
     setMessage("Playing a free practice game against the computer.");
     setLocalDeadline(Date.now() + TURN_SECONDS * 1000);
   }, [mode, viewerName]);
+
+  useEffect(() => {
+    if (mode.kind === "offline" && offlineState) onPracticeStateChange?.(offlineState);
+  }, [mode.kind, offlineState, onPracticeStateChange]);
 
   useEffect(() => {
     if (mode.kind !== "online") return;
