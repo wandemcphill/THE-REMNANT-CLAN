@@ -36,6 +36,10 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
+      - name: Focused boxing and mobile-control tests
+        if: github.event_name == 'pull_request'
+        run: npm run test --ignore-scripts -- --pool=threads --maxWorkers=1 src/games/trc-boxing/animations/AnimationResolver.test.ts src/games/trc-boxing/characters/FighterRigBuilder.test.ts src/games/trc-boxing/combat/BoxingFatigueSystem.test.ts src/games/trc-boxing/combat/PunchCollision.test.ts src/games/trc-boxing/combat/TargetingAssist.test.ts src/games/trc-boxing/controls/TouchGestureMapper.test.ts src/games/trc-boxing/controls/HybridTouchControls.test.tsx src/games/trc-boxing/engine/BoxingImpactEffects.test.ts src/games/trc-boxing/venue/BoxingCrowdBuilder.test.ts src/games/trc-boxing/venue/BoxingRingCatalog.test.ts src/lib/boxing/validation.test.ts
+
       - name: Unit tests
         if: github.event_name != 'pull_request'
         run: npm run test --ignore-scripts
