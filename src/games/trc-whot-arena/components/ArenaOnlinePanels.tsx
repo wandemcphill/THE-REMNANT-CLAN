@@ -308,6 +308,139 @@ export function RoomsPanel({
   );
 }
 
+// ── Challenge and recruitment requests ────────────────────────────────────────
+
+type RequestsTab = "challenges" | "room_seats" | "tournaments";
+
+export function RequestsPanel({
+  onOpenRoom,
+  onOpenTournament,
+  onPostRoom,
+  onCreateTournament,
+  onClose,
+}: {
+  onOpenRoom: (room: RoomListing) => void;
+  onOpenTournament: (tournament: TournamentListing) => void;
+  onPostRoom: () => void;
+  onCreateTournament: () => void;
+  onClose: () => void;
+}) {
+  const [tab, setTab] = useState<RequestsTab>("challenges");
+  const [rooms, setRooms] = useState<RoomListing[] | null>(null);
+  const [tournaments, setTournaments] = useState<TournamentListing[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    const [roomResult, tournamentResult] = await Promise.all([
+      whotApi.rooms({ status: "open", seatsAvailable: true, sort: "newest", limit: 100 }),
+      whotApi.tournaments({ status: "registration" }),
+    ]);
+    if (roomResult.ok) setRooms(roomResult.rooms);
+    if (tournamentResult.ok) setTournaments(tournamentResult.tournaments);
+    if (!roomResult.ok && !tournamentResult.ok) {
+      setError(roomResult.error || tournamentResult.error || "Requests could not be loaded.");
+    } else {
+      setError(null);
+    }
+    setLoading(false);
+  }, []);
+  usePoll(load, 5000);
+
+  const challenges = (rooms ?? []).filter((room) => room.kind === "casual" && room.maxPlayers === 2 && room.seatsTaken < room.maxPlayers);
+  const openSeats = (rooms ?? []).filter((room) => room.kind === "casual" && room.maxPlayers > 2 && room.seatsTaken < room.maxPlayers);
+  const recruiting = (tournaments ?? []).filter((tournament) => tournament.status === "registration" && tournament.registered < tournament.size);
+
+  const roomCard = (room: RoomListing, kind: "challenge" | "seat") => (
+    <article key={room.id} className="rounded-xl border border-white/10 bg-[#111722] p-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="truncate text-sm font-bold text-white">{room.title}</h3>
+            {kind === "challenge" ? <span className="rounded-full bg-[#F5C542]/15 px-2 py-0.5 text-[9px] font-bold uppercase text-[#F5C542]">1 vs 1 challenge</span> : <span className="rounded-full bg-[#2CEAA3]/10 px-2 py-0.5 text-[9px] font-bold uppercase text-[#2CEAA3]">Open seats</span>}
+          </div>
+          <p className="mt-1 text-[11px] text-[#9EA4B3]">Posted by {room.hostName} · {room.rulesetName}</p>
+        </div>
+        <div className="shrink-0 text-right">
+          <div className="text-xs font-bold tabular-nums text-[#F5C542]">{room.stakeTrc > 0 ? trc(room.stakeTrc) : "Free"}</div>
+          <div className="text-[10px] text-[#9EA4B3]">per player</div>
+        </div>
+      </div>
+      {room.description ? <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-300">{room.description}</p> : null}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[10px] text-[#9EA4B3]">{room.seatsTaken}/{room.maxPlayers} seats · {room.maxPlayers - room.seatsTaken} open · {room.visibility === "private" ? "Private" : "Public"}</span>
+        <button type="button" className={btnPrimary} onClick={() => onOpenRoom(room)}>{kind === "challenge" ? "Review & accept" : "View room"}</button>
+      </div>
+    </article>
+  );
+
+  return (
+    <Shell
+      title="Requests & Challenges"
+      subtitle="Accept a direct challenge, join an advertised public room, or register for an upcoming tournament. Entry terms are confirmed in the room before you join."
+      onClose={onClose}
+      testId="whot-requests-panel"
+    >
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Request types">
+          {([
+            ["challenges", "1 vs 1 challenges"],
+            ["room_seats", "Public room seats"],
+            ["tournaments", "Tournament recruitment"],
+          ] as const).map(([id, label]) => (
+            <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`rounded-lg border px-3 py-2 text-xs font-bold ${tab === id ? "border-[#F5C542] bg-[#F5C542]/15 text-[#F5C542]" : "border-white/15 text-[#C8CDD8]"}`}>{label}</button>
+          ))}
+        </div>
+        <button type="button" className={btnGhost} onClick={() => void load()}>Refresh</button>
+      </div>
+
+      <div className="mb-3 flex flex-wrap gap-2">
+        <button type="button" className={btnPrimary} onClick={onPostRoom}>Post a room / challenge</button>
+        <button type="button" className={btnGhost} onClick={onCreateTournament}>Recruit for a tournament</button>
+      </div>
+
+      {error ? <Banner kind="error">{error}</Banner> : null}
+      {loading && !rooms && !tournaments ? <Banner kind="info">Loading open requests…</Banner> : null}
+
+      {tab === "challenges" ? (
+        challenges.length > 0 ? <div className="space-y-2">{challenges.map((room) => roomCard(room, "challenge"))}</div>
+          : <Banner kind="info">No open public 1 vs 1 challenges right now. Post your own challenge with a free entry or a TRC Coin stake.</Banner>
+      ) : null}
+
+      {tab === "room_seats" ? (
+        openSeats.length > 0 ? <div className="space-y-2">{openSeats.map((room) => roomCard(room, "seat"))}</div>
+          : <Banner kind="info">No public rooms are currently advertising open seats.</Banner>
+      ) : null}
+
+      {tab === "tournaments" ? (
+        recruiting.length > 0 ? (
+          <div className="space-y-2">
+            {recruiting.map((tournament) => (
+              <article key={tournament.id} className="rounded-xl border border-white/10 bg-[#111722] p-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="truncate text-sm font-bold text-white">{tournament.name}</h3>
+                    <p className="mt-1 text-[11px] text-[#9EA4B3]">Organised by {tournament.organiserName} · {tournament.rulesetName}</p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <div className="text-xs font-bold tabular-nums text-[#F5C542]">{tournament.stakeTrc > 0 ? trc(tournament.stakeTrc) : "Free"}</div>
+                    <div className="text-[10px] text-[#9EA4B3]">entry</div>
+                  </div>
+                </div>
+                {tournament.description ? <p className="mt-2 text-xs leading-relaxed text-slate-300">{tournament.description}</p> : null}
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[10px] text-[#9EA4B3]">{tournament.registered}/{tournament.size} registered · Starts {new Date(tournament.startsAt).toLocaleString()}</span>
+                  <button type="button" className={btnPrimary} onClick={() => onOpenTournament(tournament)}>Review & register</button>
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : <Banner kind="info">No tournaments are currently recruiting. Create a tournament and invite members to join.</Banner>
+      ) : null}
+    </Shell>
+  );
+}
+
 function RoomBrowser({ initialKind, initialStatus, onOpen }: { initialKind?: 'casual' | 'competition'; initialStatus?: 'open' | 'live'; onOpen: (ref: string) => void }) {
   const [f, setF] = useState<{ q: string; paid: string; kind: string; status: string; seats: boolean; sort: string; maxStake: string; maxPlayers: string }>({
     q: '',
