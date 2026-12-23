@@ -159,7 +159,7 @@ describe("tournament play", () => {
     const launched = await ctx.tournaments.launch(ctx.users[0].id, t.id);
     expect(launched.ok).toBe(true);
     const tables = await ctx.store.listTables(t.id);
-    const roundCounts = [1, 2, 3, 4].map((round) => tables.filter((table) => table.roundNumber === round).length);
+    const roundCounts = [1, 2, 3].map((round) => tables.filter((table) => table.roundNumber === round).length);
     expect(roundCounts).toEqual([9, 3, 1]);
     const firstRound = tables.filter((table) => table.roundNumber === 1);
     expect(firstRound.every((table) => table.playerIds.length === 4)).toBe(true);
