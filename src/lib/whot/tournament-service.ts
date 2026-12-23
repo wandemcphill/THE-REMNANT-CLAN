@@ -203,7 +203,6 @@ export class WhotTournamentService {
       championUserId: t.championUserId,
       createdAt: t.createdAt,
       progression: "progression" in t.state ? t.state.progression ?? { tableSize: 4, qualifiersPerTable: 2, finalTableSize: 4 } : { tableSize: 4, qualifiersPerTable: 2, finalTableSize: 4 },
-      progression: "progression" in t.state ? t.state.progression ?? { tableSize: 4, qualifiersPerTable: 2, finalTableSize: 4 } : { tableSize: 4, qualifiersPerTable: 2, finalTableSize: 4 },
     };
   }
 
