@@ -33,6 +33,7 @@ import { GiftStageOverlayHost } from "@/components/gifts/GiftStageOverlayHost";
 import { ScrabbleBoard } from "./ScrabbleBoard";
 import { CheckersBoard2D } from "./CheckersBoard2D";
 import { BoardSkinSelector } from "./BoardSkinSelector";
+import { useGameViewPreference } from "@/components/games/GameViewPreference";
 import { AudioControlsPopover } from "./AudioControlsPopover";
 import { FloatingReactionOverlay, QuickReactionBar } from "./FloatingReactionOverlay";
 import { MatchReplayModal } from "./MatchReplayModal";
@@ -121,7 +122,7 @@ export function BoardMatchArena({
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   // Checkers UI states
-  const [viewMode, setViewMode] = useState<"2d" | "3d">("2d");
+  const { mode: viewMode, choose: setViewMode } = useGameViewPreference(game === "checkers" ? "checkers" : "scrabble", "2d");
   const [selectedSq, setSelectedSq] = useState<BoardCoord | null>(null);
 
   // Scrabble UI states
