@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Box, Grid2X2 } from "lucide-react";
+import { Box, Grid } from "lucide-react";
 
 export type GameViewMode = "2d" | "3d";
 
@@ -50,7 +50,7 @@ export function GameViewSwitch({
         aria-pressed={value === "2d"}
         className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors ${value === "2d" ? "bg-emerald-500 text-slate-950" : "text-slate-300 hover:bg-white/5"}`}
       >
-        <Grid2X2 className="h-3.5 w-3.5" aria-hidden />
+        <Grid className="h-3.5 w-3.5" aria-hidden />
         2D
       </button>
       <button
