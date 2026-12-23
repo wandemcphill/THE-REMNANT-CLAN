@@ -26,7 +26,7 @@ function positionPlayers(projection: SpectatorPublicProjection, localPlayerId: s
   const positions: PlayerPosition[] = players.length === 2
     ? ["south", "north"]
     : players.length === 3
-      ? ["south", "west", "east"]
+      ? ["south", "west", "north"]
       : players.length === 4
         ? ["south", "west", "north", "east"]
         : ["south", "west", "north-west", "north", "north-east", "east"];
