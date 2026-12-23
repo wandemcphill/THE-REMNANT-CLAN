@@ -70,7 +70,7 @@ describe("board game rooms, escrow, and matches", () => {
 
   it("rejects a short balance and does not open a seat", async () => {
     const { games, poster } = harness({ [A]: 50 });
-    const created = await games.createRoom(A, { game: "checkers", name: "Too rich", ruleset: "english_american", entryFee: 500 });
+    const created = await games.createRoom(A, { game: "checkers", name: "Too rich", ruleset: "english_american", entryFee: 500, termsAccepted: true });
     expect(created.ok).toBe(false);
     if (!created.ok) expect(created.code).toBe("INSUFFICIENT_FUNDS");
     expect(await games.listRooms({})).toHaveLength(0);
@@ -119,15 +119,15 @@ describe("board game rooms, escrow, and matches", () => {
 
   it("does not pair different stakes or rulesets, and blocks a second queue ticket", async () => {
     const { games } = harness({ [A]: 5000, [B]: 5000, [C]: 5000 });
-    const first = await games.enqueue(A, { game: "checkers", ruleset: "english_american", entryFee: 500 });
-    const other = await games.enqueue(B, { game: "checkers", ruleset: "international_draughts", entryFee: 500 });
+    const first = await games.enqueue(A, { game: "checkers", ruleset: "english_american", entryFee: 500, termsAccepted: true });
+    const other = await games.enqueue(B, { game: "checkers", ruleset: "international_draughts", entryFee: 500, termsAccepted: true });
     expect(first.ok && other.ok).toBe(true);
     if (!first.ok || !other.ok) return;
     expect(first.matchId).toBeNull();
     expect(other.matchId).toBeNull();
-    const duplicate = await games.enqueue(A, { game: "checkers", ruleset: "english_american", entryFee: 500 });
+    const duplicate = await games.enqueue(A, { game: "checkers", ruleset: "english_american", entryFee: 500, termsAccepted: true });
     expect(duplicate.ok).toBe(false);
-    const partner = await games.enqueue(C, { game: "checkers", ruleset: "english_american", entryFee: 500 });
+    const partner = await games.enqueue(C, { game: "checkers", ruleset: "english_american", entryFee: 500, termsAccepted: true });
     expect(partner.ok).toBe(true);
     if (!partner.ok) return;
     expect(partner.matchId).toBeTruthy();
