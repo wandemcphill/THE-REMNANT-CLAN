@@ -32,7 +32,7 @@ revoke all on function public.trc_get_my_profile() from public, anon;
 grant execute on function public.trc_get_my_profile() to authenticated;
 
 comment on function public.trc_get_my_profile() is
-  'Returns the caller\'s own full profile row only; use trc_get_player_profile_card for other members.';
+  'Returns the caller''s own full profile row only; use trc_get_player_profile_card for other members.';
 
 -- 2. Replace broad authenticated profile reads with an explicit public-safe column allowlist.
 -- Column-level grants preserve public directories and relationships without exposing birthdays,
