@@ -375,9 +375,9 @@ try {
   const sellEscrowAfterLock = await getBalance(`user:${coinSellerId}:trc_coin:escrow`);
   const traderFiatConfirm = (
     await runAsAuth(traderId, (c) =>
-      c.query("select * from public.trc_p2p_confirm_fiat($1::uuid, $2::text)", [sellOrder.id, "sent"])
+      c.query("select public.trc_p2p_confirm_fiat($1::uuid, $2::text) as result", [sellOrder.id, "sent"])
     )
-  ).rows[0];
+  ).rows[0].result;
   const sellerBeforeConfirm = await getBalance(`user:${coinSellerId}:trc_coin:withdrawable_prize`);
   let sellerConfirmDenied = false;
   try {
