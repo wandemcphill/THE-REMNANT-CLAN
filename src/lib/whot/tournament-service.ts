@@ -143,7 +143,7 @@ export class WhotTournamentService {
           visibility: input.visibility === "private" ? "private" : "public",
           code: makeCode(),
           seed: randomInt(1, 2 ** 31),
-          state: {},
+          state: { progression },
           currentRound: 0,
           championUserId: null,
           startsAt,
@@ -195,7 +195,7 @@ export class WhotTournamentService {
       regClosesAt: t.regClosesAt,
       currentRound: t.currentRound,
       championUserId: t.championUserId,
-      createdAt: t.createdAt,
+      createdAt: t.createdAt,\n      progression: "progression" in t.state ? t.state.progression ?? { tableSize: 4, qualifiersPerTable: 2, finalTableSize: 4 } : { tableSize: 4, qualifiersPerTable: 2, finalTableSize: 4 },
     };
   }
 
