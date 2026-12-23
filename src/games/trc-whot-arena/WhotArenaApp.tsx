@@ -85,7 +85,7 @@ import type { TableThemeId } from '@/lib/games/whot/marketplace/rooms';
 import { unlockAvatarStylePack } from '@/lib/games/whot/progression/missionsAndAchievements';
 import { BUILTIN_RULESETS, TRC_WHOT_STANDARD_V1 } from '@/lib/games/whot/rulesets/presets';
 import type { WhotRuleset } from '@/lib/games/whot/rulesets/types';
-import { toSpectatorProjection } from '@/lib/games/whot/spectator/projection';
+import { toSpectatorProjection, type WhotPlayerPublicIdentity } from '@/lib/games/whot/spectator/projection';
 
 type ScreenMode = 'title' | 'lobby' | 'playing';
 type ActiveModal =
@@ -301,7 +301,26 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
     return getLegalMoves(matchState, profile.userId);
   }, [screen, isSpectator, isOnline, snap, matchState, profile.userId]);
 
-  const spectatorProjection = useMemo(() => toSpectatorProjection(displayState), [displayState]);
+  const playerIdentities = useMemo(() => {
+    const identities: Record<string, WhotPlayerPublicIdentity> = {};
+    for (const player of snap?.match.players ?? []) {
+      identities[player.userId] = {
+        username: player.username ?? null,
+        profilePhotoUrl: player.profilePhotoUrl ?? null,
+      };
+    }
+    if (account !== 'loading' && account) {
+      identities[account.userId] = {
+        username: serverProfile?.username ?? null,
+        profilePhotoUrl: serverProfile?.profilePhotoUrl ?? null,
+      };
+    }
+    return identities;
+  }, [snap?.match.players, account, serverProfile]);
+  const spectatorProjection = useMemo(
+    () => toSpectatorProjection(displayState, 0, playerIdentities),
+    [displayState, playerIdentities]
+  );
 
   const matchMeta: ActiveMatchMeta = useMemo(() => {
     if (isOnline && snap) {
