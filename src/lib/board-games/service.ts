@@ -402,12 +402,16 @@ export class BoardGameService {
     const seats = await this.store.seats(room.id);
     const isSeated = seats.some((s) => s.userId === userId);
     const invite = userId !== "guest" ? await this.store.invite(room.id, userId) : null;
+    const approvedRequest = room.visibility === "private" && userId !== "guest"
+      ? await this.privateRoomAccess(room.game, room.id, userId)
+      : false;
     if (
       room.visibility === "private" &&
       room.hostId !== userId &&
       !isSeated &&
       invite?.status !== "pending" &&
       invite?.status !== "accepted" &&
+      !approvedRequest &&
       (!code || code.toUpperCase() !== room.code)
     ) {
       return fail(403, "PRIVATE", "This private room requires an invitation or the room code.");
