@@ -428,10 +428,13 @@ export function getLegalMoves(state: WhotMatchState, playerId: string): LegalMov
 
   const playableCardIds = player.hand.filter((c) => isCardPlayable(state, c, player)).map((c) => c.id);
   const mustResolvePenalty = state.pendingPenalty.type !== 'none' && state.pendingPenalty.accumulatedCards > 0;
+  const marketHasCards = state.drawPile.length > 0 || state.discardPile.length > 1;
+  // With no drawable market cards, a player holding a legal card must play it.
+  // Players with no legal card may still use draw_card to pass the turn.
   const canDraw =
     mustResolvePenalty ||
     playableCardIds.length === 0 ||
-    state.ruleset.allowVoluntaryDrawWithLegalCard;
+    (marketHasCards && state.ruleset.allowVoluntaryDrawWithLegalCard);
 
   return {
     playableCardIds,
@@ -742,7 +745,7 @@ export function applyPlayerAction(prevState: WhotMatchState, action: PlayerActio
           reason: 'penalty',
         })
       );
-      if (state.drawPile.length === 0 && (state.ruleset.marketExhaustionPolicy === 'end_round_lowest_points' || drawn.length === 0)) {
+      if (state.drawPile.length === 0 && state.ruleset.marketExhaustionPolicy === 'end_round_lowest_points') {
         const best = selectMarketExhaustionWinner(state);
         finalizeRound(state, best.id, 'market_exhausted');
         return state;
@@ -780,7 +783,7 @@ export function applyPlayerAction(prevState: WhotMatchState, action: PlayerActio
 
     if (
       state.drawPile.length === 0 &&
-      (state.ruleset.marketExhaustionPolicy === 'end_round_lowest_points' || drawn.length === 0)
+      state.ruleset.marketExhaustionPolicy === 'end_round_lowest_points'
     ) {
       const best = selectMarketExhaustionWinner(state);
       finalizeRound(state, best.id, 'market_exhausted');

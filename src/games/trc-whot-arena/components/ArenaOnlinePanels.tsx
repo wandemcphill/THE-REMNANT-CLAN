@@ -991,12 +991,12 @@ export function TournamentsPanel({ initialId, onEnterMatch, onWatchMatch, onClos
 }
 
 function TournamentCreator({ config, onBack, onCreated, onClose }: { config: WhotConfig | null; onBack: () => void; onCreated: (id: string) => void; onClose: () => void }) {
-  const [f, setF] = useState({ name: '', size: 8, stake: 0, preset: 'winner_takes_all' as keyof typeof PRIZE_PRESETS, startsAt: '', tableSize: 4, qualifiersPerTable: 2, finalTableSize: 4, victoryMode: 'finish_out' as 'finish_out' | 'deck_exhaustion_lowest_points' });
+  const [f, setF] = useState({ name: '', size: 8, stake: 0, preset: 'winner_takes_all' as keyof typeof PRIZE_PRESETS, startsAt: '', tableSize: 4, qualifiersPerTable: 2, finalTableSize: 4 });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const submit = async () => {
     setBusy(true);
-    const r = await whotApi.createTournament({ name: f.name.trim(), size: f.size, stake: f.stake, prizePreset: f.stake > 0 ? f.preset : undefined, startsAt: f.startsAt ? new Date(f.startsAt).getTime() : 0, visibility: 'public', spectatorsAllowed: true, tableSize: f.tableSize, qualifiersPerTable: f.qualifiersPerTable, finalTableSize: f.finalTableSize, victoryMode: f.victoryMode });
+    const r = await whotApi.createTournament({ name: f.name.trim(), size: f.size, stake: f.stake, prizePreset: f.stake > 0 ? f.preset : undefined, startsAt: f.startsAt ? new Date(f.startsAt).getTime() : 0, visibility: 'public', spectatorsAllowed: true, tableSize: f.tableSize, qualifiersPerTable: f.qualifiersPerTable, finalTableSize: f.finalTableSize });
     setBusy(false);
     if (!r.ok) return setError(r.error);
     onCreated(r.tournament.id);
@@ -1032,13 +1032,12 @@ function TournamentCreator({ config, onBack, onCreated, onClose }: { config: Who
             ))}
           </select>
         </label>
-        <label className="text-xs font-semibold text-[#C8CDD8]">
-          WHOT victory rule
-          <select className={`${inputCls} mt-1`} value={f.victoryMode} onChange={(e) => setF({ ...f, victoryMode: e.target.value as typeof f.victoryMode })}>
-            <option value="finish_out">Finish-out · first to clear their hand wins</option>
-            <option value="deck_exhaustion_lowest_points">Deck exhaustion · lowest hand points wins</option>
-          </select>
-        </label>
+        <div className="col-span-2 rounded-lg border border-[#F5C542]/25 bg-[#17140D] p-3">
+          <div className="text-xs font-bold text-[#F5C542]">WHOT victory rule · Finish-out</div>
+          <p className="mt-1 text-[11px] leading-relaxed text-[#E7E9EE]">
+            The first player at each table to clear their hand wins. Remaining cards are never counted to choose the winner.
+          </p>
+        </div>
         <label className="text-xs font-semibold text-[#C8CDD8]">
           Players per table
           <select className={`${inputCls} mt-1`} value={f.tableSize} onChange={(e) => { const tableSize = Number(e.target.value); setF({ ...f, tableSize, qualifiersPerTable: Math.min(f.qualifiersPerTable, tableSize - 1) }); }}>
