@@ -6,13 +6,17 @@ export const FOUNDER_TIKTOK_URL = "https://www.tiktok.com/@mumcyimisiioluwa";
 
 /**
  * Canonical public origin for metadata, robots and sitemap output.
- * NEXT_PUBLIC_APP_URL wins when it is a valid http(s) URL. Otherwise production
- * uses the real domain, so crawlers never receive localhost URLs from a deploy
- * that forgot the variable.
+ * Production always uses the custom domain. This prevents a stale Render
+ * NEXT_PUBLIC_APP_URL value from making Google treat the onrender.com host as
+ * the canonical site. A configured URL remains useful in development/staging.
  */
 export function getSiteUrl(
   env: { NODE_ENV?: string; NEXT_PUBLIC_APP_URL?: string } = process.env,
 ): string {
+  if (env.NODE_ENV === "production") {
+    return PRODUCTION_SITE_URL;
+  }
+
   const configured = env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, "");
   if (configured) {
     try {
@@ -21,10 +25,10 @@ export function getSiteUrl(
         return parsed.origin;
       }
     } catch {
-      // fall through to the default below
+      // fall through to the development default below
     }
   }
-  return env.NODE_ENV === "production" ? PRODUCTION_SITE_URL : DEVELOPMENT_SITE_URL;
+  return DEVELOPMENT_SITE_URL;
 }
 
 export type SeoRoute = {
@@ -99,9 +103,9 @@ export type PageSeo = { title: string; description: string };
  */
 export const PAGE_SEO: Record<string, PageSeo> = {
   "/": {
-    title: "The Remnant Clan (TRC) — Play. Compete. Connect. Build.",
+    title: "TRC Gaming & Community Platform | The Remnant Clan",
     description:
-      "Play 3D board & arcade games, enter live quizzes, join TRC Ajo circles, explore Connections, buy TRC Coins via verified traders, and watch live shows.",
+      "Remnantclan.co is the official TRC platform for multiplayer games, live quizzes, creator shows, Connections, Ajo / Isusu and TRC Coin.",
   },
   "/games": {
     title: "TRC Games — Quiz Arena, Ludo 3D, Boxing, WHOT, Danfo & JAPA",
@@ -279,7 +283,7 @@ export function pageMetadata(path: string): Metadata {
       url: imageUrl,
       width: 1200,
       height: 630,
-      alt: "The Remnant Clan — Mumcy Imisi Official Digital HQ",
+      alt: "TRC Gaming & Community Platform — The Remnant Clan",
     },
   ];
   return {
@@ -288,7 +292,7 @@ export function pageMetadata(path: string): Metadata {
     alternates: { canonical: path },
     openGraph: {
       type: "website",
-      siteName: "The Remnant Clan (TRC)",
+      siteName: "TRC Gaming & Community Platform",
       title: seo.title,
       description: seo.description,
       url: path,
@@ -304,10 +308,14 @@ export function pageMetadata(path: string): Metadata {
 }
 
 /**
- * schema.org Organization and WebSite data for the root layout. The founder TikTok
- * link is the only sameAs entry, because it is the only verified external profile.
+ * Structured data distinguishes the TRC product from other organisations that
+ * use similar "Remnant" names. The founder's social profile belongs to the
+ * Person entity, not the platform Organization entity.
  */
 export function organizationJsonLd(siteUrl: string): Record<string, unknown> {
+  const platformDescription =
+    "TRC at remnantclan.co is The Remnant Clan's online gaming, live entertainment and community platform. It brings together multiplayer games, live quizzes, creator shows, social Connections, Ajo / Isusu circles, and a TRC Coin marketplace.";
+
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -315,18 +323,57 @@ export function organizationJsonLd(siteUrl: string): Record<string, unknown> {
         "@type": "Organization",
         "@id": `${siteUrl}/#organization`,
         name: "The Remnant Clan (TRC)",
-        alternateName: ["TRC", "TRC Clan", "Mumcy Imisi Official HQ"],
+        alternateName: [
+          "TRC",
+          "TRC Gaming Platform",
+          "TRC Online Community",
+          "Remnantclan.co",
+        ],
+        description: platformDescription,
         url: siteUrl,
         logo: `${siteUrl}/icons/icon-512.png`,
-        sameAs: [FOUNDER_TIKTOK_URL],
+        founder: {
+          "@type": "Person",
+          name: "Mumcy Imisi",
+          sameAs: [FOUNDER_TIKTOK_URL],
+        },
+        knowsAbout: [
+          "Multiplayer online games",
+          "Live quiz and trivia competitions",
+          "Interactive creator shows",
+          "Online social communities",
+          "Ajo and Isusu savings circles",
+          "TRC Coin peer-to-peer marketplace",
+        ],
       },
       {
         "@type": "WebSite",
         "@id": `${siteUrl}/#website`,
         url: siteUrl,
-        name: "The Remnant Clan (TRC)",
+        name: "TRC Gaming & Community Platform",
+        alternateName: ["The Remnant Clan", "TRC"],
+        description: platformDescription,
         publisher: { "@id": `${siteUrl}/#organization` },
         inLanguage: "en",
+      },
+      {
+        "@type": "WebApplication",
+        "@id": `${siteUrl}/#webapplication`,
+        name: "TRC Gaming & Community Platform",
+        url: siteUrl,
+        applicationCategory: "EntertainmentApplication",
+        operatingSystem: "Web browser",
+        browserRequirements: "Requires JavaScript and a modern web browser.",
+        description: platformDescription,
+        featureList: [
+          "Multiplayer games including Ludo, WHOT, Scrabble, Checkers, TRC Boxing, Danfo and JAPA",
+          "Live trivia and quiz competitions",
+          "Creator livestreams and interactive shows",
+          "Adult Connections for social and relationship discovery",
+          "Ajo and Isusu savings circles",
+          "TRC Coin peer-to-peer marketplace",
+        ],
+        publisher: { "@id": `${siteUrl}/#organization` },
       },
     ],
   };

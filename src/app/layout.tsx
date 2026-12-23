@@ -38,9 +38,9 @@ const fontMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
-  title: "The Remnant Clan (TRC) — Play. Compete. Connect. Build.",
+  title: "TRC Gaming & Community Platform | The Remnant Clan",
   description:
-    "Play 3D board & arcade games, join live quizzes and CHASE, connect with adults 18+, explore TRC Ajo / Isusu circles, trade TRC Coins via verified merchants, and discover Mumcy Imisi's community.",
+    "Remnantclan.co is the official TRC platform for multiplayer games, live quizzes, creator shows, Connections, Ajo / Isusu and TRC Coin.",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
@@ -52,22 +52,22 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    siteName: "The Remnant Clan (TRC)",
-    title: "The Remnant Clan (TRC) — Play. Compete. Connect. Build.",
+    siteName: "TRC Gaming & Community Platform",
+    title: "TRC Gaming & Community Platform | The Remnant Clan",
     description:
-      "Games, Quiz, Connections, Platform Host, Buy & Sell Coin, Raffle, Ajo / Isusu, Shop, Advertise, and Community in one platform.",
+      "Play multiplayer games, compete in live quizzes, watch creator shows, join Connections and Ajo / Isusu circles, and use the TRC Coin marketplace.",
     images: [
       {
         url: "/brand/trc-hero.jpg",
-        alt: "The Remnant Clan (TRC) — Play. Compete. Connect. Build.",
+        alt: "TRC Gaming & Community Platform | The Remnant Clan",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "The Remnant Clan (TRC) — Play. Compete. Connect. Build.",
+    title: "TRC Gaming & Community Platform | The Remnant Clan",
     description:
-      "Games, Quiz, Connections, Platform Host, Buy & Sell Coin, Raffle, Ajo / Isusu, Shop, Advertise, and Community in one platform.",
+      "Play multiplayer games, compete in live quizzes, watch creator shows, join Connections and Ajo / Isusu circles, and use the TRC Coin marketplace.",
     images: ["/brand/trc-hero.jpg"],
   },
 };

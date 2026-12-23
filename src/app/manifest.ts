@@ -3,10 +3,10 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "The Remnant Clan (TRC) — Mumcy Imisi HQ",
-    short_name: "TRC Clan",
+    name: "TRC Gaming & Community Platform — The Remnant Clan",
+    short_name: "TRC",
     description:
-      "Official Digital Headquarters of The Remnant Clan (TRC) — Box Battles, Giveaways, Gifters, Sponsors, Subscribers & Affiliates.",
+      "Play multiplayer games, join live quizzes, watch creator shows and connect with the TRC online community.",
     start_url: "/",
     scope: "/",
     lang: "en",
@@ -15,7 +15,7 @@ export default function manifest(): MetadataRoute.Manifest {
     orientation: "portrait",
     background_color: "#070709",
     theme_color: "#070709",
-    categories: ["social", "entertainment", "lifestyle"],
+    categories: ["games", "entertainment", "social"],
     prefer_related_applications: false,
     icons: [
       {

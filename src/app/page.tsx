@@ -329,7 +329,7 @@ async function HomePageContent({
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2E6BFF]/45 bg-[#2E6BFF]/16 px-3 py-1 text-[11px] font-black uppercase tracking-[0.16em] text-[#99BDFF]">
                   <Sparkles className="h-3.5 w-3.5" />
-                  The Remnant Clan Platform
+                  TRC Gaming & Community Platform
                 </span>
                 {clan.is_live_now ? (
                   <Link
