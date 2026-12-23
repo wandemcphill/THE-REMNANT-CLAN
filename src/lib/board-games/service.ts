@@ -19,6 +19,7 @@ import {
 import type { PlacedTile, ScrabbleGameState, ScrabbleTile } from "@/lib/games/scrabble/types";
 import { MANDATORY_HOUSE_COMMISSION_BPS, WINNER_TAKES_ALL, calculatePrizePool, validatePrizeFormula, type PrizeFormula } from "./finance";
 import { openEntry, refundEntry, settleMatch, type LedgerDeps } from "./ledger";
+import { noOpRoomRentalGateway, PRIVATE_ROOM_RENT_TRC, type RentalDurationHours, type RoomRentalGateway } from "@/lib/games/private-room-rentals";
 import type { BoardStore } from "./memory-store";
 import {
   CHECKERS_RULES,
@@ -90,6 +91,9 @@ export interface CreateRoomInput {
   formula?: PrizeFormula;
   ratingMin?: number | null;
   ratingMax?: number | null;
+  termsAccepted?: boolean;
+  rentalDurationHours?: RentalDurationHours;
+  rentalTermsAccepted?: boolean;
 }
 
 export interface QueueInput {
@@ -151,6 +155,7 @@ export class BoardGameService {
     private readonly now: () => number = Date.now,
     private readonly realValue: () => boolean = () => false,
     private readonly onTick?: (matchId: string, version: number) => void,
+    private readonly rentals: RoomRentalGateway = noOpRoomRentalGateway,
   ) {}
 
   private ledger(): LedgerDeps {
@@ -273,7 +278,16 @@ export class BoardGameService {
   async createRoom(userId: string, input: CreateRoomInput): Promise<Step<{ room: RoomRow; roomView: RoomView; seatToken: string; matchId: string | null }>> {
     const game = input.game;
     const entryFee = Math.floor(input.entryFee ?? 0);
+    const visibility = input.visibility === "private" ? "private" : "public";
     if (entryFee < 0) return fail(400, "STAKE", "Entry fee cannot be negative.");
+    if (entryFee > 0 && input.termsAccepted !== true) {
+      return fail(400, "TERMS_REQUIRED", "Confirm the TRC buy-in, escrow and fixed 10% platform commission before creating this room.");
+    }
+    const isRentedPrivateRoom = visibility === "private" && entryFee > 0;
+    const rentalDurationHours: RentalDurationHours = input.rentalDurationHours === 48 ? 48 : 24;
+    if (isRentedPrivateRoom && input.rentalTermsAccepted !== true) {
+      return fail(400, "RENTAL_TERMS_REQUIRED", "Confirm the separate private-room rental charge: 200 TRC for 24 hours or 300 TRC for 48 hours.");
+    }
     const maxPlayers = input.maxPlayers ?? 2;
     const gated = await this.gate(userId, game, entryFee);
     if (!gated.ok) return gated;
@@ -308,7 +322,7 @@ export class BoardGameService {
       game,
       name: input.name.trim().slice(0, 60) || (game === "scrabble" ? "Scrabble table" : "Checkers table"),
       hostId: userId,
-      visibility: input.visibility === "private" ? "private" : "public",
+      visibility,
       code: randomBytes(3).toString("hex").toUpperCase(),
       entryFee,
       maxPlayers,
@@ -323,7 +337,7 @@ export class BoardGameService {
       ratingMin: input.ratingMin ?? null,
       ratingMax: input.ratingMax ?? null,
       matchId: null,
-      expiresAt: now + ROOM_TTL_MS,
+      expiresAt: isRentedPrivateRoom ? now + rentalDurationHours * 60 * 60_000 : now + ROOM_TTL_MS,
       createdAt: now,
     };
     await this.store.insertRoom(room);
@@ -352,6 +366,18 @@ export class BoardGameService {
       room.status = "cancelled";
       await this.store.saveRoom(room);
       return fail(409, "SEAT", "Could not seat the host.");
+    }
+    if (isRentedPrivateRoom) {
+      try {
+        const rental = await this.rentals.hold({ game, roomId: id, hostUserId: userId, durationHours: rentalDurationHours });
+        room.expiresAt = rental.expiresAt;
+        await this.store.saveRoom(room);
+      } catch (error) {
+        await refundEntry(this.ledger(), entry.entry.id);
+        room.status = "cancelled";
+        await this.store.saveRoom(room);
+        return fail(402, "ROOM_RENTAL", error instanceof Error ? error.message : "Could not reserve the private room rental.");
+      }
     }
     const started = await this.maybeStart(room.id);
     const saved = (await this.store.room(room.id))!;
@@ -470,6 +496,11 @@ export class BoardGameService {
     for (const seat of seats) {
       const refunded = await refundEntry(this.ledger(), seat.entryId);
       if (!refunded.ok) return refunded;
+    }
+    try {
+      await this.rentals.refund(room.game, room.id);
+    } catch (error) {
+      return fail(503, "ROOM_RENTAL_REFUND", error instanceof Error ? error.message : "Room rent refund is pending. Please retry.");
     }
     room.status = "cancelled";
     await this.store.saveRoom(room);
@@ -620,6 +651,9 @@ export class BoardGameService {
           seat: seat.seat,
         })),
     });
+    if (room.visibility === "private" && room.entryFee > 0) {
+      await this.rentals.settle(room.game, room.id);
+    }
     return matchId;
   }
 
@@ -1470,6 +1504,13 @@ export class BoardGameService {
       for (const seat of seats) {
         const r = await refundEntry(this.ledger(), seat.entryId);
         if (!r.ok) allRefunded = false;
+      }
+      if (allRefunded) {
+        try {
+          await this.rentals.refund(room.game, room.id);
+        } catch {
+          allRefunded = false;
+        }
       }
       if (allRefunded) {
         room.status = "cancelled";
