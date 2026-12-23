@@ -12,8 +12,8 @@ export default async function StaffResetPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/auth?next=/admin/resets&mode=login");
 
-  const { data: me } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
-  const profile = me as Profile | null;
+  const { data: me } = await supabase.rpc("trc_get_my_profile");
+  const profile = me as unknown as Profile | null;
   if (!profile || !isClanStaff(profile.role)) redirect("/");
 
   const { data: requests } = await supabase
