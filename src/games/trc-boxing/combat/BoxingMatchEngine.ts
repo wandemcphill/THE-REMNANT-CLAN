@@ -36,6 +36,7 @@ import {
 } from "./TargetingAssist";
 import type { BoxingSoundEngine } from "./BoxingSoundEngine";
 import { resolveGloveContact } from "./PunchCollision";
+import type { BoxingImpactKind } from "../engine/BoxingImpactEffects";
 export type { UpperBodyZone } from "./TargetingAssist";
 import {
   applyPunchFatigue,
@@ -173,6 +174,7 @@ export class BoxingMatchEngine {
   private readonly sound: BoxingSoundEngine;
   private readonly ringSurfaceY: number;
   private readonly onCameraShake: (strength: number) => void;
+  private readonly onImpact: (position: THREE.Vector3, kind: BoxingImpactKind) => void;
 
   private simTime = 0;
   phase: HudSnapshot["phase"] = "intro";
@@ -213,12 +215,14 @@ export class BoxingMatchEngine {
     sound: BoxingSoundEngine;
     ringSurfaceY: number;
     onCameraShake: (strength: number) => void;
+    onImpact: (position: THREE.Vector3, kind: BoxingImpactKind) => void;
   }) {
     this.setup = params.setup;
     this.clips = params.clips;
     this.sound = params.sound;
     this.ringSurfaceY = params.ringSurfaceY;
     this.onCameraShake = params.onCameraShake;
+    this.onImpact = params.onImpact;
     this.clockSec = params.setup.roundDurationSec;
 
     const isEqualised = params.setup.competitionFormat === "equalised_championship";
@@ -931,6 +935,8 @@ export class BoxingMatchEngine {
       defender.lockedAnimUntil = this.simTime + blockLock;
       this.playCue(defender, blockCue, true);
       this.sound.playImpact("blocked");
+      this.onCameraShake(0.035);
+      this.onImpact(new THREE.Vector3(contact.contactPoint.x, contact.contactPoint.y, contact.contactPoint.z), "blocked");
       this.applyImpactImpulse(attacker, defender, 0.18);
       this.excitement = Math.min(1, this.excitement + 0.12);
     } else {
@@ -954,10 +960,15 @@ export class BoxingMatchEngine {
       }
 
       if (outcomeCategory === "knockdown") {
+        this.onImpact(new THREE.Vector3(contact.contactPoint.x, contact.contactPoint.y, contact.contactPoint.z), "knockdown");
         this.triggerKnockdown(defender, attacker);
         return;
       }
 
+      this.onImpact(
+        new THREE.Vector3(contact.contactPoint.x, contact.contactPoint.y, contact.contactPoint.z),
+        outcomeCategory === "heavy_hit" ? "heavy" : "light",
+      );
       this.sound.playImpact(outcomeCategory === "heavy_hit" ? "heavy" : "light");
       this.onCameraShake(outcomeCategory === "heavy_hit" ? 0.16 : 0.08);
       this.excitement = Math.min(1, this.excitement + 0.28);
