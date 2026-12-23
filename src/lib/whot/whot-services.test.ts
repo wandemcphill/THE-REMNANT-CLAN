@@ -494,6 +494,8 @@ describe("WHOT free computer practice ladder", () => {
   it("requires three wins in five games, resets a failed challenge, and deduplicates match IDs without moving coins", async () => {
     const userId = newUser();
     const walletBefore = store.ledger.wallet(userId);
+    await rt.profile.updatePreferences(userId, { highestAiLevel: 5 });
+    expect((await rt.profile.getPreferences(userId)).highestAiLevel).toBe(1);
 
     for (const [index, won] of [true, false, true, false, false].entries()) {
       const result = await rt.profile.recordPracticeResult(userId, {
