@@ -30,6 +30,7 @@ import {
 import type { TrcBoxingGameModuleProps } from "./integration/TrcBoxingBridge";
 import { trcProductionAssetProvider } from "./integration/BoxingAssetProvider";
 import { buildBoxingVenue, type BoxingVenueHandle } from "./venue/BoxingVenueBuilder";
+import { HybridTouchControls } from "./controls/HybridTouchControls";
 
 export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -587,6 +588,17 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
       {/* 3D WebGL Arena Viewport (responsive height across 360x800 portrait & 800x360 mobile landscape) */}
       <div className="relative h-[46vh] min-h-[180px] sm:min-h-[260px] max-h-[540px] w-full bg-slate-950">
         <div ref={containerRef} className="h-full w-full" />
+        <HybridTouchControls
+          movementAssist={hud.movementAssist && hud.defenseAssist}
+          hasTechnique={setup.fighter.equippedTechniques.length > 0}
+          onMove={setMoveDir}
+          onAction={triggerAction}
+          onGuardChange={setGuard}
+          onBodyGuardChange={setBodyGuard}
+          onDodge={() => triggerAction("bob_weave")}
+          onTechnique={() => triggerAction("technique_0")}
+          onToggleAssist={() => setMovementAssist(!(hud.movementAssist && hud.defenseAssist))}
+        />
 
         {/* Live Match Status / Callout Overlay */}
         <div className="pointer-events-none absolute inset-x-0 top-2 flex flex-col items-center gap-1 px-2 text-center">
@@ -725,7 +737,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
 
       {/* Touch-Friendly Mobile + Desktop Control Deck */}
       <div
-        className="grid grid-cols-1 gap-2 border-t border-slate-800 bg-slate-900/95 p-2.5 sm:grid-cols-2"
+        className="hidden md:grid grid-cols-1 gap-2 border-t border-slate-800 bg-slate-900/95 p-2.5 sm:grid-cols-2"
         data-testid="boxing-mobile-controls"
       >
         <div className="col-span-full rounded-xl border border-amber-500/25 bg-slate-950/80 p-2.5" data-testid="boxing-zone-controls">
