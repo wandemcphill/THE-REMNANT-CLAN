@@ -15,3 +15,4 @@ grant select (raffle_id) on public.trc_platform_sponsored_raffle_entries to auth
 revoke select on public.trc_platform_sponsored_raffle_winners from authenticated;
 grant select (raffle_id,user_id,winner_number,prize_amount,selected_at)
  on public.trc_platform_sponsored_raffle_winners to authenticated;
+

@@ -300,3 +300,4 @@ set room_fee_trc = '{"2":0,"3":0,"4":0}'::jsonb
 where room_fee_trc <> '{"2":0,"3":0,"4":0}'::jsonb;
 alter table public.trc_ludo_settings
   alter column room_fee_trc set default '{"2":0,"3":0,"4":0}'::jsonb;
+

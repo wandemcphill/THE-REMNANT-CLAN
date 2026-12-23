@@ -12,3 +12,4 @@ alter table public.trc_ludo_tournaments
   drop constraint if exists trc_ludo_tournaments_size_check;
 alter table public.trc_ludo_tournaments
   add constraint trc_ludo_tournaments_size_check check (size in (8, 16, 32, 36));
+
