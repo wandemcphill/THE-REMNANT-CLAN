@@ -1,5 +1,5 @@
 /**
- * Deterministic Tournament Arena Engine (up to 32 participants).
+ * Deterministic Tournament Arena Engine (up to 36 participants).
  * - Even table allocation (2..6 per table, NEVER a 1-player table; e.g., 32 -> 5,5,5,5,6,6).
  * - Deterministic elimination, qualification, reseating, Final Table, Champion determination.
  * - Separate tournament financial accounting (hosting fee never mixed into prize pool).
@@ -129,7 +129,7 @@ export function createDemoTournament(params?: {
   formula?: PrizeDistributionFormula;
   progression?: { tableSize: number; qualifiersPerTable: number; finalTableSize: number };
 }): TournamentState {
-  const count = Math.max(4, Math.min(32, params?.participantCount ?? 32));
+  const count = Math.max(4, Math.min(36, params?.participantCount ?? 32));
   const seed = params?.seed ?? 20261216;
   const ruleset = { ...(params?.ruleset ?? TRC_WHOT_STANDARD_V1), lockedForTournament: true };
   const avatarIds = [
@@ -184,7 +184,7 @@ export function createDemoTournament(params?: {
   return {
     tournamentId: params?.tournamentId ?? `trc_cup_${seed}`,
     progression,
-    name: params?.name ?? 'TRC WHOT ARENA 32-Player Championship',
+    name: params?.name ?? 'TRC WHOT ARENA Championship',
     seed,
     ruleset,
     rulesLocked: true,
