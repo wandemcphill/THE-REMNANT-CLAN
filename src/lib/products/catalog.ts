@@ -253,8 +253,8 @@ export const TRC_GAMES_CATALOG: readonly TrcGameCatalogItem[] = [
       "Collectible Themes",
     ],
     description:
-      description: "Roll the dice, bring your tokens onto the board, race around the track, capture rival pieces and get your full team home first. Choose Classic or Naija-style play, practise against the computer, or move into quick matches, private rooms and tournaments. Custom themes and Low-Data mode help tailor the experience to your device.",
-highlights: ["Roll, move and protect four tokens as you race home.", "Capture opponents and plan safe routes around the board.", "Practise against computer players or join rooms and tournaments."]
+      "Roll the dice, bring your tokens onto the board, race around the track, capture rival pieces and get your full team home first. Choose Classic or Naija-style play, practise against the computer, or move into quick matches, private rooms and tournaments. Custom themes and Low-Data mode help tailor the experience to your device.",
+highlights: ["Roll, move and protect four tokens as you race home.", "Capture opponents and plan safe routes around the board.", "Practise against computer players or join rooms and tournaments."],
     accessLabel: "Guest Computer Play · Sign in for Online",
     guestPlayable: true,
     requiresSignIn: false,
@@ -280,8 +280,8 @@ highlights: ["Roll, move and protect four tokens as you race home.", "Capture op
       "Live Spectators",
     ],
     description:
-      description: "Build a Lagos property empire by acquiring neighbourhoods, collecting rent, developing your holdings and trading with rivals while managing your cash. Play relaxed friendly rooms or timed championship rules, invite friends with private room codes, enter tournaments, or watch public matches as a spectator.",
-highlights: ["Acquire Lagos properties, collect rent and develop your portfolio.", "Trade with rivals and manage cash through every turn.", "Play friendly rooms, timed championships or tournaments; spectate public matches."]
+      "Build a Lagos property empire by acquiring neighbourhoods, collecting rent, developing your holdings and trading with rivals while managing your cash. Play relaxed friendly rooms or timed championship rules, invite friends with private room codes, enter tournaments, or watch public matches as a spectator.",
+highlights: ["Acquire Lagos properties, collect rent and develop your portfolio.", "Trade with rivals and manage cash through every turn.", "Play friendly rooms, timed championships or tournaments; spectate public matches."],
     accessLabel: "Public Hub & Spectate · Sign in to Play",
     guestPlayable: false,
     requiresSignIn: true,
@@ -309,8 +309,8 @@ highlights: ["Acquire Lagos properties, collect rent and develop your portfolio.
       "Live Spectating",
     ],
     description:
-      description: "Play Nigerian WHOT in a lively 3D card lounge: match the open card by number or shape, use special cards to disrupt the table, and work to finish your hand before the other players. Practise across 20 offline AI tiers, customise the card table, or join public and private rooms, tournaments and live spectating. Every match is played to a clear winner rather than ending by counting leftover cards.",
-highlights: ["Match numbers and shapes, then use special cards at the right moment.", "Beat 20 offline AI levels or challenge people in online rooms.", "Play each match through to one clear winner—no ending by leftover-card count."]
+      "Play Nigerian WHOT in a lively 3D card lounge: match the open card by number or shape, use special cards to disrupt the table, and work to finish your hand before the other players. Practise across 20 offline AI tiers, customise the card table, or join public and private rooms, tournaments and live spectating. Every match is played to a clear winner rather than ending by counting leftover cards.",
+highlights: ["Match numbers and shapes, then use special cards at the right moment.", "Beat 20 offline AI levels or challenge people in online rooms.", "Play each match through to one clear winner—no ending by leftover-card count."],
     accessLabel: "Free Offline Practice · Sign in for Online",
     guestPlayable: true,
     requiresSignIn: false,
@@ -338,8 +338,8 @@ highlights: ["Match numbers and shapes, then use special cards at the right mome
       "Replay Analysis",
     ],
     description:
-      description: "Turn your letter rack into high-scoring words on a full 15×15 board. Connect words, use premium squares wisely and balance short safe plays with ambitious scoring moves. Learn against three AI levels, find an online opponent, create private rooms and review completed games while opponents' racks stay private during spectating.",
-highlights: ["Build connected words and maximise double- and triple-score squares.", "Practise against three AI levels or match with other players.", "Host private rooms and study replays after the game."]
+      "Turn your letter rack into high-scoring words on a full 15×15 board. Connect words, use premium squares wisely and balance short safe plays with ambitious scoring moves. Learn against three AI levels, find an online opponent, create private rooms and review completed games while opponents' racks stay private during spectating.",
+highlights: ["Build connected words and maximise double- and triple-score squares.", "Practise against three AI levels or match with other players.", "Host private rooms and study replays after the game."],
     accessLabel: "Public Hub & Solo · Sign in for Rooms",
     guestPlayable: true,
     requiresSignIn: false,
@@ -366,8 +366,8 @@ highlights: ["Build connected words and maximise double- and triple-score square
       "TV Broadcast View",
     ],
     description:
-      description: "Choose familiar 8×8 English Checkers or the larger 10×10 International Draughts board. Plan captures, force exchanges, protect your pieces and promote them to kings; International rules add flying-king movement. Play solo against AI or challenge a person, and switch between a clean 2D board, 3D tabletop and broadcast view.",
-highlights: ["Choose 8×8 English Checkers or 10×10 International Draughts.", "Plan mandatory captures and promote pieces to kings.", "Play solo or 1v1, with 2D, 3D and TV broadcast views."]
+      "Choose familiar 8×8 English Checkers or the larger 10×10 International Draughts board. Plan captures, force exchanges, protect your pieces and promote them to kings; International rules add flying-king movement. Play solo against AI or challenge a person, and switch between a clean 2D board, 3D tabletop and broadcast view.",
+highlights: ["Choose 8×8 English Checkers or 10×10 International Draughts.", "Plan mandatory captures and promote pieces to kings.", "Play solo or 1v1, with 2D, 3D and TV broadcast views."],
     accessLabel: "Instant Guest Solo · Sign in for Rooms",
     guestPlayable: true,
     requiresSignIn: false,
@@ -392,8 +392,8 @@ highlights: ["Choose 8×8 English Checkers or 10×10 International Draughts.", "
       "Private Rooms & Tournaments",
     ],
     description:
-      description: "Step up for a 3D penalty shootout: read the keeper, pick your target, take your shot and try to stop your opponent when roles reverse. Build consistency in shooting and goalkeeper drills, progress through Career Mode, test yourself in rated 1v1 matches, or compete in private challenges and tournaments that can go to sudden death.",
-highlights: ["Aim and take penalties, then switch roles to defend the goal.", "Train shooting and goalkeeper timing in dedicated drills.", "Play rated 1v1 matches, Career Mode, private challenges and tournaments."]
+      "Step up for a 3D penalty shootout: read the keeper, pick your target, take your shot and try to stop your opponent when roles reverse. Build consistency in shooting and goalkeeper drills, progress through Career Mode, test yourself in rated 1v1 matches, or compete in private challenges and tournaments that can go to sudden death.",
+highlights: ["Aim and take penalties, then switch roles to defend the goal.", "Train shooting and goalkeeper timing in dedicated drills.", "Play rated 1v1 matches, Career Mode, private challenges and tournaments."],
     accessLabel: "TRC Account Required",
     guestPlayable: false,
     requiresSignIn: true,
@@ -420,8 +420,8 @@ highlights: ["Aim and take penalties, then switch roles to defend the goal.", "T
       "TRC Boxing Shop",
     ],
     description:
-      description: "Create and save up to three fighters, shape their appearance, choose an Orthodox or Southpaw stance and develop a style in the gym. Learn techniques, take on CPU championship bouts and build a lasting fight record before stepping into equalised or open tournament brackets. The ring supports both male and female fighter builds and multiple quality settings.",
-highlights: ["Create and customise up to three male or female boxers.", "Choose a stance and fighting style, then train techniques in the gym.", "Fight CPU bouts, track your record and enter championship brackets."]
+      "Create and save up to three fighters, shape their appearance, choose an Orthodox or Southpaw stance and develop a style in the gym. Learn techniques, take on CPU championship bouts and build a lasting fight record before stepping into equalised or open tournament brackets. The ring supports both male and female fighter builds and multiple quality settings.",
+highlights: ["Create and customise up to three male or female boxers.", "Choose a stance and fighting style, then train techniques in the gym.", "Fight CPU bouts, track your record and enter championship brackets."],
     accessLabel: "TRC Account Required",
     guestPlayable: false,
     requiresSignIn: true,
@@ -448,8 +448,8 @@ highlights: ["Create and customise up to three male or female boxers.", "Choose 
       "Lagos Traffic Camera",
     ],
     description:
-      description: "Start a Lagos transport hustle and grow from Keke Napep to Korope and Yellow Danfo. Pick up passengers, coordinate your conductor, collect fares, watch fuel and vehicle condition, visit mechanics and handle the pressure of Lagos roads. Save your career, improve your fleet and compare your transport performance on the profit rankings.",
-highlights: ["Grow your fleet from Keke Napep to Korope and Yellow Danfo.", "Pick up passengers, work with conductors and manage fares and fuel.", "Maintain vehicles, obey traffic rules and climb profit rankings."]
+      "Start a Lagos transport hustle and grow from Keke Napep to Korope and Yellow Danfo. Pick up passengers, coordinate your conductor, collect fares, watch fuel and vehicle condition, visit mechanics and handle the pressure of Lagos roads. Save your career, improve your fleet and compare your transport performance on the profit rankings.",
+highlights: ["Grow your fleet from Keke Napep to Korope and Yellow Danfo.", "Pick up passengers, work with conductors and manage fares and fuel.", "Maintain vehicles, obey traffic rules and climb profit rankings."],
     accessLabel: "TRC Account Required",
     guestPlayable: false,
     requiresSignIn: true,
@@ -477,8 +477,8 @@ highlights: ["Grow your fleet from Keke Napep to Korope and Yellow Danfo.", "Pic
       "Server-Authoritative Progression",
     ],
     description:
-      description: "Build an adult life across Lagos, London and Atlanta. Create your character, explore streets and enterable spaces, drive vehicles, meet people, develop relationships, pursue careers and take on quests that shape your routine. JAPA is a connected life-simulation world for adults, with persistent progression and desktop keyboard controls.",
-highlights: ["Explore connected city life across Lagos, London and Atlanta.", "Meet characters, build relationships, drive vehicles and enter interiors.", "Take on quests, develop a career and shape your persistent world."]
+      "Build an adult life across Lagos, London and Atlanta. Create your character, explore streets and enterable spaces, drive vehicles, meet people, develop relationships, pursue careers and take on quests that shape your routine. JAPA is a connected life-simulation world for adults, with persistent progression and desktop keyboard controls.",
+highlights: ["Explore connected city life across Lagos, London and Atlanta.", "Meet characters, build relationships, drive vehicles and enter interiors.", "Take on quests, develop a career and shape your persistent world."],
     accessLabel: "18+ Locked Age Gate · Desktop Keyboard Only",
     guestPlayable: false,
     requiresSignIn: true,
@@ -520,8 +520,8 @@ export const TRC_QUIZ_EXPERIENCES: readonly QuizExperienceItem[] = [
     accent: "emerald",
     accessLabel: "Open to Guests — No Sign-In Required",
     description:
-      description: "Build your knowledge at your own pace across 18 subject packs, from Bible and Naija Culture to mathematics, science, technology, history, business, sports and logic. Choose one field or mix them, set your difficulty and round length, switch the timer on or off, then review server-graded answers with explanations, scores and streaks.",
-highlights: ["Choose one of 18 fields or launch a mixed mega-round.", "Set 5–50 questions, choose difficulty and turn the timer on or off.", "Get verified grading, explanations, points and streak tracking."]
+      "Build your knowledge at your own pace across 18 subject packs, from Bible and Naija Culture to mathematics, science, technology, history, business, sports and logic. Choose one field or mix them, set your difficulty and round length, switch the timer on or off, then review server-graded answers with explanations, scores and streaks.",
+highlights: ["Choose one of 18 fields or launch a mixed mega-round.", "Set 5–50 questions, choose difficulty and turn the timer on or off.", "Get verified grading, explanations, points and streak tracking."],
     ctaLabel: "Start Free Practice",
     image: "/quiz-show/studio_backdrop.webp",
   },
@@ -534,8 +534,8 @@ highlights: ["Choose one of 18 fields or launch a mixed mega-round.", "Set 5–5
     accent: "coral",
     accessLabel: "Public Scoreboards · Sign in to Answer",
     description:
-      description: "Join Bible Quiz and General Knowledge rounds while a TRC host is live. Questions and scoreboards stay synchronised with the show, so viewers can follow the same round and signed-in members can submit answers. Box guests can also take part in host-scored oral rounds and eligible loyalty-point activities.",
-highlights: ["Follow host-led Bible and General Knowledge rounds in real time.", "Answer alongside the show and track the public scoreboard.", "Join oral box-guest scoring when invited by the host."]
+      "Join Bible Quiz and General Knowledge rounds while a TRC host is live. Questions and scoreboards stay synchronised with the show, so viewers can follow the same round and signed-in members can submit answers. Box guests can also take part in host-scored oral rounds and eligible loyalty-point activities.",
+highlights: ["Follow host-led Bible and General Knowledge rounds in real time.", "Answer alongside the show and track the public scoreboard.", "Join oral box-guest scoring when invited by the host."],
     image: "/quiz-show/studio_backdrop.webp",
     ctaLabel: "Join Live Quizzes",
   },
@@ -548,8 +548,8 @@ highlights: ["Follow host-led Bible and General Knowledge rounds in real time.",
     accent: "gold",
     accessLabel: "Guest Quick Play · Sign-In for History & Tournaments",
     description:
-      description: "Take the stage in TRC's quiz game show and choose the format that fits your nerve: Speed Challenge, Risk & Reward or Elada Ladder. Play a quick round, learn the scoring rhythm, then sign in to save your history and enter multiplayer elimination tournaments.",
-highlights: ["Pick Speed Challenge, Risk & Reward or Elada Ladder.", "Play a quick round on the TRC studio stage.", "Save your history and enter multiplayer elimination tournaments."]
+      "Take the stage in TRC's quiz game show and choose the format that fits your nerve: Speed Challenge, Risk & Reward or Elada Ladder. Play a quick round, learn the scoring rhythm, then sign in to save your history and enter multiplayer elimination tournaments.",
+highlights: ["Pick Speed Challenge, Risk & Reward or Elada Ladder.", "Play a quick round on the TRC studio stage.", "Save your history and enter multiplayer elimination tournaments."],
     ctaLabel: "Enter TRC Quiz Arena",
     image: "/games/trc-quiz-arena/images/ara_host_chidi_1797640181089.jpg",
   },
@@ -562,8 +562,8 @@ highlights: ["Pick Speed Challenge, Risk & Reward or Elada Ladder.", "Play a qui
     accent: "gold",
     accessLabel: "Public Watch · Sign in to Queue or Practice",
     description:
-      description: "CHASE turns general knowledge into a head-to-head pursuit. Take the hot seat, answer across 18 fields and watch the chaser's choices; score for correct answers and earn capture points when you correctly predict an opponent's miss. Play solo or queue for two-, three- or four-player formats.",
-highlights: ["Choose solo, 2-player, 3-player or 4-player pursuit formats.", "Answer across 18 fields while managing hot-seat and chaser turns.", "Earn +2 for correct answers and +6 for a successful capture prediction."]
+      "CHASE turns general knowledge into a head-to-head pursuit. Take the hot seat, answer across 18 fields and watch the chaser's choices; score for correct answers and earn capture points when you correctly predict an opponent's miss. Play solo or queue for two-, three- or four-player formats.",
+highlights: ["Choose solo, 2-player, 3-player or 4-player pursuit formats.", "Answer across 18 fields while managing hot-seat and chaser turns.", "Earn +2 for correct answers and +6 for a successful capture prediction."],
     ctaLabel: "Enter CHASE",
     image: "/chase/arena_stage_backdrop_1797295944264.jpg",
   },
@@ -576,8 +576,8 @@ highlights: ["Choose solo, 2-player, 3-player or 4-player pursuit formats.", "An
     accent: "electric",
     accessLabel: "Public Spectate · Sign in to Queue",
     description:
-      description: "Test your knowledge in server-timed 1v1 or three-player matchmaking across 13 Nigerian and TRC categories. Watch public matches, build your competitive rating by playing, or join staff-hosted Broadcast Quiz Game Show rooms for a studio-style experience.",
-highlights: ["Queue for rated 1v1 or three-player matches.", "Compete across 13 Nigerian and TRC knowledge categories.", "Watch public matches or join hosted broadcast quiz rooms."]
+      "Test your knowledge in server-timed 1v1 or three-player matchmaking across 13 Nigerian and TRC categories. Watch public matches, build your competitive rating by playing, or join staff-hosted Broadcast Quiz Game Show rooms for a studio-style experience.",
+highlights: ["Queue for rated 1v1 or three-player matches.", "Compete across 13 Nigerian and TRC knowledge categories.", "Watch public matches or join hosted broadcast quiz rooms."],
     ctaLabel: "Open Quiz Arena",
     image: "/broadcast-wheel/studio_stage.webp",
   },
@@ -590,8 +590,8 @@ highlights: ["Queue for rated 1v1 or three-player matches.", "Compete across 13 
     accent: "gold",
     accessLabel: "Public Lobby & Spectate · Sign-In to Play",
     description:
-      description: "Drop Zone combines quick-fire questions with an arcade coin pusher. Answer correctly to trigger a coin push; miss, and the same question passes to your opponent. Watch the shelf, time your turns and collect more coins than the other player to win.",
-highlights: ["Answer questions to trigger coin pushes on the arcade shelf.", "A missed answer passes the same question to your opponent.", "Time your plays and collect the most coins to win."]
+      "Drop Zone combines quick-fire questions with an arcade coin pusher. Answer correctly to trigger a coin push; miss, and the same question passes to your opponent. Watch the shelf, time your turns and collect more coins than the other player to win.",
+highlights: ["Answer questions to trigger coin pushes on the arcade shelf.", "A missed answer passes the same question to your opponent.", "Time your plays and collect the most coins to win."],
     ctaLabel: "Enter Drop Zone Quiz",
   },
 ] as const;
