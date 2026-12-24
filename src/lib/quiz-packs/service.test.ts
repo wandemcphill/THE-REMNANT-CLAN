@@ -174,7 +174,7 @@ describe("TRC Multi-Field Quiz Question Packs Engine (560,131+ addressable varia
     expect(getPackQuestionAt("naija_culture", 26_025).prompt).toBe("In the historical IBILE grouping used for Lagos' former administrative divisions, what do the letters refer to?");
     expect(getPackQuestionAt("naija_culture", 26_037).prompt).toBe("What problem is the Lagos First and Last Mile bus scheme designed to solve for commuters?");
     expect(getPackQuestionAt("music_film_arts", 18_038).prompt).toBe("In an Afrobeat arrangement, a short rhythmic figure repeats steadily through much of the performance. What is this repeated musical pattern called?");
-    expect(getPackQuestionAt("music_film_arts", 18_050).prompt).toBe("A bass line repeats one phrase, guitars play a separate chopping figure, and percussion keeps its own pattern. Why can this still sound like one coherent groove?");
+    expect(getPackQuestionAt("music_film_arts", 18_050).prompt).toBe("Cambridge's Afrobeat analysis describes a rhythm section centred around one tonal area while the horn section plays a fourth or fifth away. What harmonic feature does this illustrate?");
     expect(getPackQuestionAt("music_film_arts", 18_051).prompt).toBe("A film is generally suitable for viewing, but some scenes may be unsuitable for young children. Which NFVCB symbol best communicates that parents should guide younger viewers?");
     expect(getPackQuestionAt("music_film_arts", 18_063).prompt).toBe("A film has received an age classification, but the company wants to distribute or exhibit films commercially. What additional regulatory requirement does NFVCB identify?");
     expect(getPackQuestionAt("sports_athletics", 20_027).id).toBe("qpk:sports_athletics:20027");
