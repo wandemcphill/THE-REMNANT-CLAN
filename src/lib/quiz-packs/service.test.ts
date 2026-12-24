@@ -168,7 +168,7 @@ describe("TRC Multi-Field Quiz Question Packs Engine (560,131+ addressable varia
   });
 
 
-  it("extends specialist Football, Lagos, Afrobeats and Nollywood packs without changing earlier indices", () => {
+  it("extends applied Football, Lagos, Afrobeats and Nollywood practice scenarios without changing earlier indices", () => {
     expect(getPackQuestionAt("sports_athletics", 20_028).prompt).toBe("An attacker is in an offside position. A defender has time, a clear view and control, then deliberately attempts a clearance but miskicks it to that attacker. Has the defender's deliberate play normally reset the offside phase?");
     expect(getPackQuestionAt("sports_athletics", 20_040).prompt).toBe("A player takes a corner kick and, after the ball has clearly moved, touches it again before any other player does. What is the restart?");
     expect(getPackQuestionAt("naija_culture", 26_025).prompt).toBe("In the historical IBILE grouping used for Lagos' former administrative divisions, what do the letters refer to?");
