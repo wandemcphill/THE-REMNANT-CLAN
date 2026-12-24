@@ -317,28 +317,68 @@ export function GameArtworkPlate({
     case "boxing":
       return (
         <div
-          className={`relative ${heightClass} w-full overflow-hidden flex items-center justify-center`}
+          className={`relative ${heightClass} w-full overflow-hidden bg-[#080D1C]`}
           style={{
             background:
-              "radial-gradient(circle at 50% 30%, rgba(234,179,8,0.34), rgba(15,23,42,0.96) 72%)",
+              "radial-gradient(circle at 18% 28%, rgba(239,68,68,0.36), transparent 34%), radial-gradient(circle at 84% 22%, rgba(59,130,246,0.34), transparent 35%), linear-gradient(135deg,#090D1B 5%,#17172B 52%,#080E1D 100%)",
           }}
         >
-          <svg viewBox="0 0 280 140" className="h-full w-full" aria-hidden="true">
-            <rect x="24" y="96" width="232" height="16" rx="4" fill="#1e293b" stroke="#eab308" strokeWidth="1.5" />
-            <line x1="42" y1="36" x2="42" y2="96" stroke="#b91c1c" strokeWidth="5" strokeLinecap="round" />
-            <line x1="238" y1="36" x2="238" y2="96" stroke="#1d4ed8" strokeWidth="5" strokeLinecap="round" />
-            <line x1="42" y1="50" x2="238" y2="50" stroke="#f8fafc" strokeWidth="2" opacity="0.7" />
-            <line x1="42" y1="68" x2="238" y2="68" stroke="#ef4444" strokeWidth="2" opacity="0.8" />
-            <line x1="42" y1="84" x2="238" y2="84" stroke="#eab308" strokeWidth="2.5" opacity="0.9" />
-            <circle cx="118" cy="64" r="16" fill="#dc2626" stroke="#fef08a" strokeWidth="2" />
-            <circle cx="162" cy="64" r="16" fill="#2563eb" stroke="#fef08a" strokeWidth="2" />
-            <text x="140" y="128" textAnchor="middle" fill="#fde047" fontSize="12" fontWeight="800" letterSpacing="2">
-              TRC CHAMPIONSHIP RING
-            </text>
+          <div className="pointer-events-none absolute -left-12 -top-8 h-44 w-44 rounded-full bg-[#EF4444]/20 blur-3xl" />
+          <div className="pointer-events-none absolute -right-10 -top-8 h-44 w-44 rounded-full bg-[#2563EB]/25 blur-3xl" />
+          <svg
+            viewBox="0 0 480 270"
+            preserveAspectRatio="xMidYMid slice"
+            className="absolute inset-0 h-full w-full"
+            aria-hidden="true"
+          >
+            <path d="M0 34 82 0h74L0 102Z" fill="#FCA5A5" opacity=".08" />
+            <path d="M480 30 392 0h-68l156 104Z" fill="#93C5FD" opacity=".1" />
+            <circle cx="72" cy="48" r="34" fill="#EF4444" opacity=".12" />
+            <circle cx="411" cy="38" r="42" fill="#3B82F6" opacity=".13" />
+            <path d="M0 185H480M0 208H480M0 232H480" stroke="#F8FAFC" strokeWidth="3" opacity=".23" />
+            <path d="M0 185H480" stroke="#EF4444" strokeWidth="4" opacity=".72" />
+            <path d="M0 232H480" stroke="#F5C542" strokeWidth="4" opacity=".8" />
+
+            <path d="M0 270 0 186Q30 148 93 147L173 170 195 270Z" fill="#781F2A" />
+            <path d="M0 270 0 210Q52 170 113 178L161 270Z" fill="#991B1B" />
+            <path d="M43 76Q44 23 100 14Q155 4 179 54L166 117Q150 155 108 154Q64 150 49 113Z" fill="#8E563D" />
+            <path d="M42 77Q31 37 58 15Q92 -7 136 7Q173 16 184 53L170 74Q142 49 107 50Q75 51 52 88Z" fill="#15121B" />
+            <path d="M56 76Q68 56 93 51Q121 42 151 57" fill="none" stroke="#0B0B12" strokeWidth="14" strokeLinecap="round" />
+            <path d="M72 92 101 88M123 87 147 90" stroke="#20131A" strokeWidth="6" strokeLinecap="round" />
+            <path d="M82 106Q96 112 108 106M128 104Q139 108 147 102" stroke="#120F14" strokeWidth="4" strokeLinecap="round" />
+            <path d="M108 113Q116 127 127 115" fill="none" stroke="#603A31" strokeWidth="4" strokeLinecap="round" />
+            <path d="M88 133Q118 151 148 130Q145 156 116 162Q95 158 88 133Z" fill="#20161A" />
+            <path d="M36 166Q83 139 137 154L195 202 181 270H28Z" fill="#991B1B" />
+            <path d="M52 174Q93 150 130 165L155 193 124 211 78 202Z" fill="#D6A64E" opacity=".9" />
+            <path d="M155 173Q198 139 228 126L292 94 315 119 254 170 195 208Z" fill="#8E563D" />
+            <path d="M182 155 210 140 235 165 211 184Z" fill="#F8FAFC" />
+            <path d="M195 151 219 138 239 159 217 176Z" fill="#F5C542" />
+            <path d="M281 74Q310 48 348 66Q383 82 373 119Q364 154 327 154Q291 148 279 117Z" fill="#8B503A" />
+            <path d="M279 83Q280 42 321 24Q368 5 401 47L410 72 387 91Q367 65 333 73Q307 75 291 101Z" fill="#111018" />
+            <path d="M298 46Q302 22 322 13M318 51Q326 22 345 11M340 57Q353 25 370 20M361 66Q377 39 393 37" fill="none" stroke="#0A0911" strokeWidth="8" strokeLinecap="round" />
+            <path d="M300 108 321 104" stroke="#1A1115" strokeWidth="5" strokeLinecap="round" />
+            <path d="M336 103Q349 108 361 101" fill="none" stroke="#1A1115" strokeWidth="4" strokeLinecap="round" />
+            <path d="M340 119Q352 126 363 117" fill="none" stroke="#F4C5AE" strokeWidth="3" strokeLinecap="round" />
+            <path d="M291 157Q343 138 390 153L480 203V270H291Z" fill="#153B75" />
+            <path d="M313 163Q357 143 396 160L423 190 384 207 333 195Z" fill="#2563EB" />
+            <path d="M285 181Q325 155 350 151L388 161 377 194 333 211 296 222Z" fill="#8B503A" opacity=".88" />
+
+            <path d="M300 92 323 83 346 91 351 108 337 128 310 127 292 110Z" fill="#991B1B" stroke="#FCA5A5" strokeWidth="3" transform="rotate(-13 322 106)" />
+            <path d="M289 105 312 92 328 100 320 130 299 137 284 122Z" fill="#E5E7EB" opacity=".98" />
+            <path d="M278 91Q297 56 337 68Q370 76 375 107Q379 132 357 147Q324 162 294 139Q271 121 278 91Z" fill="#C51F2E" stroke="#FFB4A7" strokeWidth="4" transform="rotate(-13 324 108)" />
+            <path d="M290 82Q320 61 346 78" fill="none" stroke="#FCA5A5" strokeWidth="7" strokeLinecap="round" transform="rotate(-13 324 108)" />
+            <path d="M278 105Q246 83 224 73M273 123Q240 123 220 138M285 76Q270 56 253 48M363 77Q387 60 404 53M367 117Q395 130 417 139M347 145Q355 165 371 180" fill="none" stroke="#FDE68A" strokeWidth="4" strokeLinecap="round" opacity=".9" />
+            <path d="M354 73 372 52 378 75 399 75 382 91 391 111 368 101 350 116 352 93 333 82Z" fill="#FFF7D6" opacity=".92" />
+            <circle cx="376" cy="85" r="8" fill="#FFF7D6" />
+            <circle cx="390" cy="118" r="4" fill="#FDE68A" />
+            <circle cx="263" cy="69" r="4" fill="#FDE68A" />
+            <circle cx="250" cy="143" r="3" fill="#FDE68A" />
+            <path d="M28 51 77 33M19 67 61 55M442 157 473 171M430 176 470 195" stroke="#E2E8F0" strokeWidth="3" opacity=".42" strokeLinecap="round" />
           </svg>
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050A18]/35 via-transparent to-[#050A18]/5" />
         </div>
       );
-
+      
     case "japa":
       return (
         <div
