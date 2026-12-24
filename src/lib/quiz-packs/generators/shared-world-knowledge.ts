@@ -27,7 +27,7 @@ export function generateSharedWorldKnowledgeQuestion(
 
   const safeIndex = ((Math.trunc(index) % pool.length) + pool.length) % pool.length;
   const fact = pool[safeIndex];
-  const packSubcategories = fact.packSubcategoryByPack as Record<string, string>;
+  const packSubcategories = fact.packSubcategoryByPack as Partial<Record<QuizPackId, string>>;
   const question = makePackQuestion({
     packId,
     index: (packId === "general_knowledge" ? 28_000 : packId === "science_biology" ? 24_000 : 52_000) + safeIndex,
