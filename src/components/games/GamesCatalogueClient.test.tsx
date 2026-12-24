@@ -32,6 +32,11 @@ describe("GamesCatalogueClient", () => {
     expect(screen.getByRole("heading", { name: "TRC Danfo" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "JAPA" })).toBeInTheDocument();
 
+    expect(screen.getAllByTestId("animated-sticker-cover")).toHaveLength(9);
+    expect(screen.getAllByText("What you can do")).toHaveLength(9);
+    expect(screen.getByText(/Build a Lagos property empire/i)).toBeInTheDocument();
+    expect(screen.getByText(/one clear winner rather than ending by counting leftover cards/i)).toBeInTheDocument();
+
     const japaCard = screen.getByRole("heading", { name: "JAPA" }).closest("article");
     expect(japaCard).not.toBeNull();
     expect(within(japaCard as HTMLElement).getByText("18+ only")).toBeInTheDocument();
