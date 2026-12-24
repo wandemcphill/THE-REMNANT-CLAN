@@ -202,7 +202,7 @@ export function ReferralsHubClient({
                 {myCount}
               </div>
               <div className="text-[11px] font-semibold text-[var(--trc-ink-muted)]">
-                Members You Recruited
+                New campaign signups
               </div>
             </div>
             <div className="rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface)] p-4">

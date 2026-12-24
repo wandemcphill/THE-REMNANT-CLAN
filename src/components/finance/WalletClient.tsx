@@ -396,8 +396,20 @@ export function WalletClient({
                   value={formatTrcCoin(classifications?.withdrawable_prize ?? 0)}
                 />
               </div>
+              <div className="space-y-1 border-t border-[var(--trc-border)] pt-3 sm:border-t-0 sm:pt-0 sm:pl-4">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--trc-ink-muted)]">
+                  <span className="h-2 w-2 rounded-full bg-[#A78BFA]" />
+                  <span>Bucket 4</span>
+                </div>
+                <Metric label="Referral TRC · restricted" value={formatTrcCoin(classifications?.referral ?? 0)} />
+                <p className="text-[10px] leading-relaxed text-[var(--trc-ink-muted)]">Eligible games, room hosting and shops only. Not withdrawable, not for Ajo or standard raffles.</p>
+              </div>
             </div>
             <p className="mt-3 text-xs sm:text-sm text-[var(--trc-ink-muted)]">
+              Ordinary: gifts &amp; raffles. Promotional: raffles only (includes the daily 5 TRC
+              claim). Withdrawable Prize: marketplace sale or free 1:1 convert to Ordinary —
+              never mixed with promotional claims. Referral TRC remains restricted to permitted in-app spending.
+
               Ordinary: gifts &amp; raffles. Promotional: raffles only (includes the daily 5 TRC
               claim). Withdrawable Prize: marketplace sale or free 1:1 convert to Ordinary —
               never mixed with promotional claims.
