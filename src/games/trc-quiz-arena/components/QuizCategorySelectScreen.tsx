@@ -212,7 +212,7 @@ export const QuizCategorySelectScreen: React.FC<QuizCategorySelectScreenProps> =
         <section aria-label="Select trivia category" className="mt-4">
           <div className="flex items-baseline justify-between gap-2 mb-2.5">
             <h2 className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-300">
-              {lockedCategory ? 'English Practice Bank' : `Trivia Categories (${totalBankCount} Verified Questions)`}
+              {lockedCategory ? `IELTS Prep Quiz · English Practice Bank (${visibleQuestionCount.toLocaleString()} Questions)` : `Trivia Categories (${totalBankCount} Verified Questions)`}
             </h2>
             <span className="text-xs text-sky-300 font-semibold">
               Selected: {selectedCat.label}
