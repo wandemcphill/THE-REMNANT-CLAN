@@ -15,6 +15,8 @@ export type FeaturedGamesRailItem = Pick<
   | "href"
   | "categoryLabel"
   | "players"
+  | "description"
+  | "highlights"
   | "adultOnly18Plus"
   | "desktopKeyboardOnly"
   | "previewVideoSrc"
@@ -98,18 +100,30 @@ export function FeaturedGamesRail({
                 </span>
               </div>
             </div>
-            <div className="flex min-h-[4.75rem] items-center justify-between gap-3 px-4 py-3">
-              <div className="min-w-0 text-left">
-                <p className="truncate text-xs font-bold text-[#D5E0F5]">
-                  {subtitle}
-                </p>
-                <p className="mt-1 truncate text-[10px] font-semibold text-[#93A7CC]">
-                  {game.players}
+            <div className="flex flex-col gap-3 p-4">
+              <div className="space-y-1.5 text-left">
+                <p className="text-xs font-bold text-[#D5E0F5]">{subtitle}</p>
+                <p className="line-clamp-3 text-[11px] leading-relaxed text-[#AFC0DF]">
+                  {game.description}
                 </p>
               </div>
-              <span className="shrink-0 text-[10px] font-extrabold uppercase tracking-wide text-[#99BDFF]">
-                Open game
-              </span>
+              <div className="space-y-1.5">
+                <p className="text-[9px] font-black uppercase tracking-[0.16em] text-[#99BDFF]">What you can do</p>
+                <ul className="space-y-1">
+                  {game.highlights.slice(0, 2).map((highlight) => (
+                    <li key={highlight} className="flex items-start gap-2 text-[10px] leading-relaxed text-[#D5E0F5]">
+                      <span aria-hidden="true" className="mt-0.5 text-[#2CEAA3]">✦</span>
+                      <span>{highlight}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-2">
+                <p className="truncate text-[10px] font-semibold text-[#93A7CC]">{game.players}</p>
+                <span className="shrink-0 text-[10px] font-extrabold uppercase tracking-wide text-[#99BDFF]">
+                  Open game <ArrowRight className="ml-1 inline h-3 w-3" />
+                </span>
+              </div>
             </div>
           </Link>
           );
