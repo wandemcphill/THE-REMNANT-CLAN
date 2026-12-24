@@ -17,11 +17,11 @@ import {
   verifyPracticeToken,
 } from "@/lib/quiz-packs/service";
 
-describe("TRC Multi-Field Quiz Question Packs Engine (560,018+ addressable variants)", () => {
+describe("TRC Multi-Field Quiz Question Packs Engine (560,066+ addressable variants)", () => {
   it("exposes 18 fields and accurately counts generated question variations", () => {
     expect(QUIZ_PACK_CATALOG.length).toBe(18);
     expect(ALL_QUIZ_PACK_IDS.length).toBe(18);
-    expect(TOTAL_QUIZ_PACK_QUESTIONS).toBe(560_018);
+    expect(TOTAL_QUIZ_PACK_QUESTIONS).toBe(560_066);
     for (const pack of QUIZ_PACK_CATALOG) {
       expect(pack.questionCount).toBe(QUIZ_PACK_COUNTS[pack.id]);
       expect(pack.questionCount).toBeGreaterThanOrEqual(4_000);
@@ -147,6 +147,17 @@ describe("TRC Multi-Field Quiz Question Packs Engine (560,018+ addressable varia
     expect(getPackQuestionAt("bible_quiz", 24_000).prompt).toBe("Which book opens the Bible?");
     expect(getPackQuestionAt("science_chemistry", 39_999).id).toBe("qpk:science_chemistry:39999");
     expect(getPackQuestionAt("astronomy_space", 17_999).id).toBe("qpk:astronomy_space:17999");
+  });
+
+
+  it("extends Naija, Sports and Music packs with specialist Lagos, football, Afrobeats and Nollywood facts", () => {
+    expect(getPackQuestionAt("sports_athletics", 20_010).prompt).toBe("Under the current Laws of the Game, is a player penalised merely for standing in an offside position?");
+    expect(getPackQuestionAt("naija_culture", 26_010).prompt).toBe("What is a historic Yoruba name associated with Lagos Island and the old city of Lagos?");
+    expect(getPackQuestionAt("music_film_arts", 18_010).prompt).toBe("Which statement best distinguishes Fela Kuti's Afrobeat from contemporary Afrobeats?");
+    expect(getPackQuestionAt("music_film_arts", 18_024).prompt).toBe("In what year was the term 'Nollywood' first coined, according to Oxford Bibliographies?");
+    expect(getPackQuestionAt("sports_athletics", 20_009).id).toBe("qpk:sports_athletics:20009");
+    expect(getPackQuestionAt("naija_culture", 26_009).id).toBe("qpk:naija_culture:26009");
+    expect(getPackQuestionAt("music_film_arts", 18_009).id).toBe("qpk:music_film_arts:18009");
   });
 
   it("distributes correct answers across A/B/C/D without index bias", () => {
