@@ -81,7 +81,7 @@ describe("shared multi-subject quiz knowledge bank", () => {
   it("contains no duplicate prompt or question IDs across the fourteen published Arena shards", () => {
     const allQuestions = SPECIFIC_CATEGORY_IDS.flatMap((category) => shards[category]);
     const normalizedPrompts = allQuestions.map((question) =>
-      question.prompt.toLowerCase().replace(/[’'`]/g, "'").replace(/[^a-z0-9\\s]/g, " ").replace(/\\s+/g, " ").trim(),
+      question.prompt.toLowerCase().replace(/[’'`]/g, "'").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim(),
     );
     expect(new Set(normalizedPrompts).size).toBe(allQuestions.length);
     expect(new Set(allQuestions.map((question) => question.id)).size).toBe(allQuestions.length);
