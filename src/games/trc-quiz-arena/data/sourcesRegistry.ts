@@ -450,7 +450,7 @@ export const SOURCE_REGISTRY: readonly SourceRegistryEntry[] = [
     ingestedAt: '2026-12-24',
     verificationStatus: 'official-reference',
     attribution: 'World Rugby — team size law',
-  }
+  },
   {
     sourceId: 'nist-math-education',
     publisher: 'National Institute of Standards and Technology',
