@@ -22,7 +22,7 @@ describe("homepage game storyboards", () => {
       scene.firstSpeaker && scene.firstLine && scene.secondSpeaker && scene.secondLine
     )).toBe(true);
     expect(scenes[0].firstLine).toContain("japa");
-    expect(scenes[1].secondLine).toContain("route");
+    expect(scenes[1].firstLine).toContain("route");
     expect(scenes[1].firstAction).toBe("walk");
     expect(scenes[2].firstAction).toBe("talk");
   });
