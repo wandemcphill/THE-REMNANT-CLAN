@@ -3,14 +3,31 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import { ConnectionsStoryPreview } from "@/components/connections/ConnectionsStoryPreview";
 
+const originalMatchMedia = window.matchMedia;
+
+function setReducedMotion(matches: boolean) {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    value: vi.fn().mockReturnValue({ matches }),
+  });
+}
+
 describe("ConnectionsStoryPreview", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    if (originalMatchMedia) {
+      Object.defineProperty(window, "matchMedia", {
+        configurable: true,
+        value: originalMatchMedia,
+      });
+    } else {
+      Reflect.deleteProperty(window, "matchMedia");
+    }
   });
 
   it("explains that Connections includes community, friendship and more than romance", () => {
-    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    setReducedMotion(true);
     render(<ConnectionsStoryPreview />);
 
     expect(screen.getByTestId("connections-story-preview")).toBeInTheDocument();
@@ -21,7 +38,8 @@ describe("ConnectionsStoryPreview", () => {
 
   it("moves through the Connections story scenes when motion is allowed", () => {
     vi.useFakeTimers();
-    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    setReducedMotion(false);
+    vi.stubGlobal("IntersectionObserver", undefined);
     render(<ConnectionsStoryPreview />);
 
     expect(screen.getByText("Your circle is bigger than romance.")).toBeInTheDocument();
