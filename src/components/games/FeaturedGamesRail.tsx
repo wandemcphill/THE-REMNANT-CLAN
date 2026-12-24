@@ -48,7 +48,7 @@ export function FeaturedGamesRail({
           >
             <div className="relative aspect-video overflow-hidden bg-[#080F24] [&>div]:!h-full">
               <AnimatedStickerCover className="absolute inset-0">
-                <GameArtworkPlate gameId={game.id} compact />
+                <GameArtworkPlate gameId={game.id} />
               </AnimatedStickerCover>
               {game.previewVideoSrc ? (
                 <FeaturedGameClip src={game.previewVideoSrc} />
