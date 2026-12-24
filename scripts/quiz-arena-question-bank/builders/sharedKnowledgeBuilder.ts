@@ -38,6 +38,7 @@ export function buildSharedKnowledgeQuestions(): PublishedQuizQuestion[] {
 
     const scienceQuestion = createVerifiedQuestion({
       ...common,
+      prompt: fact.sciencePrompt ?? fact.prompt,
       id: `shared-science-${fact.id}`,
       canonicalFactId: `shared-world:${fact.id}:science-education`,
       category: 'science-education',
