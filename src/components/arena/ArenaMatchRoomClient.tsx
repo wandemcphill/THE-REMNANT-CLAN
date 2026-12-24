@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Check, Clock, Copy, Film, Play, Radio, RefreshCw, Share2, Swords, Trophy } from "lucide-react";
 import { LiveArenaSpectatorShell } from "@/components/arena/LiveArenaSpectatorShell";
+import { useLiveGamePresence } from "@/components/games/LiveGamePresence";
 import { canUseQuizStudio } from "@/lib/games/quiz-show-studio-adapter";
 import { ShareAccomplishmentModal } from "@/components/accomplishments/ShareAccomplishmentModal";
 import { CreateChallengeModal } from "@/components/challenges/CreateChallengeModal";
@@ -101,6 +102,28 @@ function buildStageFromSnapshot(snapshot: ProjectedMatchState): SpectatorStagePa
     };
   }
   return { gameType: snapshot.gameType, projection: snapshot, board: "projection_only" };
+}
+
+function liveActivityForArenaGame(gameType?: string | null): string | null {
+  switch (gameType) {
+    case "chase":
+      return "chase";
+    case "penalty_clash":
+      return "penalty-clash";
+    case "quiz_arena":
+      return "quiz-arena";
+    case "quiz_game_show":
+      return "trc-quiz-arena";
+    case "drop_zone":
+    case "roll_and_drop":
+      return "drop-zone";
+    case "box_battle":
+      return "boxing";
+    case "property_tycoon":
+      return "property-tycoon";
+    default:
+      return null;
+  }
 }
 
 export function ArenaMatchRoomClient({
@@ -362,6 +385,11 @@ export function ArenaMatchRoomClient({
         snapshot.penaltyRound?.keeperId === viewerUserId)
   );
   const isParticipant = serverIsParticipant ?? inferredParticipant;
+  const liveActivityId = liveActivityForArenaGame(snapshot?.gameType);
+  useLiveGamePresence(
+    liveActivityId,
+    Boolean(liveActivityId && tab === "live" && snapshotStatus === "live" && isParticipant),
+  );
 
   // Keep default host target player populated for staff unlock/award controls.
   const participantIds = useMemo(

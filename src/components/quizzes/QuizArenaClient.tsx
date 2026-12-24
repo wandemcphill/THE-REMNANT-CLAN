@@ -19,6 +19,7 @@ import {
   Crown,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { useLiveGamePresence } from "@/components/games/LiveGamePresence";
 import type {
   Profile,
   QuizQuestion,
@@ -186,6 +187,7 @@ export function QuizArenaClient({
     sessionQuestions[activeSession?.current_question_index ?? 0] ||
     sessionQuestions[0] ||
     null;
+  useLiveGamePresence("live-companion", Boolean(activeSession?.status === "live" && currentQuestion));
 
   useEffect(() => {
     if (!currentQuestion) return;
