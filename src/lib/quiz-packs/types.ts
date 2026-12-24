@@ -26,6 +26,8 @@ export interface QuizPackMetadata {
   shortTitle: string;
   badge: string;
   description: string;
+  /** Practical question types learners can practise in this field. */
+  highlights: readonly string[];
   fieldGroup:
     | "Faith & Community"
     | "Nigeria & Culture"
