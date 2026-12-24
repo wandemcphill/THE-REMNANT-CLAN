@@ -289,14 +289,15 @@ export function QuizPackPracticeStudio() {
             <Layers className="h-3.5 w-3.5" /> Multi-Field Solo Practice &amp; Question Library
           </div>
           <h2 className="text-xl sm:text-2xl font-display font-bold text-[var(--trc-ink)]">
-            {TOTAL_QUIZ_PACK_QUESTIONS.toLocaleString("en-US")}+ Verified Questions Across{" "}
+            {TOTAL_QUIZ_PACK_QUESTIONS.toLocaleString("en-US")}+ Addressable Question Variations Across{" "}
             {QUIZ_PACK_CATALOG.length} Fields
           </h2>
           <p className="text-xs sm:text-sm text-[var(--trc-ink-muted)] leading-relaxed">
-            Train anytime across Bible &amp; Scripture, Naija Heritage, Mathematics, Physics,
-            Chemistry, Biology, Space, World Geography, History, Coding, English, Finance,
-            Sports, Music &amp; Nollywood, Law, and Logic. Answers are graded server-side with zero
-            repeat questions in your session.
+            Train across Bible &amp; Scripture, Naija Heritage, Mathematics, Science, Biology, Space,
+            World Geography, History, Coding, English, Finance, Sports, Music, Law and Logic.
+            Curated fact families can be shared across relevant subjects, and repeated facts are
+            filtered from the same round. Counts describe generated addressable variations, not
+            separately authored records.
           </p>
         </div>
 
