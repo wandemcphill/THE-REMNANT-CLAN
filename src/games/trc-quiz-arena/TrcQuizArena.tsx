@@ -137,6 +137,7 @@ export const TrcQuizArena: React.FC<TrcQuizArenaHostProps> = ({
   initialView = 'lobby',
   initialRoomSlug: hostInitialRoomSlug = null,
   initialSpectateToken: hostInitialSpectateToken,
+  lockedCategory,
   tournamentService,
   soloClient,
   initialCosmeticProfile,
