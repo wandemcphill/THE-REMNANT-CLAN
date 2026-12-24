@@ -636,5 +636,71 @@
     "ingestedAt": "2026-12-24",
     "verificationStatus": "official-reference",
     "attribution": "NFVCB — Act 85 of 1993, classification mandate and film/video outlet registration"
+  },
+  {
+    "sourceId": "lagos-geography-profile",
+    "publisher": "Lagos State Government — Ministry of Economic Planning and Budget",
+    "title": "Poverty Profile for Lagos State — Geography, Population and Governance",
+    "url": "https://mepb.lagosstate.gov.ng/wp-content/uploads/sites/29/2017/01/Poverty-Profile-for-LASG-2014.pdf",
+    "licence": "Official Lagos State Government publication; TRC-authored question wording",
+    "dataYear": 2014,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "Lagos State Government — state boundaries, lagoons, wetlands, water coverage and IBILE divisions"
+  },
+  {
+    "sourceId": "lamata-bus-services",
+    "publisher": "Lagos Metropolitan Area Transport Authority",
+    "title": "Bus Services — Lagos BRT and First and Last Mile Schemes",
+    "url": "https://www.lamata-ng.com/bus-services/",
+    "licence": "Official public transport authority reference; TRC-authored question wording",
+    "dataYear": 2025,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "LAMATA — Mile 12–CMS BRT Lite, median-running station design and Lagos bus-service reforms"
+  },
+  {
+    "sourceId": "pbs-fela-afrobeat",
+    "publisher": "PBS Sound Field",
+    "title": "The Genius of Fela Kuti and Afrobeat",
+    "url": "https://www.pbs.org/video/the-genius-of-fela-kuti-and-afrobeat-ygmjti/",
+    "licence": "Educational public media reference; TRC-authored question wording",
+    "dataYear": 2021,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "PBS Sound Field — Afrobeat's extended performance structure, instrumental layering and call-and-response"
+  },
+  {
+    "sourceId": "nfvcb-classification-2026",
+    "publisher": "National Film and Video Censors Board",
+    "title": "Film Classification Symbols, Application Requirements and Fees",
+    "url": "https://nfvcb.gov.ng/classification",
+    "licence": "Official Nigerian government regulatory reference; TRC-authored question wording",
+    "dataYear": 2026,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "NFVCB — rating symbols, submission documentation, promotional display and classification requirements"
+  },
+  {
+    "sourceId": "nollywood-digital-distribution-research",
+    "publisher": "Ugo Ben Ebelebe — Convergence: The International Journal of Research into New Media Technologies",
+    "title": "Reinventing Nollywood: The Impact of Online Funding and Distribution on Nigerian Cinema",
+    "url": "https://journals.sagepub.com/doi/abs/10.1177/1354856517735792",
+    "licence": "Academic research reference; TRC-authored question wording",
+    "dataYear": 2017,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "Ugo Ben Ebelebe — crowdfunding, online funding and digital distribution in Nigerian cinema"
+  },
+  {
+    "sourceId": "degruyter-nollywood-marketers",
+    "publisher": "Jade Miller — De Gruyter",
+    "title": "Labor in Lagos: Alternative Global Networks",
+    "url": "https://www.degruyterbrill.com/document/doi/10.1515/9780520964808-013/html",
+    "licence": "Academic research reference; TRC-authored question wording",
+    "dataYear": 2015,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "Jade Miller — the overlapping executive production, marketing and distribution roles in earlier Nollywood video-film networks"
   }
 ]
