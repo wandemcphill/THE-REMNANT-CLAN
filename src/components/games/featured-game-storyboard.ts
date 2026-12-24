@@ -1,10 +1,12 @@
+import type { TrcCharacterAction } from "@/lib/assets/trcLocalCharacterLibrary";
+
 export type FeaturedStoryGameId = "japa" | "danfo";
 
 export interface FeaturedStoryScene {
   readonly title: string;
   readonly caption: string;
-  readonly firstAction: "talk" | "walk" | "sit_talk" | "call_passengers" | "drive";
-  readonly secondAction: "talk" | "walk" | "point" | "hail" | "wave";
+  readonly firstAction: TrcCharacterAction;
+  readonly secondAction: TrcCharacterAction;
 }
 
 export const FEATURED_STORY_SCENE_SECONDS = 4.2;
@@ -50,7 +52,7 @@ export const FEATURED_GAME_STORYBOARDS: Record<
       title: "Take the Lagos route",
       caption: "Get behind the wheel and move through city traffic.",
       firstAction: "drive",
-      secondAction: "wave",
+      secondAction: "hail",
     },
   ],
 };
