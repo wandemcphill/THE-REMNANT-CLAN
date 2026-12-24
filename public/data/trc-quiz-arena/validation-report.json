@@ -1,14 +1,14 @@
 {
   "valid": true,
-  "totalSubmitted": 24768,
-  "totalPublished": 24738,
+  "totalSubmitted": 24778,
+  "totalPublished": 24748,
   "invalidCount": 0,
   "duplicateCount": 30,
   "countsByCategory": {
     "countries": 2741,
     "football": 1626,
     "bible-quiz": 1537,
-    "science-education": 1601,
+    "science-education": 1611,
     "pop-culture": 1559,
     "history": 1685,
     "tech-gaming": 1620,
