@@ -7,8 +7,8 @@ The homepage promotes TRC Boxing Championship, JAPA, TRC Danfo, WHOT Arena, Lago
 The Boxing, JAPA and Danfo tiles use lightweight, in-page Three.js scene previews assembled from assets already used by their respective TRC games. These are synthetic promotional sequences, not recordings of a real live match or an actual player's session, and must not be presented as captured gameplay footage.
 
 - **Boxing** uses the game's fighter-rig builder, real fighter base models, attached boxing gloves, core and showcase animation clips, the fight-night ring and stage, instanced spectator models, and the production impact-effects system. Its three scenes show a face-off, a combination exchange, and a power-shot / victory beat.
-- **JAPA** uses tracked JAPA character rigs, building, streetlight, palm and taxi models, plus the game's character actions.
-- **TRC Danfo** uses tracked local character rigs, the actual Lagos Danfo bus model and the game's character actions.
+- **JAPA** uses tracked JAPA character rigs, building, streetlight, palm and taxi models, plus the game's character actions. Three synced dialogue scenes show two characters discussing plans, exploring the city, and starting a new chapter.
+- **TRC Danfo** uses tracked local character rigs, the actual Lagos Danfo bus model and the game's character actions. Three dialogue scenes follow a conductor calling passengers, handling fares, and announcing a stop.
 
 The animated previews pause when scrolled out of view, use a reduced-motion static scene when requested, clean up partially initialized rigs/renderers if a card unmounts during asset loading, and leave the game's artwork plate as the fallback if WebGL or an asset fails. The Boxing preview uses the smaller tracked male base model as an LOD for the homepage card; the full-quality fighter model remains in the game.
 
