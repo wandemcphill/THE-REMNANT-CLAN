@@ -1143,7 +1143,9 @@
     "arenaCategory": "world-knowledge",
     "arenaSubcategory": "animal-biology",
     "topic": "Animal Biology & Ecology",
-    "sourceRecordId": "biology-kangaroo-marsupial"
+    "sourceRecordId": "biology-kangaroo-marsupial",
+    "sourceId": "animal-diversity-web",
+    "sourceLabel": "Animal Diversity Web"
   },
   {
     "id": "biology-bat-mammal",
@@ -1169,7 +1171,9 @@
     "arenaCategory": "world-knowledge",
     "arenaSubcategory": "animal-biology",
     "topic": "Animal Biology & Ecology",
-    "sourceRecordId": "biology-bat-mammal"
+    "sourceRecordId": "biology-bat-mammal",
+    "sourceId": "animal-diversity-web",
+    "sourceLabel": "Animal Diversity Web"
   },
   {
     "id": "biology-whale-breathing",
@@ -1195,7 +1199,9 @@
     "arenaCategory": "world-knowledge",
     "arenaSubcategory": "animal-biology",
     "topic": "Animal Biology & Ecology",
-    "sourceRecordId": "biology-whale-breathing"
+    "sourceRecordId": "biology-whale-breathing",
+    "sourceId": "animal-diversity-web",
+    "sourceLabel": "Animal Diversity Web"
   },
   {
     "id": "biology-insect-legs",
@@ -1221,7 +1227,9 @@
     "arenaCategory": "world-knowledge",
     "arenaSubcategory": "animal-biology",
     "topic": "Animal Biology & Ecology",
-    "sourceRecordId": "biology-insect-legs"
+    "sourceRecordId": "biology-insect-legs",
+    "sourceId": "animal-diversity-web",
+    "sourceLabel": "Animal Diversity Web"
   },
   {
     "id": "biology-spider-arachnid",
@@ -1247,7 +1255,9 @@
     "arenaCategory": "world-knowledge",
     "arenaSubcategory": "animal-biology",
     "topic": "Animal Biology & Ecology",
-    "sourceRecordId": "biology-spider-arachnid"
+    "sourceRecordId": "biology-spider-arachnid",
+    "sourceId": "animal-diversity-web",
+    "sourceLabel": "Animal Diversity Web"
   },
   {
     "id": "biology-shark-skeleton",
@@ -1273,7 +1283,9 @@
     "arenaCategory": "world-knowledge",
     "arenaSubcategory": "animal-biology",
     "topic": "Animal Biology & Ecology",
-    "sourceRecordId": "biology-shark-skeleton"
+    "sourceRecordId": "biology-shark-skeleton",
+    "sourceId": "animal-diversity-web",
+    "sourceLabel": "Animal Diversity Web"
   },
   {
     "id": "biology-frog-class",
@@ -1299,7 +1311,9 @@
     "arenaCategory": "world-knowledge",
     "arenaSubcategory": "animal-biology",
     "topic": "Animal Biology & Ecology",
-    "sourceRecordId": "biology-frog-class"
+    "sourceRecordId": "biology-frog-class",
+    "sourceId": "animal-diversity-web",
+    "sourceLabel": "Animal Diversity Web"
   },
   {
     "id": "biology-octopus-phylum",
@@ -1325,7 +1339,9 @@
     "arenaCategory": "world-knowledge",
     "arenaSubcategory": "animal-biology",
     "topic": "Animal Biology & Ecology",
-    "sourceRecordId": "biology-octopus-phylum"
+    "sourceRecordId": "biology-octopus-phylum",
+    "sourceId": "animal-diversity-web",
+    "sourceLabel": "Animal Diversity Web"
   },
   {
     "id": "biology-nocturnal",
@@ -1351,7 +1367,9 @@
     "arenaCategory": "world-knowledge",
     "arenaSubcategory": "animal-biology",
     "topic": "Animal Biology & Ecology",
-    "sourceRecordId": "biology-nocturnal"
+    "sourceRecordId": "biology-nocturnal",
+    "sourceId": "animal-diversity-web",
+    "sourceLabel": "Animal Diversity Web"
   },
   {
     "id": "biology-migration",
@@ -1377,7 +1395,9 @@
     "arenaCategory": "world-knowledge",
     "arenaSubcategory": "animal-biology",
     "topic": "Animal Biology & Ecology",
-    "sourceRecordId": "biology-migration"
+    "sourceRecordId": "biology-migration",
+    "sourceId": "animal-diversity-web",
+    "sourceLabel": "Animal Diversity Web"
   },
   {
     "id": "geo-largest-continent-asia",
