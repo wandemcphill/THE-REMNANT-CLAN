@@ -427,5 +427,82 @@
     "ingestedAt": "2026-12-24",
     "verificationStatus": "official-reference",
     "attribution": "World Rugby — team size law"
+  },
+  {
+    "sourceId": "nist-math-education",
+    "publisher": "National Institute of Standards and Technology",
+    "title": "Engineering Statistics Handbook and Mathematical Glossary",
+    "url": "https://www.itl.nist.gov/div898/handbook/",
+    "licence": "Public U.S. Government Reference; TRC-authored question wording",
+    "dataYear": 2012,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "NIST — statistical measures and mathematical definitions"
+  },
+  {
+    "sourceId": "investor-gov-literacy",
+    "publisher": "U.S. Securities and Exchange Commission",
+    "title": "Investor.gov — Saving, Interest and Financial Basics",
+    "url": "https://www.investor.gov/introduction-investing/investing-basics",
+    "licence": "Public government educational reference; TRC-authored question wording",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "U.S. SEC Investor.gov — saving, compound interest and investment concepts"
+  },
+  {
+    "sourceId": "nigeria-constitution-1999",
+    "publisher": "Federal Republic of Nigeria / National Library of Nigeria",
+    "title": "Constitution of the Federal Republic of Nigeria 1999",
+    "url": "https://nigeriareposit.nln.gov.ng/items/399df25a-52d0-4972-9365-c618cd3ddf5f/full",
+    "licence": "Official public constitutional text; TRC-authored question wording",
+    "dataYear": 1999,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "Constitution of the Federal Republic of Nigeria — branches of government and fundamental rights"
+  },
+  {
+    "sourceId": "stanford-logic-argument",
+    "publisher": "Stanford Encyclopedia of Philosophy",
+    "title": "Argument and Argumentation; Fallacies",
+    "url": "https://plato.stanford.edu/entries/argument/",
+    "licence": "Academic reference; TRC-authored question wording",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "academic-reference",
+    "attribution": "Stanford Encyclopedia of Philosophy — deductive, inductive and fallacious reasoning"
+  },
+  {
+    "sourceId": "poets-org-glossary",
+    "publisher": "Academy of American Poets",
+    "title": "Glossary of Poetic Terms",
+    "url": "https://poets.org/glossary",
+    "licence": "Educational reference; TRC-authored question wording",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "educational-reference",
+    "attribution": "Academy of American Poets — literary and poetic terminology"
+  },
+  {
+    "sourceId": "carnegiehall-music-education",
+    "publisher": "Carnegie Hall",
+    "title": "Instrument Families and Music Education",
+    "url": "https://www.carnegiehall.org/Education/Programs/Link-Up/National-Program/Instrument-Families",
+    "licence": "Educational reference; TRC-authored question wording",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "educational-reference",
+    "attribution": "Carnegie Hall — orchestra instrument families and music concepts"
+  },
+  {
+    "sourceId": "metmuseum-art-education",
+    "publisher": "The Metropolitan Museum of Art",
+    "title": "Educator Lesson Plans and Art Learning Resources",
+    "url": "https://www.metmuseum.org/learn/educators/lesson-plans",
+    "licence": "Educational reference; TRC-authored question wording",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "educational-reference",
+    "attribution": "The Metropolitan Museum of Art — visual arts, sculpture and artistic techniques"
   }
 ]
