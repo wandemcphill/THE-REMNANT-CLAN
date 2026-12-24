@@ -17,6 +17,33 @@ export type FeaturedGamesRailItem = Pick<
   | "desktopKeyboardOnly"
 >;
 
+const FEATURED_POSTER_COPY: Record<string, { eyebrow: string; tagline: string }> = {
+  boxing: {
+    eyebrow: "Fight night · Main event",
+    tagline: "Power shots. Championship nights.",
+  },
+  japa: {
+    eyebrow: "18+ connected life sim",
+    tagline: "Lagos to London. Your life, your move.",
+  },
+  danfo: {
+    eyebrow: "Lagos driver career",
+    tagline: "Own the road. Build your fleet.",
+  },
+  whot: {
+    eyebrow: "The Nigerian card lounge",
+    tagline: "Match the card. Control the table.",
+  },
+  "property-tycoon": {
+    eyebrow: "Lagos property empire",
+    tagline: "Buy big. Build your city.",
+  },
+  checkers: {
+    eyebrow: "Classic strategy · New arena",
+    tagline: "Read the board. Take the crown.",
+  },
+};
+
 export function FeaturedGamesRail({
   games,
 }: {
@@ -60,6 +87,11 @@ export function FeaturedGamesRail({
             game.id === "property-tycoon"
               ? "Monopoly-style Lagos property board"
               : game.subtitle;
+          const poster = FEATURED_POSTER_COPY[game.id] ?? {
+            eyebrow: "TRC original",
+            tagline: "Choose your next challenge.",
+          };
+
           return (
             <div
               key={game.id}
@@ -95,6 +127,14 @@ export function FeaturedGamesRail({
                         Desktop
                       </span>
                     ) : null}
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-[10px] font-black uppercase tracking-[0.12em] text-[#FFE39A]">
+                      {poster.eyebrow}
+                    </p>
+                    <p className="text-xs font-extrabold text-[#D5E0F5]">
+                      {poster.tagline}
+                    </p>
                   </div>
                   <div className="space-y-1.5 text-left">
                     <p className="text-xs font-bold text-[#D5E0F5]">{subtitle}</p>
