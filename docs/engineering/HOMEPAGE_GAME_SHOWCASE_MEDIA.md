@@ -2,15 +2,16 @@
 
 The homepage promotes TRC Boxing Championship, JAPA, TRC Danfo, WHOT Arena, Lagos Property Tycoon and Checkers / Draughts, with separate promotional panels for TRC Ajo / Isusu and TRC Coin Raffle draws.
 
-## Asset-based animated previews
+## Instant game-specific poster covers
 
-The Boxing, JAPA and Danfo tiles use lightweight, in-page Three.js scene previews assembled from assets already used by their respective TRC games. These are synthetic promotional sequences, not recordings of a real live match or an actual player's session, and must not be presented as captured gameplay footage.
+The homepage game rail uses static, game-specific poster artwork so visitors see the promotion immediately instead of waiting for WebGL assets or video clips to download. Each poster is rendered as a flat visual cover in the card; it is not assigned to a character material, skin, mesh or in-game texture.
 
-- **Boxing** uses the game's fighter-rig builder, real fighter base models, attached boxing gloves, core and showcase animation clips, the fight-night ring and stage, instanced spectator models, and the production impact-effects system. Its three scenes show a face-off, a combination exchange, and a power-shot / victory beat.
-- **JAPA** uses tracked JAPA character rigs, building, streetlight, palm and taxi models, plus the game's character actions. Three synced dialogue scenes show two characters discussing plans, exploring the city, and starting a new chapter.
-- **TRC Danfo** uses tracked local character rigs, the actual Lagos Danfo bus model and the game's character actions. Three dialogue scenes follow a conductor calling passengers, handling fares, and announcing a stop.
+- **Boxing** uses a dramatic close-up fight-night composition: red-corner power punch, blue-corner opponent, ring ropes, impact burst and the game's red/blue arena identity.
+- **JAPA** keeps its Lagos / London / Atlanta life-simulation identity.
+- **TRC Danfo** keeps the yellow Lagos bus and road-career visual.
+- **WHOT**, **Lagos Property Tycoon** and **Checkers / Draughts** each retain their own card, board, property and strategy artwork.
 
-The animated previews pause when scrolled out of view, use a reduced-motion static scene when requested, clean up partially initialized rigs/renderers if a card unmounts during asset loading, and leave the game's artwork plate as the fallback if WebGL or an asset fails. The Boxing preview uses the smaller tracked male base model as an LOD for the homepage card; the full-quality fighter model remains in the game.
+The covers are simple SVG / CSS artwork and render in the initial page response. The homepage does not mount a Three.js renderer, fetch a character rig, or autoplay a promotional clip for any featured card. Full game assets and interactive scenes remain on their respective game pages and load only after a visitor opens a game.
 
 ## Ajo, raffle and winner-promotion panels
 
@@ -18,28 +19,15 @@ The Ajo advert illustrates circle setup, contribution tracking and rotation plan
 
 The raffle advert uses the existing TRC celebration sticker artwork and illustrative draw visuals to explain draw discovery, published draw commitments and winner celebrations. The artwork is promotional only; it does not claim that a specific member won or that any particular prize was paid. Raffle participation remains 18+, and entry does not guarantee a prize. The separate free-giveaway product remains distinct from paid TRC Coin raffles.
 
-## Recorded clip delivery
+## Featured media loading
 
-The featured rail can also play a supplied silent looping MP4/WebM when an approved clip is added to TRC_GAMES_CATALOG.previewVideoSrc. An approved recorded clip takes precedence over the animated preview.
-
-Preferred clip profile:
-- 6–12 seconds, 16:9 landscape, 720p or lower.
-- H.264 MP4 or WebM, muted/no audio, ideally 2–5 MB per clip.
-- Capture directly from the real TRC game build.
-- Avoid account identifiers, private chat, wallet balances, personal data or wager transactions in the recording.
-
-The expected public clip paths are:
-- public/videos/games/boxing-preview.mp4
-- public/videos/games/japa-preview.mp4
-- public/videos/games/danfo-preview.mp4
-
-The artwork plate remains underneath as poster/fallback, and the whole tile links to the canonical game route so existing sign-in, age and device gates continue to apply.
+The homepage rail intentionally does not load `previewVideoSrc` footage or WebGL story scenes. Existing recorded clips can be presented on a dedicated, user-initiated game details page, but they must not delay the first homepage view. Keep the flat poster visible as the stable cover and preserve the canonical game link so sign-in, age and device gates continue to apply.
 
 ## Game and quiz discovery cards
 
 The Games Hub now gives every one of the nine game entries a full synopsis plus three plain-language action highlights, so visitors can see what they will do before opening a game. The homepage's featured game rail also shows a synopsis and two quick activity highlights on each of its six featured game cards.
 
-The reusable `AnimatedStickerCover` frame adds slow floating artwork, a soft moving sheen and twinkling accents. It wraps the bespoke `GameArtworkPlate` illustrations in the Games Hub and featured rail. The Boxing, JAPA and Danfo story previews still render above that poster art where available; the artwork remains the fallback. All sticker-cover motion stops for `prefers-reduced-motion`.
+The reusable `AnimatedStickerCover` frame adds slow floating artwork, a soft moving sheen and twinkling accents. It wraps the bespoke `GameArtworkPlate` illustrations in the Games Hub and featured rail. The homepage rail uses only the static game-specific poster artwork; it no longer mounts WebGL story previews or hidden media players. The full 3D game assets load on the game's own route. All sticker-cover motion stops for `prefers-reduced-motion`.
 
 The Quiz Hub and homepage each show all six quiz experiences with distinct sticker-style covers, a practical synopsis and action highlights. The six covers use their relevant TRC studio / arena imagery where available and bespoke quiz-format artwork for the remaining experiences. Drop Zone uses its quiz / coin-pusher identity, not an unrelated football image.
 
