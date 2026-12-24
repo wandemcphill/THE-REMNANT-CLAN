@@ -389,7 +389,7 @@ export function FeaturedBoxingStoryPreview() {
 
         const crowdPromise = buildInstancedBoxingCrowd(36, spectatorGroundY)
           .catch(() => null);
-        const [builtRed, builtBlue, builtCrowd] = await Promise.all([
+        const [redResult, blueResult, crowdResult] = await Promise.allSettled([
           buildBoxerRig({
             baseModelUrl: "/assets/boxing/characters/boxer_male_base.glb",
             gender: "male",
@@ -410,6 +410,25 @@ export function FeaturedBoxingStoryPreview() {
           crowdPromise,
         ]);
 
+        if (redResult.status === "rejected") {
+          if (blueResult.status === "fulfilled") blueResult.value.dispose();
+          if (crowdResult.status === "fulfilled") crowdResult.value?.dispose();
+          throw redResult.reason;
+        }
+        if (blueResult.status === "rejected") {
+          redResult.value.dispose();
+          if (crowdResult.status === "fulfilled") crowdResult.value?.dispose();
+          throw blueResult.reason;
+        }
+        if (crowdResult.status === "rejected") {
+          redResult.value.dispose();
+          blueResult.value.dispose();
+          throw crowdResult.reason;
+        }
+
+        const builtRed = redResult.value;
+        const builtBlue = blueResult.value;
+        const builtCrowd = crowdResult.value;
         if (disposed) {
           builtRed.dispose();
           builtBlue.dispose();
