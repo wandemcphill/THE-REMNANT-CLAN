@@ -43,7 +43,8 @@ describe("FeaturedGamesRail", () => {
       ).toHaveAttribute("href", game.href);
     }
 
-    expect(screen.getByText(/Swipe left or right/i)).toBeInTheDocument();
+    expect(screen.getByText(/Swipe on mobile or scroll sideways/i)).toBeInTheDocument();
+    expect(screen.getByText("Monopoly-style Lagos property board")).toBeInTheDocument();
     expect(screen.getByText("18+")).toBeInTheDocument();
     expect(screen.getByText("Desktop")).toBeInTheDocument();
   });

@@ -106,8 +106,8 @@ export function FeaturedGamesRail({
           );
         })}
       </div>
-      <p className="mt-1 text-[10px] font-semibold text-[var(--trc-ink-muted)] sm:hidden">
-        Swipe left or right to see more featured games.
+      <p className="mt-1 text-[10px] font-semibold text-[var(--trc-ink-muted)]">
+        Swipe on mobile or scroll sideways on desktop to explore the featured games.
       </p>
     </div>
   );
