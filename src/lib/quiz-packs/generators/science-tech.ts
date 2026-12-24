@@ -18,6 +18,7 @@ import {
   NETWORK_PORTS,
 } from "@/lib/quiz-packs/data/computing-english";
 import type { CanonicalPackQuestion } from "@/lib/quiz-packs/types";
+import { generateSharedWorldKnowledgeQuestion } from "@/lib/quiz-packs/generators/shared-world-knowledge";
 
 /**
  * Generates any of the 40,000 Chemistry & Periodic Table questions (0..39,999).
@@ -371,6 +372,7 @@ export function generatePhysicsQuestion(index: number): CanonicalPackQuestion {
  * Generates any of the 24,000 Biology, Medicine & Health questions (0..23,999).
  */
 export function generateBiologyQuestion(index: number): CanonicalPackQuestion {
+  if (index >= 24_000) return generateSharedWorldKnowledgeQuestion("science_biology", index - 24_000);
   const bucket = index % 4;
   const k = Math.floor(index / 4);
 
