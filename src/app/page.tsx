@@ -12,7 +12,6 @@ import {
   Gift,
   HeartHandshake,
   Landmark,
-  Lock,
   Megaphone,
   Radio,
   ShieldCheck,
