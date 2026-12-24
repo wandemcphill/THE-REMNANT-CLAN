@@ -32,6 +32,7 @@ describe("shared World Knowledge and animal-life questions", () => {
     expect(added.length).toBe(biologyFacts.length);
     for (const fact of biologyFacts) {
       const question = science.find((item) => item.id === `shared-science-${fact.id}`);
+      expect(question?.prompt).toBe(fact.sciencePrompt);
       expect(question?.options[question.correctIndex]).toBe(fact.answer);
       expect(question?.canonicalFactId).toBe(`shared-world:${fact.id}:science-education`);
     }
