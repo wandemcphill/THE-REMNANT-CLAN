@@ -1934,6 +1934,7 @@ export const TrcQuizArena: React.FC<TrcQuizArenaHostProps> = ({
         <EladaLadderSetupScreen
           activeUser={activeUser}
           selectedHostId={state.config.selectedHostId ?? 'chidi'}
+          lockedCategory={lockedCategory}
           onLaunchMatch={handleLaunchEladaMatch}
           onOpenTournaments={() => {
             setEladaView('none');
