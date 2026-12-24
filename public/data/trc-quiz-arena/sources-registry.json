@@ -218,5 +218,60 @@
     "ingestedAt": "2026-12-19",
     "verificationStatus": "verified",
     "attribution": "UNESCO General History of Africa & Historical Reference Archives"
+  },
+  {
+    "sourceId": "vca-baby-animals",
+    "publisher": "VCA Animal Hospitals",
+    "title": "Name That Baby Animal — animal-young reference",
+    "url": "https://vcahospitals.com/resources/lifestyle/name-that-baby-animal",
+    "licence": "External factual reference; TRC-authored question wording",
+    "dataYear": 2026,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "VCA Animal Hospitals — baby animal terminology reference"
+  },
+  {
+    "sourceId": "san-diego-zoo-baby-talk",
+    "publisher": "San Diego Zoo Wildlife Explorers",
+    "title": "Baby Talk — animal-young reference",
+    "url": "https://sdzwildlifeexplorers.org/stories/baby-talk",
+    "licence": "External factual reference; TRC-authored question wording",
+    "dataYear": 2026,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "San Diego Zoo Wildlife Explorers — animal-young terminology"
+  },
+  {
+    "sourceId": "fort-wayne-zoo-education",
+    "publisher": "Fort Wayne Children's Zoo",
+    "title": "Bringing Up Baby — education resource",
+    "url": "https://kidszoo.org/wp-content/uploads/2011/12/BrUpBaby.pdf",
+    "licence": "External factual reference; TRC-authored question wording",
+    "dataYear": 2011,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "Fort Wayne Children's Zoo — animal-young educational resource"
+  },
+  {
+    "sourceId": "animal-diversity-web",
+    "publisher": "University of Michigan Museum of Zoology",
+    "title": "Animal Diversity Web",
+    "url": "https://animaldiversity.org/",
+    "licence": "External factual reference; TRC-authored question wording",
+    "dataYear": 2026,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "Animal Diversity Web — animal classification and natural history"
+  },
+  {
+    "sourceId": "animal-collective-nouns",
+    "publisher": "The Handy Science Answer Book / Papertrell",
+    "title": "Common English animal group names",
+    "url": "https://www.papertrell.com/apps/preview/The-Handy-Science-Answer-Book/Handy%20Answer%20book/What-names-are-used-for-groups-or-companies-of-mammals/001137021/content/SC/52cb043682fad14abfa5c2e0_Default.html",
+    "licence": "External factual-language reference; TRC-authored question wording",
+    "dataYear": 2026,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "The Handy Science Answer Book — common animal group terminology"
   }
 ]
