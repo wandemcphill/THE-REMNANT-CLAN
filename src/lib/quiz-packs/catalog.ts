@@ -1,20 +1,22 @@
 import type { QuizPackId, QuizPackMetadata } from "@/lib/quiz-packs/types";
 
 /**
- * Exact verified addressable counts for each of the 18 multi-field TRC Quiz Packs.
+ * Addressable deterministic question indices across 18 TRC Quiz Packs.
+ * Counts include generated variants and shared curated facts; they are not a claim
+ * that every address is a separately authored or independently verified fact record.
  * Client-safe metadata ONLY — zero answer keys or solver tables are imported here.
  */
 export const QUIZ_PACK_COUNTS: Record<QuizPackId, number> = {
   bible_quiz: 24_000,
   naija_culture: 26_000,
   clan_trivia: 4_500,
-  general_knowledge: 28_000,
+  general_knowledge: 28_071,
   mathematics: 90_000,
   science_physics: 36_000,
   science_chemistry: 40_000,
-  science_biology: 24_000,
+  science_biology: 24_050,
   astronomy_space: 18_000,
-  world_geography: 52_000,
+  world_geography: 52_021,
   world_history: 32_000,
   computing_tech: 44_000,
   english_literature: 32_000,
@@ -86,7 +88,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
     shortTitle: "General Knowledge",
     badge: "Everyday Trivia",
     description:
-      "World inventions, famous landmarks, global currencies, records, cultural icons, everyday science, and classic trivia across every continent.",
+      "World inventions, landmarks, countries, continents, animal life, young animal names, collective nouns, ecosystems, currencies, everyday science and global culture.",
     fieldGroup: "Humanities & World",
     subcategories: [
       "inventions",
@@ -94,8 +96,10 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "world_records",
       "everyday_facts",
       "symbols_awards",
+      "animal_life",
+      "continents_geography",
     ],
-    highlights: ["Answer questions on inventions, landmarks and world records.","Test everyday science, currencies and cultural knowledge.","Move across a broad mix of world trivia topics."],
+    highlights: ["Explore countries, continents, landmarks and physical geography.","Learn about animal young, animal groups, habitats and wildlife.","Connect everyday science, inventions and global culture."],
     questionCount: QUIZ_PACK_COUNTS.general_knowledge,
   },
   {
@@ -159,7 +163,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
     shortTitle: "Biology & Health",
     badge: "Anatomy & Genetics",
     description:
-      "Human organ systems, bones, hormones, vitamins and deficiencies, ABO/Rh blood compatibility, DNA/RNA codons, taxonomy, and public health.",
+      "Human anatomy, hormones, nutrition, genetics and public health, alongside animal classification, animal young, collective nouns, habitats and ecology.",
     fieldGroup: "STEM & Computing",
     subcategories: [
       "human_anatomy",
@@ -167,8 +171,9 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "blood_genetics",
       "taxonomy_ecology",
       "medicine_health",
+      "animal_life",
     ],
-    highlights: ["Explore human anatomy, organ systems, hormones and vitamins.","Practise blood groups, genetics, DNA and RNA concepts.","Test taxonomy, ecology and public-health knowledge."],
+    highlights: ["Explore human anatomy, nutrition, hormones and genetics.","Learn animal groups, young-animal names, classification and habitats.","Connect biology topics to ecology and public health."],
     questionCount: QUIZ_PACK_COUNTS.science_biology,
   },
   {
