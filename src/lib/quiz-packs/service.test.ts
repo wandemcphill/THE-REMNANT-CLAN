@@ -17,11 +17,11 @@ import {
   verifyPracticeToken,
 } from "@/lib/quiz-packs/service";
 
-describe("TRC Multi-Field Quiz Question Packs Engine (560,066+ addressable variants)", () => {
+describe("TRC Multi-Field Quiz Question Packs Engine (560,071+ addressable variants)", () => {
   it("exposes 18 fields and accurately counts generated question variations", () => {
     expect(QUIZ_PACK_CATALOG.length).toBe(18);
     expect(ALL_QUIZ_PACK_IDS.length).toBe(18);
-    expect(TOTAL_QUIZ_PACK_QUESTIONS).toBe(560_066);
+    expect(TOTAL_QUIZ_PACK_QUESTIONS).toBe(560_071);
     for (const pack of QUIZ_PACK_CATALOG) {
       expect(pack.questionCount).toBe(QUIZ_PACK_COUNTS[pack.id]);
       expect(pack.questionCount).toBeGreaterThanOrEqual(4_000);
@@ -158,6 +158,13 @@ describe("TRC Multi-Field Quiz Question Packs Engine (560,066+ addressable varia
     expect(getPackQuestionAt("sports_athletics", 20_009).id).toBe("qpk:sports_athletics:20009");
     expect(getPackQuestionAt("naija_culture", 26_009).id).toBe("qpk:naija_culture:26009");
     expect(getPackQuestionAt("music_film_arts", 18_009).id).toBe("qpk:music_film_arts:18009");
+  });
+
+
+  it("includes the current 2026/27 delayed-restart and substitution rules in the Sports pack", () => {
+    expect(getPackQuestionAt("sports_athletics", 20_023).prompt).toBe("Under the 2026/27 Laws, what may the referee use when a throw-in is being excessively delayed?");
+    expect(getPackQuestionAt("sports_athletics", 20_027).prompt).toBe("If a substituted player does not leave within the 2026/27 ten-second limit, when may the replacement enter?");
+    expect(getPackQuestionAt("sports_athletics", 20_022).id).toBe("qpk:sports_athletics:20022");
   });
 
   it("distributes correct answers across A/B/C/D without index bias", () => {
