@@ -54,6 +54,8 @@ describe("FeaturedGamesRail", () => {
     expect(screen.getByText("Monopoly-style Lagos property board")).toBeInTheDocument();
     expect(screen.getByText("18+")).toBeInTheDocument();
     expect(screen.getByText("Desktop")).toBeInTheDocument();
+    expect(screen.getByText(/Create and save up to three fighters/i)).toBeInTheDocument();
+    expect(screen.getAllByText("What you can do")).toHaveLength(6);
   });
 
   it("renders muted, inline, looping footage only when a real preview source is supplied", () => {
