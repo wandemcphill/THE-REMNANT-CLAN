@@ -14,8 +14,11 @@ export function FeaturedGameClip({ src }: { src: string }) {
     const video = videoRef.current;
     if (!video || typeof IntersectionObserver === "undefined") return;
 
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (reduceMotion.matches) return;
+    const reduceMotion =
+      typeof window.matchMedia === "function"
+        ? window.matchMedia("(prefers-reduced-motion: reduce)")
+        : null;
+    if (reduceMotion?.matches) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
