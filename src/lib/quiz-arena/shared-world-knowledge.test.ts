@@ -16,11 +16,15 @@ describe("shared multi-subject quiz knowledge bank", () => {
   const nigeria = shards["nigeria-general"];
   const technology = shards["tech-gaming"];
   const sports = shards.sports;
+  const football = shards.football;
+  const lagos = shards["lagos-culture"];
+  const afrobeats = shards["afrobeats-music"];
+  const nollywood = shards["nollywood-entertainment"];
   const animalFacts = SHARED_WORLD_KNOWLEDGE.filter((fact) => fact.arenaCategory === "world-knowledge");
   const geographyFacts = SHARED_WORLD_KNOWLEDGE.filter((fact) => fact.arenaCategory === "countries");
   const biologyFacts = SHARED_WORLD_KNOWLEDGE.filter((fact) => fact.domain === "biology");
   const expandedFacts = SHARED_WORLD_KNOWLEDGE.filter((fact) =>
-    ["plant", "water-cycle", "geology", "history", "nigeria", "technology", "sport", "chemistry", "astronomy", "mathematics", "finance", "civics-law", "logic", "literature", "arts", "bible"].includes(fact.domain),
+    ["plant", "water-cycle", "geology", "history", "nigeria", "technology", "sport", "chemistry", "astronomy", "mathematics", "finance", "civics-law", "logic", "literature", "arts", "bible", "football", "lagos-culture", "afrobeats", "nollywood"].includes(fact.domain),
   );
 
   it("preserves the original World Knowledge and Countries question banks", () => {
@@ -85,6 +89,24 @@ describe("shared multi-subject quiz knowledge bank", () => {
     }
   });
 
+
+  it("adds sourced specialist football, Lagos, Afrobeats and Nollywood learning", () => {
+    expect(football).toHaveLength(1_639);
+    expect(lagos).toHaveLength(1_710);
+    expect(afrobeats).toHaveLength(1_628);
+    expect(nollywood).toHaveLength(1_598);
+    for (const fact of SHARED_WORLD_KNOWLEDGE.filter((item) =>
+      ["football", "lagos-culture", "afrobeats", "nollywood"].includes(item.domain),
+    )) {
+      const shard = shards[fact.arenaCategory as keyof typeof shards];
+      const question = shard.find((item) => item.id === `shared-${fact.id}`);
+      expect(question?.prompt, fact.id).toBe(fact.prompt);
+      expect(question?.options[question.correctIndex], fact.id).toBe(fact.answer);
+      expect(question?.sourceRef.sourceId, fact.id).toBe(fact.sourceId);
+      expect(question?.verificationStatus, fact.id).toBe("verified");
+    }
+  });
+
   it("contains no duplicate prompt or question IDs across the fourteen published Arena shards", () => {
     const allQuestions = SPECIFIC_CATEGORY_IDS.flatMap((category) => shards[category]);
     const normalizedPrompts = allQuestions.map((question) =>
@@ -92,6 +114,6 @@ describe("shared multi-subject quiz knowledge bank", () => {
     );
     expect(new Set(normalizedPrompts).size).toBe(allQuestions.length);
     expect(new Set(allQuestions.map((question) => question.id)).size).toBe(allQuestions.length);
-    expect(allQuestions).toHaveLength(24_934);
+    expect(allQuestions).toHaveLength(24_990);
   });
 });
