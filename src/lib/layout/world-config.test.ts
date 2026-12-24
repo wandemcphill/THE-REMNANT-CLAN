@@ -147,18 +147,28 @@ describe("resolveWorldForPath", () => {
     expect(isNavLinkActive("/arena/drop-zone", gamesHub)).toBe(true);
   });
 
-  it("enforces exact matching for /live and /wallet so sibling child routes do not double-highlight", () => {
-    const liveOverview = STAGE_RAIL_LINKS.find((l) => l.href === "/live")!;
-    const liveStage = STAGE_RAIL_LINKS.find((l) => l.href === "/live/stage")!;
+  it("keeps both specialist sidebars focused on a small set of feature groups", () => {
+    expect(STAGE_RAIL_LINKS).toHaveLength(7);
+    expect(VAULT_RAIL_LINKS).toHaveLength(4);
+
+    const liveOverview = STAGE_RAIL_LINKS.find((item) => item.href === "/live")!;
+    const liveStage = STAGE_RAIL_LINKS.find((item) => item.href === "/live/stage")!;
     expect(isNavLinkActive("/live", liveOverview)).toBe(true);
     expect(isNavLinkActive("/live/stage", liveOverview)).toBe(false);
     expect(isNavLinkActive("/live/stage", liveStage)).toBe(true);
 
-    const walletOverview = VAULT_RAIL_LINKS.find((l) => l.href === "/wallet")!;
-    const dailyClaim = VAULT_RAIL_LINKS.find((l) => l.href === "/wallet/claim")!;
-    expect(isNavLinkActive("/wallet", walletOverview)).toBe(true);
-    expect(isNavLinkActive("/wallet/claim", walletOverview)).toBe(false);
-    expect(isNavLinkActive("/wallet/claim", dailyClaim)).toBe(true);
+    const wallet = VAULT_RAIL_LINKS.find((item) => item.href === "/wallet")!;
+    const marketplace = VAULT_RAIL_LINKS.find((item) => item.href === "/marketplace/buy")!;
+    const rewards = VAULT_RAIL_LINKS.find((item) => item.href === "/raffle")!;
+    const ajo = VAULT_RAIL_LINKS.find((item) => item.href === "/ajo")!;
+    expect(isNavLinkActive("/wallet/claim", wallet)).toBe(true);
+    expect(isNavLinkActive("/wallet/campaigns", wallet)).toBe(true);
+    expect(isNavLinkActive("/referrals", wallet)).toBe(true);
+    expect(isNavLinkActive("/marketplace/sell", marketplace)).toBe(true);
+    expect(isNavLinkActive("/trader/orders", marketplace)).toBe(false);
+    expect(isNavLinkActive("/raffle", rewards)).toBe(true);
+    expect(isNavLinkActive("/active-giveaways", rewards)).toBe(true);
+    expect(isNavLinkActive("/ajo/room/one", ajo)).toBe(true);
   });
 
   it("keeps the legacy product catalogue matcher working for all 10 TRC products", () => {

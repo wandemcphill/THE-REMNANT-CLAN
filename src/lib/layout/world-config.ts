@@ -177,23 +177,32 @@ export const STAGE_RAIL_LINKS: readonly NavLinkSpec[] = [
   { href: "/leaderboards", label: "Rankings", shortLabel: "Ranks" },
 ];
 
+/**
+ * The Vault rail is intentionally task-led rather than a second copy of the
+ * complete money feature directory. Individual wallet actions stay inside
+ * Wallet; approved traders receive their separate console below.
+ */
 export const VAULT_RAIL_LINKS: readonly NavLinkSpec[] = [
   {
     href: "/marketplace/buy",
     label: "Buy & Sell Coin",
     matchPrefixes: ["/marketplace", "/coins"],
   },
-  { href: "/raffle", label: "Weekly Raffle", matchPrefixes: ["/raffle"] },
-  { href: "/active-giveaways", label: "Active Giveaways & Raffles", matchPrefixes: ["/active-giveaways"] },
-  { href: "/ajo", label: "Ajo / Isusu", matchPrefixes: ["/ajo", "/rooms"] },
-  { href: "/wallet", label: "My Wallet", matchPrefixes: ["/wallet"], exact: true },
-  { href: "/wallet/claim", label: "Daily Free Coins", matchPrefixes: ["/wallet/claim"] },
   {
-    href: "/wallet/campaigns",
-    label: "Bonus Tasks",
-    matchPrefixes: ["/wallet/campaigns", "/campaigns"],
+    href: "/wallet",
+    label: "My Wallet",
+    matchPrefixes: ["/wallet", "/cashout", "/referrals", "/campaigns"],
   },
-  { href: "/referrals", label: "Invite Friends", matchPrefixes: ["/referrals"] },
+  {
+    href: "/raffle",
+    label: "Raffles & Rewards",
+    matchPrefixes: ["/raffle", "/active-giveaways"],
+  },
+  {
+    href: "/ajo",
+    label: "Ajo / Isusu",
+    matchPrefixes: ["/ajo", "/rooms"],
+  },
 ];
 
 export const TRADER_RAIL_LINKS: readonly NavLinkSpec[] = [

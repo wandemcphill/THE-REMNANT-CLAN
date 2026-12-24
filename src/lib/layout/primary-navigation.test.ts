@@ -45,5 +45,8 @@ describe("primary TRC navigation", () => {
     expect(EXPLORE_MORE_GROUPS.flatMap((group) => group.links).some(
       (link) => link.href === "/raffle"
     )).toBe(true);
+    expect(EXPLORE_MORE_GROUPS.flatMap((group) => group.links).some(
+      (link) => link.href === "/sponsors"
+    )).toBe(false);
   });
 });

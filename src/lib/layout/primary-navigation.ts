@@ -128,7 +128,6 @@ export const EXPLORE_MORE_GROUPS = [
       { href: "/affiliates", label: "Affiliate communities" },
       { href: "/advertise", label: "Advertise with TRC" },
       { href: "/partners", label: "Partners & sponsors" },
-      { href: "/sponsors", label: "Sponsor directory" },
     ],
   },
   {

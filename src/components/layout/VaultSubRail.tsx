@@ -4,11 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Wallet,
-  Gift,
   Coins,
   Ticket,
-  Target,
-  UserPlus,
   Briefcase,
   Search,
   Landmark,
@@ -22,12 +19,9 @@ import { ThemeSwitcher } from "@/components/theme/ThemeProvider";
 
 const VAULT_ICONS: Record<string, typeof Wallet> = {
   "/wallet": Wallet,
-  "/wallet/claim": Gift,
   "/marketplace/buy": Coins,
   "/raffle": Ticket,
   "/ajo": Landmark,
-  "/wallet/campaigns": Target,
-  "/referrals": UserPlus,
 };
 
 /**
