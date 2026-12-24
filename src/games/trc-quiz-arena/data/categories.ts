@@ -107,8 +107,8 @@ export const QUIZ_CATEGORIES: CategoryMeta[] = [
   },
   {
     id: 'english-language',
-    label: 'English & IELTS Practice',
-    shortLabel: 'English & IELTS',
+    label: 'IELTS Prep Quiz',
+    shortLabel: 'IELTS Prep',
     description: 'IELTS-style Listening, Reading, Writing & Speaking practice, grammar, vocabulary, pronunciation and everyday conversation.',
     accentHex: '#A78BFA',
   },
