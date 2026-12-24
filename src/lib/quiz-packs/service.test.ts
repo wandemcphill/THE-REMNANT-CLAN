@@ -17,11 +17,11 @@ import {
   verifyPracticeToken,
 } from "@/lib/quiz-packs/service";
 
-describe("TRC Multi-Field Quiz Question Packs Engine (559,642+ addressable variants)", () => {
+describe("TRC Multi-Field Quiz Question Packs Engine (559,836+ addressable variants)", () => {
   it("exposes 18 fields and accurately counts generated question variations", () => {
     expect(QUIZ_PACK_CATALOG.length).toBe(18);
     expect(ALL_QUIZ_PACK_IDS.length).toBe(18);
-    expect(TOTAL_QUIZ_PACK_QUESTIONS).toBe(559_642);
+    expect(TOTAL_QUIZ_PACK_QUESTIONS).toBe(559_836);
     for (const pack of QUIZ_PACK_CATALOG) {
       expect(pack.questionCount).toBe(QUIZ_PACK_COUNTS[pack.id]);
       expect(pack.questionCount).toBeGreaterThanOrEqual(4_000);
@@ -101,6 +101,37 @@ describe("TRC Multi-Field Quiz Question Packs Engine (559,642+ addressable varia
     expect(animal.subcategory).toBe("animal_life");
     expect(groupName.prompt).toContain("collective noun");
     expect(geography.prompt).toContain("Alps");
+  });
+
+
+  it("shares plant science, weather, geology and history across their relevant packs", () => {
+    const plantGeneral = getPackQuestionAt("general_knowledge", 28_071);
+    const plantBiology = getPackQuestionAt("science_biology", 24_050);
+    expect(plantGeneral.prompt).toBe("What is the main purpose of photosynthesis for a green plant?");
+    expect(plantGeneral.questionFamilyId).toBe(plantBiology.questionFamilyId);
+
+    const waterPhysics = getPackQuestionAt("science_physics", 36_000);
+    const waterGeneral = getPackQuestionAt("general_knowledge", 28_084);
+    expect(waterPhysics.prompt).toBe(waterGeneral.prompt);
+    expect(waterPhysics.questionFamilyId).toBe(waterGeneral.questionFamilyId);
+
+    const geology = getPackQuestionAt("world_geography", 52_021);
+    const geologyPhysics = getPackQuestionAt("science_physics", 36_015);
+    expect(geology.questionFamilyId).toBe(geologyPhysics.questionFamilyId);
+
+    const history = getPackQuestionAt("world_history", 32_000);
+    const historyGeneral = getPackQuestionAt("general_knowledge", 28_113);
+    expect(history.prompt).toBe(historyGeneral.prompt);
+    expect(history.questionFamilyId).toBe(historyGeneral.questionFamilyId);
+  });
+
+  it("extends Naija, computing and sports packs while preserving their previous final indices", () => {
+    expect(getPackQuestionAt("naija_culture", 26_000).prompt).toBe("Which country lies directly west of Nigeria?");
+    expect(getPackQuestionAt("computing_tech", 44_000).prompt).toBe("What does the Domain Name System (DNS) do on the Internet?");
+    expect(getPackQuestionAt("sports_athletics", 20_000).prompt).toBe("Modern lawn tennis was codified in which country during the 1870s?");
+    expect(getPackQuestionAt("naija_culture", 25_999).id).toBe("qpk:naija_culture:25999");
+    expect(getPackQuestionAt("computing_tech", 43_999).id).toBe("qpk:computing_tech:43999");
+    expect(getPackQuestionAt("sports_athletics", 19_999).id).toBe("qpk:sports_athletics:19999");
   });
 
   it("distributes correct answers across A/B/C/D without index bias", () => {
