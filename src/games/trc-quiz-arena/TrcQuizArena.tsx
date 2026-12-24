@@ -2024,6 +2024,7 @@ export const TrcQuizArena: React.FC<TrcQuizArenaHostProps> = ({
           questionHistoryService={activeHistoryService}
           initialRoomSlug={pendingRoomRoute?.slug ?? null}
           initialSpectateToken={pendingRoomRoute?.spectateToken}
+          lockedCategory={lockedCategory}
           onClearRoomRoute={handleClearRoomRoute}
           onExitTournaments={() => {
             handleClearRoomRoute();
