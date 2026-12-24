@@ -13,6 +13,7 @@ import {
 import { ACCENT_STYLES, TRC_QUIZ_EXPERIENCES } from "@/lib/products/catalog";
 import { AnimatedStickerCover } from "@/components/discovery/AnimatedStickerCover";
 import { QuizExperienceStickerCover } from "@/components/quizzes/QuizExperienceStickerCover";
+import { LivePlayersBadge } from "@/components/games/LiveGamePresence";
 
 /**
  * Top-level Quiz discovery experience mounted on /quizzes, unifying TRC's real
@@ -137,7 +138,10 @@ export function QuizDiscoveryBanner({
                     <QuizExperienceStickerCover experience={exp} />
                     <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
                       <div className="space-y-2">
-                        <span className={`inline-block rounded-full border px-2.5 py-1 text-[10px] font-black uppercase ${style.badge}`}>{exp.badge}</span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className={`inline-block rounded-full border px-2.5 py-1 text-[10px] font-black uppercase ${style.badge}`}>{exp.badge}</span>
+                          <LivePlayersBadge activityId={exp.id} compact />
+                        </div>
                         <h3 className="font-display text-base font-black text-white transition group-hover:text-[#99BDFF]">{exp.title}</h3>
                         <p className="text-xs leading-relaxed text-[var(--trc-ink-muted)]">{exp.description}</p>
                       </div>
