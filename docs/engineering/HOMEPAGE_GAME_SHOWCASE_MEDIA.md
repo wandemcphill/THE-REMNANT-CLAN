@@ -10,7 +10,7 @@ The Boxing, JAPA and Danfo tiles use lightweight, in-page Three.js scene preview
 - **JAPA** uses tracked JAPA character rigs, building, streetlight, palm and taxi models, plus the game's character actions.
 - **TRC Danfo** uses tracked local character rigs, the actual Lagos Danfo bus model and the game's character actions.
 
-The animated previews pause when scrolled out of view, use a reduced-motion static scene when requested, and leave the game's artwork plate as the fallback if WebGL or an asset fails. The Boxing preview uses the smaller tracked male base model as an LOD for the homepage card; the full-quality fighter model remains in the game.
+The animated previews pause when scrolled out of view, use a reduced-motion static scene when requested, clean up partially initialized rigs/renderers if a card unmounts during asset loading, and leave the game's artwork plate as the fallback if WebGL or an asset fails. The Boxing preview uses the smaller tracked male base model as an LOD for the homepage card; the full-quality fighter model remains in the game.
 
 ## Ajo, raffle and winner-promotion panels
 
