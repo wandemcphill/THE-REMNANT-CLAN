@@ -562,6 +562,27 @@ export function FeaturedGameStoryPreview({
         className="absolute inset-0 [&>canvas]:block"
         data-testid={`${gameId}-scene-preview`}
       />
+      <div
+        className="pointer-events-none absolute inset-x-3 top-3 z-10 flex items-start justify-between gap-2"
+        aria-label={`${activeScene.firstSpeaker}: ${activeScene.firstLine}. ${activeScene.secondSpeaker}: ${activeScene.secondLine}`}
+      >
+        <div className="max-w-[48%] rounded-2xl rounded-tl-sm border border-[#2CEAA3]/40 bg-[#071B1A]/90 px-2.5 py-1.5 shadow-lg backdrop-blur-sm">
+          <p className="text-[8px] font-black uppercase tracking-wider text-[#7DF2C2]">
+            {activeScene.firstSpeaker}
+          </p>
+          <p className="mt-0.5 text-[10px] leading-snug text-white sm:text-[11px]">
+            {activeScene.firstLine}
+          </p>
+        </div>
+        <div className="max-w-[48%] rounded-2xl rounded-tr-sm border border-[#F5C542]/40 bg-[#21182A]/92 px-2.5 py-1.5 text-right shadow-lg backdrop-blur-sm">
+          <p className="text-[8px] font-black uppercase tracking-wider text-[#FDE68A]">
+            {activeScene.secondSpeaker}
+          </p>
+          <p className="mt-0.5 text-[10px] leading-snug text-white sm:text-[11px]">
+            {activeScene.secondLine}
+          </p>
+        </div>
+      </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#050A18]/95 via-[#050A18]/35 to-transparent px-3 pb-3 pt-12">
         <div className="mb-1 flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1 rounded-full border border-[#FF5A36]/40 bg-[#15101C]/85 px-2 py-0.5 text-[9px] font-black uppercase tracking-[0.14em] text-[#FFB09D]">
