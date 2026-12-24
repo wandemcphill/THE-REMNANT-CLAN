@@ -100,9 +100,12 @@ function tournamentToPublicSummary(
 function syncBrowserRoomUrl(publicSlug: string | null, spectateToken?: string) {
   if (typeof window === 'undefined' || !window.history?.replaceState) return;
   try {
+    const isIeltsRoute = window.location.pathname.startsWith('/quizzes/ielts-prep-quiz');
     const nextPath = publicSlug
       ? buildCanonicalTournamentPath(publicSlug, { spectateToken })
-      : '/quizzes/trc-quiz-arena/tournaments';
+      : isIeltsRoute
+        ? '/quizzes/ielts-prep-quiz/tournaments'
+        : '/quizzes/trc-quiz-arena/tournaments';
     if (window.location.pathname + window.location.search !== nextPath) {
       window.history.replaceState(null, '', nextPath);
     }
@@ -513,7 +516,10 @@ export const TournamentWorkspace: React.FC<TournamentWorkspaceProps> = ({
           onUpdateFilters={setFilters}
           onBackToLobby={() => {
             if (typeof window !== 'undefined' && window.history?.replaceState) {
-              window.history.replaceState(null, '', '/quizzes/trc-quiz-arena');
+              const rootPath = window.location.pathname.startsWith('/quizzes/ielts-prep-quiz')
+                ? '/quizzes/ielts-prep-quiz'
+                : '/quizzes/trc-quiz-arena';
+              window.history.replaceState(null, '', rootPath);
             }
             onClearRoomRoute?.();
             onExitTournaments();
