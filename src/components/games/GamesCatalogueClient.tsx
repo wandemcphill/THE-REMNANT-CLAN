@@ -15,6 +15,7 @@ import {
   UserRoundCheck,
 } from "lucide-react";
 import { GameArtworkPlate } from "@/components/games/GameArtworkPlate";
+import { AnimatedStickerCover } from "@/components/discovery/AnimatedStickerCover";
 import {
   ACCENT_STYLES,
   TRC_GAMES_CATALOG,
@@ -316,7 +317,9 @@ function GameCard({
   return (
     <article className="trc-product-card flex flex-col overflow-hidden rounded-3xl">
       <div className="relative">
-        <GameArtworkPlate gameId={game.id} compact />
+        <AnimatedStickerCover className="h-36 w-full sm:h-40">
+          <GameArtworkPlate gameId={game.id} compact />
+        </AnimatedStickerCover>
         <div className="absolute left-3 right-3 top-3 flex flex-wrap items-start justify-between gap-2">
           <span
             className={`rounded-full border px-2.5 py-1 text-[10px] font-black uppercase tracking-wider backdrop-blur-md ${style.badge}`}
@@ -338,9 +341,23 @@ function GameCard({
             </h2>
             <p className="text-xs font-semibold text-[#93A7CC]">{game.subtitle}</p>
           </div>
-          <p className="line-clamp-3 text-xs leading-relaxed text-[#D5E0F5] sm:text-sm">
+          <p className="text-xs leading-relaxed text-[#D5E0F5] sm:text-sm">
             {game.description}
           </p>
+        </div>
+
+        <div className="space-y-2 rounded-xl border border-white/8 bg-[#070E24]/45 p-3">
+          <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#99BDFF]">
+            What you can do
+          </p>
+          <ul className="space-y-1.5">
+            {game.highlights.map((highlight) => (
+              <li key={highlight} className="flex items-start gap-2 text-[11px] leading-relaxed text-[#D5E0F5]">
+                <span aria-hidden="true" className="mt-0.5 text-[#2CEAA3]">✦</span>
+                <span>{highlight}</span>
+              </li>
+            ))}
+          </ul>
         </div>
 
         <div className="flex flex-wrap gap-1.5" aria-label={`${game.title} access and device requirements`}>
