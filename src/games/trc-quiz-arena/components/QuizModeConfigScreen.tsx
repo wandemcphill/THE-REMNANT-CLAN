@@ -71,6 +71,12 @@ export const QuizModeConfigScreen: React.FC<QuizModeConfigScreenProps> = ({
   onBack,
   lockedCategory,
 }) => {
+  const visibleCategories = lockedCategory
+    ? QUIZ_CATEGORIES.filter((category) => category.id === lockedCategory)
+    : QUIZ_CATEGORIES;
+  const visibleCategoryCount = lockedCategory
+    ? categoryCounts[lockedCategory] ?? 0
+    : totalBankCount;
   const isSpeedChallenge = config.competitiveMode === 'SPEED_CHALLENGE';
   const responseDeadlineSeconds = clampResponseDeadlineSeconds(
     config.responseDeadlineSeconds
