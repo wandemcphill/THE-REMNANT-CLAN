@@ -69,7 +69,7 @@ describe("FeaturedGamesRail", () => {
     const video = document.querySelector("video");
     expect(video).not.toBeNull();
     expect(video).toHaveAttribute("src", "/videos/games/boxing-preview.webm");
-    expect(video).toHaveAttribute("muted");
+    expect(video).toHaveProperty("muted", true);
     expect(video).toHaveAttribute("loop");
     expect(video).toHaveAttribute("playsinline");
   });
