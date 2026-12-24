@@ -8,6 +8,17 @@ import type {
 type SharedWorldKnowledgeFact = (typeof SHARED_WORLD_KNOWLEDGE)[number];
 const FACTS = SHARED_WORLD_KNOWLEDGE as readonly SharedWorldKnowledgeFact[];
 
+export const SHARED_PACK_START_INDEX: Partial<Record<QuizPackId, number>> = {
+  general_knowledge: 28_000,
+  science_biology: 24_000,
+  world_geography: 52_000,
+  science_physics: 36_000,
+  world_history: 32_000,
+  naija_culture: 26_000,
+  computing_tech: 44_000,
+  sports_athletics: 20_000,
+};
+
 /**
  * A single curated fact can serve multiple relevant subjects without cloning
  * its knowledge into separate banks. Its family ID remains shared across packs.
@@ -25,12 +36,14 @@ export function generateSharedWorldKnowledgeQuestion(
     throw new Error(`No shared world-knowledge facts are registered for ${packId}`);
   }
 
+  const startIndex = SHARED_PACK_START_INDEX[packId];
+  if (startIndex === undefined) throw new Error(`No shared-bank offset is registered for ${packId}`);
   const safeIndex = ((Math.trunc(index) % pool.length) + pool.length) % pool.length;
   const fact = pool[safeIndex];
   const packSubcategories = fact.packSubcategoryByPack as Partial<Record<QuizPackId, string>>;
   const question = makePackQuestion({
     packId,
-    index: (packId === "general_knowledge" ? 28_000 : packId === "science_biology" ? 24_000 : 52_000) + safeIndex,
+    index: startIndex + safeIndex,
     familyKey: `shared-world:${fact.id}`,
     subcategory: packSubcategories[packId] ?? "world_knowledge",
     difficulty: fact.difficulty as "easy" | "medium" | "hard",
