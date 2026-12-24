@@ -476,7 +476,9 @@ export function FeaturedGameStoryPreview({
       }
     };
 
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reducedMotion =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (typeof ResizeObserver !== "undefined") {
       resizeObserver = new ResizeObserver(resize);
       resizeObserver.observe(host);
