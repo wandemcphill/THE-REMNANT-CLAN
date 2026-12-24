@@ -224,7 +224,7 @@ export const QuizCategorySelectScreen: React.FC<QuizCategorySelectScreenProps> =
             aria-label="Trivia topic cards"
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"
           >
-            {QUIZ_CATEGORIES.map((cat) => {
+            {visibleCategories.map((cat) => {
               const active = config.category === cat.id;
               const Icon = CATEGORY_ICON_MAP[cat.id];
               const qCount =
