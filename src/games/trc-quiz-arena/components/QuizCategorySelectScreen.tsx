@@ -84,6 +84,7 @@ export const QuizCategorySelectScreen: React.FC<QuizCategorySelectScreenProps> =
   onUpdateConfig,
   onEnterStudio,
   onBack,
+  lockedCategory,
 }) => {
   // Ensure mobile & desktop users land at the top of the topic picker
   useEffect(() => {
