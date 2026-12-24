@@ -7226,9 +7226,9 @@
       "Yes, whenever the player is closer to goal than the goalkeeper"
     ],
     "explanation": "Being in an offside position is not itself an offence. The player is penalised only on becoming involved in active play under Law 11.",
-    "sourceId": "ifab-laws-2025-26",
+    "sourceId": "ifab-laws-2026-27",
     "sourceRecordId": "football-offside-position-only",
-    "sourceLabel": "The International Football Association Board — Laws of the Game 2025/26",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2026/27",
     "arenaCategory": "football",
     "arenaSubcategory": "football-curated",
     "topic": "Football Laws, Tactics & Nigerian Milestones",
@@ -7252,9 +7252,9 @@
       "Only if the ball is played backwards"
     ],
     "explanation": "Law 11 says a player level with the second-last opponent or the last two opponents is not in an offside position.",
-    "sourceId": "ifab-laws-2025-26",
+    "sourceId": "ifab-laws-2026-27",
     "sourceRecordId": "football-offside-level-second-last",
-    "sourceLabel": "The International Football Association Board — Laws of the Game 2025/26",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2026/27",
     "arenaCategory": "football",
     "arenaSubcategory": "football-curated",
     "topic": "Football Laws, Tactics & Nigerian Milestones",
@@ -7278,9 +7278,9 @@
       "The torso and head"
     ],
     "explanation": "For offside decisions, the hands and arms of all players, including goalkeepers, are not considered.",
-    "sourceId": "ifab-laws-2025-26",
+    "sourceId": "ifab-laws-2026-27",
     "sourceRecordId": "football-offside-hands-excluded",
-    "sourceLabel": "The International Football Association Board — Laws of the Game 2025/26",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2026/27",
     "arenaCategory": "football",
     "arenaSubcategory": "football-curated",
     "topic": "Football Laws, Tactics & Nigerian Milestones",
@@ -7304,9 +7304,9 @@
       "A throw-in to the opposing team"
     ],
     "explanation": "The 2025/26 change replaced the previous indirect-free-kick sanction with a corner kick when the goalkeeper exceeds eight seconds.",
-    "sourceId": "ifab-laws-2025-26",
+    "sourceId": "ifab-laws-2026-27",
     "sourceRecordId": "football-goalkeeper-eight-seconds",
-    "sourceLabel": "The International Football Association Board — Laws of the Game 2025/26",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2026/27",
     "arenaCategory": "football",
     "arenaSubcategory": "football-curated",
     "topic": "Football Laws, Tactics & Nigerian Milestones",
@@ -7330,9 +7330,9 @@
       "Starts a separate ten-second clock"
     ],
     "explanation": "The referee visually counts down the final five seconds with a raised hand so the goalkeeper can see the remaining time.",
-    "sourceId": "ifab-laws-2025-26",
+    "sourceId": "ifab-laws-2026-27",
     "sourceRecordId": "football-goalkeeper-countdown",
-    "sourceLabel": "The International Football Association Board — Laws of the Game 2025/26",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2026/27",
     "arenaCategory": "football",
     "arenaSubcategory": "football-curated",
     "topic": "Football Laws, Tactics & Nigerian Milestones",
@@ -7356,9 +7356,9 @@
       "A corner kick in every case"
     ],
     "explanation": "A goalkeeper may not handle a ball deliberately kicked to them by a teammate; the offence is punished with an indirect free kick.",
-    "sourceId": "ifab-laws-2025-26",
+    "sourceId": "ifab-laws-2026-27",
     "sourceRecordId": "football-backpass-handling",
-    "sourceLabel": "The International Football Association Board — Laws of the Game 2025/26",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2026/27",
     "arenaCategory": "football",
     "arenaSubcategory": "football-curated",
     "topic": "Football Laws, Tactics & Nigerian Milestones",
@@ -7382,9 +7382,9 @@
       "Only if the throw-in travels more than ten metres"
     ],
     "explanation": "Law 11 lists throw-ins among the restarts from which a player cannot be penalised for offside directly.",
-    "sourceId": "ifab-laws-2025-26",
+    "sourceId": "ifab-laws-2026-27",
     "sourceRecordId": "football-throw-in-offside",
-    "sourceLabel": "The International Football Association Board — Laws of the Game 2025/26",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2026/27",
     "arenaCategory": "football",
     "arenaSubcategory": "football-curated",
     "topic": "Football Laws, Tactics & Nigerian Milestones",
@@ -7408,9 +7408,9 @@
       "Only during extra time"
     ],
     "explanation": "Law 17 permits a goal directly from a corner kick, but only against the opposing team.",
-    "sourceId": "ifab-laws-2025-26",
+    "sourceId": "ifab-laws-2026-27",
     "sourceRecordId": "football-corner-direct-goal",
-    "sourceLabel": "The International Football Association Board — Laws of the Game 2025/26",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2026/27",
     "arenaCategory": "football",
     "arenaSubcategory": "football-curated",
     "topic": "Football Laws, Tactics & Nigerian Milestones",
@@ -8667,6 +8667,136 @@
     ],
     "packSubcategoryByPack": {
       "music_film_arts": "nollywood-history"
+    }
+  },
+  {
+    "id": "football-throw-in-delay-countdown",
+    "domain": "football",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Under the 2026/27 Laws, what may the referee use when a throw-in is being excessively delayed?",
+    "answer": "A visible five-second countdown",
+    "distractors": [
+      "A ten-minute cooling-off period",
+      "An automatic yellow card before any warning",
+      "A second ball placed on the touchline"
+    ],
+    "explanation": "The 2026/27 changes extend the countdown principle to delayed throw-ins; the referee initiates a visual five-second countdown when the restart is being delayed.",
+    "sourceId": "ifab-laws-2026-27",
+    "sourceRecordId": "football-throw-in-delay-countdown",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2026/27",
+    "arenaCategory": "football",
+    "arenaSubcategory": "football-curated",
+    "topic": "Football Laws 2026/27: Match Flow & Substitutions",
+    "packIds": [
+      "sports_athletics"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "football_rules"
+    }
+  },
+  {
+    "id": "football-throw-in-countdown-expiry",
+    "domain": "football",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "Under the 2026/27 Laws, what happens if a delayed throw-in is still not taken when the referee's five-second countdown expires?",
+    "answer": "The throw-in is awarded to the opposing team",
+    "distractors": [
+      "The same team receives a corner kick",
+      "The referee restarts with a dropped ball",
+      "The match ends immediately"
+    ],
+    "explanation": "IFAB's 2026/27 changes state that if the ball is not in play when the five-second countdown ends, the throw-in is awarded to the opponents.",
+    "sourceId": "ifab-laws-2026-27",
+    "sourceRecordId": "football-throw-in-countdown-expiry",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2026/27",
+    "arenaCategory": "football",
+    "arenaSubcategory": "football-curated",
+    "topic": "Football Laws 2026/27: Match Flow & Substitutions",
+    "packIds": [
+      "sports_athletics"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "football_rules"
+    }
+  },
+  {
+    "id": "football-goal-kick-delay-countdown",
+    "domain": "football",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "Under the 2026/27 Laws, what is the sanction if a team delays a goal kick until the referee's five-second countdown expires?",
+    "answer": "A corner kick is awarded to the opposing team",
+    "distractors": [
+      "A penalty kick is awarded",
+      "The goal kick is retaken with no sanction",
+      "A throw-in is awarded at halfway"
+    ],
+    "explanation": "The 2026/27 changes specify a corner kick to the opposition when a delayed goal kick is not taken before the countdown expires.",
+    "sourceId": "ifab-laws-2026-27",
+    "sourceRecordId": "football-goal-kick-delay-countdown",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2026/27",
+    "arenaCategory": "football",
+    "arenaSubcategory": "football-curated",
+    "topic": "Football Laws 2026/27: Match Flow & Substitutions",
+    "packIds": [
+      "sports_athletics"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "football_rules"
+    }
+  },
+  {
+    "id": "football-substitution-exit-limit",
+    "domain": "football",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Under the 2026/27 Laws, how long does a substituted player have to leave the field after the substitution signal?",
+    "answer": "Ten seconds",
+    "distractors": [
+      "Five seconds",
+      "Thirty seconds",
+      "One minute"
+    ],
+    "explanation": "A substituted player must leave within ten seconds of the substitution board or referee signal under the 2026/27 match-flow amendments.",
+    "sourceId": "ifab-laws-2026-27",
+    "sourceRecordId": "football-substitution-exit-limit",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2026/27",
+    "arenaCategory": "football",
+    "arenaSubcategory": "football-curated",
+    "topic": "Football Laws 2026/27: Match Flow & Substitutions",
+    "packIds": [
+      "sports_athletics"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "football_rules"
+    }
+  },
+  {
+    "id": "football-delayed-substitute-entry",
+    "domain": "football",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "If a substituted player does not leave within the 2026/27 ten-second limit, when may the replacement enter?",
+    "answer": "At the first stoppage after one minute of running time has elapsed",
+    "distractors": [
+      "Immediately when the player reaches the touchline",
+      "Only at half-time",
+      "At the next goal kick, regardless of time"
+    ],
+    "explanation": "The replacement must wait until the first stoppage after one minute of running time has elapsed, although the substituted player must still leave.",
+    "sourceId": "ifab-laws-2026-27",
+    "sourceRecordId": "football-delayed-substitute-entry",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2026/27",
+    "arenaCategory": "football",
+    "arenaSubcategory": "football-curated",
+    "topic": "Football Laws 2026/27: Match Flow & Substitutions",
+    "packIds": [
+      "sports_athletics"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "football_rules"
     }
   }
 ]
