@@ -3,11 +3,8 @@ import {
   ArrowRight,
   BookOpen,
   Brain,
-  Flame,
-  Gamepad2,
   Sparkles,
   Swords,
-  Trophy,
 } from "lucide-react";
 import {
   QUIZ_PACK_CATALOG,
@@ -63,20 +60,8 @@ export function QuizDiscoveryBanner({
                 href="#live-quizzes"
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#FF5A36] px-4 py-2.5 text-xs font-extrabold text-white hover:brightness-110 transition"
               >
-                <span>LIVE Companion ({liveSessionCount})</span>
+                <span>LIVE Companion · {liveSessionCount} live now</span>
               </a>
-              <Link href="/chase" className="trc-btn-quiet text-xs">
-                <Flame className="h-3.5 w-3.5 text-[#F5C542]" />
-                <span>CHASE Pursuit</span>
-              </Link>
-              <Link href="/arena" className="trc-btn-quiet text-xs">
-                <Gamepad2 className="h-3.5 w-3.5 text-[#6BA0FF]" />
-                <span>1v1 Quiz Arena</span>
-              </Link>
-              <Link href="/leaderboards" className="trc-btn-quiet text-xs">
-                <Trophy className="h-3.5 w-3.5 text-[#F5C542]" />
-                <span>Rankings</span>
-              </Link>
             </div>
           </div>
 

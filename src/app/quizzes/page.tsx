@@ -89,7 +89,7 @@ export default async function QuizzesPage() {
     <PageFrame width="wide">
       <div className="space-y-8">
         <QuizDiscoveryBanner
-          liveSessionCount={sessionRows.length}
+          liveSessionCount={sessionRows.filter((session) => session.status === "live").length}
           isAuthenticated={Boolean(currentUser)}
         />
         <div id="live-quizzes" className="scroll-mt-28">
