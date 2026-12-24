@@ -193,6 +193,7 @@ describe("AppShell Tri-World layout and navigation", () => {
 
     expect(screen.queryByRole("link", { name: "Admin" })).toBeNull();
     expect(screen.getByRole("button", { name: "Go back" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Create a free TRC account" })).toHaveAttribute("href", "/auth?mode=register");
     expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
   });
 

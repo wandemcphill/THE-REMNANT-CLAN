@@ -280,6 +280,16 @@ export function TopAdvertiserBar({
             </button>
           </nav>
 
+          {!currentUser ? (
+            <Link
+              href="/auth?mode=register"
+              aria-label="Create a free TRC account"
+              className="sm:hidden inline-flex min-h-9 shrink-0 items-center justify-center rounded-xl bg-[#2E6BFF] px-3 text-[11px] font-extrabold text-white shadow-[0_8px_20px_-8px_rgba(46,107,255,0.8)] transition hover:brightness-110"
+            >
+              Join Free
+            </Link>
+          ) : null}
+
           {currentUser ? (
             <button
               type="button"
