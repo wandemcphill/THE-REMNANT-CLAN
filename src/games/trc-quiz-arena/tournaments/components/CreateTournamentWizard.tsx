@@ -109,6 +109,7 @@ const CAPACITY_PRESETS = [4, 8, 12, 16, 24, 36, 48, 60];
 export const CreateTournamentWizard: React.FC<CreateTournamentWizardProps> = ({
   defaultHostName,
   defaultHostAvatarId,
+  lockedCategory,
   onCreate,
   onCancel,
 }) => {
