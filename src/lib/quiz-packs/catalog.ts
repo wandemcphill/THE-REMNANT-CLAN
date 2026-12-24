@@ -8,20 +8,20 @@ import type { QuizPackId, QuizPackMetadata } from "@/lib/quiz-packs/types";
  */
 export const QUIZ_PACK_COUNTS: Record<QuizPackId, number> = {
   bible_quiz: 24_000,
-  naija_culture: 26_000,
+  naija_culture: 26_010,
   clan_trivia: 4_500,
-  general_knowledge: 28_071,
+  general_knowledge: 28_161,
   mathematics: 90_000,
-  science_physics: 36_000,
+  science_physics: 36_029,
   science_chemistry: 40_000,
-  science_biology: 24_050,
+  science_biology: 24_063,
   astronomy_space: 18_000,
-  world_geography: 52_021,
-  world_history: 32_000,
-  computing_tech: 44_000,
+  world_geography: 52_035,
+  world_history: 32_015,
+  computing_tech: 44_013,
   english_literature: 32_000,
   business_finance: 28_000,
-  sports_athletics: 20_000,
+  sports_athletics: 20_010,
   music_film_arts: 18_000,
   law_civics: 15_000,
   logic_puzzles: 28_000,
@@ -53,7 +53,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
     shortTitle: "Naija Culture",
     badge: "36 States & Heritage",
     description:
-      "All 36 Nigerian states plus FCT, capitals, official slogans, geopolitical zones, Yoruba/Igbo/Hausa/Pidgin phrases, cuisine, festivals, and landmarks.",
+      "All 36 Nigerian states plus FCT, capitals, slogans, geopolitical zones, borders, plateaus, rivers, Yoruba heritage, cuisine, festivals and landmarks.",
     fieldGroup: "Nigeria & Culture",
     subcategories: [
       "states_capitals",
@@ -88,7 +88,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
     shortTitle: "General Knowledge",
     badge: "Everyday Trivia",
     description:
-      "World inventions, landmarks, countries, continents, animal life, young animal names, collective nouns, ecosystems, currencies, everyday science and global culture.",
+      "World inventions, countries, continents, animals, plants, weather, Earth science, African history, Nigerian geography, internet foundations, sport, ecosystems and global culture.",
     fieldGroup: "Humanities & World",
     subcategories: [
       "inventions",
@@ -127,7 +127,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
     shortTitle: "Physics",
     badge: "Mechanics & Energy",
     description:
-      "Kinematics, forces, work, energy, power, Ohm's law, circuits, waves, optics, thermodynamics, temperature scales, and SI units.",
+      "Kinematics, forces, energy, circuits, waves, optics, thermodynamics, the water cycle, weather, Earth structure and geology.",
     fieldGroup: "STEM & Computing",
     subcategories: [
       "kinematics_forces",
@@ -163,7 +163,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
     shortTitle: "Biology & Health",
     badge: "Anatomy & Genetics",
     description:
-      "Human anatomy, hormones, nutrition, genetics and public health, alongside animal classification, animal young, collective nouns, habitats and ecology.",
+      "Human anatomy, nutrition, genetics, animal classification, animal young, plant biology, pollination, photosynthesis and ecology.",
     fieldGroup: "STEM & Computing",
     subcategories: [
       "human_anatomy",
@@ -199,7 +199,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
     shortTitle: "World Geography",
     badge: "195 Countries & Maps",
     description:
-      "All 195 sovereign countries, capitals, continents, subregions, currencies, languages, ISO codes, world rivers, mountains, oceans, and straits.",
+      "All 195 sovereign countries, capitals, continents, subregions, currencies, languages, ISO codes, rivers, mountains, oceans, straits and geological features.",
     fieldGroup: "Humanities & World",
     subcategories: [
       "capitals_countries",
@@ -217,7 +217,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
     shortTitle: "History",
     badge: "Empires & Chronology",
     description:
-      "Ancient civilizations, great African kingdoms, Nigerian independence, modern revolutions, treaties, global leaders, and historical timelines.",
+      "Ancient civilisations, African kingdoms, Aksum, Timbuktu, Great Zimbabwe, Nigerian heritage, revolutions, treaties and historical timelines.",
     fieldGroup: "Humanities & World",
     subcategories: [
       "african_history",
@@ -235,7 +235,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
     shortTitle: "Tech & Coding",
     badge: "CS, Web & Security",
     description:
-      "Binary/hex conversions, bitwise operations, IPv4 CIDR subnetting, TCP/UDP ports, HTTP codes, Big-O complexity, SQL, Git, Linux, and cybersecurity.",
+      "Binary, networking, DNS, TCP/IP, HTTP, web standards, HTML, CSS, algorithms, memory, storage, SQL, Git, Linux and cybersecurity.",
     fieldGroup: "STEM & Computing",
     subcategories: [
       "binary_hex_bitwise",
@@ -287,7 +287,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
     shortTitle: "Sports & Football",
     badge: "AFCON, World Cup & More",
     description:
-      "FIFA World Cup, AFCON, Champions League, Premier League, Olympics, athletics, basketball, tennis, boxing, and Nigerian sporting legends.",
+      "FIFA World Cup, AFCON, Olympics, athletics, basketball, tennis, volleyball, cricket, rugby, boxing and Nigerian sporting legends.",
     fieldGroup: "Business, Law & Sports",
     subcategories: [
       "football_afcon_worldcup",
