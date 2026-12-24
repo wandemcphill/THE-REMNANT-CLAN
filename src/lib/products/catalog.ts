@@ -64,9 +64,9 @@ export const TRC_PRIMARY_DESTINATIONS: readonly ProductDestination[] = [
     shortLabel: "Connections",
     href: "/connections",
     accent: "violet",
-    tagline: "Love, Friends, Nikah & Events (18+)",
+    tagline: "More Than Dating · Friends, Events, Introductions & Nikah (18+)",
     summary:
-      "Adults-only social discovery with Love, Friends, Nikah (optional Wali), Events, Requests, Introductions, and Blueprint.",
+      "Adults-only social discovery for friendship, member-hosted activities and events, meet-someone requests, mutual introductions, privacy-controlled relationship discovery, Nikah with optional Wali support, and private Blueprint criteria with watch alerts.",
     matchPrefixes: ["/connections"],
     publicDiscovery: true,
   },
