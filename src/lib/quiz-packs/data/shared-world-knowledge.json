@@ -1145,7 +1145,8 @@
     "topic": "Animal Biology & Ecology",
     "sourceRecordId": "biology-kangaroo-marsupial",
     "sourceId": "animal-diversity-web",
-    "sourceLabel": "Animal Diversity Web"
+    "sourceLabel": "Animal Diversity Web",
+    "sciencePrompt": "Which mammalian group includes kangaroos, koalas and wombats?"
   },
   {
     "id": "biology-bat-mammal",
@@ -1173,7 +1174,8 @@
     "topic": "Animal Biology & Ecology",
     "sourceRecordId": "biology-bat-mammal",
     "sourceId": "animal-diversity-web",
-    "sourceLabel": "Animal Diversity Web"
+    "sourceLabel": "Animal Diversity Web",
+    "sciencePrompt": "Bats are capable of powered flight, but which vertebrate class includes them?"
   },
   {
     "id": "biology-whale-breathing",
@@ -1201,7 +1203,8 @@
     "topic": "Animal Biology & Ecology",
     "sourceRecordId": "biology-whale-breathing",
     "sourceId": "animal-diversity-web",
-    "sourceLabel": "Animal Diversity Web"
+    "sourceLabel": "Animal Diversity Web",
+    "sciencePrompt": "Which organs do whales use to exchange gases when they surface for air?"
   },
   {
     "id": "biology-insect-legs",
@@ -1229,7 +1232,8 @@
     "topic": "Animal Biology & Ecology",
     "sourceRecordId": "biology-insect-legs",
     "sourceId": "animal-diversity-web",
-    "sourceLabel": "Animal Diversity Web"
+    "sourceLabel": "Animal Diversity Web",
+    "sciencePrompt": "An adult insect has three pairs of legs. How many legs is that in total?"
   },
   {
     "id": "biology-spider-arachnid",
@@ -1257,7 +1261,8 @@
     "topic": "Animal Biology & Ecology",
     "sourceRecordId": "biology-spider-arachnid",
     "sourceId": "animal-diversity-web",
-    "sourceLabel": "Animal Diversity Web"
+    "sourceLabel": "Animal Diversity Web",
+    "sciencePrompt": "Which class of arthropods includes spiders, scorpions and ticks?"
   },
   {
     "id": "biology-shark-skeleton",
@@ -1285,7 +1290,8 @@
     "topic": "Animal Biology & Ecology",
     "sourceRecordId": "biology-shark-skeleton",
     "sourceId": "animal-diversity-web",
-    "sourceLabel": "Animal Diversity Web"
+    "sourceLabel": "Animal Diversity Web",
+    "sciencePrompt": "Which flexible connective tissue provides the main support for a shark's skeleton?"
   },
   {
     "id": "biology-frog-class",
@@ -1313,7 +1319,8 @@
     "topic": "Animal Biology & Ecology",
     "sourceRecordId": "biology-frog-class",
     "sourceId": "animal-diversity-web",
-    "sourceLabel": "Animal Diversity Web"
+    "sourceLabel": "Animal Diversity Web",
+    "sciencePrompt": "Frogs, toads and salamanders are members of which vertebrate class?"
   },
   {
     "id": "biology-octopus-phylum",
@@ -1341,7 +1348,8 @@
     "topic": "Animal Biology & Ecology",
     "sourceRecordId": "biology-octopus-phylum",
     "sourceId": "animal-diversity-web",
-    "sourceLabel": "Animal Diversity Web"
+    "sourceLabel": "Animal Diversity Web",
+    "sciencePrompt": "Octopuses, squids and snails are grouped in which animal phylum?"
   },
   {
     "id": "biology-nocturnal",
@@ -1369,7 +1377,8 @@
     "topic": "Animal Biology & Ecology",
     "sourceRecordId": "biology-nocturnal",
     "sourceId": "animal-diversity-web",
-    "sourceLabel": "Animal Diversity Web"
+    "sourceLabel": "Animal Diversity Web",
+    "sciencePrompt": "An animal that does most of its activity at night is described by what ecological term?"
   },
   {
     "id": "biology-migration",
@@ -1397,7 +1406,8 @@
     "topic": "Animal Biology & Ecology",
     "sourceRecordId": "biology-migration",
     "sourceId": "animal-diversity-web",
-    "sourceLabel": "Animal Diversity Web"
+    "sourceLabel": "Animal Diversity Web",
+    "sciencePrompt": "What is the term for a seasonal journey between regions, often linked to feeding or reproduction?"
   },
   {
     "id": "geo-largest-continent-asia",
