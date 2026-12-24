@@ -17,11 +17,11 @@ import {
   verifyPracticeToken,
 } from "@/lib/quiz-packs/service";
 
-describe("TRC Multi-Field Quiz Question Packs Engine (560,079+ addressable variants)", () => {
+describe("TRC Multi-Field Quiz Question Packs Engine (560,131+ addressable variants)", () => {
   it("exposes 18 fields and accurately counts generated question variations", () => {
     expect(QUIZ_PACK_CATALOG.length).toBe(18);
     expect(ALL_QUIZ_PACK_IDS.length).toBe(18);
-    expect(TOTAL_QUIZ_PACK_QUESTIONS).toBe(560_079);
+    expect(TOTAL_QUIZ_PACK_QUESTIONS).toBe(560_131);
     for (const pack of QUIZ_PACK_CATALOG) {
       expect(pack.questionCount).toBe(QUIZ_PACK_COUNTS[pack.id]);
       expect(pack.questionCount).toBeGreaterThanOrEqual(4_000);
@@ -165,6 +165,21 @@ describe("TRC Multi-Field Quiz Question Packs Engine (560,079+ addressable varia
     expect(getPackQuestionAt("sports_athletics", 20_023).prompt).toBe("Under the 2026/27 Laws, what may the referee use when a throw-in is being excessively delayed?");
     expect(getPackQuestionAt("sports_athletics", 20_027).prompt).toBe("If a substituted player does not leave within the 2026/27 ten-second limit, when may the replacement enter?");
     expect(getPackQuestionAt("sports_athletics", 20_022).id).toBe("qpk:sports_athletics:20022");
+  });
+
+
+  it("extends specialist Football, Lagos, Afrobeats and Nollywood packs without changing earlier indices", () => {
+    expect(getPackQuestionAt("sports_athletics", 20_028).prompt).toBe("An attacker is in an offside position. A defender has time, a clear view and control, then deliberately attempts a clearance but miskicks it to that attacker. Has the defender's deliberate play normally reset the offside phase?");
+    expect(getPackQuestionAt("sports_athletics", 20_040).prompt).toBe("A player takes a corner kick and, after the ball has clearly moved, touches it again before any other player does. What is the restart?");
+    expect(getPackQuestionAt("naija_culture", 26_025).prompt).toBe("In the historical IBILE grouping used for Lagos' former administrative divisions, what do the letters refer to?");
+    expect(getPackQuestionAt("naija_culture", 26_037).prompt).toBe("What problem is the Lagos First and Last Mile bus scheme designed to solve for commuters?");
+    expect(getPackQuestionAt("music_film_arts", 18_038).prompt).toBe("In an Afrobeat arrangement, a short rhythmic figure repeats steadily through much of the performance. What is this repeated musical pattern called?");
+    expect(getPackQuestionAt("music_film_arts", 18_050).prompt).toBe("A bass line repeats one phrase, guitars play a separate chopping figure, and percussion keeps its own pattern. Why can this still sound like one coherent groove?");
+    expect(getPackQuestionAt("music_film_arts", 18_051).prompt).toBe("A film is generally suitable for viewing, but some scenes may be unsuitable for young children. Which NFVCB symbol best communicates that parents should guide younger viewers?");
+    expect(getPackQuestionAt("music_film_arts", 18_063).prompt).toBe("A film has received an age classification, but the company wants to distribute or exhibit films commercially. What additional regulatory requirement does NFVCB identify?");
+    expect(getPackQuestionAt("sports_athletics", 20_027).id).toBe("qpk:sports_athletics:20027");
+    expect(getPackQuestionAt("naija_culture", 26_024).id).toBe("qpk:naija_culture:26024");
+    expect(getPackQuestionAt("music_film_arts", 18_037).id).toBe("qpk:music_film_arts:18037");
   });
 
   it("distributes correct answers across A/B/C/D without index bias", () => {
