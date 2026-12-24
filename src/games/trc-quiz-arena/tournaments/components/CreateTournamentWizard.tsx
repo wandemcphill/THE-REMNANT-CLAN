@@ -929,7 +929,7 @@ export const CreateTournamentWizard: React.FC<CreateTournamentWizardProps> = ({
 
               <div>
                 <div className="text-xs font-bold uppercase tracking-wider text-slate-200 mb-2">
-                  Trivia Category ({QUIZ_CATEGORIES.length} Topics Available)
+                  {lockedCategory ? 'IELTS Prep Quiz Question Pool' : `Trivia Category (${QUIZ_CATEGORIES.length} Topics Available)`}
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
                   {QUIZ_CATEGORIES.map((cat) => {
