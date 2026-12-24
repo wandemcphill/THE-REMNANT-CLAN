@@ -21,7 +21,7 @@ export const QUIZ_PACK_COUNTS: Record<QuizPackId, number> = {
   computing_tech: 44_013,
   english_literature: 32_010,
   business_finance: 28_010,
-  sports_athletics: 20_023,
+  sports_athletics: 20_028,
   music_film_arts: 18_038,
   law_civics: 15_010,
   logic_puzzles: 28_010,
