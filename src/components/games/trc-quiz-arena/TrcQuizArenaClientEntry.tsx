@@ -12,7 +12,7 @@ import {
   saveCosmeticProfileHttp,
   type QuizArenaMeBundle,
 } from "@/games/trc-quiz-arena/services/httpAdapters";
-import type { TrcUserIdentity } from "@/games/trc-quiz-arena/types";
+import type { SpecificCategoryId, TrcUserIdentity } from "@/games/trc-quiz-arena/types";
 
 const TrcQuizArena = dynamic(
   () => import("@/games/trc-quiz-arena/TrcQuizArena").then((m) => m.TrcQuizArena),
@@ -37,9 +37,14 @@ export interface TrcQuizArenaRouteInitial {
 
 export function TrcQuizArenaClientEntry({
   initial,
+  lockedCategory,
 }: {
   initial: TrcQuizArenaRouteInitial;
+  lockedCategory?: SpecificCategoryId;
 }) {
+  const arenaBasePath = lockedCategory === "english-language"
+    ? "/quizzes/ielts-prep-quiz"
+    : "/quizzes/trc-quiz-arena";
   const router = useRouter();
   const [me, setMe] = useState<QuizArenaMeBundle | null>(null);
   const [meLoaded, setMeLoaded] = useState(false);
@@ -142,15 +147,15 @@ export function TrcQuizArenaClientEntry({
               <span>Return to Quiz Hub</span>
             </Link>
             <Link
-              href="/quizzes/trc-quiz-arena"
+              href={arenaBasePath}
               data-testid="qa-nav-arena-home"
               className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 px-2.5 py-1.5 font-semibold text-slate-200"
             >
               <Gamepad2 className="h-3.5 w-3.5 text-[#F5B731]" aria-hidden="true" />
-              <span>Arena Hub</span>
+              <span>{lockedCategory === "english-language" ? "IELTS Prep Quiz" : "Arena Hub"}</span>
             </Link>
             <Link
-              href="/quizzes/trc-quiz-arena/tournaments"
+              href={`${arenaBasePath}/tournaments`}
               data-testid="qa-nav-tournaments"
               className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 px-2.5 py-1.5 font-semibold text-sky-200"
             >
@@ -210,6 +215,7 @@ export function TrcQuizArenaClientEntry({
           initialSpectateToken={initial.spectateToken}
           tournamentService={tournamentService}
           soloClient={soloClient}
+          lockedCategory={lockedCategory}
           initialCosmeticProfile={me?.profile}
           onSaveCosmeticProfile={me?.authenticated ? handleSaveCosmetics : undefined}
           onExit={handleExit}
