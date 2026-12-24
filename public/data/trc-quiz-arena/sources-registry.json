@@ -504,5 +504,137 @@
     "ingestedAt": "2026-12-24",
     "verificationStatus": "official-reference",
     "attribution": "The Metropolitan Museum of Art — visual arts, sculpture and artistic techniques"
+  },
+  {
+    "sourceId": "ifab-laws-2025-26",
+    "publisher": "The International Football Association Board",
+    "title": "Laws of the Game 2025/26 — Offside, Fouls and Restarts",
+    "url": "https://www.theifab.com/law-changes/2025-26/",
+    "licence": "Official football Laws of the Game reference; TRC-authored question wording",
+    "dataYear": 2025,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "The IFAB — Laws of the Game 2025/26, including offside, goalkeeper time limits and corner kicks"
+  },
+  {
+    "sourceId": "fifa-nigeria-football",
+    "publisher": "FIFA",
+    "title": "Nigeria's Historic 1996 Olympic Football Gold",
+    "url": "https://www.fifa.com/en/tournaments/olympicgames/paris2024/articles/nigeria-triumph-atlanta-1996",
+    "licence": "FIFA official historical reference; TRC-authored question wording",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "FIFA — Nigeria's 1996 Olympic football triumph and match history"
+  },
+  {
+    "sourceId": "lagos-resilience-history",
+    "publisher": "Lagos State Government",
+    "title": "Lagos Resilience Strategy — A Journey Through Time",
+    "url": "https://lasbca.lagosstate.gov.ng/wp-content/uploads/2021/05/Lagos_Resilience_Strategy.pdf",
+    "licence": "Official public government strategy; TRC-authored question wording",
+    "dataYear": 2021,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "Lagos State Government — historical timeline and urban development of Lagos"
+  },
+  {
+    "sourceId": "national-theatre-lagos",
+    "publisher": "National Theatre Nigeria",
+    "title": "Our Story — National Theatre Lagos",
+    "url": "https://www.nationaltheatre.gov.ng/ourstory",
+    "licence": "Official institutional history; TRC-authored question wording",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "National Theatre Nigeria — Iganmu location, architecture, opening and FESTAC '77"
+  },
+  {
+    "sourceId": "nico-eyo-festival",
+    "publisher": "National Institute for Cultural Orientation",
+    "title": "Eyo Festival of Lagos",
+    "url": "https://nico.gov.ng/eyo-festival-of-lagos/",
+    "licence": "Official cultural education reference; TRC-authored question wording",
+    "dataYear": 2014,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "NICO — Eyo Festival, Isale Eko traditions and cultural occasions"
+  },
+  {
+    "sourceId": "lagos-blue-line",
+    "publisher": "The State House, Abuja",
+    "title": "President Buhari Inaugurates Phase 1 of Lagos Blue Rail Line",
+    "url": "https://statehouse.gov.ng/president-buhari-inaugurates-phase-1-of-lagos-blue-rail-line-takes-train-ride/",
+    "licence": "Official public government release; TRC-authored question wording",
+    "dataYear": 2023,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "The State House — Phase 1 Blue Line route, length and five stations"
+  },
+  {
+    "sourceId": "cambridge-afrobeat-guide",
+    "publisher": "Cambridge International Education",
+    "title": "Music 0978 — Teacher Guide: Afrobeat and Musical Features",
+    "url": "https://www.cambridgeinternational.org/Images/597090-2022-teachers-guide-to-set-works-and-the-world-focus-for-2022.pdf",
+    "licence": "Educational reference; TRC-authored question wording",
+    "dataYear": 2022,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "Cambridge International — Afrobeat history, instrumentation, polyrhythm and call-and-response"
+  },
+  {
+    "sourceId": "grammy-afrobeats-guide",
+    "publisher": "The Recording Academy / GRAMMY.com",
+    "title": "The Evolution of Afrobeats in 10 Songs",
+    "url": "https://www.grammy.com/news/afrobeats-evolution-wizkid-rema-wande-coal-olamide-asake/",
+    "licence": "Editorial music history reference; TRC-authored question wording",
+    "dataYear": 2025,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "The Recording Academy — modern Afrobeats history and genre evolution"
+  },
+  {
+    "sourceId": "musicinafrica-afrobeats",
+    "publisher": "Music In Africa",
+    "title": "From Nigeria to the World: Afrobeats Is Having a Global Moment",
+    "url": "https://musicinafrica.net/node/216338",
+    "licence": "Music journalism and research reference; TRC-authored question wording",
+    "dataYear": 2022,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "Music In Africa — Afrobeats and Fela Kuti's Afrobeat distinction"
+  },
+  {
+    "sourceId": "oxford-nollywood",
+    "publisher": "Oxford Bibliographies in African Studies",
+    "title": "Nollywood — Noah Tsika",
+    "url": "https://academic.oup.com/reference/62328/reference-article-abstract/553809173",
+    "licence": "Academic reference; TRC-authored question wording",
+    "dataYear": 2017,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "Oxford Bibliographies — Nollywood's naming, video-film history and television roots"
+  },
+  {
+    "sourceId": "open-university-nollywood",
+    "publisher": "The Open University",
+    "title": "Nollywood Film Industry and the African Diaspora",
+    "url": "https://university.open.ac.uk/arts/research/ferguson-centre/research-projects/completed-research-projects/nollywood-film-industry-and-african-diaspora-uk-3",
+    "licence": "University research reference; TRC-authored question wording",
+    "dataYear": 2016,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "The Open University — theatre-to-screen transition and early Nigerian video-film industry"
+  },
+  {
+    "sourceId": "nfvcb-nollywood",
+    "publisher": "National Film and Video Censors Board",
+    "title": "NFVCB — Statutory Mandate and Film Classification",
+    "url": "https://nfvcb.gov.ng/about",
+    "licence": "Official Nigerian government regulatory reference; TRC-authored question wording",
+    "dataYear": 2026,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "NFVCB — Act 85 of 1993, classification mandate and film/video outlet registration"
   }
 ]
