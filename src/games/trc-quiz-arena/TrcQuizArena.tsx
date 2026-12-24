@@ -106,6 +106,7 @@ export interface TrcQuizArenaHostProps extends TrcQuizArenaProps {
   initialView?: 'lobby' | 'tournaments' | 'profile';
   initialRoomSlug?: string | null;
   initialSpectateToken?: string;
+  lockedCategory?: import('./types').SpecificCategoryId;
   tournamentService?: import('./tournaments/TournamentService').TournamentService;
   soloClient?: import('./services/httpAdapters').SoloServerClient;
   initialCosmeticProfile?: {
