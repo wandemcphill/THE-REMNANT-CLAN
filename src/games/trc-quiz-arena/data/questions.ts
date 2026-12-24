@@ -63,6 +63,7 @@ export const QUESTION_BANK: QuizQuestion[] = [
   ...rotateOptionsDeterministically(FOOTBALL_QUESTIONS),
   ...rotateOptionsDeterministically(BIBLE_QUIZ_QUESTIONS),
   ...rotateOptionsDeterministically(EXPANSION_PACK_QUESTIONS),
+  ...ENGLISH_QUESTION_FALLBACK,
 ];
 
 export interface QuestionValidationResult {
