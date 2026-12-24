@@ -8,6 +8,7 @@ import { GiftStageOverlayHost } from "@/components/gifts/GiftStageOverlayHost";
 import { ReactionBar } from "@/components/stickers/ReactionBar";
 import { GameSessionProvider, useGameSession } from "./GameSessionProvider";
 import { GodotGameFrame } from "./GodotGameFrame";
+import { useLiveGamePresence } from "@/components/games/LiveGamePresence";
 
 const READY_TIMEOUT_MS = 45_000;
 
@@ -28,6 +29,10 @@ type GiftRecipient = { userId: string; name: string };
 
 function Stage({ matchId, viewerUserId, giftRecipients }: { matchId: string; viewerUserId?: string; giftRecipients: GiftRecipient[] }) {
   const { status, gameReady, settings, updateSettings, reconnect, frameKey, sendGiftCue, giftPickerOpen, openGiftPicker, closeGiftPicker } = useGameSession();
+  useLiveGamePresence(
+    "property-tycoon",
+    Boolean(viewerUserId) && gameReady && status.phase !== "error" && status.phase !== "ended",
+  );
   const shell = useRef<HTMLDivElement | null>(null);
   const [timedOut, setTimedOut] = useState(false);
   const [supported] = useState(() => webglAvailable());

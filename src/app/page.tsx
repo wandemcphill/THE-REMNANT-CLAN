@@ -26,6 +26,7 @@ import {
 import { PageFrame } from "@/components/layout/PageChrome";
 import { GameArtworkPlate } from "@/components/games/GameArtworkPlate";
 import { FeaturedGamesRail } from "@/components/games/FeaturedGamesRail";
+import { LivePlayersBadge } from "@/components/games/LiveGamePresence";
 import { ConnectionsStoryPreview } from "@/components/connections/ConnectionsStoryPreview";
 import { QuizExperienceStickerCover } from "@/components/quizzes/QuizExperienceStickerCover";
 import { AjoAdvertPreview, RaffleWinsAdvertPreview } from "@/components/home/FeaturedFinanceAdverts";
@@ -168,6 +169,7 @@ export default async function HomePage() {
                 <Link href="/quizzes/trc-quiz-arena" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#F5C542] px-5 py-2.5 text-xs font-black text-[#090D19] transition hover:brightness-110">
                   Enter TRC Quiz Arena <ArrowRight className="h-4 w-4" />
                 </Link>
+                <LivePlayersBadge activityId="trc-quiz-arena" compact />
                 <span className="text-[11px] font-semibold text-[#AEBBD3]">Guest quick play · Sign in for history &amp; tournaments</span>
               </div>
             </div>
@@ -199,6 +201,7 @@ export default async function HomePage() {
                 <Link href="/quizzes/ielts-prep-quiz" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-violet-300 px-5 py-2.5 text-xs font-black text-[#100C29] transition hover:brightness-110">
                   Start IELTS Prep Quiz <ArrowRight className="h-4 w-4" />
                 </Link>
+                <LivePlayersBadge activityId="practice-studio" compact />
                 <span className="text-[11px] font-semibold text-[#AEBBD3]">Three Arena modes · Computer opponents · Tournaments · Spectators</span>
               </div>
             </div>

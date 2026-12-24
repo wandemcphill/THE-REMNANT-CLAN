@@ -9,6 +9,7 @@ import "./globals.css";
 import { getSiteUrl, organizationJsonLd } from "@/lib/seo";
 import { AppShell } from "@/components/layout/AppShell";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
+import { LiveGamePresenceProvider } from "@/components/games/LiveGamePresence";
 import { PREHYDRATION_WORLD_SCRIPT } from "@/lib/layout/world-config";
 import type { ClanSettings } from "@/types/database";
 
@@ -125,7 +126,8 @@ export default function RootLayout({
           }}
         />
         <ThemeProvider>
-          <AppShell
+          <LiveGamePresenceProvider>
+            <AppShell
             currentUser={null}
             settings={DEFAULT_SETTINGS}
             initialUnreadDmCount={0}
@@ -135,7 +137,8 @@ export default function RootLayout({
             hasTreasuryAccess={false}
           >
             {children}
-          </AppShell>
+            </AppShell>
+          </LiveGamePresenceProvider>
         </ThemeProvider>
       </body>
     </html>

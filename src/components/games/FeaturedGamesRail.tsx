@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Keyboard, ShieldAlert } from "lucide-react";
 import { GameArtworkPlate } from "@/components/games/GameArtworkPlate";
+import { LivePlayersBadge } from "@/components/games/LiveGamePresence";
 import type { TrcGameCatalogItem } from "@/lib/products/catalog";
 
 export type FeaturedGamesRailItem = Pick<
@@ -158,8 +159,11 @@ export function FeaturedGamesRail({
                       ))}
                     </ul>
                   </div>
-                  <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-2">
-                    <p className="truncate text-[10px] font-semibold text-[#93A7CC]">{game.players}</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <p className="truncate text-[10px] font-semibold text-[#93A7CC]">{game.players}</p>
+                      <LivePlayersBadge activityId={game.id} compact />
+                    </div>
                     <span className="shrink-0 text-[10px] font-extrabold uppercase tracking-wide text-[#99BDFF]">
                       Open game <ArrowRight className="ml-1 inline h-3 w-3" />
                     </span>

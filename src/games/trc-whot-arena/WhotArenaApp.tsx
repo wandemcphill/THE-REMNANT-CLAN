@@ -35,6 +35,7 @@ import {
 import { GiftPickerModal } from '@/components/gifts/GiftPickerModal';
 import { GiftStageOverlayHost } from '@/components/gifts/GiftStageOverlayHost';
 import { GameViewSwitch, useGameViewPreference } from '@/components/games/GameViewPreference';
+import { useLiveGamePresence } from '@/components/games/LiveGamePresence';
 import { AvatarPreview3D } from '@/games/trc-whot-arena/components/AvatarPreview3D';
 import { CardThemeGallery3D } from '@/games/trc-whot-arena/components/CardThemeGallery3D';
 import { LeaderboardPanel, QuickMatchPanel, RequestsPanel, RoomsPanel, TournamentsPanel } from '@/games/trc-whot-arena/components/ArenaOnlinePanels';
@@ -194,6 +195,7 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
   const settledRef = useRef<Set<string>>(new Set());
   const reactionTargetRef = useRef<(userId: string) => string>(() => 'Player');
 
+  useLiveGamePresence("whot", screen === "playing");
   const isOnline = screen === 'playing' && onlineMatchId !== null;
   // The lounge remains the default shell outside a live match; during a match only the chosen renderer is mounted.
   const shouldRender3D = screen !== 'playing' || whotViewMode === '3d';

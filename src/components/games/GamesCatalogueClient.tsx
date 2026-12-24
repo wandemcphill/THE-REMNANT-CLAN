@@ -15,6 +15,7 @@ import {
   UserRoundCheck,
 } from "lucide-react";
 import { GameArtworkPlate } from "@/components/games/GameArtworkPlate";
+import { LivePlayersBadge } from "@/components/games/LiveGamePresence";
 import { AnimatedStickerCover } from "@/components/discovery/AnimatedStickerCover";
 import {
   ACCENT_STYLES,
@@ -335,10 +336,13 @@ function GameCard({
 
       <div className="flex flex-1 flex-col gap-4 p-4 sm:p-5">
         <div className="space-y-2">
-          <div>
-            <h2 className="font-display text-lg font-black text-white sm:text-xl">
-              {game.title}
-            </h2>
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-display text-lg font-black text-white sm:text-xl">
+                {game.title}
+              </h2>
+              <LivePlayersBadge activityId={game.id} compact />
+            </div>
             <p className="text-xs font-semibold text-[#93A7CC]">{game.subtitle}</p>
           </div>
           <p className="text-xs leading-relaxed text-[#D5E0F5] sm:text-sm">

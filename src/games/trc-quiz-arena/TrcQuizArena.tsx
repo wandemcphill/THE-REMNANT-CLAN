@@ -19,6 +19,7 @@ import type {
   TrcUserIdentity,
 } from './types';
 import { CATEGORY_LABEL_MAP } from './data/categories';
+import { useLiveGamePresence } from '@/components/games/LiveGamePresence';
 import { QUESTION_BANK, validateQuestionBank } from './data/questions';
 import {
   loadBankManifest,
@@ -201,6 +202,10 @@ export const TrcQuizArena: React.FC<TrcQuizArenaHostProps> = ({
       initialStats.gamesPlayed
     )
   );
+  const isActiveRound =
+    !state.isPaused &&
+    !["LOBBY", "MODE_CONFIG", "CATEGORY_SELECT", "PROFILE_STUDIO", "TOURNAMENTS", "READY", "RESULTS"].includes(state.phase);
+  useLiveGamePresence(lockedCategory ? "practice-studio" : "trc-quiz-arena", isActiveRound);
 
   const [muted, setMuted] = useState<boolean>(savedPrefs.muted);
   const [voiceEnabled, setVoiceEnabled] = useState<boolean>(

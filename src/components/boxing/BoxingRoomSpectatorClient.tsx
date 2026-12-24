@@ -7,6 +7,7 @@ import type { AuthoritativeInputCommand } from "@/lib/boxing/combat-authority";
 import type { BoxingRoomRecord } from "@/lib/boxing/ecosystem-types";
 import type { FighterRecord } from "@/lib/boxing/types";
 import { MatchHighlightStudioModal } from "./MatchHighlightStudioModal";
+import { useLiveGamePresence } from "@/components/games/LiveGamePresence";
 
 interface BoxingRoomSpectatorClientProps {
   initialRoom: BoxingRoomRecord;
@@ -27,6 +28,7 @@ export function BoxingRoomSpectatorClient({
   const myIds = new Set(myFighters.map((f) => f.id));
   const isParticipant =
     myIds.has(room.redFighterId) || (room.blueFighterId ? myIds.has(room.blueFighterId) : false);
+  useLiveGamePresence("boxing", isAuthenticated && isParticipant && room.status === "live");
 
   const refresh = useCallback(async () => {
     const res = await fetch(`/api/boxing/rooms/${room.id}`, { cache: "no-store" });

@@ -17,6 +17,7 @@ import { reportJapaEvent } from '@/lib/japa/telemetry';
 import { JapaDeviceGate } from './JapaDeviceGate';
 import { JapaErrorBoundary } from './JapaErrorBoundary';
 import { JapaLoadingScreen } from './JapaStageScreens';
+import { useLiveGamePresence } from '@/components/games/LiveGamePresence';
 
 const JapaWorldModule = dynamic(
   () => import('@/games/japa/studio/JapaWorldModule').then((mod) => mod.JapaWorldModule),
@@ -33,6 +34,7 @@ function MountedJapaModule({
   identity: JapaTrcIdentity;
   hostAdapter: TrcJapaHostAdapter;
 }) {
+  useLiveGamePresence("japa", true);
   // Host ports read local storage, so build them only once the device gate has passed.
   const ports = useMemo(() => {
     const id = hostAdapter.getAuthenticatedIdentity();

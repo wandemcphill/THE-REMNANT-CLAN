@@ -25,6 +25,7 @@ import type {
 } from "@/lib/quiz-packs/types";
 import { StatusBanner } from "@/components/ui/StatePrimitives";
 import { QuizPackStickerCover } from "@/components/quizzes/QuizPackStickerCover";
+import { useLiveGamePresence } from "@/components/games/LiveGamePresence";
 
 interface PracticeQuestionClient {
   id: string;
@@ -101,6 +102,7 @@ export function QuizPackPracticeStudio() {
   }, [fieldGroup, packSearch]);
 
   const currentQuestion = questions[currentIndex] ?? null;
+  useLiveGamePresence("practice-studio", Boolean(practiceToken && !completed && currentQuestion));
   const currentOutcome = currentQuestion ? outcomes[currentQuestion.id] ?? null : null;
 
   const startRound = useCallback(
