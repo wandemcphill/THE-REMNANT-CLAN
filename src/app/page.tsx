@@ -173,6 +173,51 @@ export default async function HomePage() {
             </div>
           </div>
         </section>
+        <section
+          aria-labelledby="homepage-ielts-prep-quiz-heading"
+          className="relative isolate overflow-hidden rounded-3xl border border-violet-300/30 bg-gradient-to-br from-[#171236] via-[#101A3A] to-[#071024] shadow-[0_22px_60px_-34px_rgba(167,139,250,0.4)]"
+        >
+          <div className="grid grid-cols-1 gap-6 p-6 sm:p-8 lg:grid-cols-12 lg:items-center lg:p-9">
+            <div className="space-y-3 lg:col-span-7">
+              <p className="text-[11px] font-black uppercase tracking-[0.18em] text-violet-300">
+                English learning meets the TRC game-show stage
+              </p>
+              <h2 id="homepage-ielts-prep-quiz-heading" className="font-display text-2xl font-black leading-tight text-white sm:text-3xl">
+                IELTS Prep Quiz
+              </h2>
+              <p className="max-w-2xl text-sm leading-relaxed text-[#D5E0F5]">
+                Build confidence for IELTS and everyday communication with thousands of original English practice questions. Train your listening, reading, writing and speaking, strengthen grammar and vocabulary, and learn from every answer.
+              </p>
+              <div className="flex flex-wrap gap-2 pt-1">
+                {["Listening", "Reading", "Writing", "Speaking", "Grammar", "Vocabulary", "Pronunciation"].map((skill) => (
+                  <span key={skill} className="rounded-full border border-violet-200/20 bg-violet-300/10 px-3 py-1.5 text-[11px] font-bold text-violet-100">
+                    {skill}
+                  </span>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <Link href="/quizzes/ielts-prep-quiz" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-violet-300 px-5 py-2.5 text-xs font-black text-[#100C29] transition hover:brightness-110">
+                  Start IELTS Prep Quiz <ArrowRight className="h-4 w-4" />
+                </Link>
+                <span className="text-[11px] font-semibold text-[#AEBBD3]">Three Arena modes · Computer opponents · Tournaments · Spectators</span>
+              </div>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-3 lg:col-span-5 lg:grid-cols-1">
+              <div className="rounded-2xl border border-white/10 bg-black/20 p-3">
+                <p className="text-xs font-extrabold text-violet-100">Speed Challenge</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-[#B8C5DD]">Think quickly, answer accurately and protect your score.</p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-black/20 p-3">
+                <p className="text-xs font-extrabold text-violet-100">Risk &amp; Reward</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-[#B8C5DD]">Wrong answers carry consequences, so choose when to risk your progress.</p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-black/20 p-3">
+                <p className="text-xs font-extrabold text-violet-100">Elada Ladder</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-[#B8C5DD]">Climb the English ladder against computer challengers and keep your run alive.</p>
+              </div>
+            </div>
+          </div>
+        </section>
         <Suspense fallback={<GiveawaysSpotlightFallback />}>
           <HomeGiveawaysSection userId={userId} />
         </Suspense>
