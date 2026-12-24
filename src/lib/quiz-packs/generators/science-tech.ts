@@ -18,11 +18,13 @@ import {
   NETWORK_PORTS,
 } from "@/lib/quiz-packs/data/computing-english";
 import type { CanonicalPackQuestion } from "@/lib/quiz-packs/types";
+import { generateSharedWorldKnowledgeQuestion } from "@/lib/quiz-packs/generators/shared-world-knowledge";
 
 /**
  * Generates any of the 40,000 Chemistry & Periodic Table questions (0..39,999).
  */
 export function generateChemistryQuestion(index: number): CanonicalPackQuestion {
+  if (index >= 40_000) return generateSharedWorldKnowledgeQuestion("science_chemistry", index - 40_000);
   const bucket = index % 5;
   const k = Math.floor(index / 5);
 
@@ -193,6 +195,7 @@ export function generateChemistryQuestion(index: number): CanonicalPackQuestion 
  * Generates any of the 36,000 Physics & Engineering questions (0..35,999).
  */
 export function generatePhysicsQuestion(index: number): CanonicalPackQuestion {
+  if (index >= 36_000) return generateSharedWorldKnowledgeQuestion("science_physics", index - 36_000);
   const bucket = index % 6;
   const k = Math.floor(index / 6);
 
@@ -371,6 +374,7 @@ export function generatePhysicsQuestion(index: number): CanonicalPackQuestion {
  * Generates any of the 24,000 Biology, Medicine & Health questions (0..23,999).
  */
 export function generateBiologyQuestion(index: number): CanonicalPackQuestion {
+  if (index >= 24_000) return generateSharedWorldKnowledgeQuestion("science_biology", index - 24_000);
   const bucket = index % 4;
   const k = Math.floor(index / 4);
 
@@ -515,6 +519,7 @@ export function generateBiologyQuestion(index: number): CanonicalPackQuestion {
  * Generates any of the 18,000 Astronomy & Space Exploration questions (0..17,999).
  */
 export function generateAstronomyQuestion(index: number): CanonicalPackQuestion {
+  if (index >= 18_000) return generateSharedWorldKnowledgeQuestion("astronomy_space", index - 18_000);
   const bucket = index % 3;
   const k = Math.floor(index / 3);
 
@@ -604,6 +609,7 @@ export function generateAstronomyQuestion(index: number): CanonicalPackQuestion 
  * Generates any of the 44,000 Computing, Coding & Cybersecurity questions (0..43,999).
  */
 export function generateComputingQuestion(index: number): CanonicalPackQuestion {
+  if (index >= 44_000) return generateSharedWorldKnowledgeQuestion("computing_tech", index - 44_000);
   const bucket = index % 6;
   const k = Math.floor(index / 6);
 

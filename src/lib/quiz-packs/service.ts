@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import type { QuestionRecord } from "@/lib/arena/question-bank";
 import type { ChaseQuestionItem } from "@/lib/games/chase-question-seed";
 import {
@@ -34,6 +34,7 @@ import {
   generatePhysicsQuestion,
 } from "@/lib/quiz-packs/generators/science-tech";
 import { createSeededRng } from "@/lib/quiz-packs/prng";
+import { getSharedWorldKnowledgeQuestionCount } from "@/lib/quiz-packs/generators/shared-world-knowledge";
 import type {
   CanonicalPackQuestion,
   DrawPackQuestionsInput,
@@ -62,7 +63,7 @@ const PACK_GENERATORS: Record<QuizPackId, (index: number) => CanonicalPackQuesti
 };
 
 /**
- * O(1) deterministic retrieval of any question in the 559,500+ multi-field catalog.
+ * O(1) deterministic retrieval of any addressable question variation in the 559,642+ multi-field catalog.
  * Server-only module: never import from a client component.
  */
 export function getPackQuestionAt(
@@ -95,6 +96,28 @@ export function getPackQuestionById(id: string): CanonicalPackQuestion | null {
  * Draws `count` unique, non-repeating, family-deduplicated questions across one or
  * more fields, optionally filtered by difficulty (`easy | medium | hard | mixed`).
  */
+
+/**
+ * Canonical prompt+answer identity prevents distractor rotations from making
+ * one underlying learning fact look like a new question. Omitting the pack ID
+ * also lets related subjects share the same exposure history.
+ */
+export function getCanonicalPackQuestionFamilyId(
+  question: CanonicalPackQuestion,
+): string {
+  const normalize = (value: string) =>
+    value
+      .normalize("NFKC")
+      .toLocaleLowerCase("en")
+      .replace(/[’'`]/g, "'")
+      .replace(/[^\p{L}\p{N}]+/gu, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  const answer = question.options[question.correctIndex] ?? "";
+  const fingerprint = `${normalize(question.prompt)}::${normalize(answer)}`;
+  return `qfam-semantic-${createHash("sha256").update(fingerprint).digest("hex").slice(0, 24)}`;
+}
+
 export function drawPackQuestions(
   input: DrawPackQuestionsInput,
 ): CanonicalPackQuestion[] {
@@ -111,7 +134,7 @@ export function drawPackQuestions(
   const difficulty = input.difficulty ?? "mixed";
   const rng = createSeededRng(`draw:${input.seed}:${packIds.join(",")}:${difficulty}`);
   const seenFamilies = new Set<string>(input.excludeFamilyIds ?? []);
-  const seenPrompts = new Set<string>();
+  const seenQuestions = new Set<string>();
   const out: CanonicalPackQuestion[] = [];
 
   // Round-robin across requested packs with random index sampling so multi-field draws stay balanced
@@ -119,18 +142,28 @@ export function drawPackQuestions(
   for (let attempt = 0; attempt < maxAttempts && out.length < count; attempt += 1) {
     const packId = packIds[(attempt + Math.floor(rng() * packIds.length)) % packIds.length];
     const packSize = QUIZ_PACK_COUNTS[packId];
-    const idx = Math.floor(rng() * packSize);
-    const q = getPackQuestionAt(packId, idx);
+    const sharedCount = getSharedWorldKnowledgeQuestionCount(packId);
+    const basePackSize = Math.max(1, packSize - sharedCount);
+    // Curated learning facts are intentionally weighted into rounds instead of
+    // disappearing inside a tiny tail of hundreds of thousands of generated slots.
+    const chooseSharedFact = sharedCount > 0 && rng() < 0.18;
+    const idx = chooseSharedFact
+      ? basePackSize + Math.floor(rng() * sharedCount)
+      : Math.floor(rng() * basePackSize);
+    const generated = getPackQuestionAt(packId, idx);
+    const familyId = getCanonicalPackQuestionFamilyId(generated);
+    const q = { ...generated, questionFamilyId: familyId };
 
     if (difficulty !== "mixed" && q.difficulty !== difficulty) {
       continue;
     }
-    if (seenFamilies.has(q.questionFamilyId)) continue;
-    const normPrompt = q.prompt.toLowerCase();
-    if (seenPrompts.has(normPrompt)) continue;
+    if (seenFamilies.has(familyId)) continue;
+    const answer = q.options[q.correctIndex];
+    const questionKey = `${q.prompt.normalize("NFKC").toLowerCase()}::${answer.normalize("NFKC").toLowerCase()}`;
+    if (seenQuestions.has(questionKey)) continue;
 
-    seenFamilies.add(q.questionFamilyId);
-    seenPrompts.add(normPrompt);
+    seenFamilies.add(familyId);
+    seenQuestions.add(questionKey);
     out.push(q);
   }
 
@@ -139,12 +172,14 @@ export function drawPackQuestions(
     for (let attempt = 0; attempt < count * 20 && out.length < count; attempt += 1) {
       const packId = packIds[attempt % packIds.length];
       const idx = Math.floor(rng() * QUIZ_PACK_COUNTS[packId]);
-      const q = getPackQuestionAt(packId, idx);
-      if (seenFamilies.has(q.questionFamilyId)) continue;
-      const normPrompt = q.prompt.toLowerCase();
-      if (seenPrompts.has(normPrompt)) continue;
-      seenFamilies.add(q.questionFamilyId);
-      seenPrompts.add(normPrompt);
+      const generated = getPackQuestionAt(packId, idx);
+      const familyId = getCanonicalPackQuestionFamilyId(generated);
+      const q = { ...generated, questionFamilyId: familyId };
+      const answer = q.options[q.correctIndex];
+      const questionKey = `${q.prompt.normalize("NFKC").toLowerCase()}::${answer.normalize("NFKC").toLowerCase()}`;
+      if (seenFamilies.has(familyId) || seenQuestions.has(questionKey)) continue;
+      seenFamilies.add(familyId);
+      seenQuestions.add(questionKey);
       out.push(q);
     }
   }

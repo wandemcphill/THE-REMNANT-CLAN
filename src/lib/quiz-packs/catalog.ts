@@ -1,28 +1,30 @@
 import type { QuizPackId, QuizPackMetadata } from "@/lib/quiz-packs/types";
 
 /**
- * Exact verified addressable counts for each of the 18 multi-field TRC Quiz Packs.
+ * Addressable deterministic question indices across 18 TRC Quiz Packs.
+ * Counts include generated variants and shared curated facts; they are not a claim
+ * that every address is a separately authored or independently verified fact record.
  * Client-safe metadata ONLY — zero answer keys or solver tables are imported here.
  */
 export const QUIZ_PACK_COUNTS: Record<QuizPackId, number> = {
-  bible_quiz: 24_000,
-  naija_culture: 26_000,
+  bible_quiz: 24_010,
+  naija_culture: 26_038,
   clan_trivia: 4_500,
-  general_knowledge: 28_000,
-  mathematics: 90_000,
-  science_physics: 36_000,
-  science_chemistry: 40_000,
-  science_biology: 24_000,
-  astronomy_space: 18_000,
-  world_geography: 52_000,
-  world_history: 32_000,
-  computing_tech: 44_000,
-  english_literature: 32_000,
-  business_finance: 28_000,
-  sports_athletics: 20_000,
-  music_film_arts: 18_000,
-  law_civics: 15_000,
-  logic_puzzles: 28_000,
+  general_knowledge: 28_247,
+  mathematics: 90_012,
+  science_physics: 36_029,
+  science_chemistry: 40_012,
+  science_biology: 24_063,
+  astronomy_space: 18_012,
+  world_geography: 52_035,
+  world_history: 32_015,
+  computing_tech: 44_013,
+  english_literature: 32_010,
+  business_finance: 28_010,
+  sports_athletics: 20_041,
+  music_film_arts: 18_064,
+  law_civics: 15_010,
+  logic_puzzles: 28_010,
 };
 
 export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
@@ -32,7 +34,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
     shortTitle: "Bible Quiz",
     badge: "Scripture & Stories",
     description:
-      "All 66 Bible books, testaments, divisions, chapter counts, prophets, apostles, parables, miracles, kings, and scriptural chronology.",
+      "All 66 Bible books, testaments, the Pentateuch, Gospels, Acts, psalms, parables, epistles, covenants and scriptural literacy.",
     fieldGroup: "Faith & Community",
     subcategories: [
       "old_testament",
@@ -41,8 +43,9 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "parables_miracles",
       "prophets_kings",
       "verses_teachings",
+      "scripture_literacy",
     ],
-    highlights: ["Recall Bible books, chapters, prophets, kings and key people.","Explore parables, miracles, teachings and major events.","Test biblical chronology across the Old and New Testaments."],
+    highlights: ["Recall Bible books and the first five books of the Pentateuch.","Learn how the Gospels, Acts, psalms and epistles fit together.","Explore parables, teachings and scriptural themes."],
     questionCount: QUIZ_PACK_COUNTS.bible_quiz,
   },
   {
@@ -51,7 +54,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
     shortTitle: "Naija Culture",
     badge: "36 States & Heritage",
     description:
-      "All 36 Nigerian states plus FCT, capitals, official slogans, geopolitical zones, Yoruba/Igbo/Hausa/Pidgin phrases, cuisine, festivals, and landmarks.",
+      "All 36 Nigerian states plus FCT, capitals, Yoruba heritage, Lagos history, Eyo traditions, landmarks, transport, cuisine and festivals.",
     fieldGroup: "Nigeria & Culture",
     subcategories: [
       "states_capitals",
@@ -59,8 +62,10 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "languages_proverbs",
       "cuisine_festivals",
       "landmarks_heritage",
+      "nigeria_geography",
+      "lagos-history-culture",
     ],
-    highlights: ["Match Nigeria's 36 states and FCT with their capitals and zones.","Interpret Yoruba, Igbo, Hausa and Pidgin phrases and proverbs.","Explore Nigerian food, festivals, landmarks and heritage."],
+    highlights: ["Learn Lagos geography, waterways, boundaries and wetlands.","Understand Eyo symbols and traditions, plus Lagos transport systems.","Explore Nigerian languages, proverbs, food, festivals and living culture."],
     questionCount: QUIZ_PACK_COUNTS.naija_culture,
   },
   {
@@ -86,7 +91,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
     shortTitle: "General Knowledge",
     badge: "Everyday Trivia",
     description:
-      "World inventions, famous landmarks, global currencies, records, cultural icons, everyday science, and classic trivia across every continent.",
+      "World inventions, countries, continents, animals, plants, weather, Earth science, African history, Nigerian geography, internet foundations, sport, ecosystems and global culture.",
     fieldGroup: "Humanities & World",
     subcategories: [
       "inventions",
@@ -94,8 +99,17 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "world_records",
       "everyday_facts",
       "symbols_awards",
+      "animal_life",
+      "continents_geography",
+      "plants_ecology",
+      "weather_water_cycle",
+      "earth_science",
+      "world_history",
+      "nigeria",
+      "digital_literacy",
+      "sports",
     ],
-    highlights: ["Answer questions on inventions, landmarks and world records.","Test everyday science, currencies and cultural knowledge.","Move across a broad mix of world trivia topics."],
+    highlights: ["Explore countries, continents, animals and plants.","Understand weather, water cycles, Earth science and African history.","Build everyday digital, Nigerian geography and sports knowledge."],
     questionCount: QUIZ_PACK_COUNTS.general_knowledge,
   },
   {
@@ -104,7 +118,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
     shortTitle: "Mathematics",
     badge: "Algebra, Geo & Quant",
     description:
-      "Mental arithmetic, percentages, ratios, linear & quadratic equations, sequences, number theory, primes, geometry, coordinates, and probability.",
+      "Mental arithmetic, percentages, ratios, averages, primes, geometry, probability and quantitative reasoning for everyday decisions.",
     fieldGroup: "STEM & Computing",
     subcategories: [
       "arithmetic_percentages",
@@ -113,8 +127,9 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "geometry_trigonometry",
       "number_theory",
       "probability_stats",
+      "math_foundations",
     ],
-    highlights: ["Solve mental arithmetic, percentages, ratios and equations.","Work through sequences, primes, geometry and number theory.","Apply probability and statistics to practical problems."],
+    highlights: ["Build fluency with numbers, percentages and ratios.","Understand averages, primes, geometry and probability.","Apply quantitative reasoning to everyday problems."],
     questionCount: QUIZ_PACK_COUNTS.mathematics,
   },
   {
@@ -123,7 +138,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
     shortTitle: "Physics",
     badge: "Mechanics & Energy",
     description:
-      "Kinematics, forces, work, energy, power, Ohm's law, circuits, waves, optics, thermodynamics, temperature scales, and SI units.",
+      "Kinematics, forces, energy, circuits, waves, optics, thermodynamics, the water cycle, weather, Earth structure and geology.",
     fieldGroup: "STEM & Computing",
     subcategories: [
       "kinematics_forces",
@@ -131,8 +146,10 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "electricity_circuits",
       "waves_optics",
       "thermodynamics_units",
+      "water_weather_climate",
+      "earth_science",
     ],
-    highlights: ["Test motion, forces, work, energy and power.","Explore circuits, Ohm's law, waves and optics.","Practise thermodynamics, temperature scales and SI units."],
+    highlights: ["Test motion, forces, work, energy and power.","Explore circuits, waves, water cycles and weather.","Understand Earth layers, rocks, faults and volcanic processes."],
     questionCount: QUIZ_PACK_COUNTS.science_physics,
   },
   {
@@ -141,7 +158,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
     shortTitle: "Chemistry",
     badge: "118 Elements & Lab",
     description:
-      "All 118 chemical elements, symbols, atomic numbers, groups, periods, blocks, chemical compounds, molar masses, acids, bases, and pH.",
+      "All 118 elements, atomic numbers, isotopes, ionic and covalent bonds, acids, bases, catalysts and energy changes.",
     fieldGroup: "STEM & Computing",
     subcategories: [
       "periodic_table",
@@ -149,8 +166,9 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "compounds_formulas",
       "molar_mass",
       "acids_bases_ph",
+      "chemistry_foundations",
     ],
-    highlights: ["Identify elements, symbols, atomic numbers and periodic groups.","Work with compounds, formulas and molar-mass calculations.","Test acids, bases and pH concepts."],
+    highlights: ["Understand elements, atomic numbers and isotopes.","Learn how ionic and covalent bonds form.","Explore acids, catalysts and energy changes in reactions."],
     questionCount: QUIZ_PACK_COUNTS.science_chemistry,
   },
   {
@@ -159,7 +177,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
     shortTitle: "Biology & Health",
     badge: "Anatomy & Genetics",
     description:
-      "Human organ systems, bones, hormones, vitamins and deficiencies, ABO/Rh blood compatibility, DNA/RNA codons, taxonomy, and public health.",
+      "Human anatomy, nutrition, genetics, animal classification, animal young, plant biology, pollination, photosynthesis and ecology.",
     fieldGroup: "STEM & Computing",
     subcategories: [
       "human_anatomy",
@@ -167,8 +185,10 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "blood_genetics",
       "taxonomy_ecology",
       "medicine_health",
+      "animal_life",
+      "plant_biology",
     ],
-    highlights: ["Explore human anatomy, organ systems, hormones and vitamins.","Practise blood groups, genetics, DNA and RNA concepts.","Test taxonomy, ecology and public-health knowledge."],
+    highlights: ["Explore anatomy, nutrition, hormones and genetics.","Learn animal classification, plant parts, photosynthesis and pollination.","Connect biology topics to habitats, growth and ecology."],
     questionCount: QUIZ_PACK_COUNTS.science_biology,
   },
   {
@@ -177,15 +197,16 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
     shortTitle: "Space & Cosmos",
     badge: "Planets & Missions",
     description:
-      "Solar system planets, major moons, brightest stars, constellations, space missions, orbital mechanics, gravity, and astrophysics.",
+      "The Sun, planets, moons, eclipses, orbits, gravity, planetary conditions and astronomy foundations.",
     fieldGroup: "STEM & Computing",
     subcategories: [
       "solar_system",
       "stars_constellations",
       "space_missions",
       "astrophysics",
+      "astronomy_solar_system",
     ],
-    highlights: ["Identify planets, moons, stars and constellations.","Explore space missions and orbital mechanics.","Test gravity and wider astrophysics concepts."],
+    highlights: ["Understand the Sun, planets and the Moon.","Learn about eclipses, rotation, orbits and gravity.","Explore planetary conditions and our solar system."],
     questionCount: QUIZ_PACK_COUNTS.astronomy_space,
   },
   {
@@ -194,7 +215,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
     shortTitle: "World Geography",
     badge: "195 Countries & Maps",
     description:
-      "All 195 sovereign countries, capitals, continents, subregions, currencies, languages, ISO codes, world rivers, mountains, oceans, and straits.",
+      "All 195 sovereign countries, capitals, continents, subregions, currencies, languages, ISO codes, rivers, mountains, oceans, straits and geological features.",
     fieldGroup: "Humanities & World",
     subcategories: [
       "capitals_countries",
@@ -202,8 +223,9 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "currencies_languages",
       "rivers_mountains",
       "oceans_landmarks",
+      "mountains_volcanoes",
     ],
-    highlights: ["Match countries with capitals, continents and regions.","Test currencies, languages and country codes.","Explore rivers, mountains, oceans and major landmarks."],
+    highlights: ["Match countries with capitals, continents and regions.","Test currencies, languages and country codes.","Explore rivers, mountains, volcanoes and major landforms."],
     questionCount: QUIZ_PACK_COUNTS.world_geography,
   },
   {
@@ -212,7 +234,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
     shortTitle: "History",
     badge: "Empires & Chronology",
     description:
-      "Ancient civilizations, great African kingdoms, Nigerian independence, modern revolutions, treaties, global leaders, and historical timelines.",
+      "Ancient civilisations, African kingdoms, Aksum, Timbuktu, Great Zimbabwe, Nigerian heritage, revolutions, treaties and historical timelines.",
     fieldGroup: "Humanities & World",
     subcategories: [
       "african_history",
@@ -221,7 +243,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "chronology_centuries",
       "leaders_treaties",
     ],
-    highlights: ["Explore ancient civilisations and major African kingdoms.","Test Nigerian independence and modern world events.","Place leaders, treaties and revolutions on a timeline."],
+    highlights: ["Explore ancient civilisations, Aksum, Timbuktu and Great Zimbabwe.","Learn how trade, scholarship and heritage shaped African societies.","Place empires, leaders and milestones in historical context."],
     questionCount: QUIZ_PACK_COUNTS.world_history,
   },
   {
@@ -230,7 +252,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
     shortTitle: "Tech & Coding",
     badge: "CS, Web & Security",
     description:
-      "Binary/hex conversions, bitwise operations, IPv4 CIDR subnetting, TCP/UDP ports, HTTP codes, Big-O complexity, SQL, Git, Linux, and cybersecurity.",
+      "Binary, networking, DNS, TCP/IP, HTTP, web standards, HTML, CSS, algorithms, memory, storage, SQL, Git, Linux and cybersecurity.",
     fieldGroup: "STEM & Computing",
     subcategories: [
       "binary_hex_bitwise",
@@ -238,8 +260,9 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "algorithms_data_structures",
       "databases_web_git",
       "cybersecurity_ai",
+      "internet_networking",
     ],
-    highlights: ["Convert binary and hexadecimal values and solve bitwise problems.","Test networking, ports, HTTP and algorithm complexity.","Practise SQL, Git, Linux, web concepts and cybersecurity."],
+    highlights: ["Understand DNS, IP addresses, TCP/IP and the Internet.","Learn how HTTP, HTML and CSS support the Web.","Build computing foundations in algorithms, memory, storage and security."],
     questionCount: QUIZ_PACK_COUNTS.computing_tech,
   },
   {
@@ -248,15 +271,16 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
     shortTitle: "English & Lit",
     badge: "Words & Classics",
     description:
-      "Academic vocabulary definitions, synonyms, antonyms, idioms, literary devices, and landmark African, Nigerian, and World literature.",
+      "Vocabulary, idioms, literary devices, narrative roles, poetic forms and African, Nigerian and world literature.",
     fieldGroup: "Humanities & World",
     subcategories: [
       "vocabulary_definitions",
       "synonyms_antonyms",
       "idioms_devices",
       "african_world_literature",
+      "literary_terms",
     ],
-    highlights: ["Build vocabulary with definitions, synonyms and antonyms.","Recognise idioms, literary devices and language patterns.","Explore African, Nigerian and world literature."],
+    highlights: ["Build vocabulary and recognise literary devices.","Understand protagonists, themes, irony and poetic forms.","Explore African, Nigerian and world literature."],
     questionCount: QUIZ_PACK_COUNTS.english_literature,
   },
   {
@@ -265,15 +289,16 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
     shortTitle: "Business & Finance",
     badge: "Markets & Accounting",
     description:
-      "Profit margins, ROI, break-even analysis, simple and compound interest, financial ratios, macroeconomics, and CBN/NGX/CAC institutions.",
+      "Budgeting, inflation, saving, interest, cash flow, net worth, diversification, insurance and financial decision-making.",
     fieldGroup: "Business, Law & Sports",
     subcategories: [
       "profit_margins_roi",
       "interest_banking",
       "accounting_ratios",
       "nigerian_global_markets",
+      "financial_literacy",
     ],
-    highlights: ["Calculate profit margins, ROI and break-even points.","Work through interest, accounting ratios and finance problems.","Test knowledge of Nigerian and global market institutions."],
+    highlights: ["Learn budgeting, saving, interest and inflation.","Understand cash flow, assets, liabilities and net worth.","Explore diversification, insurance and financial choices."],
     questionCount: QUIZ_PACK_COUNTS.business_finance,
   },
   {
@@ -282,15 +307,17 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
     shortTitle: "Sports & Football",
     badge: "AFCON, World Cup & More",
     description:
-      "FIFA World Cup, AFCON, Champions League, Premier League, Olympics, athletics, basketball, tennis, boxing, and Nigerian sporting legends.",
+      "FIFA World Cup, AFCON, current football laws, offside and restart scenarios, referee decisions, Nigerian football milestones, athletics and global competitions.",
     fieldGroup: "Business, Law & Sports",
     subcategories: [
       "football_afcon_worldcup",
       "olympics_athletics",
       "basketball_tennis_boxing",
       "nigerian_legends",
+      "sports_fundamentals",
+      "football_rules",
     ],
-    highlights: ["Test FIFA World Cup, AFCON and Champions League knowledge.","Explore Olympics, athletics, basketball, tennis and boxing.","Recognise Nigerian and international sporting legends."],
+    highlights: ["Apply offside, deliberate-play, handball and restart laws to match situations.","Understand 2026/27 rule changes and referee decisions.","Explore Nigeria's football history alongside international competitions."],
     questionCount: QUIZ_PACK_COUNTS.sports_athletics,
   },
   {
@@ -299,15 +326,18 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
     shortTitle: "Music, Film & Arts",
     badge: "Afrobeats & Cinema",
     description:
-      "Afrobeats, Highlife, Juju, world music genres, Nollywood classics, international cinema, fine arts, architecture, and cultural awards.",
+      "Afrobeat listening and rhythm analysis, syncopation, instrument layers, Nollywood industry history, film classification, digital distribution, visual arts and world culture.",
     fieldGroup: "Nigeria & Culture",
     subcategories: [
       "afrobeats_music",
       "nollywood_cinema",
       "fine_arts_architecture",
       "awards_instruments",
+      "arts_music_fundamentals",
+      "afrobeat-afrobeats-history",
+      "nollywood-history-regulation",
     ],
-    highlights: ["Explore Afrobeats, Highlife, Juju and world music.","Test Nollywood, international cinema and film history.","Recognise fine art, architecture, instruments and cultural awards."],
+    highlights: ["Understand Afrobeat's roots, modern Afrobeats and West African sounds.","Explore Nollywood's video-film history, theatre roots and classification system.","Learn music theory, visual arts, cinema and creative-industry context."],
     questionCount: QUIZ_PACK_COUNTS.music_film_arts,
   },
   {
@@ -316,15 +346,16 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
     shortTitle: "Law & Civics",
     badge: "Constitution & Global",
     description:
-      "Nigerian constitutional governance, separation of powers, legal maxims, human rights, and international bodies (UN, AU, ECOWAS, WHO, IMF).",
+      "Nigerian constitutional structure, branches of government, federalism, fundamental rights, courts and legal principles.",
     fieldGroup: "Business, Law & Sports",
     subcategories: [
       "constitutional_civics",
       "nigerian_institutions",
       "international_bodies",
       "legal_terminology",
+      "civic_law",
     ],
-    highlights: ["Understand Nigerian constitutional government and separation of powers.","Learn legal terms, maxims and human-rights concepts.","Test knowledge of the UN, AU, ECOWAS and other global bodies."],
+    highlights: ["Understand Nigeria's three branches of government.","Explore constitutional supremacy, federalism and fundamental rights.","Learn the roles of legislatures, executives and courts."],
     questionCount: QUIZ_PACK_COUNTS.law_civics,
   },
   {
@@ -333,7 +364,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
     shortTitle: "Logic & Puzzles",
     badge: "Sequences & Brainteasers",
     description:
-      "Pattern sequences, clock hand angles, West Africa Time arithmetic, calendar puzzles, unit conversions, work-rate reasoning, and classic riddles.",
+      "Deduction, induction, valid arguments, common logical fallacies, evidence, representative samples and everyday critical thinking.",
     fieldGroup: "STEM & Computing",
     subcategories: [
       "number_sequences",
@@ -341,8 +372,9 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "work_rate_distance",
       "unit_conversions",
       "riddles_deduction",
+      "reasoning_foundations",
     ],
-    highlights: ["Solve number patterns, sequences and deduction puzzles.","Work through clock, calendar and West Africa Time questions.","Apply unit conversions, work-rate and distance reasoning."],
+    highlights: ["Distinguish deduction, induction and sound arguments.","Recognise common fallacies and weak reasoning.","Evaluate evidence, samples and claims in everyday life."],
     questionCount: QUIZ_PACK_COUNTS.logic_puzzles,
   },
 ] as const;

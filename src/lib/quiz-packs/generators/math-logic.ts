@@ -5,6 +5,7 @@ import {
 } from "@/lib/quiz-packs/prng";
 import { INSTITUTIONS } from "@/lib/quiz-packs/data/sports-arts-finance-law-gk";
 import type { CanonicalPackQuestion } from "@/lib/quiz-packs/types";
+import { generateSharedWorldKnowledgeQuestion } from "@/lib/quiz-packs/generators/shared-world-knowledge";
 
 function gcd(a: number, b: number): number {
   let x = Math.abs(a);
@@ -42,6 +43,7 @@ const DAYS_OF_WEEK = [
  * Generates any of the 90,000 addressable Mathematics & Quantitative questions (0..89,999).
  */
 export function generateMathQuestion(index: number): CanonicalPackQuestion {
+  if (index >= 90_000) return generateSharedWorldKnowledgeQuestion("mathematics", index - 90_000);
   const bucket = index % 9;
   const k = Math.floor(index / 9); // 0..9,999
   const rng = createSeededRng(`math:${index}`);
@@ -382,6 +384,7 @@ export function generateMathQuestion(index: number): CanonicalPackQuestion {
  * Generates any of the 28,000 addressable Logic, Puzzles & Critical Thinking questions (0..27,999).
  */
 export function generateLogicQuestion(index: number): CanonicalPackQuestion {
+  if (index >= 28_000) return generateSharedWorldKnowledgeQuestion("logic_puzzles", index - 28_000);
   const bucket = index % 5;
   const k = Math.floor(index / 5); // 0..5,599
 
@@ -567,6 +570,7 @@ export function generateLogicQuestion(index: number): CanonicalPackQuestion {
  * Generates any of the 28,000 addressable Economics, Business & Finance questions (0..27,999).
  */
 export function generateFinanceQuestion(index: number): CanonicalPackQuestion {
+  if (index >= 28_000) return generateSharedWorldKnowledgeQuestion("business_finance", index - 28_000);
   const bucket = index % 5;
   const k = Math.floor(index / 5);
 
