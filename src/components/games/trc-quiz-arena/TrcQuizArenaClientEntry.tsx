@@ -188,7 +188,7 @@ export function TrcQuizArenaClientEntry({
               </span>
             ) : (
               <Link
-                href="/login?next=/quizzes/trc-quiz-arena"
+                href={`/login?next=${encodeURIComponent(arenaBasePath)}`}
                 data-testid="qa-guest-identity-pill"
                 className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/45 bg-amber-500/15 px-3 py-1 font-bold text-amber-200 hover:bg-amber-500/25"
               >
