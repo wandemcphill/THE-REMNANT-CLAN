@@ -86,15 +86,18 @@ export const EladaLadderSetupScreen: React.FC<EladaLadderSetupScreenProps> = ({
     });
   };
 
-  const effectiveCategories: SpecificCategoryId[] =
-    categoryMode === 'mixed' ? [...SPECIFIC_CATEGORY_IDS] : selectedCategories;
+  const effectiveCategories: SpecificCategoryId[] = lockedCategory
+    ? [lockedCategory]
+    : categoryMode === 'mixed'
+      ? [...SPECIFIC_CATEGORY_IDS]
+      : selectedCategories;
 
-  const categoryDisplayLabel =
-    categoryMode === 'mixed'
-      ? 'Mixed (All 13 Categories)'
+  const categoryDisplayLabel = lockedCategory
+    ? 'IELTS Prep Quiz'
+    : categoryMode === 'mixed'
+      ? `Mixed (All ${SPECIFIC_CATEGORY_IDS.length} Categories)`
       : selectedCategories.length === 1
-        ? QUIZ_CATEGORIES.find((c) => c.id === selectedCategories[0])?.label ??
-          selectedCategories[0]
+        ? QUIZ_CATEGORIES.find((c) => c.id === selectedCategories[0])?.label ?? selectedCategories[0]
         : `${selectedCategories.length} Selected Categories`;
 
   const stage1Tiles = getStage1TileCount(contestantCount);
