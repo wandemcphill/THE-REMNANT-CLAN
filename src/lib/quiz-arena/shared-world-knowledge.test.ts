@@ -11,6 +11,8 @@ describe("shared multi-subject quiz knowledge bank", () => {
   const countries = shards.countries;
   const science = shards["science-education"];
   const history = shards.history;
+  const bible = shards["bible-quiz"];
+  const popCulture = shards["pop-culture"];
   const nigeria = shards["nigeria-general"];
   const technology = shards["tech-gaming"];
   const sports = shards.sports;
@@ -18,11 +20,11 @@ describe("shared multi-subject quiz knowledge bank", () => {
   const geographyFacts = SHARED_WORLD_KNOWLEDGE.filter((fact) => fact.arenaCategory === "countries");
   const biologyFacts = SHARED_WORLD_KNOWLEDGE.filter((fact) => fact.domain === "biology");
   const expandedFacts = SHARED_WORLD_KNOWLEDGE.filter((fact) =>
-    ["plant", "water-cycle", "geology", "history", "nigeria", "technology", "sport"].includes(fact.domain),
+    ["plant", "water-cycle", "geology", "history", "nigeria", "technology", "sport", "chemistry", "astronomy", "mathematics", "finance", "civics-law", "logic", "literature", "arts", "bible"].includes(fact.domain),
   );
 
   it("preserves the original World Knowledge and Countries question banks", () => {
-    expect(world).toHaveLength(1_650);
+    expect(world).toHaveLength(1_670);
     expect(countries).toHaveLength(2_741);
     expect(world.slice(0, 1_600).every((question) => !question.id.startsWith("shared-"))).toBe(true);
     expect(countries.slice(0, 2_720).every((question) => !question.id.startsWith("shared-"))).toBe(true);
@@ -31,24 +33,29 @@ describe("shared multi-subject quiz knowledge bank", () => {
   });
 
   it("keeps the original Science questions and publishes plant, water-cycle and geology learning", () => {
-    expect(science).toHaveLength(1_653);
+    expect(science).toHaveLength(1_689);
     expect(science.slice(0, 1_601).every((question) => !question.id.startsWith("shared-"))).toBe(true);
     const added = science.filter((question) =>
       question.id.startsWith("shared-") && !question.id.startsWith("shared-science-"),
     );
-    expect(added).toHaveLength(42);
-    expect(expandedFacts.filter((fact) => fact.arenaCategory === "science-education")).toHaveLength(42);
+    expect(added).toHaveLength(78);
+    expect(expandedFacts.filter((fact) => fact.arenaCategory === "science-education")).toHaveLength(78);
   });
 
   it("publishes new African history, Nigerian geography, technology and sports questions", () => {
     expect(history).toHaveLength(1_700);
-    expect(nigeria).toHaveLength(1_690);
+    expect(nigeria).toHaveLength(1_700);
     expect(technology).toHaveLength(1_633);
     expect(sports).toHaveLength(1_738);
+    expect(popCulture).toHaveLength(1_579);
+    expect(bible).toHaveLength(1_547);
     expect(expandedFacts.filter((fact) => fact.arenaCategory === "history")).toHaveLength(15);
-    expect(expandedFacts.filter((fact) => fact.arenaCategory === "nigeria-general")).toHaveLength(10);
+    expect(expandedFacts.filter((fact) => fact.arenaCategory === "nigeria-general")).toHaveLength(20);
     expect(expandedFacts.filter((fact) => fact.arenaCategory === "tech-gaming")).toHaveLength(13);
     expect(expandedFacts.filter((fact) => fact.arenaCategory === "sports")).toHaveLength(10);
+    expect(expandedFacts.filter((fact) => fact.arenaCategory === "pop-culture")).toHaveLength(20);
+    expect(expandedFacts.filter((fact) => fact.arenaCategory === "bible-quiz")).toHaveLength(10);
+    expect(expandedFacts.filter((fact) => fact.arenaCategory === "world-knowledge")).toHaveLength(20);
   });
 
   it("reuses animal-biology facts in both World Knowledge and Science", () => {
@@ -85,6 +92,6 @@ describe("shared multi-subject quiz knowledge bank", () => {
     );
     expect(new Set(normalizedPrompts).size).toBe(allQuestions.length);
     expect(new Set(allQuestions.map((question) => question.id)).size).toBe(allQuestions.length);
-    expect(allQuestions).toHaveLength(24_838);
+    expect(allQuestions).toHaveLength(24_934);
   });
 });
