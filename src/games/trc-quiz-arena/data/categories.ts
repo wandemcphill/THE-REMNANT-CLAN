@@ -25,7 +25,7 @@ export const QUIZ_CATEGORIES: CategoryMeta[] = [
     id: 'football',
     label: 'Football',
     shortLabel: 'Football',
-    description: 'World Cup, AFCON, football laws, tactics, Nigerian Olympic milestones, legends & global competitions.',
+    description: 'World Cup, AFCON, current football laws, offside and deliberate-play scenarios, restart decisions, Nigerian Olympic milestones & global competitions.',
     accentHex: '#4ADE80',
   },
   {
