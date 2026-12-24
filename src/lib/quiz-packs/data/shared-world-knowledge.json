@@ -9474,5 +9474,343 @@
     "packSubcategoryByPack": {
       "naija_culture": "lagos-history-culture"
     }
+  },
+  {
+    "id": "afrobeats-listening-ostinato",
+    "domain": "afrobeats",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "In an Afrobeat arrangement, a short rhythmic figure repeats steadily through much of the performance. What is this repeated musical pattern called?",
+    "answer": "An ostinato",
+    "distractors": [
+      "A cadenza",
+      "A glissando",
+      "A fermata"
+    ],
+    "explanation": "An ostinato is a recurring musical pattern. Cambridge's Afrobeat guide describes repeated patterns in the upper percussion layers.",
+    "sourceId": "cambridge-afrobeat-guide",
+    "sourceRecordId": "afrobeats-listening-ostinato",
+    "sourceLabel": "Cambridge International — Afrobeat Musical Features & History",
+    "arenaCategory": "afrobeats-music",
+    "arenaSubcategory": "afrobeats-music-curated",
+    "topic": "Afrobeat Listening Lab: Rhythm, Arrangement & Performance",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "afrobeats-history"
+    }
+  },
+  {
+    "id": "afrobeats-bottom-rhythm-layer",
+    "domain": "afrobeats",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "When analysing the three rhythm layers described in Cambridge's Afrobeat guide, which instruments mainly form the bottom layer?",
+    "answer": "Interlocking electric bass and bass-drum patterns",
+    "distractors": [
+      "Wood block and shekeré only",
+      "Trumpets and alto saxophones only",
+      "Lead vocals and backing chorus only"
+    ],
+    "explanation": "Cambridge places the interlocking electric bass and bass-drum patterns in the bottom layer of the Afrobeat rhythm texture.",
+    "sourceId": "cambridge-afrobeat-guide",
+    "sourceRecordId": "afrobeats-bottom-rhythm-layer",
+    "sourceLabel": "Cambridge International — Afrobeat Musical Features & History",
+    "arenaCategory": "afrobeats-music",
+    "arenaSubcategory": "afrobeats-music-curated",
+    "topic": "Afrobeat Listening Lab: Rhythm, Arrangement & Performance",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "afrobeats-history"
+    }
+  },
+  {
+    "id": "afrobeats-middle-rhythm-layer",
+    "domain": "afrobeats",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which instruments make up much of the middle rhythmic layer in Cambridge's Afrobeat analysis?",
+    "answer": "Rhythm guitar, congas and a snare backbeat",
+    "distractors": [
+      "Wood block, shekeré and agogo only",
+      "Trumpets, trombones and tenor saxophones only",
+      "Lead vocals and keyboard solos only"
+    ],
+    "explanation": "Cambridge identifies rhythm guitar, congas and the snare backbeat as the middle layer.",
+    "sourceId": "cambridge-afrobeat-guide",
+    "sourceRecordId": "afrobeats-middle-rhythm-layer",
+    "sourceLabel": "Cambridge International — Afrobeat Musical Features & History",
+    "arenaCategory": "afrobeats-music",
+    "arenaSubcategory": "afrobeats-music-curated",
+    "topic": "Afrobeat Listening Lab: Rhythm, Arrangement & Performance",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "afrobeats-history"
+    }
+  },
+  {
+    "id": "afrobeats-top-rhythm-layer",
+    "domain": "afrobeats",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which percussion instruments commonly provide the top ostinato layer in the Afrobeat rhythm model?",
+    "answer": "Wood block and shekeré",
+    "distractors": [
+      "Electric bass and bass drum",
+      "Cello and double bass",
+      "Trumpet and trombone"
+    ],
+    "explanation": "Cambridge describes the wood block and shekeré as providing recurring upper-layer ostinato patterns.",
+    "sourceId": "cambridge-afrobeat-guide",
+    "sourceRecordId": "afrobeats-top-rhythm-layer",
+    "sourceLabel": "Cambridge International — Afrobeat Musical Features & History",
+    "arenaCategory": "afrobeats-music",
+    "arenaSubcategory": "afrobeats-music-curated",
+    "topic": "Afrobeat Listening Lab: Rhythm, Arrangement & Performance",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "afrobeats-history"
+    }
+  },
+  {
+    "id": "afrobeats-syncopated-horn-line",
+    "domain": "afrobeats",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "A horn melody repeatedly accents the offbeat rather than only the strongest beats. Which musical idea does this illustrate?",
+    "answer": "Syncopation",
+    "distractors": [
+      "A tempo change",
+      "A key signature change",
+      "A diminuendo"
+    ],
+    "explanation": "Syncopation places emphasis on weaker beats or offbeat parts of the pulse. Cambridge describes syncopated melodic lines in Afrobeat horn arrangements.",
+    "sourceId": "cambridge-afrobeat-guide",
+    "sourceRecordId": "afrobeats-syncopated-horn-line",
+    "sourceLabel": "Cambridge International — Afrobeat Musical Features & History",
+    "arenaCategory": "afrobeats-music",
+    "arenaSubcategory": "afrobeats-music-curated",
+    "topic": "Afrobeat Listening Lab: Rhythm, Arrangement & Performance",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "afrobeats-history"
+    }
+  },
+  {
+    "id": "afrobeats-vamping-chord-colour",
+    "domain": "afrobeats",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "A guitarist repeatedly vamps with dominant seventh and dominant ninth chords in a Fela-style Afrobeat arrangement. Which influence do these chord colours help reveal?",
+    "answer": "Jazz influence",
+    "distractors": [
+      "Gregorian chant",
+      "Baroque counterpoint",
+      "Traditional European waltz"
+    ],
+    "explanation": "Cambridge notes that the vamping guitars often use seventh and dominant ninth chords, revealing a jazz influence.",
+    "sourceId": "cambridge-afrobeat-guide",
+    "sourceRecordId": "afrobeats-vamping-chord-colour",
+    "sourceLabel": "Cambridge International — Afrobeat Musical Features & History",
+    "arenaCategory": "afrobeats-music",
+    "arenaSubcategory": "afrobeats-music-curated",
+    "topic": "Afrobeat Listening Lab: Rhythm, Arrangement & Performance",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "afrobeats-history"
+    }
+  },
+  {
+    "id": "afrobeats-yabis-segment",
+    "domain": "afrobeats",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "In descriptions of Fela Kuti's extended performances, what is the 'Yabis' segment?",
+    "answer": "A spoken section in which Fela addresses the audience with social commentary.",
+    "distractors": [
+      "A short instrumental tuning break",
+      "A dance competition between the backing singers",
+      "A repeated bass-drum solo"
+    ],
+    "explanation": "Cambridge describes Yabis as a talking segment in which Fela engaged the audience through dialogue and social comment.",
+    "sourceId": "cambridge-afrobeat-guide",
+    "sourceRecordId": "afrobeats-yabis-segment",
+    "sourceLabel": "Cambridge International — Afrobeat Musical Features & History",
+    "arenaCategory": "afrobeats-music",
+    "arenaSubcategory": "afrobeats-music-curated",
+    "topic": "Afrobeat Listening Lab: Rhythm, Arrangement & Performance",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "afrobeats-history"
+    }
+  },
+  {
+    "id": "afrobeats-pentatonic-influence",
+    "domain": "afrobeats",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "A melody uses a five-note scale and draws on African chants and folk tunes. Which scale type is specifically noted as an influence in Cambridge's Afrobeat guide?",
+    "answer": "The pentatonic scale",
+    "distractors": [
+      "The whole-tone scale",
+      "The chromatic scale",
+      "The diminished scale"
+    ],
+    "explanation": "Cambridge notes the influence of African chants and folk tunes, including use of the pentatonic scale in Afrobeat melodies.",
+    "sourceId": "cambridge-afrobeat-guide",
+    "sourceRecordId": "afrobeats-pentatonic-influence",
+    "sourceLabel": "Cambridge International — Afrobeat Musical Features & History",
+    "arenaCategory": "afrobeats-music",
+    "arenaSubcategory": "afrobeats-music-curated",
+    "topic": "Afrobeat Listening Lab: Rhythm, Arrangement & Performance",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "afrobeats-history"
+    }
+  },
+  {
+    "id": "afrobeats-extended-instrumental-opening",
+    "domain": "afrobeats",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "In the extended Afrobeat performance structure described by PBS, what may happen before the lead vocals enter?",
+    "answer": "An extended instrumental jam with solos.",
+    "distractors": [
+      "The song always begins with an unaccompanied spoken advertisement",
+      "The entire band remains silent for one verse",
+      "A full chorus is sung before any instrument plays"
+    ],
+    "explanation": "PBS describes extended Fela performances in which an instrumental jam and solos can occupy the opening section before vocals enter.",
+    "sourceId": "pbs-fela-afrobeat",
+    "sourceRecordId": "afrobeats-extended-instrumental-opening",
+    "sourceLabel": "PBS Sound Field — The Genius of Fela Kuti and Afrobeat",
+    "arenaCategory": "afrobeats-music",
+    "arenaSubcategory": "afrobeats-music-curated",
+    "topic": "Afrobeat Listening Lab: Rhythm, Arrangement & Performance",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "afrobeats-history"
+    }
+  },
+  {
+    "id": "afrobeats-live-horn-vocal-response",
+    "domain": "afrobeats",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "During a live Afrobeat performance, the singer delivers a phrase and the horn section answers it. What performance technique is being used?",
+    "answer": "Call and response",
+    "distractors": [
+      "A canon in strict imitation",
+      "A solo cadenza with no reply",
+      "A silent fermata"
+    ],
+    "explanation": "PBS describes the horns answering vocal lines, while Cambridge notes responsorial exchanges in the horn and chorus parts.",
+    "sourceId": "pbs-fela-afrobeat",
+    "sourceRecordId": "afrobeats-live-horn-vocal-response",
+    "sourceLabel": "PBS Sound Field — The Genius of Fela Kuti and Afrobeat",
+    "arenaCategory": "afrobeats-music",
+    "arenaSubcategory": "afrobeats-music-curated",
+    "topic": "Afrobeat Listening Lab: Rhythm, Arrangement & Performance",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "afrobeats-history"
+    }
+  },
+  {
+    "id": "afrobeats-yoruba-pidgin-communication",
+    "domain": "afrobeats",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Why did Fela's use of Yoruba and Nigerian Pidgin help his songs communicate with a wider urban audience?",
+    "answer": "The languages connected the lyrics to local listeners and made the message accessible across everyday language communities.",
+    "distractors": [
+      "They were required by an international record label",
+      "They removed all references to Nigerian life",
+      "They were used only to imitate European opera"
+    ],
+    "explanation": "Cambridge notes Fela's use of Yoruba and Pidgin English, explaining that Pidgin helped the songs be understood more widely outside Nigeria.",
+    "sourceId": "cambridge-afrobeat-guide",
+    "sourceRecordId": "afrobeats-yoruba-pidgin-communication",
+    "sourceLabel": "Cambridge International — Afrobeat Musical Features & History",
+    "arenaCategory": "afrobeats-music",
+    "arenaSubcategory": "afrobeats-music-curated",
+    "topic": "Afrobeat Listening Lab: Rhythm, Arrangement & Performance",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "afrobeats-history"
+    }
+  },
+  {
+    "id": "afrobeats-improvised-solo-instruments",
+    "domain": "afrobeats",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which instruments are specifically mentioned as possible solo instruments for the lead performer in a classic Afrobeat ensemble?",
+    "answer": "Trumpet, saxophone or keyboard",
+    "distractors": [
+      "Harp, bassoon or timpani",
+      "Recorder, tuba or cello only",
+      "Harmonica, banjo or bagpipes only"
+    ],
+    "explanation": "Cambridge's instrumentation guide notes that a lead singer may also play a solo on trumpet, saxophone or keyboard.",
+    "sourceId": "cambridge-afrobeat-guide",
+    "sourceRecordId": "afrobeats-improvised-solo-instruments",
+    "sourceLabel": "Cambridge International — Afrobeat Musical Features & History",
+    "arenaCategory": "afrobeats-music",
+    "arenaSubcategory": "afrobeats-music-curated",
+    "topic": "Afrobeat Listening Lab: Rhythm, Arrangement & Performance",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "afrobeats-history"
+    }
+  },
+  {
+    "id": "afrobeats-layered-rhythm-listening",
+    "domain": "afrobeats",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "A bass line repeats one phrase, guitars play a separate chopping figure, and percussion keeps its own pattern. Why can this still sound like one coherent groove?",
+    "answer": "The independent repeating parts interlock to create a layered rhythmic texture.",
+    "distractors": [
+      "Every instrument must play the exact same notes",
+      "The bass line cancels the percussion pattern",
+      "The melody has no relationship to the pulse"
+    ],
+    "explanation": "Cambridge and PBS describe the way short recurring parts combine into an interlocking, layered Afrobeat groove.",
+    "sourceId": "pbs-fela-afrobeat",
+    "sourceRecordId": "afrobeats-layered-rhythm-listening",
+    "sourceLabel": "PBS Sound Field — The Genius of Fela Kuti and Afrobeat",
+    "arenaCategory": "afrobeats-music",
+    "arenaSubcategory": "afrobeats-music-curated",
+    "topic": "Afrobeat Listening Lab: Rhythm, Arrangement & Performance",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "afrobeats-history"
+    }
   }
 ]
