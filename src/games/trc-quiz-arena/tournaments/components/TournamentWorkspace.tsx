@@ -166,7 +166,7 @@ export const TournamentWorkspace: React.FC<TournamentWorkspaceProps> = ({
       lockedCategory ? discover.filter((tournament) => tournament.category === lockedCategory) : discover
     );
     setMyTournaments(mine);
-  }, [filters, service, viewerUserId]);
+  }, [filters, lockedCategory, service, viewerUserId]);
 
   useEffect(() => {
     void refreshHub();
