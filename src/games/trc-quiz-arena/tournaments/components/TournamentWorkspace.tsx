@@ -224,14 +224,6 @@ export const TournamentWorkspace: React.FC<TournamentWorkspaceProps> = ({
       setStatusBanner(null);
       try {
         if (spectator) {
-          if (lockedCategory) {
-            const candidate = await service.getTournament(tournamentId);
-            if (!candidate || candidate.settings.category !== lockedCategory) {
-              const reason = 'This is not an IELTS Prep Quiz tournament.';
-              setStatusBanner(reason);
-              return { allowed: false, reason };
-            }
-          }
           const res = await service.requestSpectatorAccess({
             tournamentId,
             spectatorId: viewerUserId,
@@ -243,6 +235,11 @@ export const TournamentWorkspace: React.FC<TournamentWorkspaceProps> = ({
               res.reason ?? 'Spectator access is disabled for this tournament.'
             );
             return { allowed: false, reason: res.reason };
+          }
+          if (lockedCategory && res.tournament.settings.category !== lockedCategory) {
+            const reason = 'This is not an IELTS Prep Quiz tournament.';
+            setStatusBanner(reason);
+            return { allowed: false, reason };
           }
           setActiveTournament(res.tournament);
           setIsSpectatorMode(true);
