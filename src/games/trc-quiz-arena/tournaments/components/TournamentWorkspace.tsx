@@ -46,6 +46,7 @@ interface TournamentWorkspaceProps {
   questionHistoryService?: QuestionHistoryService;
   initialRoomSlug?: string | null;
   initialSpectateToken?: string;
+  lockedCategory?: import('../../types').SpecificCategoryId;
   useServerMatches?: boolean;
   onClearRoomRoute?: () => void;
   onExitTournaments: () => void;
