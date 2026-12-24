@@ -85,7 +85,7 @@ export function MobilePillDock({
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" />
-              <span className={slot.id === "connections" ? "truncate max-w-full text-[9px] sm:text-[10px]" : "truncate max-w-full"}>{slot.id === "connections" ? "Connect" : slot.label}</span>
+              <span className={slot.id === "connections" ? "truncate max-w-full text-[8px] tracking-[-0.035em] sm:text-[10px] sm:tracking-normal" : "truncate max-w-full"}>{slot.label}</span>
             </Link>
           );
         })}
