@@ -18,6 +18,11 @@ describe("homepage game storyboards", () => {
     ]);
     expect(scenes[0].firstAction).toBe("talk");
     expect(scenes[0].secondAction).toBe("talk");
+    expect(scenes.every((scene) =>
+      scene.firstSpeaker && scene.firstLine && scene.secondSpeaker && scene.secondLine
+    )).toBe(true);
+    expect(scenes[0].firstLine).toContain("japa");
+    expect(scenes[1].secondLine).toContain("route");
     expect(scenes[1].firstAction).toBe("walk");
     expect(scenes[2].firstAction).toBe("talk");
   });
@@ -33,6 +38,10 @@ describe("homepage game storyboards", () => {
     expect(scenes[0].firstAction).toBe("call_passengers");
     expect(scenes[0].secondAction).toBe("hail");
     expect(scenes[2].firstAction).toBe("drive");
+    expect(scenes[0].firstSpeaker).toBe("Conductor");
+    expect(scenes[0].secondSpeaker).toBe("Passenger");
+    expect(scenes[0].secondLine).toContain("fare");
+    expect(scenes[2].secondLine).toContain("stop");
   });
 
   it("cycles through every scene and wraps back to the first", () => {
