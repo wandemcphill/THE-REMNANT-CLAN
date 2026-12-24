@@ -9136,5 +9136,343 @@
     "packSubcategoryByPack": {
       "sports_athletics": "football_rules"
     }
+  },
+  {
+    "id": "lagos-ibile-meaning",
+    "domain": "lagos-culture",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "In the historical IBILE grouping used for Lagos' former administrative divisions, what do the letters refer to?",
+    "answer": "Ikeja, Badagry, Ikorodu and Epe",
+    "distractors": [
+      "Ikeja, Bariga, Ilupeju and Eko",
+      "Ikorodu, Badagry, Ikoyi and Lekki",
+      "Ikeja, Borno, Ibadan and Enugu"
+    ],
+    "explanation": "Lagos State material describes the former Colony Provinces of Ikeja, Badagry, Ikorodu and Epe as the IBILE divisions.",
+    "sourceId": "lagos-geography-profile",
+    "sourceRecordId": "lagos-ibile-meaning",
+    "sourceLabel": "Lagos State Government — Geography, Population and Governance of Lagos State",
+    "arenaCategory": "lagos-culture",
+    "arenaSubcategory": "lagos-culture-curated",
+    "topic": "Lagos Geography, Heritage & Urban Mobility",
+    "packIds": [
+      "naija_culture"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "lagos-history-culture"
+    }
+  },
+  {
+    "id": "lagos-western-boundary-benin",
+    "domain": "lagos-culture",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Which neighbouring country lies along the western boundary of Lagos State?",
+    "answer": "The Republic of Benin",
+    "distractors": [
+      "Ghana",
+      "Togo",
+      "Cameroon"
+    ],
+    "explanation": "Lagos State's official geographic profile places the Republic of Benin along its western boundary.",
+    "sourceId": "lagos-geography-profile",
+    "sourceRecordId": "lagos-western-boundary-benin",
+    "sourceLabel": "Lagos State Government — Geography, Population and Governance of Lagos State",
+    "arenaCategory": "lagos-culture",
+    "arenaSubcategory": "lagos-culture-curated",
+    "topic": "Lagos Geography, Heritage & Urban Mobility",
+    "packIds": [
+      "naija_culture"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "lagos-history-culture"
+    }
+  },
+  {
+    "id": "lagos-land-boundary-ogun",
+    "domain": "lagos-culture",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which Nigerian state borders Lagos to the north and east?",
+    "answer": "Ogun State",
+    "distractors": [
+      "Oyo State",
+      "Osun State",
+      "Ondo State"
+    ],
+    "explanation": "The Lagos State geographic profile identifies Ogun State as the neighbour to the north and east.",
+    "sourceId": "lagos-geography-profile",
+    "sourceRecordId": "lagos-land-boundary-ogun",
+    "sourceLabel": "Lagos State Government — Geography, Population and Governance of Lagos State",
+    "arenaCategory": "lagos-culture",
+    "arenaSubcategory": "lagos-culture-curated",
+    "topic": "Lagos Geography, Heritage & Urban Mobility",
+    "packIds": [
+      "naija_culture"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "lagos-history-culture"
+    }
+  },
+  {
+    "id": "lagos-water-area-share",
+    "domain": "lagos-culture",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Approximately what share of Lagos State's area is water, according to the Lagos State geographic profile?",
+    "answer": "About 22%",
+    "distractors": [
+      "About 2%",
+      "About 50%",
+      "About 78%"
+    ],
+    "explanation": "The Lagos State profile describes the state as occupying about 3,577 square kilometres, with roughly 22% of the area being water.",
+    "sourceId": "lagos-geography-profile",
+    "sourceRecordId": "lagos-water-area-share",
+    "sourceLabel": "Lagos State Government — Geography, Population and Governance of Lagos State",
+    "arenaCategory": "lagos-culture",
+    "arenaSubcategory": "lagos-culture-curated",
+    "topic": "Lagos Geography, Heritage & Urban Mobility",
+    "packIds": [
+      "naija_culture"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "lagos-history-culture"
+    }
+  },
+  {
+    "id": "lagos-two-major-lagoons",
+    "domain": "lagos-culture",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which two large lagoons are identified among the major water bodies in the interior of Lagos State?",
+    "answer": "Lagos Lagoon and Lekki Lagoon",
+    "distractors": [
+      "Ogun Lagoon and Epe Lagoon",
+      "Badagry Lagoon and Owo Lagoon",
+      "Kainji Lagoon and Lekki Lagoon"
+    ],
+    "explanation": "The Lagos geographic profile names Lagos and Lekki lagoons among the largest interior water bodies.",
+    "sourceId": "lagos-geography-profile",
+    "sourceRecordId": "lagos-two-major-lagoons",
+    "sourceLabel": "Lagos State Government — Geography, Population and Governance of Lagos State",
+    "arenaCategory": "lagos-culture",
+    "arenaSubcategory": "lagos-culture-curated",
+    "topic": "Lagos Geography, Heritage & Urban Mobility",
+    "packIds": [
+      "naija_culture"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "lagos-history-culture"
+    }
+  },
+  {
+    "id": "lagos-wetland-vegetation",
+    "domain": "lagos-culture",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which vegetation types are characteristic of Lagos State's wetland environment?",
+    "answer": "Freshwater and mangrove swamp forests",
+    "distractors": [
+      "Alpine pine forests and tundra",
+      "Savannah grassland and desert scrub only",
+      "Mediterranean woodland and chaparral"
+    ],
+    "explanation": "Lagos State's profile identifies freshwater and mangrove swamp forests as dominant vegetation in the wetland environment.",
+    "sourceId": "lagos-geography-profile",
+    "sourceRecordId": "lagos-wetland-vegetation",
+    "sourceLabel": "Lagos State Government — Geography, Population and Governance of Lagos State",
+    "arenaCategory": "lagos-culture",
+    "arenaSubcategory": "lagos-culture-curated",
+    "topic": "Lagos Geography, Heritage & Urban Mobility",
+    "packIds": [
+      "naija_culture"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "lagos-history-culture"
+    }
+  },
+  {
+    "id": "lagos-creeks-water-transport",
+    "domain": "lagos-culture",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Why have Lagos' lagoons, rivers and creeks been important to movement across the state?",
+    "answer": "They provide waterways used to move people and goods.",
+    "distractors": [
+      "They are used only for drinking water storage",
+      "They prevent all movement between communities",
+      "They are exclusively drainage channels with no transport role"
+    ],
+    "explanation": "The Lagos geographic profile describes rivers and creeks as vital routes for transporting people and goods.",
+    "sourceId": "lagos-geography-profile",
+    "sourceRecordId": "lagos-creeks-water-transport",
+    "sourceLabel": "Lagos State Government — Geography, Population and Governance of Lagos State",
+    "arenaCategory": "lagos-culture",
+    "arenaSubcategory": "lagos-culture-curated",
+    "topic": "Lagos Geography, Heritage & Urban Mobility",
+    "packIds": [
+      "naija_culture"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "lagos-history-culture"
+    }
+  },
+  {
+    "id": "lagos-eyo-akete-iga-identity",
+    "domain": "lagos-culture",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "At an Eyo procession, what does the Eyo's Akete hat identify?",
+    "answer": "The colours and shield of the Iga, or ruling family palace, from which the Eyo comes.",
+    "distractors": [
+      "The Eyo's favourite football club",
+      "The local government area where the Eyo was born",
+      "The name of the festival's sponsor"
+    ],
+    "explanation": "NICO explains that an Eyo's Akete bears the colours and shield of the Iga from which the group comes.",
+    "sourceId": "nico-eyo-festival",
+    "sourceRecordId": "lagos-eyo-akete-iga-identity",
+    "sourceLabel": "National Institute for Cultural Orientation — Eyo Festival of Lagos",
+    "arenaCategory": "lagos-culture",
+    "arenaSubcategory": "lagos-culture-curated",
+    "topic": "Lagos Geography, Heritage & Urban Mobility",
+    "packIds": [
+      "naija_culture"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "lagos-history-culture"
+    }
+  },
+  {
+    "id": "lagos-eyo-opambata",
+    "domain": "lagos-culture",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is the Opambata carried by an Eyo?",
+    "answer": "A palm branch",
+    "distractors": [
+      "A ceremonial iron sword",
+      "A brass bell",
+      "A woven fishing net"
+    ],
+    "explanation": "NICO describes the Opambata as the palm branch carried by the Eyo; ribbons in the Iga's colours may be tied to it.",
+    "sourceId": "nico-eyo-festival",
+    "sourceRecordId": "lagos-eyo-opambata",
+    "sourceLabel": "National Institute for Cultural Orientation — Eyo Festival of Lagos",
+    "arenaCategory": "lagos-culture",
+    "arenaSubcategory": "lagos-culture-curated",
+    "topic": "Lagos Geography, Heritage & Urban Mobility",
+    "packIds": [
+      "naija_culture"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "lagos-history-culture"
+    }
+  },
+  {
+    "id": "lagos-eyo-water-taboo",
+    "domain": "lagos-culture",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "According to the traditional Eyo account documented by NICO, which action is taboo for someone in Eyo costume?",
+    "answer": "Crossing a body of water such as a lagoon or river.",
+    "distractors": [
+      "Walking through Isale Eko",
+      "Wearing the Akete hat",
+      "Carrying the Opambata"
+    ],
+    "explanation": "NICO records a traditional taboo against wearing the Eyo costume overnight or crossing a body of water such as the Lagoon or rivers.",
+    "sourceId": "nico-eyo-festival",
+    "sourceRecordId": "lagos-eyo-water-taboo",
+    "sourceLabel": "National Institute for Cultural Orientation — Eyo Festival of Lagos",
+    "arenaCategory": "lagos-culture",
+    "arenaSubcategory": "lagos-culture-curated",
+    "topic": "Lagos Geography, Heritage & Urban Mobility",
+    "packIds": [
+      "naija_culture"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "lagos-history-culture"
+    }
+  },
+  {
+    "id": "lagos-brt-lite-mile12-cms",
+    "domain": "lagos-culture",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which two termini were connected by the original 22-kilometre Lagos BRT Lite pilot scheme commissioned in 2008?",
+    "answer": "Mile 12 and CMS",
+    "distractors": [
+      "Ojota and Badagry",
+      "Ikeja and Lekki Phase 1",
+      "Marina and Ikorodu"
+    ],
+    "explanation": "LAMATA describes the Mile 12–CMS 22-kilometre BRT Lite scheme as the flagship of Lagos bus-service reforms, commissioned in March 2008.",
+    "sourceId": "lamata-bus-services",
+    "sourceRecordId": "lagos-brt-lite-mile12-cms",
+    "sourceLabel": "Lagos Metropolitan Area Transport Authority — Bus Services",
+    "arenaCategory": "lagos-culture",
+    "arenaSubcategory": "lagos-culture-curated",
+    "topic": "Lagos Geography, Heritage & Urban Mobility",
+    "packIds": [
+      "naija_culture"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "lagos-history-culture"
+    }
+  },
+  {
+    "id": "lagos-brt-median-running",
+    "domain": "lagos-culture",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "In the LAMATA description of the BRT corridor design, where do the dedicated bus lanes run?",
+    "answer": "In the road median, with stations connected by pedestrian bridges.",
+    "distractors": [
+      "Along the outer pavement with no station access",
+      "On a separate elevated viaduct above every junction",
+      "Inside the opposing traffic lanes without separation"
+    ],
+    "explanation": "LAMATA describes the BRT as median-running, with bilateral bus stations linked by pedestrian bridges for access.",
+    "sourceId": "lamata-bus-services",
+    "sourceRecordId": "lagos-brt-median-running",
+    "sourceLabel": "Lagos Metropolitan Area Transport Authority — Bus Services",
+    "arenaCategory": "lagos-culture",
+    "arenaSubcategory": "lagos-culture-curated",
+    "topic": "Lagos Geography, Heritage & Urban Mobility",
+    "packIds": [
+      "naija_culture"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "lagos-history-culture"
+    }
+  },
+  {
+    "id": "lagos-first-last-mile-purpose",
+    "domain": "lagos-culture",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What problem is the Lagos First and Last Mile bus scheme designed to solve for commuters?",
+    "answer": "It helps people in neighbourhoods reach major transport corridors and trunk routes.",
+    "distractors": [
+      "It replaces all rail and ferry services",
+      "It is reserved for inter-state freight trucks",
+      "It connects only airports to international terminals"
+    ],
+    "explanation": "LAMATA says the First and Last Mile scheme gives communities wider access to main transport corridors as part of a more connected bus network.",
+    "sourceId": "lamata-bus-services",
+    "sourceRecordId": "lagos-first-last-mile-purpose",
+    "sourceLabel": "Lagos Metropolitan Area Transport Authority — Bus Services",
+    "arenaCategory": "lagos-culture",
+    "arenaSubcategory": "lagos-culture-curated",
+    "topic": "Lagos Geography, Heritage & Urban Mobility",
+    "packIds": [
+      "naija_culture"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "lagos-history-culture"
+    }
   }
 ]
