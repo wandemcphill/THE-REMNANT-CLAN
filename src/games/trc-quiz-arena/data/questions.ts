@@ -97,6 +97,7 @@ export function validateQuestionBank(
     'nollywood-entertainment': 0,
     sports: 0,
     'world-knowledge': 0,
+    'english-language': 0,
   };
 
   const countsByDifficulty: Record<Difficulty, number> = {
