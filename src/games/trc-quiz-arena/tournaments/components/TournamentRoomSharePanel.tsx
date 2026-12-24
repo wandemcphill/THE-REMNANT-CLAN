@@ -30,6 +30,7 @@ export const TournamentRoomSharePanel: React.FC<TournamentRoomSharePanelProps> =
   const [copiedKey, setCopiedKey] = useState<'room' | 'spectator' | 'code' | null>(null);
   const [shareNote, setShareNote] = useState<string | null>(null);
 
+  const arenaName = tournament.settings.category === 'english-language' ? 'IELTS Prep Quiz' : 'TRC Quiz Arena';
   const canonicalUrl = buildCanonicalTournamentUrl(tournament.inviteSlug);
   const spectatorToken =
     tournament.spectatorToken ??
@@ -55,8 +56,8 @@ export const TournamentRoomSharePanel: React.FC<TournamentRoomSharePanelProps> =
 
   const handleNativeShare = async () => {
     const shared = await triggerNativeShare({
-      title: `${tournament.settings.title} — TRC Quiz Arena`,
-      text: `Join or watch "${tournament.settings.title}" on TRC Quiz Arena!`,
+      title: `${tournament.settings.title} — ${arenaName}`,
+      text: `Join or watch "${tournament.settings.title}" on ${arenaName}!`,
       url: canonicalUrl,
     });
     if (!shared) {

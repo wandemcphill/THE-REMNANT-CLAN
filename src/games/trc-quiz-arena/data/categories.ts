@@ -11,7 +11,7 @@ export const QUIZ_CATEGORIES: CategoryMeta[] = [
     id: 'mixed',
     label: 'Mixed Categories',
     shortLabel: 'Mixed Show',
-    description: 'Balanced studio mix across all thirteen arena topics.',
+    description: 'Balanced studio mix across all fourteen arena topics.',
     accentHex: '#38BDF8',
   },
   {
@@ -105,6 +105,13 @@ export const QUIZ_CATEGORIES: CategoryMeta[] = [
     description: 'Oceans, mountains, landmarks, rivers & global wonders.',
     accentHex: '#60A5FA',
   },
+  {
+    id: 'english-language',
+    label: 'IELTS Prep Quiz',
+    shortLabel: 'IELTS Prep',
+    description: 'IELTS-style Listening, Reading, Writing & Speaking practice, grammar, vocabulary, pronunciation and everyday conversation.',
+    accentHex: '#A78BFA',
+  },
 ];
 
 export const SPECIFIC_CATEGORY_IDS: SpecificCategoryId[] = [
@@ -121,6 +128,7 @@ export const SPECIFIC_CATEGORY_IDS: SpecificCategoryId[] = [
   'nollywood-entertainment',
   'sports',
   'world-knowledge',
+  'english-language',
 ];
 
 export const CATEGORY_LABEL_MAP: Record<string, CategoryMeta> = Object.fromEntries(

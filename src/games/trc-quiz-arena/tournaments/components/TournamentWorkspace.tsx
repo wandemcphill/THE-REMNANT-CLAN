@@ -46,6 +46,7 @@ interface TournamentWorkspaceProps {
   questionHistoryService?: QuestionHistoryService;
   initialRoomSlug?: string | null;
   initialSpectateToken?: string;
+  lockedCategory?: import('../../types').SpecificCategoryId;
   useServerMatches?: boolean;
   onClearRoomRoute?: () => void;
   onExitTournaments: () => void;
@@ -99,9 +100,12 @@ function tournamentToPublicSummary(
 function syncBrowserRoomUrl(publicSlug: string | null, spectateToken?: string) {
   if (typeof window === 'undefined' || !window.history?.replaceState) return;
   try {
+    const isIeltsRoute = window.location.pathname.startsWith('/quizzes/ielts-prep-quiz');
     const nextPath = publicSlug
       ? buildCanonicalTournamentPath(publicSlug, { spectateToken })
-      : '/quizzes/trc-quiz-arena/tournaments';
+      : isIeltsRoute
+        ? '/quizzes/ielts-prep-quiz/tournaments'
+        : '/quizzes/trc-quiz-arena/tournaments';
     if (window.location.pathname + window.location.search !== nextPath) {
       window.history.replaceState(null, '', nextPath);
     }
@@ -121,6 +125,7 @@ export const TournamentWorkspace: React.FC<TournamentWorkspaceProps> = ({
   questionHistoryService,
   initialRoomSlug,
   initialSpectateToken,
+  lockedCategory,
   onClearRoomRoute,
   onExitTournaments,
 }) => {
@@ -160,9 +165,22 @@ export const TournamentWorkspace: React.FC<TournamentWorkspaceProps> = ({
       service.getDiscoverableTournaments(filters, viewerUserId),
       service.getMyTournaments(viewerUserId),
     ]);
-    setDiscoverList(discover);
-    setMyTournaments(mine);
-  }, [filters, service, viewerUserId]);
+    setDiscoverList(
+      lockedCategory ? discover.filter((tournament) => tournament.category === lockedCategory) : discover
+    );
+    setMyTournaments(
+      lockedCategory
+        ? {
+            created: mine.created.filter((tournament) => tournament.category === lockedCategory),
+            joined: mine.joined.filter((tournament) => tournament.category === lockedCategory),
+            upcoming: mine.upcoming.filter((tournament) => tournament.category === lockedCategory),
+            active: mine.active.filter((tournament) => tournament.category === lockedCategory),
+            completed: mine.completed.filter((tournament) => tournament.category === lockedCategory),
+            spectatorHistory: mine.spectatorHistory.filter((tournament) => tournament.category === lockedCategory),
+          }
+        : mine
+    );
+  }, [filters, lockedCategory, service, viewerUserId]);
 
   useEffect(() => {
     void refreshHub();
@@ -183,6 +201,12 @@ export const TournamentWorkspace: React.FC<TournamentWorkspaceProps> = ({
           setScreen('HUB');
           return;
         }
+        if (lockedCategory && found.settings.category !== lockedCategory) {
+          setNotFoundSlug(initialRoomSlug);
+          setStatusBanner('This room is not an IELTS Prep Quiz tournament. Open it in the main TRC Quiz Arena instead.');
+          setScreen('HUB');
+          return;
+        }
         setActiveTournament(found);
         setScreen('DIRECT_ENTRY');
       })
@@ -192,7 +216,7 @@ export const TournamentWorkspace: React.FC<TournamentWorkspaceProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [initialRoomSlug, service]);
+  }, [initialRoomSlug, lockedCategory, service]);
 
   const openLobby = useCallback(
     async (tournamentId: string, spectator: boolean, spectateToken?: string) => {
@@ -212,6 +236,11 @@ export const TournamentWorkspace: React.FC<TournamentWorkspaceProps> = ({
             );
             return { allowed: false, reason: res.reason };
           }
+          if (lockedCategory && res.tournament.settings.category !== lockedCategory) {
+            const reason = 'This is not an IELTS Prep Quiz tournament.';
+            setStatusBanner(reason);
+            return { allowed: false, reason };
+          }
           setActiveTournament(res.tournament);
           setIsSpectatorMode(true);
           syncBrowserRoomUrl(res.tournament.inviteSlug, spectateToken);
@@ -221,6 +250,11 @@ export const TournamentWorkspace: React.FC<TournamentWorkspaceProps> = ({
         } else {
           const t = await service.getTournament(tournamentId);
           if (!t) return { allowed: false, reason: 'Tournament not found.' };
+          if (lockedCategory && t.settings.category !== lockedCategory) {
+            const reason = 'This is not an IELTS Prep Quiz tournament.';
+            setStatusBanner(reason);
+            return { allowed: false, reason };
+          }
           setActiveTournament(t);
           setIsSpectatorMode(false);
           syncBrowserRoomUrl(t.inviteSlug);
@@ -232,11 +266,15 @@ export const TournamentWorkspace: React.FC<TournamentWorkspaceProps> = ({
         setIsBusy(false);
       }
     },
-    [playerName, refreshHub, service, viewerUserId]
+    [lockedCategory, playerName, refreshHub, service, viewerUserId]
   );
 
   const handleJoinFromSummary = useCallback(
     async (summary: TournamentPublicSummary) => {
+      if (lockedCategory && summary.category !== lockedCategory) {
+        setStatusBanner('This tournament belongs to another TRC Quiz Arena category.');
+        return;
+      }
       if (summary.isRoomLocked && !summary.isUserJoined && !summary.isUserOrganizer) {
         setCodeModalTournament(summary);
         return;
@@ -266,7 +304,7 @@ export const TournamentWorkspace: React.FC<TournamentWorkspaceProps> = ({
         setIsBusy(false);
       }
     },
-    [playerAvatarId, playerName, refreshHub, service, viewerUserId]
+    [lockedCategory, playerAvatarId, playerName, refreshHub, service, viewerUserId]
   );
 
   const handleDirectEntryJoin = useCallback(
@@ -388,7 +426,9 @@ export const TournamentWorkspace: React.FC<TournamentWorkspaceProps> = ({
           organizerId: viewerUserId,
           organizerName: playerName,
           organizerAvatarId: params.organizerAvatarId || playerAvatarId,
-          settings: params.settings,
+          settings: lockedCategory
+            ? { ...params.settings, category: lockedCategory }
+            : params.settings,
         });
         setActiveTournament(created);
         setIsSpectatorMode(false);
@@ -413,7 +453,7 @@ export const TournamentWorkspace: React.FC<TournamentWorkspaceProps> = ({
         setIsBusy(false);
       }
     },
-    [playerAvatarId, playerName, refreshHub, service, viewerUserId]
+    [lockedCategory, playerAvatarId, playerName, refreshHub, service, viewerUserId]
   );
 
   const withActiveUpdate = useCallback(
@@ -505,11 +545,15 @@ export const TournamentWorkspace: React.FC<TournamentWorkspaceProps> = ({
         <TournamentHub
           discoverable={discoverList}
           myTournaments={myTournaments}
+          lockedCategory={lockedCategory}
           filters={filters}
           onUpdateFilters={setFilters}
           onBackToLobby={() => {
             if (typeof window !== 'undefined' && window.history?.replaceState) {
-              window.history.replaceState(null, '', '/quizzes/trc-quiz-arena');
+              const rootPath = window.location.pathname.startsWith('/quizzes/ielts-prep-quiz')
+                ? '/quizzes/ielts-prep-quiz'
+                : '/quizzes/trc-quiz-arena';
+              window.history.replaceState(null, '', rootPath);
             }
             onClearRoomRoute?.();
             onExitTournaments();

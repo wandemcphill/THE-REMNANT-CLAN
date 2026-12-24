@@ -106,6 +106,7 @@ export interface TrcQuizArenaHostProps extends TrcQuizArenaProps {
   initialView?: 'lobby' | 'tournaments' | 'profile';
   initialRoomSlug?: string | null;
   initialSpectateToken?: string;
+  lockedCategory?: import('./types').SpecificCategoryId;
   tournamentService?: import('./tournaments/TournamentService').TournamentService;
   soloClient?: import('./services/httpAdapters').SoloServerClient;
   initialCosmeticProfile?: {
@@ -136,6 +137,7 @@ export const TrcQuizArena: React.FC<TrcQuizArenaHostProps> = ({
   initialView = 'lobby',
   initialRoomSlug: hostInitialRoomSlug = null,
   initialSpectateToken: hostInitialSpectateToken,
+  lockedCategory,
   tournamentService,
   soloClient,
   initialCosmeticProfile,
@@ -184,8 +186,8 @@ export const TrcQuizArena: React.FC<TrcQuizArenaHostProps> = ({
           : savedPrefs.competitiveMode,
         contestantCount: savedPrefs.contestantCount,
         difficulty: savedPrefs.difficulty,
-        category: savedPrefs.category,
-        countrySubtopic: savedPrefs.countrySubtopic,
+        category: lockedCategory ?? savedPrefs.category,
+        countrySubtopic: lockedCategory ? undefined : savedPrefs.countrySubtopic,
         roundLength: savedPrefs.roundLength,
         responseDeadlineSeconds: savedPrefs.responseDeadlineSeconds,
         aiLevel: savedPrefs.aiLevel,
@@ -920,8 +922,12 @@ export const TrcQuizArena: React.FC<TrcQuizArenaHostProps> = ({
   const handleOpenTournaments = useCallback(() => {
     soundRef.current?.unlock();
     setInventoryNotice(null);
+    if (typeof window !== 'undefined' && window.history?.replaceState) {
+      const rootPath = lockedCategory ? '/quizzes/ielts-prep-quiz' : '/quizzes/trc-quiz-arena';
+      window.history.replaceState(null, '', `${rootPath}/tournaments`);
+    }
     dispatch({ type: 'OPEN_TOURNAMENTS' });
-  }, []);
+  }, [lockedCategory]);
 
   const handleSelectCountrySubtopicAndPlay = useCallback(
     (subtopicId?: string) => {
@@ -1673,13 +1679,14 @@ export const TrcQuizArena: React.FC<TrcQuizArenaHostProps> = ({
 
   const handleClearRoomRoute = useCallback(() => {
     setPendingRoomRoute(null);
-    if (
-      typeof window !== 'undefined' &&
-      window.location.pathname.startsWith('/games/trc-quiz-arena/tournaments/')
-    ) {
-      window.history.replaceState(null, '', '/games/trc-quiz-arena');
+    if (typeof window !== 'undefined' && window.history?.replaceState) {
+      const path = window.location.pathname;
+      if (/^\/(?:quizzes|games)\/(?:trc-quiz-arena|ielts-prep-quiz)\/tournaments\//.test(path)) {
+        const rootPath = lockedCategory ? '/quizzes/ielts-prep-quiz' : '/quizzes/trc-quiz-arena';
+        window.history.replaceState(null, '', rootPath);
+      }
     }
-  }, []);
+  }, [lockedCategory]);
 
   // Unified mode-aware keyboard navigation
   useEffect(() => {
@@ -1932,6 +1939,7 @@ export const TrcQuizArena: React.FC<TrcQuizArenaHostProps> = ({
         <EladaLadderSetupScreen
           activeUser={activeUser}
           selectedHostId={state.config.selectedHostId ?? 'chidi'}
+          lockedCategory={lockedCategory}
           onLaunchMatch={handleLaunchEladaMatch}
           onOpenTournaments={() => {
             setEladaView('none');
@@ -1972,7 +1980,8 @@ export const TrcQuizArena: React.FC<TrcQuizArenaHostProps> = ({
           achievementProgress={achievementProgress}
           muted={muted}
           voiceEnabled={voiceEnabled}
-          totalBankCount={totalBankCount}
+          totalBankCount={lockedCategory ? categoryCounts[lockedCategory] ?? 0 : totalBankCount}
+          lockedCategory={lockedCategory}
           initialLobbyTab={lobbyTab}
           onSelectMode={handleSelectMode}
           onOpenTournaments={handleOpenTournaments}
@@ -2021,6 +2030,7 @@ export const TrcQuizArena: React.FC<TrcQuizArenaHostProps> = ({
           questionHistoryService={activeHistoryService}
           initialRoomSlug={pendingRoomRoute?.slug ?? null}
           initialSpectateToken={pendingRoomRoute?.spectateToken}
+          lockedCategory={lockedCategory}
           onClearRoomRoute={handleClearRoomRoute}
           onExitTournaments={() => {
             handleClearRoomRoute();
@@ -2038,6 +2048,7 @@ export const TrcQuizArena: React.FC<TrcQuizArenaHostProps> = ({
           onOpenProfileStudio={handleOpenProfileStudio}
           onOpenCountriesExplorer={() => setShowCountriesExplorer(true)}
           onEnterStudio={handleStartShow}
+          lockedCategory={lockedCategory}
           onBack={() => dispatch({ type: 'BACK_TO_MODE_SELECT' })}
         />
       ) : state.phase === 'CATEGORY_SELECT' ? (
@@ -2048,6 +2059,7 @@ export const TrcQuizArena: React.FC<TrcQuizArenaHostProps> = ({
           totalBankCount={totalBankCount}
           onUpdateConfig={handleUpdateConfig}
           onEnterStudio={handleStartShow}
+          lockedCategory={lockedCategory}
           onBack={() => dispatch({ type: 'CLOSE_CATEGORY_SELECT' })}
         />
       ) : (

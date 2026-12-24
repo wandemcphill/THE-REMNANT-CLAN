@@ -68,6 +68,7 @@ import type {
 interface CreateTournamentWizardProps {
   defaultHostName: string;
   defaultHostAvatarId: AvatarId;
+  lockedCategory?: QuizCategoryId;
   onCreate: (params: {
     organizerName: string;
     organizerAvatarId: AvatarId;
@@ -108,6 +109,7 @@ const CAPACITY_PRESETS = [4, 8, 12, 16, 24, 36, 48, 60];
 export const CreateTournamentWizard: React.FC<CreateTournamentWizardProps> = ({
   defaultHostName,
   defaultHostAvatarId,
+  lockedCategory,
   onCreate,
   onCancel,
 }) => {
@@ -125,10 +127,12 @@ export const CreateTournamentWizard: React.FC<CreateTournamentWizardProps> = ({
   );
 
   const [settings, setSettings] = useState<TournamentSettings>({
-    title: 'TRC Studio Champions Cup',
+    title: lockedCategory === 'english-language' ? 'IELTS Prep Quiz Tournament' : 'TRC Studio Champions Cup',
     description:
-      'Live multi-round quiz elimination showdown hosted on TRC Quiz Arena.',
-    category: 'mixed',
+      lockedCategory === 'english-language'
+        ? 'Live IELTS Prep Quiz tournament featuring English-language challenges across all three Arena modes.'
+        : 'Live multi-round quiz elimination showdown hosted on TRC Quiz Arena.',
+    category: lockedCategory ?? 'mixed',
     artworkTheme: 'royal-gold',
     officialHostId: 'chidi',
     competitiveMode: 'SPEED_CHALLENGE',
@@ -156,6 +160,9 @@ export const CreateTournamentWizard: React.FC<CreateTournamentWizardProps> = ({
     },
   });
 
+  const visibleCategories = lockedCategory
+    ? QUIZ_CATEGORIES.filter((category) => category.id === lockedCategory)
+    : QUIZ_CATEGORIES;
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -922,10 +929,10 @@ export const CreateTournamentWizard: React.FC<CreateTournamentWizardProps> = ({
 
               <div>
                 <div className="text-xs font-bold uppercase tracking-wider text-slate-200 mb-2">
-                  Trivia Category ({QUIZ_CATEGORIES.length} Topics Available)
+                  {lockedCategory ? 'IELTS Prep Quiz Question Pool' : `Trivia Category (${QUIZ_CATEGORIES.length} Topics Available)`}
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
-                  {QUIZ_CATEGORIES.map((cat) => {
+                  {visibleCategories.map((cat) => {
                     const active = settings.category === cat.id;
                     return (
                       <button

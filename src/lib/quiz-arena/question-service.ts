@@ -46,6 +46,8 @@ export interface SanitizedQuestion {
   countryCode?: string;
   flagAssetPath?: string;
   prompt: string;
+  stimulusMode?: 'reading' | 'listening' | 'writing' | 'speaking';
+  stimulusText?: string;
   options: [string, string, string, string];
   sourceRef?: {
     sourceId: string;
@@ -74,6 +76,8 @@ export function sanitizeQuestion(
     countryCode: q.countryCode,
     flagAssetPath: q.flagAssetPath,
     prompt: q.prompt,
+    stimulusMode: q.stimulusMode,
+    stimulusText: q.stimulusText,
     options: [q.options[0], q.options[1], q.options[2], q.options[3]],
     sourceRef: q.sourceRef,
     licence: q.licence,

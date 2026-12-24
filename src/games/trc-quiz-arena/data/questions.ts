@@ -26,6 +26,7 @@ import {
 } from './questionsNewCategories';
 import { COUNTRIES_FLAGS_QUESTIONS } from './questionsCountriesFlags';
 import { EXPANSION_PACK_QUESTIONS } from './questionsExpansionPack';
+import { ENGLISH_QUESTION_FALLBACK } from './questionsEnglishFallback';
 
 function rotateOptionsDeterministically(questions: QuizQuestion[]): QuizQuestion[] {
   return questions.map((q, idx) => {
@@ -62,6 +63,7 @@ export const QUESTION_BANK: QuizQuestion[] = [
   ...rotateOptionsDeterministically(FOOTBALL_QUESTIONS),
   ...rotateOptionsDeterministically(BIBLE_QUIZ_QUESTIONS),
   ...rotateOptionsDeterministically(EXPANSION_PACK_QUESTIONS),
+  ...ENGLISH_QUESTION_FALLBACK,
 ];
 
 export interface QuestionValidationResult {
@@ -95,6 +97,7 @@ export function validateQuestionBank(
     'nollywood-entertainment': 0,
     sports: 0,
     'world-knowledge': 0,
+    'english-language': 0,
   };
 
   const countsByDifficulty: Record<Difficulty, number> = {

@@ -1,7 +1,7 @@
 {
   "valid": true,
-  "totalSubmitted": 22279,
-  "totalPublished": 22249,
+  "totalSubmitted": 24697,
+  "totalPublished": 24667,
   "invalidCount": 0,
   "duplicateCount": 30,
   "countsByCategory": {
@@ -17,7 +17,8 @@
     "afrobeats-music": 1614,
     "nollywood-entertainment": 1584,
     "sports": 1728,
-    "world-knowledge": 1600
+    "world-knowledge": 1600,
+    "english-language": 2418
   },
   "countriesSubtopicCounts": {
     "capitals": 222,

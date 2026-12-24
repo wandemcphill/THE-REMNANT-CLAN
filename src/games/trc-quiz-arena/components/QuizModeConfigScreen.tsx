@@ -53,6 +53,7 @@ interface QuizModeConfigScreenProps {
   onOpenCountriesExplorer: () => void;
   onEnterStudio: (skipIntro: boolean) => void;
   onBack: () => void;
+  lockedCategory?: SpecificCategoryId;
 }
 
 const CONTESTANT_COUNTS: ContestantCount[] = [2, 3, 4];
@@ -68,7 +69,14 @@ export const QuizModeConfigScreen: React.FC<QuizModeConfigScreenProps> = ({
   onOpenCountriesExplorer,
   onEnterStudio,
   onBack,
+  lockedCategory,
 }) => {
+  const visibleCategories = lockedCategory
+    ? QUIZ_CATEGORIES.filter((category) => category.id === lockedCategory)
+    : QUIZ_CATEGORIES;
+  const visibleCategoryCount = lockedCategory
+    ? categoryCounts[lockedCategory] ?? 0
+    : totalBankCount;
   const isSpeedChallenge = config.competitiveMode === 'SPEED_CHALLENGE';
   const responseDeadlineSeconds = clampResponseDeadlineSeconds(
     config.responseDeadlineSeconds
@@ -506,10 +514,10 @@ export const QuizModeConfigScreen: React.FC<QuizModeConfigScreenProps> = ({
             <div>
               <div className="flex items-baseline justify-between gap-2 pb-3 border-b border-white/10">
                 <h2 className="trc-display text-base font-bold text-white">
-                  Trivia Category
+                  {lockedCategory ? 'IELTS Prep Quiz Practice Area' : 'Trivia Category'}
                 </h2>
                 <span className="trc-mono text-xs text-slate-400">
-                  {totalBankCount.toLocaleString()} Verified Questions
+                  {visibleCategoryCount.toLocaleString()} {lockedCategory ? 'English Questions' : 'Verified Questions'}
                 </span>
               </div>
 
@@ -518,7 +526,7 @@ export const QuizModeConfigScreen: React.FC<QuizModeConfigScreenProps> = ({
                 aria-label="Select trivia topic"
                 className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2"
               >
-                {QUIZ_CATEGORIES.map((cat) => {
+                {visibleCategories.map((cat) => {
                   const active = config.category === cat.id;
                   const count =
                     cat.id === 'mixed'

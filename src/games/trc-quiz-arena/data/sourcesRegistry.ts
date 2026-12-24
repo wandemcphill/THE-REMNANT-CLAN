@@ -12,6 +12,17 @@ export interface SourceRegistryEntry {
 
 export const SOURCE_REGISTRY: readonly SourceRegistryEntry[] = [
   {
+    sourceId: 'trc-english-original',
+    publisher: 'The Remnant Clan',
+    title: 'Original IELTS-style and practical English learning corpus',
+    url: '/quizzes/ielts-prep-quiz',
+    licence: 'TRC Original Educational Content',
+    dataYear: 2026,
+    ingestedAt: '2026-12-24',
+    verificationStatus: 'verified',
+    attribution: 'The Remnant Clan — original English practice questions; not official IELTS exam content',
+  },
+  {
     sourceId: 'unsd-m49',
     publisher: 'United Nations Statistics Division (UNSD)',
     title: 'Standard Country or Area Codes for Statistical Use (M49)',

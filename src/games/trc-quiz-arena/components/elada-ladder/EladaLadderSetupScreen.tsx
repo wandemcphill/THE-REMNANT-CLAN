@@ -48,6 +48,7 @@ export interface EladaLaunchConfig {
 interface EladaLadderSetupScreenProps {
   activeUser: TrcUserIdentity;
   selectedHostId: HostId;
+  lockedCategory?: SpecificCategoryId;
   onLaunchMatch: (config: EladaLaunchConfig) => void;
   onOpenTournaments: () => void;
   onBack: () => void;
@@ -56,24 +57,25 @@ interface EladaLadderSetupScreenProps {
 export const EladaLadderSetupScreen: React.FC<EladaLadderSetupScreenProps> = ({
   activeUser,
   selectedHostId,
+  lockedCategory,
   onLaunchMatch,
   onOpenTournaments,
   onBack,
 }) => {
   const [contestantCount, setContestantCount] = useState<ContestantCount>(4);
-  const [categoryMode, setCategoryMode] = useState<'mixed' | 'custom'>('mixed');
-  const [selectedCategories, setSelectedCategories] = useState<SpecificCategoryId[]>([
-    'countries',
-    'football',
-    'science-education',
-  ]);
+  const [categoryMode, setCategoryMode] = useState<'mixed' | 'custom'>(lockedCategory ? 'custom' : 'mixed');
+  const [selectedCategories, setSelectedCategories] = useState<SpecificCategoryId[]>(
+    lockedCategory ? [lockedCategory] : ['countries', 'football', 'science-education']
+  );
   const [difficulty, setDifficulty] = useState<Difficulty>('standard');
   const [responseDeadlineSeconds, setResponseDeadlineSeconds] = useState<number>(
     TRC_QUIZ_ARENA_SCORING.responseDeadlineSeconds
   );
 
   const host = getStudioHost(selectedHostId);
-  const specificCategories = QUIZ_CATEGORIES.filter((c) => c.id !== 'mixed');
+  const specificCategories = QUIZ_CATEGORIES.filter(
+    (category) => category.id !== 'mixed' && (!lockedCategory || category.id === lockedCategory)
+  );
 
   const toggleCategory = (catId: SpecificCategoryId) => {
     setSelectedCategories((prev) => {
@@ -84,15 +86,18 @@ export const EladaLadderSetupScreen: React.FC<EladaLadderSetupScreenProps> = ({
     });
   };
 
-  const effectiveCategories: SpecificCategoryId[] =
-    categoryMode === 'mixed' ? [...SPECIFIC_CATEGORY_IDS] : selectedCategories;
+  const effectiveCategories: SpecificCategoryId[] = lockedCategory
+    ? [lockedCategory]
+    : categoryMode === 'mixed'
+      ? [...SPECIFIC_CATEGORY_IDS]
+      : selectedCategories;
 
-  const categoryDisplayLabel =
-    categoryMode === 'mixed'
-      ? 'Mixed (All 13 Categories)'
+  const categoryDisplayLabel = lockedCategory
+    ? 'IELTS Prep Quiz'
+    : categoryMode === 'mixed'
+      ? `Mixed (All ${SPECIFIC_CATEGORY_IDS.length} Categories)`
       : selectedCategories.length === 1
-        ? QUIZ_CATEGORIES.find((c) => c.id === selectedCategories[0])?.label ??
-          selectedCategories[0]
+        ? QUIZ_CATEGORIES.find((c) => c.id === selectedCategories[0])?.label ?? selectedCategories[0]
         : `${selectedCategories.length} Selected Categories`;
 
   const stage1Tiles = getStage1TileCount(contestantCount);
@@ -310,7 +315,7 @@ export const EladaLadderSetupScreen: React.FC<EladaLadderSetupScreenProps> = ({
                 <Layers className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Shared Fresh Question Pool</span>
               </div>
-              <div className="flex items-center gap-1.5">
+              {!lockedCategory && <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   data-testid="elada-cat-mode-mixed"
@@ -335,18 +340,15 @@ export const EladaLadderSetupScreen: React.FC<EladaLadderSetupScreenProps> = ({
                 >
                   Pick 1 or More
                 </button>
-              </div>
+              </div>}
             </div>
 
             {categoryMode === 'mixed' ? (
               <div className="mt-3 rounded-xl border border-sky-400/35 bg-[#0A1636]/90 p-3.5 text-xs text-slate-200 flex items-start gap-2.5">
                 <Info className="w-4 h-4 text-sky-300 shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
-                  <strong className="text-white">All 13 Official Categories Active</strong> — Draws
-                  fresh non-repeating questions across Countries &amp; World Geography (unified
-                  Capitals, Languages &amp; Flags), Football, Bible Quiz, Science, Pop Culture,
-                  History, Tech &amp; Gaming, Nigeria, Lagos, Afrobeats, Nollywood, Sports &amp;
-                  World Knowledge.
+                  <strong className="text-white">All {SPECIFIC_CATEGORY_IDS.length} Official Categories Active</strong> — Draws
+                  fresh non-repeating questions across English &amp; IELTS Practice, Countries &amp; World Geography, Football, Bible Quiz, Science, Pop Culture, History, Technology, Nigeria, Lagos, Afrobeats, Nollywood, Sports &amp; World Knowledge.
                 </div>
               </div>
             ) : (

@@ -31,6 +31,7 @@ import type {
 interface TournamentHubProps {
   discoverable: TournamentPublicSummary[];
   myTournaments: MyTournamentsResponse;
+  lockedCategory?: import('../../types').SpecificCategoryId;
   filters: TournamentFilters;
   onUpdateFilters: (next: TournamentFilters) => void;
   onOpenCreateWizard: () => void;
@@ -69,6 +70,7 @@ function formatMatchFormatLabel(format: TournamentMatchFormat): string {
 export const TournamentHub: React.FC<TournamentHubProps> = ({
   discoverable,
   myTournaments,
+  lockedCategory,
   filters,
   onUpdateFilters,
   onOpenCreateWizard,
@@ -358,10 +360,10 @@ export const TournamentHub: React.FC<TournamentHubProps> = ({
           <div>
             <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[#F5B731]">
               <Trophy className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>TRC Multiplayer Tournaments · Local Simulation Demo</span>
+              <span>{lockedCategory === 'english-language' ? 'IELTS Prep Quiz · English tournaments' : 'TRC Multiplayer Tournaments · Local Simulation Demo'}</span>
             </div>
             <h1 className="trc-display mt-1 text-2xl sm:text-3xl font-extrabold text-white">
-              Compete, Host, or Watch Live Elimination Brackets
+              {lockedCategory === 'english-language' ? 'Compete, Host, or Watch IELTS Prep Quiz Live' : 'Compete, Host, or Watch Live Elimination Brackets'}
             </h1>
             <p className="mt-1 text-xs sm:text-sm text-slate-200 max-w-2xl">
               Up to 60 competitors per tournament across 1v1, 3-, 4-, and 6-player heats in Speed Challenge, Risk &amp; Reward, or Elada Match — Ladder Match. Universal speed scoring (+200 max in 0–5s) and −150 penalties remain active.
@@ -662,7 +664,7 @@ export const TournamentHub: React.FC<TournamentHubProps> = ({
       </div>
 
       <footer className="mt-6 text-center text-xs text-slate-400 py-2">
-        TRC Quiz Arena Tournaments · Up to 60 Competitors · Simulated Local Prototype (No Real Transactions)
+        {lockedCategory === 'english-language' ? 'IELTS Prep Quiz Tournaments · English-only practice rooms' : 'TRC Quiz Arena Tournaments · Up to 60 Competitors · Simulated Local Prototype (No Real Transactions)'}
       </footer>
     </div>
   );

@@ -12,6 +12,7 @@ import {
   Flame,
   Globe,
   Landmark,
+  Languages,
   Layers,
   MapPin,
   Music,
@@ -47,6 +48,7 @@ interface QuizCategorySelectScreenProps {
   onUpdateConfig: (patch: Partial<GameConfig>) => void;
   onEnterStudio: (skipIntro: boolean) => void;
   onBack: () => void;
+  lockedCategory?: import('../types').SpecificCategoryId;
 }
 
 const CATEGORY_ICON_MAP: Record<
@@ -71,6 +73,7 @@ const CATEGORY_ICON_MAP: Record<
   'nollywood-entertainment': Film,
   sports: Trophy,
   'world-knowledge': Globe,
+  'english-language': Languages,
 };
 
 export const QuizCategorySelectScreen: React.FC<QuizCategorySelectScreenProps> = ({
@@ -81,6 +84,7 @@ export const QuizCategorySelectScreen: React.FC<QuizCategorySelectScreenProps> =
   onUpdateConfig,
   onEnterStudio,
   onBack,
+  lockedCategory,
 }) => {
   // Ensure mobile & desktop users land at the top of the topic picker
   useEffect(() => {
@@ -88,6 +92,13 @@ export const QuizCategorySelectScreen: React.FC<QuizCategorySelectScreenProps> =
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
   }, []);
+
+  const visibleCategories = lockedCategory
+    ? QUIZ_CATEGORIES.filter((category) => category.id === lockedCategory)
+    : QUIZ_CATEGORIES;
+  const visibleQuestionCount = lockedCategory
+    ? categoryCounts[lockedCategory] ?? 0
+    : totalBankCount;
 
   const tier = getProgressionTier(stats.gamesPlayed);
   const progressPct =
@@ -141,7 +152,7 @@ export const QuizCategorySelectScreen: React.FC<QuizCategorySelectScreenProps> =
               Pre-Game Studio Setup
             </div>
             <h1 className="trc-display mt-0.5 text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-              Choose Your Trivia Topic
+              {lockedCategory ? 'Choose Your English Practice Area' : 'Choose Your Trivia Topic'}
             </h1>
             <p className="mt-1 text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
               Pick a spotlight topic, set your computer opponent level, and enter Studio One. Questions escalate as you play more rounds.
@@ -201,7 +212,7 @@ export const QuizCategorySelectScreen: React.FC<QuizCategorySelectScreenProps> =
         <section aria-label="Select trivia category" className="mt-4">
           <div className="flex items-baseline justify-between gap-2 mb-2.5">
             <h2 className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-300">
-              Trivia Categories ({totalBankCount} Verified Questions)
+              {lockedCategory ? `IELTS Prep Quiz · English Practice Bank (${visibleQuestionCount.toLocaleString()} Questions)` : `Trivia Categories (${totalBankCount} Verified Questions)`}
             </h2>
             <span className="text-xs text-sky-300 font-semibold">
               Selected: {selectedCat.label}
@@ -213,7 +224,7 @@ export const QuizCategorySelectScreen: React.FC<QuizCategorySelectScreenProps> =
             aria-label="Trivia topic cards"
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"
           >
-            {QUIZ_CATEGORIES.map((cat) => {
+            {visibleCategories.map((cat) => {
               const active = config.category === cat.id;
               const Icon = CATEGORY_ICON_MAP[cat.id];
               const qCount =

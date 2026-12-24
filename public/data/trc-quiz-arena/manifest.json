@@ -1,7 +1,7 @@
 {
-  "version": "2.0.0",
-  "generatedAtIso": "2026-12-19T10:08:44.969Z",
-  "totalPublished": 22249,
+  "version": "2.1.0",
+  "generatedAtIso": "2026-12-24T16:34:50.873Z",
+  "totalPublished": 24667,
   "totalCountriesCovered": 195,
   "countsByCategory": {
     "countries": 2720,
@@ -16,7 +16,8 @@
     "afrobeats-music": 1614,
     "nollywood-entertainment": 1584,
     "sports": 1728,
-    "world-knowledge": 1600
+    "world-knowledge": 1600,
+    "english-language": 2418
   },
   "countriesSubtopicCounts": {
     "capitals": 222,

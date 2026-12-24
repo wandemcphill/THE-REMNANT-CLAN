@@ -53,6 +53,7 @@ interface QuizArenaLobbyProps {
   muted: boolean;
   voiceEnabled: boolean;
   totalBankCount: number;
+  lockedCategory?: import('../types').SpecificCategoryId;
   initialLobbyTab?: 'play' | 'leaderboard' | 'badges';
   onSelectMode: (mode: CompetitiveMode) => void;
   onOpenTournaments: () => void;
@@ -77,6 +78,7 @@ export const QuizArenaLobby: React.FC<QuizArenaLobbyProps> = ({
   muted,
   voiceEnabled,
   totalBankCount,
+  lockedCategory,
   initialLobbyTab = 'play',
   onSelectMode,
   onOpenTournaments,
@@ -323,16 +325,15 @@ export const QuizArenaLobby: React.FC<QuizArenaLobbyProps> = ({
               <div className="min-w-0">
                 <div className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#F5B731]">
                   <Swords className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Multiplayer Elimination Platform · Up to 60 Competitors</span>
+                  <span>{lockedCategory === 'english-language' ? 'IELTS Prep Quiz · English tournaments' : 'Multiplayer Elimination Platform · Up to 60 Competitors'}</span>
                 </div>
                 <h2 className="trc-display mt-1 text-lg sm:text-2xl font-extrabold text-white">
-                  User-Created Tournaments &amp; Live Spectator Broadcasts
+                  {lockedCategory === 'english-language' ? 'IELTS Prep Quiz Tournaments & Live Spectators' : 'User-Created Tournaments &amp; Live Spectator Broadcasts'}
                 </h2>
                 <p className="mt-1 text-xs sm:text-sm text-slate-200 max-w-2xl">
-                  Host or join 1v1, 3-player, 4-player, and 6-player elimination
-                  brackets in Speed Challenge, Risk &amp; Reward, or Elada Ladder
-                  Match — with 6-digit locked rooms, simulated Coin prize pools,
-                  and view-only spectator streams.
+                  {lockedCategory === 'english-language'
+                    ? 'Compete in English-only brackets across Speed Challenge, Risk & Reward, and Elada Ladder. Invite players, challenge computer opponents, or watch the live room as a spectator.'
+                    : 'Host or join 1v1, 3-player, 4-player, and 6-player elimination brackets in Speed Challenge, Risk &amp; Reward, or Elada Ladder Match — with 6-digit locked rooms, simulated Coin prize pools, and view-only spectator streams.'}
                 </p>
               </div>
 
@@ -385,7 +386,7 @@ export const QuizArenaLobby: React.FC<QuizArenaLobbyProps> = ({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <button
+                  {!lockedCategory && <button
                     type="button"
                     data-testid="lobby-open-countries-atlas-btn"
                     onClick={onOpenCountriesExplorer}
@@ -393,7 +394,7 @@ export const QuizArenaLobby: React.FC<QuizArenaLobbyProps> = ({
                   >
                     <Globe className="w-4 h-4 text-emerald-300" aria-hidden="true" />
                     <span>195 Countries Atlas</span>
-                  </button>
+                  </button>}
                   <button
                     type="button"
                     data-testid="lobby-open-profile-studio-btn"
@@ -415,7 +416,7 @@ export const QuizArenaLobby: React.FC<QuizArenaLobbyProps> = ({
             {/* Secondary Studio Row: Host Chidi + Daily Featured Challenge + Personal Stats */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
               {/* Featured Daily Challenge */}
-              <section
+              {!lockedCategory && <section
                 data-testid="daily-challenge-card"
                 aria-label="Daily featured trivia challenge"
                 className="lg:col-span-7 trc-panel-gold rounded-2xl p-4 sm:p-5 flex flex-col justify-between"
@@ -527,10 +528,10 @@ export const QuizArenaLobby: React.FC<QuizArenaLobbyProps> = ({
                     </button>
                   </div>
                 </div>
-              </section>
+              </section>}
 
               {/* Active Selected Host + Local Device Stats */}
-              <div className="lg:col-span-5 flex flex-col gap-3">
+              <div className={lockedCategory === "english-language" ? "lg:col-span-12 flex flex-col gap-3" : "lg:col-span-5 flex flex-col gap-3"}>
                 <QuizArenaHost mood="welcoming" hostId={config.selectedHostId} compact />
 
                 <section
@@ -541,7 +542,7 @@ export const QuizArenaLobby: React.FC<QuizArenaLobbyProps> = ({
                     <div className="flex items-center gap-2">
                       <Trophy className="w-4 h-4 text-[#F5B731]" aria-hidden="true" />
                       <h2 className="trc-display text-xs sm:text-sm font-bold text-white">
-                        Personal Best ({totalBankCount.toLocaleString()} Verified Qs)
+                        Personal Best ({totalBankCount.toLocaleString()} {lockedCategory === 'english-language' ? 'English Questions' : 'Verified Qs'})
                       </h2>
                     </div>
                     {(stats.gamesPlayed > 0 ||

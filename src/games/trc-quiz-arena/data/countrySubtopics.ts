@@ -192,6 +192,8 @@ export interface PublishedQuizQuestion {
   countryCode?: string;
   difficulty: import('../types').Difficulty;
   prompt: string;
+  stimulusMode?: 'reading' | 'listening' | 'writing' | 'speaking';
+  stimulusText?: string;
   options: [string, string, string, string];
   correctIndex: 0 | 1 | 2 | 3;
   explanation: string;

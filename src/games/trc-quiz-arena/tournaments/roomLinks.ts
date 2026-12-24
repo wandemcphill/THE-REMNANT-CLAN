@@ -1,5 +1,12 @@
 export const CANONICAL_TOURNAMENT_BASE_PATH = '/quizzes/trc-quiz-arena/tournaments';
 
+function getActiveTournamentBasePath(): string {
+  if (typeof window !== 'undefined' && window.location.pathname.startsWith('/quizzes/ielts-prep-quiz')) {
+    return '/quizzes/ielts-prep-quiz/tournaments';
+  }
+  return CANONICAL_TOURNAMENT_BASE_PATH;
+}
+
 export interface ParsedTournamentRoute {
   slug: string;
   spectateToken?: string;
@@ -33,10 +40,11 @@ export function generateRoomSpectatorToken(
  */
 export function buildCanonicalTournamentPath(
   publicSlug: string,
-  options?: { spectateToken?: string }
+  options?: { spectateToken?: string; basePath?: string }
 ): string {
   const safeSlug = encodeURIComponent(publicSlug.trim());
-  const base = `${CANONICAL_TOURNAMENT_BASE_PATH}/${safeSlug}`;
+  const basePath = options?.basePath ?? getActiveTournamentBasePath();
+  const base = `${basePath}/${safeSlug}`;
   if (options?.spectateToken && options.spectateToken.trim().length > 0) {
     return `${base}?spectateToken=${encodeURIComponent(options.spectateToken.trim())}`;
   }
@@ -45,7 +53,7 @@ export function buildCanonicalTournamentPath(
 
 export function buildCanonicalTournamentUrl(
   publicSlug: string,
-  options?: { origin?: string; spectateToken?: string }
+  options?: { origin?: string; spectateToken?: string; basePath?: string }
 ): string {
   const origin =
     options?.origin ??
@@ -54,6 +62,7 @@ export function buildCanonicalTournamentUrl(
       : 'https://trc.arena');
   return `${origin.replace(/\/$/, '')}${buildCanonicalTournamentPath(publicSlug, {
     spectateToken: options?.spectateToken,
+    basePath: options?.basePath,
   })}`;
 }
 
@@ -71,7 +80,7 @@ export function parseTournamentLocation(
 
   // Canonical route: /quizzes/trc-quiz-arena/tournaments/{publicSlug}
   const canonicalMatch = cleanPath.match(
-    /^\/(?:quizzes|games)\/trc-quiz-arena\/tournaments\/([^/]+)$/i
+    /^\/(?:quizzes|games)\/(?:trc-quiz-arena|ielts-prep-quiz)\/tournaments\/([^/]+)$/i
   );
   if (canonicalMatch?.[1]) {
     return {
