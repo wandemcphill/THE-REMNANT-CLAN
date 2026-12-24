@@ -329,7 +329,7 @@ function GameCard({
   const actionLabel = requiresSignIn
     ? game.adultOnly18Plus
       ? "Sign in & verify age"
-      : `Sign in to ${game.ctaLabel.replace(/^(Play|Enter|Open|Drive)\s+/i, "play ")}`
+      : "Sign in to play"
     : game.ctaLabel;
 
   return (

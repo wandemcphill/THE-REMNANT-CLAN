@@ -60,12 +60,25 @@ describe("GamesCatalogueClient", () => {
     expect(screen.queryByRole("heading", { name: "TRC Danfo" })).toBeNull();
   });
 
+  it("filters the 18+ and desktop-keyboard requirements separately", () => {
+    render(<GamesCatalogueClient isAuthenticated={false} />);
+    const access = screen.getByRole("combobox", { name: "Filter by access" });
+
+    fireEvent.change(access, { target: { value: "adult" } });
+    expect(screen.getByRole("heading", { name: "JAPA" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "TRC Danfo" })).toBeNull();
+
+    fireEvent.change(access, { target: { value: "keyboard" } });
+    expect(screen.getByRole("heading", { name: "JAPA" })).toBeInTheDocument();
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+  });
+
   it("shows sign-in actions to guests for account-gated games", () => {
     render(<GamesCatalogueClient isAuthenticated={false} />);
     const tycoon = screen.getByRole("heading", { name: "Lagos Property Tycoon" }).closest("article");
     expect(tycoon).not.toBeNull();
     expect(
-      within(tycoon as HTMLElement).getByRole("link", { name: /Sign in to play Lagos Property Tycoon/i })
+      within(tycoon as HTMLElement).getByRole("link", { name: /Sign in to play/i })
     ).toHaveAttribute("href", "/property-tycoon");
   });
 
@@ -90,6 +103,6 @@ describe("GamesCatalogueClient", () => {
     expect(screen.getByText("No games found")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Clear search and filters" }));
     expect(screen.getByRole("heading", { name: "Ludo 3D" })).toBeInTheDocument();
-    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(9);
+    expect(screen.getAllByRole("article")).toHaveLength(9);
   });
 });
