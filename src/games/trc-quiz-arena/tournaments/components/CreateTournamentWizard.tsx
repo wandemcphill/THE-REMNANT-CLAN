@@ -127,10 +127,12 @@ export const CreateTournamentWizard: React.FC<CreateTournamentWizardProps> = ({
   );
 
   const [settings, setSettings] = useState<TournamentSettings>({
-    title: 'TRC Studio Champions Cup',
+    title: lockedCategory === 'english-language' ? 'IELTS Prep Quiz Tournament' : 'TRC Studio Champions Cup',
     description:
-      'Live multi-round quiz elimination showdown hosted on TRC Quiz Arena.',
-    category: 'mixed',
+      lockedCategory === 'english-language'
+        ? 'Live IELTS Prep Quiz tournament featuring English-language challenges across all three Arena modes.'
+        : 'Live multi-round quiz elimination showdown hosted on TRC Quiz Arena.',
+    category: lockedCategory ?? 'mixed',
     artworkTheme: 'royal-gold',
     officialHostId: 'chidi',
     competitiveMode: 'SPEED_CHALLENGE',
