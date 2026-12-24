@@ -17,7 +17,7 @@ describe("homepage game storyboards", () => {
     expect(scenes[0].firstAction).toBe("talk");
     expect(scenes[0].secondAction).toBe("talk");
     expect(scenes[1].firstAction).toBe("walk");
-    expect(scenes[2].firstAction).toBe("sit_talk");
+    expect(scenes[2].firstAction).toBe("talk");
   });
 
   it("gives TRC Danfo three distinct bus-life scenes", () => {

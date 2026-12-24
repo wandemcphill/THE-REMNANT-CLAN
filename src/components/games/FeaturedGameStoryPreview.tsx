@@ -292,42 +292,35 @@ export function FeaturedGameStoryPreview({
       first.position.copy(actorA.home);
       second.position.copy(actorB.home);
 
+      const story = FEATURED_GAME_STORYBOARDS[gameId][index];
       if (gameId === "japa") {
         if (index === 0) {
           first.position.set(-1.05, 0, 0.55);
           second.position.set(1.05, 0, 0.55);
-          actorA.instance.setAction("talk", 1.0);
-          actorB.instance.setAction("talk", 0.94);
         } else if (index === 1) {
           first.position.set(-1.55, 0, 1.1);
           second.position.set(1.3, 0, 0.9);
-          actorA.instance.setAction("walk", 0.88);
-          actorB.instance.setAction("walk", 0.94);
         } else {
           first.position.set(-0.85, 0, 0.65);
           second.position.set(1.15, 0, 0.65);
-          actorA.instance.setAction("sit_talk", 0.9);
-          actorB.instance.setAction("point", 0.9);
         }
+        actorA.instance.setAction(story.firstAction, index === 1 ? 0.88 : 1.0);
+        actorB.instance.setAction(story.secondAction, 0.94);
         lookAtActor(first, second.position);
         lookAtActor(second, first.position);
       } else {
         if (index === 0) {
           first.position.set(-2.05, 0, 0.75);
           second.position.set(2.25, 0, 0.8);
-          actorA.instance.setAction("call_passengers", 1.0);
-          actorB.instance.setAction("hail", 1.0);
         } else if (index === 1) {
           first.position.set(-1.35, 0, 0.7);
           second.position.set(1.25, 0, 0.7);
-          actorA.instance.setAction("talk", 1.0);
-          actorB.instance.setAction("point", 0.88);
         } else {
           first.position.set(-0.3, 0, -1.0);
           second.position.set(2.3, 0, 0.85);
-          actorA.instance.setAction("drive", 1.0);
-          actorB.instance.setAction("wave", 1.0);
         }
+        actorA.instance.setAction(story.firstAction, 1.0);
+        actorB.instance.setAction(story.secondAction, 0.94);
         lookAtActor(first, new THREE.Vector3(0, 0, 0));
         lookAtActor(second, new THREE.Vector3(0, 0, -1));
       }
@@ -463,9 +456,6 @@ export function FeaturedGameStoryPreview({
               Math.PI,
             );
           }
-          makeBox(2.6, 0.18, 0.62, "#604A35", [-1.0, 0.48, -0.1], scene, ownedGeometries, ownedMaterials);
-          makeBox(0.12, 0.52, 0.12, "#765739", [-2.1, 0.28, -0.1], scene, ownedGeometries, ownedMaterials);
-          makeBox(0.12, 0.52, 0.12, "#765739", [0.1, 0.28, -0.1], scene, ownedGeometries, ownedMaterials);
         } else {
           const busTemplate = await loadModelTemplate(ASSET_URLS.danfo.bus);
           if (disposed) return;

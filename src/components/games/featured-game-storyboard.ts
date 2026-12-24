@@ -29,7 +29,7 @@ export const FEATURED_GAME_STORYBOARDS: Record<
     {
       title: "A fresh start",
       caption: "Make connections and build your next chapter.",
-      firstAction: "sit_talk",
+      firstAction: "talk",
       secondAction: "point",
     },
   ],
