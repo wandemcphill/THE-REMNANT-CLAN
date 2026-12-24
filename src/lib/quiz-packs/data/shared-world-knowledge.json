@@ -9812,5 +9812,343 @@
     "packSubcategoryByPack": {
       "music_film_arts": "afrobeats-history"
     }
+  },
+  {
+    "id": "nollywood-nfvcb-pg-vs-g",
+    "domain": "nollywood",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "A film is generally suitable for viewing, but some scenes may be unsuitable for young children. Which NFVCB symbol best communicates that parents should guide younger viewers?",
+    "answer": "PG — Parental Guidance",
+    "distractors": [
+      "G — General Exhibition",
+      "12 — 12 Years and Above",
+      "RE — Restricted Exhibition"
+    ],
+    "explanation": "The NFVCB describes PG as general viewing with some scenes that may be unsuitable for young children, so parents are advised to watch with them.",
+    "sourceId": "nfvcb-classification-2026",
+    "sourceRecordId": "nollywood-nfvcb-pg-vs-g",
+    "sourceLabel": "National Film and Video Censors Board — Classification & Fees",
+    "arenaCategory": "nollywood-entertainment",
+    "arenaSubcategory": "nollywood-entertainment-curated",
+    "topic": "Nollywood Industry Lab: Production, Distribution & Classification",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "nollywood-history"
+    }
+  },
+  {
+    "id": "nollywood-nfvcb-12-age-only",
+    "domain": "nollywood",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "A film carries the NFVCB '12' symbol rather than '12A'. What is the practical difference?",
+    "answer": "The 12 rating is for people aged 12 and above; younger children are not permitted under that rating.",
+    "distractors": [
+      "The 12 rating allows any child when accompanied",
+      "The 12 rating is restricted to adults over 18",
+      "The 12 rating applies only to imported films"
+    ],
+    "explanation": "NFVCB defines 12 as suitable only for persons aged 12 and over. The accompanied option is specifically 12A.",
+    "sourceId": "nfvcb-classification-2026",
+    "sourceRecordId": "nollywood-nfvcb-12-age-only",
+    "sourceLabel": "National Film and Video Censors Board — Classification & Fees",
+    "arenaCategory": "nollywood-entertainment",
+    "arenaSubcategory": "nollywood-entertainment-curated",
+    "topic": "Nollywood Industry Lab: Production, Distribution & Classification",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "nollywood-history"
+    }
+  },
+  {
+    "id": "nollywood-nfvcb-classification-before-exhibition",
+    "domain": "nollywood",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "A producer has finished a film and wants to exhibit it publicly in Nigeria. What must happen before lawful distribution or exhibition?",
+    "answer": "The film or video work must be classified by the NFVCB.",
+    "distractors": [
+      "It only needs a cinema poster",
+      "It must first win an international award",
+      "It must be released on a streaming service for one month"
+    ],
+    "explanation": "NFVCB states that films and video works must be classified before distribution or exhibition in Nigeria.",
+    "sourceId": "nfvcb-classification-2026",
+    "sourceRecordId": "nollywood-nfvcb-classification-before-exhibition",
+    "sourceLabel": "National Film and Video Censors Board — Classification & Fees",
+    "arenaCategory": "nollywood-entertainment",
+    "arenaSubcategory": "nollywood-entertainment-curated",
+    "topic": "Nollywood Industry Lab: Production, Distribution & Classification",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "nollywood-history"
+    }
+  },
+  {
+    "id": "nollywood-nfvcb-import-and-local",
+    "domain": "nollywood",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "A distributor brings a foreign film into Nigeria. Is NFVCB classification limited to Nigerian-made films?",
+    "answer": "No. The classification requirement covers imported as well as locally produced works.",
+    "distractors": [
+      "Yes. Imported films are automatically exempt",
+      "Yes. Only films made in Lagos are covered",
+      "No. Only television news is covered"
+    ],
+    "explanation": "The NFVCB mandate applies to film and video works produced locally and those imported into Nigeria.",
+    "sourceId": "nfvcb-nollywood",
+    "sourceRecordId": "nollywood-nfvcb-import-and-local",
+    "sourceLabel": "National Film and Video Censors Board — Statutory Mandate",
+    "arenaCategory": "nollywood-entertainment",
+    "arenaSubcategory": "nollywood-entertainment-curated",
+    "topic": "Nollywood Industry Lab: Production, Distribution & Classification",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "nollywood-history"
+    }
+  },
+  {
+    "id": "nollywood-nfvcb-streaming",
+    "domain": "nollywood",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "A producer plans to release a film only through an online streaming service in Nigeria, not in cinemas. Does that remove the NFVCB classification requirement?",
+    "answer": "No. The NFVCB says works shown, sold or streamed in Nigeria must be classified.",
+    "distractors": [
+      "Yes. Streaming is exempt from all classification",
+      "Yes, if the producer is independent",
+      "Only if the film is longer than two hours"
+    ],
+    "explanation": "The current NFVCB guidance explicitly includes works shown, sold or streamed in Nigeria.",
+    "sourceId": "nfvcb-nollywood",
+    "sourceRecordId": "nollywood-nfvcb-streaming",
+    "sourceLabel": "National Film and Video Censors Board — Statutory Mandate",
+    "arenaCategory": "nollywood-entertainment",
+    "arenaSubcategory": "nollywood-entertainment-curated",
+    "topic": "Nollywood Industry Lab: Production, Distribution & Classification",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "nollywood-history"
+    }
+  },
+  {
+    "id": "nollywood-nfvcb-marketing-symbol",
+    "domain": "nollywood",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Where should an approved film's NFVCB classification symbol be displayed?",
+    "answer": "Prominently on promotional materials and on screen before exhibition.",
+    "distractors": [
+      "Only on the producer's private invoice",
+      "Only in the film's end credits",
+      "Only on the cinema ticket after the show"
+    ],
+    "explanation": "The NFVCB requires the classification symbol to be prominent on promotional materials and on screen before exhibition.",
+    "sourceId": "nfvcb-classification-2026",
+    "sourceRecordId": "nollywood-nfvcb-marketing-symbol",
+    "sourceLabel": "National Film and Video Censors Board — Classification & Fees",
+    "arenaCategory": "nollywood-entertainment",
+    "arenaSubcategory": "nollywood-entertainment-curated",
+    "topic": "Nollywood Industry Lab: Production, Distribution & Classification",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "nollywood-history"
+    }
+  },
+  {
+    "id": "nollywood-nfvcb-register-verification",
+    "domain": "nollywood",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "A viewer wants to check whether a Nigerian film has been classified. Which NFVCB resource can be searched by title, producer or director?",
+    "answer": "The Approved Movies Register",
+    "distractors": [
+      "The National Assembly Order Paper",
+      "The Nigerian Stock Exchange ticker",
+      "The National Library's ISBN catalogue"
+    ],
+    "explanation": "The NFVCB's Approved Movies Register allows users to look up classified titles by title, producer or director and view rating and consumer advice.",
+    "sourceId": "nfvcb-nollywood",
+    "sourceRecordId": "nollywood-nfvcb-register-verification",
+    "sourceLabel": "National Film and Video Censors Board — Statutory Mandate",
+    "arenaCategory": "nollywood-entertainment",
+    "arenaSubcategory": "nollywood-entertainment-curated",
+    "topic": "Nollywood Industry Lab: Production, Distribution & Classification",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "nollywood-history"
+    }
+  },
+  {
+    "id": "nollywood-nfvcb-copyright-authorisation",
+    "domain": "nollywood",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "When submitting a film for NFVCB classification, which rights-related document is specifically listed among the application requirements?",
+    "answer": "Copyright authorisation",
+    "distractors": [
+      "A certificate of occupancy for the cinema",
+      "A football club membership card",
+      "A bank statement from every cast member"
+    ],
+    "explanation": "The NFVCB classification application asks for copyright authorisation alongside the title, genre, running time, synopsis and cast and crew details.",
+    "sourceId": "nfvcb-classification-2026",
+    "sourceRecordId": "nollywood-nfvcb-copyright-authorisation",
+    "sourceLabel": "National Film and Video Censors Board — Classification & Fees",
+    "arenaCategory": "nollywood-entertainment",
+    "arenaSubcategory": "nollywood-entertainment-curated",
+    "topic": "Nollywood Industry Lab: Production, Distribution & Classification",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "nollywood-history"
+    }
+  },
+  {
+    "id": "nollywood-nfvcb-trailer-content",
+    "domain": "nollywood",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Under the NFVCB's published classification service, which of these can be submitted for classification in addition to a feature film?",
+    "answer": "A trailer",
+    "distractors": [
+      "Only a cinema building",
+      "Only a music streaming playlist",
+      "Only a film festival programme"
+    ],
+    "explanation": "The NFVCB classification service lists film, trailer and video content among the materials covered by its classification process.",
+    "sourceId": "nfvcb-classification-2026",
+    "sourceRecordId": "nollywood-nfvcb-trailer-content",
+    "sourceLabel": "National Film and Video Censors Board — Classification & Fees",
+    "arenaCategory": "nollywood-entertainment",
+    "arenaSubcategory": "nollywood-entertainment-curated",
+    "topic": "Nollywood Industry Lab: Production, Distribution & Classification",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "nollywood-history"
+    }
+  },
+  {
+    "id": "nollywood-digital-funding",
+    "domain": "nollywood",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "Research on the digital transformation of Nollywood identifies which funding approach as one of the newer models used by filmmakers?",
+    "answer": "Crowdfunding",
+    "distractors": [
+      "Funding only through compulsory cinema taxes",
+      "Financing only through VHS rental deposits",
+      "Funding only through football sponsorship"
+    ],
+    "explanation": "Research on reinventing Nollywood describes online funding and distribution, including crowdfunding, as digital technology opens new routes to finance and audience reach.",
+    "sourceId": "nollywood-digital-distribution-research",
+    "sourceRecordId": "nollywood-digital-funding",
+    "sourceLabel": "Ugo Ben Ebelebe — Reinventing Nollywood: Online Funding & Distribution",
+    "arenaCategory": "nollywood-entertainment",
+    "arenaSubcategory": "nollywood-entertainment-curated",
+    "topic": "Nollywood Industry Lab: Production, Distribution & Classification",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "nollywood-history"
+    }
+  },
+  {
+    "id": "nollywood-global-online-distribution",
+    "domain": "nollywood",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What opportunity can online distribution platforms create for Nigerian filmmakers beyond traditional local physical sales?",
+    "answer": "They can circulate films to much wider audiences, including viewers around the world.",
+    "distractors": [
+      "They prevent films from travelling outside their production state",
+      "They eliminate the need for any audience research",
+      "They guarantee that every film becomes a box-office hit"
+    ],
+    "explanation": "Research on Nollywood's digital transformation describes internet and digital media as creating new ways to circulate creative work to a vast global audience.",
+    "sourceId": "nollywood-digital-distribution-research",
+    "sourceRecordId": "nollywood-global-online-distribution",
+    "sourceLabel": "Ugo Ben Ebelebe — Reinventing Nollywood: Online Funding & Distribution",
+    "arenaCategory": "nollywood-entertainment",
+    "arenaSubcategory": "nollywood-entertainment-curated",
+    "topic": "Nollywood Industry Lab: Production, Distribution & Classification",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "nollywood-history"
+    }
+  },
+  {
+    "id": "nollywood-video-era-marketer-role",
+    "domain": "nollywood",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "In one influential account of the earlier Nollywood video-film economy, what combination of roles could a film marketer perform?",
+    "answer": "Executive producer, marketer and distributor",
+    "distractors": [
+      "Only cinema projectionist and ticket inspector",
+      "Only actor and dialogue coach",
+      "Only camera operator and costume designer"
+    ],
+    "explanation": "Research on the earlier video-film economy describes marketers as combining financing, executive production, marketing and distribution roles.",
+    "sourceId": "degruyter-nollywood-marketers",
+    "sourceRecordId": "nollywood-video-era-marketer-role",
+    "sourceLabel": "Jade Miller — Labor in Lagos: Alternative Global Networks",
+    "arenaCategory": "nollywood-entertainment",
+    "arenaSubcategory": "nollywood-entertainment-curated",
+    "topic": "Nollywood Industry Lab: Production, Distribution & Classification",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "nollywood-history"
+    }
+  },
+  {
+    "id": "nollywood-classification-vs-distribution-licence",
+    "domain": "nollywood",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "A film has received an age classification, but the company wants to distribute or exhibit films commercially. What additional regulatory requirement does NFVCB identify?",
+    "answer": "The relevant distributor or exhibitor must also hold the required licence.",
+    "distractors": [
+      "An additional Oscar nomination",
+      "A second director's credit",
+      "A separate football federation registration"
+    ],
+    "explanation": "The NFVCB distinguishes classifying the film itself from licensing the businesses that distribute or exhibit films.",
+    "sourceId": "nfvcb-nollywood",
+    "sourceRecordId": "nollywood-classification-vs-distribution-licence",
+    "sourceLabel": "National Film and Video Censors Board — Statutory Mandate",
+    "arenaCategory": "nollywood-entertainment",
+    "arenaSubcategory": "nollywood-entertainment-curated",
+    "topic": "Nollywood Industry Lab: Production, Distribution & Classification",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "nollywood-history"
+    }
   }
 ]
