@@ -92,6 +92,30 @@ export default async function QuizzesPage() {
           liveSessionCount={sessionRows.filter((session) => session.status === "live").length}
           isAuthenticated={Boolean(currentUser)}
         />
+        <section
+          aria-labelledby="quizzes-ielts-prep-heading"
+          className="rounded-3xl border border-violet-300/30 bg-gradient-to-br from-[#171236] via-[#101A3A] to-[#071024] p-5 sm:p-7"
+        >
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="max-w-3xl space-y-2">
+              <p className="text-[11px] font-black uppercase tracking-[0.18em] text-violet-300">
+                English learning · IELTS-style practice
+              </p>
+              <h2 id="quizzes-ielts-prep-heading" className="text-2xl font-black text-white">
+                IELTS Prep Quiz
+              </h2>
+              <p className="text-sm leading-relaxed text-slate-300">
+                Thousands of original practice questions for Listening, Reading, Writing, Speaking, grammar, vocabulary and everyday conversations. Play all three Arena modes, challenge computer opponents, join tournaments or watch live.
+              </p>
+            </div>
+            <a
+              href="/quizzes/ielts-prep-quiz"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-violet-300 px-5 py-2.5 text-xs font-black text-[#100C29] transition hover:brightness-110"
+            >
+              Enter IELTS Prep Quiz
+            </a>
+          </div>
+        </section>
         <div id="live-quizzes" className="scroll-mt-28">
           <QuizArenaClient
             currentUser={currentUser}
