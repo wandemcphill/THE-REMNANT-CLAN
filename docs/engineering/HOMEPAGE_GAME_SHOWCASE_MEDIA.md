@@ -34,3 +34,27 @@ The expected public clip paths are:
 - public/videos/games/danfo-preview.mp4
 
 The artwork plate remains underneath as poster/fallback, and the whole tile links to the canonical game route so existing sign-in, age and device gates continue to apply.
+
+## Game and quiz discovery cards
+
+The Games Hub now gives every one of the nine game entries a full synopsis plus three plain-language action highlights, so visitors can see what they will do before opening a game. The homepage's featured game rail also shows a synopsis and two quick activity highlights on each of its six featured game cards.
+
+The reusable `AnimatedStickerCover` frame adds slow floating artwork, a soft moving sheen and twinkling accents. It wraps the bespoke `GameArtworkPlate` illustrations in the Games Hub and featured rail. The Boxing, JAPA and Danfo story previews still render above that poster art where available; the artwork remains the fallback. All sticker-cover motion stops for `prefers-reduced-motion`.
+
+The Quiz Hub and homepage each show all six quiz experiences with distinct sticker-style covers, a practical synopsis and action highlights. The six covers use their relevant TRC studio / arena imagery where available and bespoke quiz-format artwork for the remaining experiences. Drop Zone uses its quiz / coin-pusher identity, not an unrelated football image.
+
+The 18-field Solo Practice Studio also gives every subject its own illustrated cover and three examples of what learners can practise. These are CSS-animated illustrated covers, not prerecorded footage. All motion respects the reduced-motion preference.
+
+## Connections homepage story
+
+The homepage has a standalone TRC Connections feature section, outside the collapsed specialist directory. It is intentionally positioned as broader than dating and links to the existing `/connections` product rather than creating a second implementation.
+
+The six-scene animated story preview cycles through:
+1. Friends, shared interests and community.
+2. Member-hosted activities, local events and travel-buddy requests (illustrative examples only; no live member data is fabricated).
+3. Private, consent-based introductions where both people must accept.
+4. Love discovery with user-controlled visibility and text-only chat after a mutual match.
+5. Private Nikah profiles with optional Wali involvement and limited, revocable access.
+6. Private Blueprint criteria, dealbreakers, fit threshold and watch alerts.
+
+The section and preview label Connections as 18+. Public-preview privacy is described accurately: only listings opted into public discovery appear, private profiles stay private, and exact event venues are shared only after approval. The animation pauses while outside the viewport, respects `prefers-reduced-motion`, and retains readable text outside the decorative scene artwork.
