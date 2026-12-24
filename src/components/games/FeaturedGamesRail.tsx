@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Keyboard, ShieldAlert, Video } from "lucide-react";
 import { FeaturedGameClip } from "@/components/games/FeaturedGameClip";
+import { AnimatedStickerCover } from "@/components/discovery/AnimatedStickerCover";
 import { FeaturedGameStoryPreview } from "@/components/games/FeaturedGameStoryPreview";
 import { FeaturedBoxingStoryPreview } from "@/components/games/FeaturedBoxingStoryPreview";
 import { GameArtworkPlate } from "@/components/games/GameArtworkPlate";
@@ -46,7 +47,9 @@ export function FeaturedGamesRail({
             className="group w-[min(82vw,22rem)] shrink-0 snap-start overflow-hidden rounded-3xl border border-white/10 bg-[#0C152E] shadow-[0_18px_36px_-24px_rgba(0,0,0,0.9)] transition hover:-translate-y-1 hover:border-[#5C8EFF]/55 hover:shadow-[0_22px_44px_-24px_rgba(46,107,255,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6BA0FF] sm:w-[22rem]"
           >
             <div className="relative aspect-video overflow-hidden bg-[#080F24] [&>div]:!h-full">
-              <GameArtworkPlate gameId={game.id} compact />
+              <AnimatedStickerCover className="absolute inset-0">
+                <GameArtworkPlate gameId={game.id} compact />
+              </AnimatedStickerCover>
               {game.previewVideoSrc ? (
                 <FeaturedGameClip src={game.previewVideoSrc} />
               ) : game.id === "boxing" ? (
