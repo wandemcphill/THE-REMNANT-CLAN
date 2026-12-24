@@ -537,7 +537,7 @@ export const SOURCE_REGISTRY: readonly SourceRegistryEntry[] = [
     dataYear: 2026,
     ingestedAt: '2026-12-24',
     verificationStatus: 'official-reference',
-    attribution: 'The IFAB — Laws of the Game 2025/26, including offside, goalkeeper time limits, delayed restarts and substitutions',
+    attribution: 'The IFAB — Laws of the Game 2026/27, including offside, goalkeeper time limits, delayed restarts and substitutions',
   },
   {
     sourceId: 'fifa-nigeria-football',
