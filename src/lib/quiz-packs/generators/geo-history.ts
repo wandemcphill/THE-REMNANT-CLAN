@@ -172,6 +172,7 @@ export function generateGeographyQuestion(index: number): CanonicalPackQuestion 
  * Generates any of the 32,000 World & African History questions (0..31,999).
  */
 export function generateHistoryQuestion(index: number): CanonicalPackQuestion {
+  if (index >= 32_000) return generateSharedWorldKnowledgeQuestion("world_history", index - 32_000);
   const bucket = index % 4;
   const k = Math.floor(index / 4);
   const n = HISTORY_EVENTS.length;
@@ -282,6 +283,7 @@ export function generateHistoryQuestion(index: number): CanonicalPackQuestion {
  * Generates any of the 26,000 Naija Culture, States & Heritage questions (0..25,999).
  */
 export function generateNaijaCultureQuestion(index: number): CanonicalPackQuestion {
+  if (index >= 26_000) return generateSharedWorldKnowledgeQuestion("naija_culture", index - 26_000);
   const bucket = index % 5;
   const k = Math.floor(index / 5);
   const sn = NIGERIAN_STATES.length;
