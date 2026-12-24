@@ -152,7 +152,7 @@ export const QuizCategorySelectScreen: React.FC<QuizCategorySelectScreenProps> =
               Pre-Game Studio Setup
             </div>
             <h1 className="trc-display mt-0.5 text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-              Choose Your Trivia Topic
+              {lockedCategory ? 'Choose Your English Practice Area' : 'Choose Your Trivia Topic'}
             </h1>
             <p className="mt-1 text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
               Pick a spotlight topic, set your computer opponent level, and enter Studio One. Questions escalate as you play more rounds.
