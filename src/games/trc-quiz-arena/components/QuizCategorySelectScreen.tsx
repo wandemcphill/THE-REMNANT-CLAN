@@ -72,6 +72,7 @@ const CATEGORY_ICON_MAP: Record<
   'nollywood-entertainment': Film,
   sports: Trophy,
   'world-knowledge': Globe,
+  'english-language': Languages,
 };
 
 export const QuizCategorySelectScreen: React.FC<QuizCategorySelectScreenProps> = ({
