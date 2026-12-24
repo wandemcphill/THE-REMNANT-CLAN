@@ -471,8 +471,19 @@ export function FeaturedGameStoryPreview({
         isReady = true;
         if (isVisible) startLoop();
       } catch {
-        // The existing game artwork plate remains visible if WebGL or an asset fails.
+        // Keep the artwork fallback visible and release any partially initialized preview.
         isReady = false;
+        actorA?.instance.dispose();
+        actorA = null;
+        actorB?.instance.dispose();
+        actorB = null;
+        for (const geometry of ownedGeometries) geometry.dispose();
+        for (const material of ownedMaterials) material.dispose();
+        for (const texture of ownedTextures) texture.dispose();
+        scene.clear();
+        renderer?.dispose();
+        renderer?.domElement.remove();
+        renderer = null;
       }
     };
 
