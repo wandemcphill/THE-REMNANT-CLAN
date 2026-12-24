@@ -102,7 +102,7 @@ export const QUIZ_CATEGORIES: CategoryMeta[] = [
     id: 'world-knowledge',
     label: 'World Knowledge',
     shortLabel: 'World',
-    description: 'Oceans, mountains, landmarks, rivers & global wonders.',
+    description: 'Animals and their young, animal groups, wildlife, ecosystems, continents, oceans, mountains, rivers & global wonders.',
     accentHex: '#60A5FA',
   },
   {
