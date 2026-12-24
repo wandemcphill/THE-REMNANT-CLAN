@@ -48,6 +48,7 @@ export interface EladaLaunchConfig {
 interface EladaLadderSetupScreenProps {
   activeUser: TrcUserIdentity;
   selectedHostId: HostId;
+  lockedCategory?: SpecificCategoryId;
   onLaunchMatch: (config: EladaLaunchConfig) => void;
   onOpenTournaments: () => void;
   onBack: () => void;
