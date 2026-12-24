@@ -223,6 +223,8 @@ export interface TrcGameCatalogItem {
   ctaLabel: string;
   /** Verified real asset in public/ when available (never Godot default placeholder icons). */
   assetImage?: string;
+  /** Optional short, muted homepage gameplay clip (MP4/WebM) when approved footage is available. */
+  previewVideoSrc?: string;
 }
 
 /**

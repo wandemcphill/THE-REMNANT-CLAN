@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { PageFrame } from "@/components/layout/PageChrome";
 import { GameArtworkPlate } from "@/components/games/GameArtworkPlate";
+import { FeaturedGamesRail } from "@/components/games/FeaturedGamesRail";
 import { DynamicAdStage } from "@/components/ads/DynamicAdStage";
 import { ActiveGiveawaysSpotlight, type HomeSponsoredGiveaway } from "@/components/giveaways/ActiveGiveawaysSpotlight";
 import { createClient, getServerAuthUserId } from "@/lib/supabase/server";
@@ -62,7 +63,14 @@ import type {
 
 export const metadata = pageMetadata("/");
 
-const FEATURED_GAME_IDS = ["ludo", "whot", "penalty-clash"] as const;
+const FEATURED_GAME_IDS = [
+  "boxing",
+  "japa",
+  "danfo",
+  "whot",
+  "property-tycoon",
+  "checkers",
+] as const;
 
 const WEEKDAYS = [
   "",
@@ -526,102 +534,31 @@ async function HomePageContent({
         </section>
 
         {/* ================================================================
-            SECTION 2: FEATURED GAMES & UNIQUE TRC EXPERIENCES
+            SECTION 2: SIGNATURE GAME SHOWCASE
            ================================================================ */}
         <section className="space-y-5">
-          <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[#6BA0FF]">
-                Signature TRC Originals
+                TRC Originals
               </p>
-              <h2 className="mt-1 font-display text-2xl sm:text-3xl font-black text-white">
-                Featured Games &amp; Unique TRC Experiences
+              <h2 className="mt-1 font-display text-2xl font-black text-white sm:text-3xl">
+                Step into the games
               </h2>
               <p className="mt-1.5 max-w-2xl text-sm text-[var(--trc-ink-muted)]">
-                A small selection to help you get started. Open the Games Hub to browse
-                every title, mode and availability requirement.
+                Get a look at the worlds, then open the game you want to play. Swipe across to explore the full featured lineup.
               </p>
             </div>
             <Link
               href="/games"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#2E6BFF]/40 bg-[#2E6BFF]/14 px-4 py-2.5 text-xs font-extrabold text-[#99BDFF] hover:bg-[#2E6BFF] hover:text-white transition"
+              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 self-start rounded-xl border border-[#2E6BFF]/40 bg-[#2E6BFF]/14 px-4 py-2.5 text-xs font-extrabold text-[#99BDFF] transition hover:bg-[#2E6BFF] hover:text-white sm:self-auto"
             >
-              <span>Open Full Games Hub</span>
+              <span>All games</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {featuredGames.map((game) => {
-              const style = ACCENT_STYLES[game.accent];
-              return (
-                <article
-                  key={game.id}
-                  className="trc-product-card group flex flex-col overflow-hidden rounded-3xl"
-                >
-                  <div className="relative">
-                    <GameArtworkPlate gameId={game.id} />
-                    <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                      <span
-                        className={`rounded-full border px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider backdrop-blur-md ${style.badge}`}
-                      >
-                        {game.categoryLabel}
-                      </span>
-                      {game.adultOnly18Plus ? (
-                        <span className="rounded-full border border-rose-400/50 bg-rose-950/80 px-2.5 py-0.5 text-[10px] font-black uppercase text-rose-200">
-                          18+ Age Gate
-                        </span>
-                      ) : null}
-                      {game.desktopKeyboardOnly ? (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/70 px-2.5 py-0.5 text-[10px] font-bold text-zinc-200">
-                          <Keyboard className="h-3 w-3" /> Desktop Keyboard
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-
-                  <div className="flex flex-1 flex-col justify-between p-5 space-y-4">
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="font-display text-lg font-black text-white">
-                          {game.title}
-                        </h3>
-                        <span className="text-[11px] font-bold text-[var(--trc-ink-muted)]">
-                          {game.players}
-                        </span>
-                      </div>
-                      <p className="text-xs leading-relaxed text-[var(--trc-ink-soft)]">
-                        {game.description}
-                      </p>
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {game.modes.slice(0, 3).map((mode) => (
-                          <span
-                            key={mode}
-                            className="rounded-lg border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-[#C9D6EE]"
-                          >
-                            {mode}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[11px] font-semibold text-[var(--trc-ink-muted)]">
-                        {game.accessLabel}
-                      </span>
-                      <Link
-                        href={game.href}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E6BFF] px-3.5 py-2 text-xs font-extrabold text-white hover:brightness-110 transition"
-                      >
-                        <span>{game.ctaLabel}</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+          <FeaturedGamesRail games={featuredGames} />
         </section>
 
         <section className="rounded-3xl border border-[var(--trc-border)] bg-[var(--trc-surface)]/90 p-5 sm:p-6">
