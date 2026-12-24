@@ -1,7 +1,7 @@
 -- Enforce a hard 3,000,000 TRC maximum on trader TRC Coin BUY offers.
 -- The RPC returns a clear validation error; the CHECK constraint also protects direct writes.
 
-do $
+do $$
 begin
   if not exists (
     select 1
@@ -19,7 +19,7 @@ begin
       );
   end if;
 end
-$;
+$$;
 
 create or replace function public.trc_trader_upsert_offer(p_payload jsonb)
 returns public.trc_trader_offers
