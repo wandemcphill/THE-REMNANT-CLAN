@@ -1681,7 +1681,7 @@ export const TrcQuizArena: React.FC<TrcQuizArenaHostProps> = ({
     setPendingRoomRoute(null);
     if (typeof window !== 'undefined' && window.history?.replaceState) {
       const path = window.location.pathname;
-      if (/^\\/(?:quizzes|games)\\/(?:trc-quiz-arena|ielts-prep-quiz)\\/tournaments\\//.test(path)) {
+      if (/^\/(?:quizzes|games)\/(?:trc-quiz-arena|ielts-prep-quiz)\/tournaments\//.test(path)) {
         const rootPath = lockedCategory ? '/quizzes/ielts-prep-quiz' : '/quizzes/trc-quiz-arena';
         window.history.replaceState(null, '', rootPath);
       }
