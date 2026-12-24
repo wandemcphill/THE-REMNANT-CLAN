@@ -7212,5 +7212,1461 @@
     "packSubcategoryByPack": {
       "bible_quiz": "scripture_literacy"
     }
+  },
+  {
+    "id": "football-offside-position-only",
+    "domain": "football",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Under the current Laws of the Game, is a player penalised merely for standing in an offside position?",
+    "answer": "No. The player must become involved in active play in a way defined by the Law.",
+    "distractors": [
+      "Yes, as soon as the assistant referee raises a flag",
+      "Only if the player is inside the centre circle",
+      "Yes, whenever the player is closer to goal than the goalkeeper"
+    ],
+    "explanation": "Being in an offside position is not itself an offence. The player is penalised only on becoming involved in active play under Law 11.",
+    "sourceId": "ifab-laws-2025-26",
+    "sourceRecordId": "football-offside-position-only",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2025/26",
+    "arenaCategory": "football",
+    "arenaSubcategory": "football-curated",
+    "topic": "Football Laws, Tactics & Nigerian Milestones",
+    "packIds": [
+      "sports_athletics"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "football_rules"
+    }
+  },
+  {
+    "id": "football-offside-level-second-last",
+    "domain": "football",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "A forward is exactly level with the second-last opponent when a teammate plays the ball. Is the forward in an offside position?",
+    "answer": "No. A player level with the second-last opponent is not in an offside position.",
+    "distractors": [
+      "Yes, because the goalkeeper is always counted separately",
+      "Yes, because any level position is offside",
+      "Only if the ball is played backwards"
+    ],
+    "explanation": "Law 11 says a player level with the second-last opponent or the last two opponents is not in an offside position.",
+    "sourceId": "ifab-laws-2025-26",
+    "sourceRecordId": "football-offside-level-second-last",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2025/26",
+    "arenaCategory": "football",
+    "arenaSubcategory": "football-curated",
+    "topic": "Football Laws, Tactics & Nigerian Milestones",
+    "packIds": [
+      "sports_athletics"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "football_rules"
+    }
+  },
+  {
+    "id": "football-offside-hands-excluded",
+    "domain": "football",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which parts of a player's body are excluded when judging an offside position?",
+    "answer": "The hands and arms",
+    "distractors": [
+      "The head and shoulders",
+      "The knees and feet",
+      "The torso and head"
+    ],
+    "explanation": "For offside decisions, the hands and arms of all players, including goalkeepers, are not considered.",
+    "sourceId": "ifab-laws-2025-26",
+    "sourceRecordId": "football-offside-hands-excluded",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2025/26",
+    "arenaCategory": "football",
+    "arenaSubcategory": "football-curated",
+    "topic": "Football Laws, Tactics & Nigerian Milestones",
+    "packIds": [
+      "sports_athletics"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "football_rules"
+    }
+  },
+  {
+    "id": "football-goalkeeper-eight-seconds",
+    "domain": "football",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Under the 2025/26 Laws, what is awarded if a goalkeeper controls the ball with the hands or arms for more than eight seconds inside the penalty area?",
+    "answer": "A corner kick to the opposing team",
+    "distractors": [
+      "An indirect free kick at the penalty spot",
+      "A dropped ball at the six-yard line",
+      "A throw-in to the opposing team"
+    ],
+    "explanation": "The 2025/26 change replaced the previous indirect-free-kick sanction with a corner kick when the goalkeeper exceeds eight seconds.",
+    "sourceId": "ifab-laws-2025-26",
+    "sourceRecordId": "football-goalkeeper-eight-seconds",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2025/26",
+    "arenaCategory": "football",
+    "arenaSubcategory": "football-curated",
+    "topic": "Football Laws, Tactics & Nigerian Milestones",
+    "packIds": [
+      "sports_athletics"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "football_rules"
+    }
+  },
+  {
+    "id": "football-goalkeeper-countdown",
+    "domain": "football",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "During the final five seconds of a goalkeeper's eight-second ball-control limit, what does the referee do?",
+    "answer": "Signals a visible countdown with a raised hand",
+    "distractors": [
+      "Blows the final whistle",
+      "Raises both flags above the head",
+      "Starts a separate ten-second clock"
+    ],
+    "explanation": "The referee visually counts down the final five seconds with a raised hand so the goalkeeper can see the remaining time.",
+    "sourceId": "ifab-laws-2025-26",
+    "sourceRecordId": "football-goalkeeper-countdown",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2025/26",
+    "arenaCategory": "football",
+    "arenaSubcategory": "football-curated",
+    "topic": "Football Laws, Tactics & Nigerian Milestones",
+    "packIds": [
+      "sports_athletics"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "football_rules"
+    }
+  },
+  {
+    "id": "football-backpass-handling",
+    "domain": "football",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "A goalkeeper handles a ball deliberately kicked to them by a teammate inside the penalty area. What is the normal restart?",
+    "answer": "An indirect free kick to the opposing team",
+    "distractors": [
+      "A penalty kick",
+      "A dropped ball to the goalkeeper's team",
+      "A corner kick in every case"
+    ],
+    "explanation": "A goalkeeper may not handle a ball deliberately kicked to them by a teammate; the offence is punished with an indirect free kick.",
+    "sourceId": "ifab-laws-2025-26",
+    "sourceRecordId": "football-backpass-handling",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2025/26",
+    "arenaCategory": "football",
+    "arenaSubcategory": "football-curated",
+    "topic": "Football Laws, Tactics & Nigerian Milestones",
+    "packIds": [
+      "sports_athletics"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "football_rules"
+    }
+  },
+  {
+    "id": "football-throw-in-offside",
+    "domain": "football",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Can a player be penalised for offside directly from receiving the ball from a teammate's throw-in?",
+    "answer": "No. A player cannot be penalised for offside directly from a throw-in.",
+    "distractors": [
+      "Yes, if the player is beyond the last defender",
+      "Yes, but only inside the penalty area",
+      "Only if the throw-in travels more than ten metres"
+    ],
+    "explanation": "Law 11 lists throw-ins among the restarts from which a player cannot be penalised for offside directly.",
+    "sourceId": "ifab-laws-2025-26",
+    "sourceRecordId": "football-throw-in-offside",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2025/26",
+    "arenaCategory": "football",
+    "arenaSubcategory": "football-curated",
+    "topic": "Football Laws, Tactics & Nigerian Milestones",
+    "packIds": [
+      "sports_athletics"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "football_rules"
+    }
+  },
+  {
+    "id": "football-corner-direct-goal",
+    "domain": "football",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Can a goal be scored directly against the opposing team from a corner kick?",
+    "answer": "Yes",
+    "distractors": [
+      "No, the ball must touch another player",
+      "Only if the corner is taken with the left foot",
+      "Only during extra time"
+    ],
+    "explanation": "Law 17 permits a goal directly from a corner kick, but only against the opposing team.",
+    "sourceId": "ifab-laws-2025-26",
+    "sourceRecordId": "football-corner-direct-goal",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2025/26",
+    "arenaCategory": "football",
+    "arenaSubcategory": "football-curated",
+    "topic": "Football Laws, Tactics & Nigerian Milestones",
+    "packIds": [
+      "sports_athletics"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "football_rules"
+    }
+  },
+  {
+    "id": "football-nigeria-first-african-olympic-gold",
+    "domain": "football",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What historic distinction did Nigeria achieve in men's Olympic football at Atlanta 1996?",
+    "answer": "It became the first African country to win the men's Olympic football gold medal.",
+    "distractors": [
+      "It became the first African country to host the tournament",
+      "It became the first team to win three Olympic football gold medals",
+      "It became the first African country to win the FIFA World Cup"
+    ],
+    "explanation": "FIFA records Nigeria's 1996 triumph as the first time an African nation won gold in the men's Olympic football tournament.",
+    "sourceId": "fifa-nigeria-football",
+    "sourceRecordId": "football-nigeria-first-african-olympic-gold",
+    "sourceLabel": "FIFA — Nigeria Football History & Olympic Records",
+    "arenaCategory": "football",
+    "arenaSubcategory": "football-curated",
+    "topic": "Football Laws, Tactics & Nigerian Milestones",
+    "packIds": [
+      "sports_athletics"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "football_rules"
+    }
+  },
+  {
+    "id": "football-nigeria-argentina-final",
+    "domain": "football",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which team did Nigeria defeat in the final to win men's Olympic football gold at Atlanta 1996?",
+    "answer": "Argentina",
+    "distractors": [
+      "Brazil",
+      "Germany",
+      "Italy"
+    ],
+    "explanation": "Nigeria defeated Argentina 3–2 in the 1996 Olympic final.",
+    "sourceId": "fifa-nigeria-football",
+    "sourceRecordId": "football-nigeria-argentina-final",
+    "sourceLabel": "FIFA — Nigeria Football History & Olympic Records",
+    "arenaCategory": "football",
+    "arenaSubcategory": "football-curated",
+    "topic": "Football Laws, Tactics & Nigerian Milestones",
+    "packIds": [
+      "sports_athletics"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "football_rules"
+    }
+  },
+  {
+    "id": "football-nigeria-1996-winning-goal",
+    "domain": "football",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "Who scored Nigeria's late winning goal in the 1996 Olympic football final against Argentina?",
+    "answer": "Emmanuel Amunike",
+    "distractors": [
+      "Daniel Amokachi",
+      "Nwankwo Kanu",
+      "Jay-Jay Okocha"
+    ],
+    "explanation": "FIFA's account of the final identifies Emmanuel Amunike as the player who scored the late winner for Nigeria.",
+    "sourceId": "fifa-nigeria-football",
+    "sourceRecordId": "football-nigeria-1996-winning-goal",
+    "sourceLabel": "FIFA — Nigeria Football History & Olympic Records",
+    "arenaCategory": "football",
+    "arenaSubcategory": "football-curated",
+    "topic": "Football Laws, Tactics & Nigerian Milestones",
+    "packIds": [
+      "sports_athletics"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "football_rules"
+    }
+  },
+  {
+    "id": "football-nigeria-1996-equaliser",
+    "domain": "football",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "Which Nigerian forward scored the equaliser in the 1996 Olympic final before Emmanuel Amunike's winner?",
+    "answer": "Daniel Amokachi",
+    "distractors": [
+      "Sunday Oliseh",
+      "Victor Ikpeba",
+      "Taribo West"
+    ],
+    "explanation": "FIFA's retrospective says Daniel Amokachi restored parity before Emmanuel Amunike scored the decisive goal.",
+    "sourceId": "fifa-nigeria-football",
+    "sourceRecordId": "football-nigeria-1996-equaliser",
+    "sourceLabel": "FIFA — Nigeria Football History & Olympic Records",
+    "arenaCategory": "football",
+    "arenaSubcategory": "football-curated",
+    "topic": "Football Laws, Tactics & Nigerian Milestones",
+    "packIds": [
+      "sports_athletics"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "football_rules"
+    }
+  },
+  {
+    "id": "football-super-falcons-world-cup-best",
+    "domain": "football",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is the Super Falcons' best finish at the FIFA Women's World Cup, according to FIFA's national-team record?",
+    "answer": "Quarter-finals in 1999",
+    "distractors": [
+      "Semi-finals in 2003",
+      "Runners-up in 2011",
+      "Round of 16 in 1995"
+    ],
+    "explanation": "FIFA's Nigeria association record lists the quarter-finals in 1999 as the Super Falcons' best Women's World Cup performance.",
+    "sourceId": "fifa-nigeria-football",
+    "sourceRecordId": "football-super-falcons-world-cup-best",
+    "sourceLabel": "FIFA — Nigeria Football History & Olympic Records",
+    "arenaCategory": "football",
+    "arenaSubcategory": "football-curated",
+    "topic": "Football Laws, Tactics & Nigerian Milestones",
+    "packIds": [
+      "sports_athletics"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "football_rules"
+    }
+  },
+  {
+    "id": "lagos-eko-name",
+    "domain": "lagos-culture",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is a historic Yoruba name associated with Lagos Island and the old city of Lagos?",
+    "answer": "Eko",
+    "distractors": [
+      "Oyo",
+      "Ile-Ife",
+      "Abeokuta"
+    ],
+    "explanation": "Lagos State's resilience history describes the settlement as having been known as Eko.",
+    "sourceId": "lagos-resilience-history",
+    "sourceRecordId": "lagos-eko-name",
+    "sourceLabel": "Lagos State — Lagos Resilience Strategy: A Journey Through Time",
+    "arenaCategory": "lagos-culture",
+    "arenaSubcategory": "lagos-culture-curated",
+    "topic": "Lagos History, Culture & Public Infrastructure",
+    "packIds": [
+      "naija_culture"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "lagos-history-culture"
+    }
+  },
+  {
+    "id": "lagos-portuguese-name",
+    "domain": "lagos-culture",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "The name 'Lagos' is associated in the Lagos State historical account with which Portuguese word meaning 'lakes'?",
+    "answer": "Lagos",
+    "distractors": [
+      "Porto",
+      "Ribeira",
+      "Ilha"
+    ],
+    "explanation": "The Lagos Resilience Strategy notes that the Portuguese place-name Lagos means 'lakes'.",
+    "sourceId": "lagos-resilience-history",
+    "sourceRecordId": "lagos-portuguese-name",
+    "sourceLabel": "Lagos State — Lagos Resilience Strategy: A Journey Through Time",
+    "arenaCategory": "lagos-culture",
+    "arenaSubcategory": "lagos-culture-curated",
+    "topic": "Lagos History, Culture & Public Infrastructure",
+    "packIds": [
+      "naija_culture"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "lagos-history-culture"
+    }
+  },
+  {
+    "id": "lagos-british-cession",
+    "domain": "lagos-culture",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "In which year was Lagos ceded to Britain, according to the Lagos State historical account?",
+    "answer": "1861",
+    "distractors": [
+      "1845",
+      "1886",
+      "1914"
+    ],
+    "explanation": "The Lagos Resilience Strategy records the cession of Lagos to Britain in 1861.",
+    "sourceId": "lagos-resilience-history",
+    "sourceRecordId": "lagos-british-cession",
+    "sourceLabel": "Lagos State — Lagos Resilience Strategy: A Journey Through Time",
+    "arenaCategory": "lagos-culture",
+    "arenaSubcategory": "lagos-culture-curated",
+    "topic": "Lagos History, Culture & Public Infrastructure",
+    "packIds": [
+      "naija_culture"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "lagos-history-culture"
+    }
+  },
+  {
+    "id": "lagos-western-region-merger",
+    "domain": "lagos-culture",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "In which year was Lagos merged with the former Western Nigeria, according to the Lagos State history timeline?",
+    "answer": "1951",
+    "distractors": [
+      "1939",
+      "1960",
+      "1967"
+    ],
+    "explanation": "The Lagos State historical timeline says Lagos was administered as a separate colony until its merger with the former Western Nigeria in 1951.",
+    "sourceId": "lagos-resilience-history",
+    "sourceRecordId": "lagos-western-region-merger",
+    "sourceLabel": "Lagos State — Lagos Resilience Strategy: A Journey Through Time",
+    "arenaCategory": "lagos-culture",
+    "arenaSubcategory": "lagos-culture-curated",
+    "topic": "Lagos History, Culture & Public Infrastructure",
+    "packIds": [
+      "naija_culture"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "lagos-history-culture"
+    }
+  },
+  {
+    "id": "lagos-state-created-capital",
+    "domain": "lagos-culture",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "In which year did Lagos State become Nigeria's capital state after the 1967 state-creation exercise?",
+    "answer": "1967",
+    "distractors": [
+      "1951",
+      "1975",
+      "1991"
+    ],
+    "explanation": "The Lagos State strategy records Lagos State becoming the nation's capital in 1967.",
+    "sourceId": "lagos-resilience-history",
+    "sourceRecordId": "lagos-state-created-capital",
+    "sourceLabel": "Lagos State — Lagos Resilience Strategy: A Journey Through Time",
+    "arenaCategory": "lagos-culture",
+    "arenaSubcategory": "lagos-culture-curated",
+    "topic": "Lagos History, Culture & Public Infrastructure",
+    "packIds": [
+      "naija_culture"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "lagos-history-culture"
+    }
+  },
+  {
+    "id": "lagos-national-capital-moved",
+    "domain": "lagos-culture",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "In which year was Nigeria's federal capital relocated from Lagos to Abuja?",
+    "answer": "1991",
+    "distractors": [
+      "1979",
+      "1985",
+      "1999"
+    ],
+    "explanation": "The Lagos State historical account records the relocation of the Federal Capital to Abuja in 1991.",
+    "sourceId": "lagos-resilience-history",
+    "sourceRecordId": "lagos-national-capital-moved",
+    "sourceLabel": "Lagos State — Lagos Resilience Strategy: A Journey Through Time",
+    "arenaCategory": "lagos-culture",
+    "arenaSubcategory": "lagos-culture-curated",
+    "topic": "Lagos History, Culture & Public Infrastructure",
+    "packIds": [
+      "naija_culture"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "lagos-history-culture"
+    }
+  },
+  {
+    "id": "lagos-eyo-locality",
+    "domain": "lagos-culture",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "The Eyo festival is particularly associated with which historic Lagos community?",
+    "answer": "Isale Eko on Lagos Island",
+    "distractors": [
+      "Ikeja GRA",
+      "Badagry waterfront",
+      "Ikorodu central"
+    ],
+    "explanation": "The National Institute for Cultural Orientation links Eyo with the indigenous Isale Eko community on Lagos Island.",
+    "sourceId": "nico-eyo-festival",
+    "sourceRecordId": "lagos-eyo-locality",
+    "sourceLabel": "National Institute for Cultural Orientation — Eyo Festival of Lagos",
+    "arenaCategory": "lagos-culture",
+    "arenaSubcategory": "lagos-culture-curated",
+    "topic": "Lagos History, Culture & Public Infrastructure",
+    "packIds": [
+      "naija_culture"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "lagos-history-culture"
+    }
+  },
+  {
+    "id": "lagos-eyo-formal-name",
+    "domain": "lagos-culture",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is another traditional name for the Eyo festival?",
+    "answer": "Adamu Orisha Play",
+    "distractors": [
+      "Gelede Carnival",
+      "Osun-Osogbo Festival",
+      "Egungun Odun"
+    ],
+    "explanation": "The National Institute for Cultural Orientation identifies the Eyo festival as the Adamu Orisha Play.",
+    "sourceId": "nico-eyo-festival",
+    "sourceRecordId": "lagos-eyo-formal-name",
+    "sourceLabel": "National Institute for Cultural Orientation — Eyo Festival of Lagos",
+    "arenaCategory": "lagos-culture",
+    "arenaSubcategory": "lagos-culture-curated",
+    "topic": "Lagos History, Culture & Public Infrastructure",
+    "packIds": [
+      "naija_culture"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "lagos-history-culture"
+    }
+  },
+  {
+    "id": "lagos-eyo-purpose",
+    "domain": "lagos-culture",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "For which kinds of occasions may the Eyo festival be organised in Lagos tradition?",
+    "answer": "To honour a deceased Oba or chief, mark leadership transitions or celebrate significant occasions",
+    "distractors": [
+      "Only to mark the start of the rainy season",
+      "Only to celebrate a football trophy",
+      "Only as a weekly market opening ceremony"
+    ],
+    "explanation": "NICO explains that Eyo can honour a deceased chief or Oba, mark new leadership and accompany special public occasions.",
+    "sourceId": "nico-eyo-festival",
+    "sourceRecordId": "lagos-eyo-purpose",
+    "sourceLabel": "National Institute for Cultural Orientation — Eyo Festival of Lagos",
+    "arenaCategory": "lagos-culture",
+    "arenaSubcategory": "lagos-culture-curated",
+    "topic": "Lagos History, Culture & Public Infrastructure",
+    "packIds": [
+      "naija_culture"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "lagos-history-culture"
+    }
+  },
+  {
+    "id": "lagos-national-theatre-location",
+    "domain": "lagos-culture",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "In which Lagos neighbourhood is the National Theatre located?",
+    "answer": "Iganmu",
+    "distractors": [
+      "Victoria Island",
+      "Ikorodu",
+      "Badagry"
+    ],
+    "explanation": "The National Theatre's official history places the cultural landmark at Iganmu, Lagos.",
+    "sourceId": "national-theatre-lagos",
+    "sourceRecordId": "lagos-national-theatre-location",
+    "sourceLabel": "National Theatre Nigeria — Official History",
+    "arenaCategory": "lagos-culture",
+    "arenaSubcategory": "lagos-culture-curated",
+    "topic": "Lagos History, Culture & Public Infrastructure",
+    "packIds": [
+      "naija_culture"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "lagos-history-culture"
+    }
+  },
+  {
+    "id": "lagos-national-theatre-model",
+    "domain": "lagos-culture",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "The architectural design of Nigeria's National Theatre was inspired by which building?",
+    "answer": "The Palace of Culture and Sports in Varna, Bulgaria",
+    "distractors": [
+      "The Royal Albert Hall in London",
+      "The Sydney Opera House in Australia",
+      "The National Congress of Brazil"
+    ],
+    "explanation": "The National Theatre's official history says its design was inspired by the Palace of Culture and Sports in Varna, Bulgaria.",
+    "sourceId": "national-theatre-lagos",
+    "sourceRecordId": "lagos-national-theatre-model",
+    "sourceLabel": "National Theatre Nigeria — Official History",
+    "arenaCategory": "lagos-culture",
+    "arenaSubcategory": "lagos-culture-curated",
+    "topic": "Lagos History, Culture & Public Infrastructure",
+    "packIds": [
+      "naija_culture"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "lagos-history-culture"
+    }
+  },
+  {
+    "id": "lagos-national-theatre-opening",
+    "domain": "lagos-culture",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "In which year was Nigeria's National Theatre formally opened?",
+    "answer": "1975",
+    "distractors": [
+      "1967",
+      "1977",
+      "1983"
+    ],
+    "explanation": "The National Theatre records its formal opening on 30 September 1975, before the FESTAC '77 festival.",
+    "sourceId": "national-theatre-lagos",
+    "sourceRecordId": "lagos-national-theatre-opening",
+    "sourceLabel": "National Theatre Nigeria — Official History",
+    "arenaCategory": "lagos-culture",
+    "arenaSubcategory": "lagos-culture-curated",
+    "topic": "Lagos History, Culture & Public Infrastructure",
+    "packIds": [
+      "naija_culture"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "lagos-history-culture"
+    }
+  },
+  {
+    "id": "lagos-national-theatre-festac",
+    "domain": "lagos-culture",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Which major international arts festival used the National Theatre as a venue in 1977?",
+    "answer": "The Second World Black and African Festival of Arts and Culture (FESTAC '77)",
+    "distractors": [
+      "The first Pan-African Film Festival",
+      "The 1980 Commonwealth Games",
+      "The Lagos International Trade Fair"
+    ],
+    "explanation": "The National Theatre hosted venues for FESTAC '77, bringing Nigerian and international artists together.",
+    "sourceId": "national-theatre-lagos",
+    "sourceRecordId": "lagos-national-theatre-festac",
+    "sourceLabel": "National Theatre Nigeria — Official History",
+    "arenaCategory": "lagos-culture",
+    "arenaSubcategory": "lagos-culture-curated",
+    "topic": "Lagos History, Culture & Public Infrastructure",
+    "packIds": [
+      "naija_culture"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "lagos-history-culture"
+    }
+  },
+  {
+    "id": "lagos-blue-line-stations",
+    "domain": "lagos-culture",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "How many stations were included in the first 13-kilometre phase of the Lagos Blue Line inaugurated in January 2023?",
+    "answer": "Five",
+    "distractors": [
+      "Three",
+      "Seven",
+      "Ten"
+    ],
+    "explanation": "The State House report says Phase 1 covered 13 kilometres and had five stations: Mile 2, Suru-Alaba, Orile Iganmu, National Theatre and Marina.",
+    "sourceId": "lagos-blue-line",
+    "sourceRecordId": "lagos-blue-line-stations",
+    "sourceLabel": "The State House, Abuja — Lagos Blue Line Phase 1 Inauguration",
+    "arenaCategory": "lagos-culture",
+    "arenaSubcategory": "lagos-culture-curated",
+    "topic": "Lagos History, Culture & Public Infrastructure",
+    "packIds": [
+      "naija_culture"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "lagos-history-culture"
+    }
+  },
+  {
+    "id": "lagos-blue-line-terminus",
+    "domain": "lagos-culture",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Which station was the Marina-side terminus of the first phase of the Lagos Blue Line inaugurated in January 2023?",
+    "answer": "Marina",
+    "distractors": [
+      "Ikeja",
+      "Ojota",
+      "Agege"
+    ],
+    "explanation": "The State House inauguration account describes the train ride from Marina to National Theatre and lists Marina as one of the five Phase 1 stations.",
+    "sourceId": "lagos-blue-line",
+    "sourceRecordId": "lagos-blue-line-terminus",
+    "sourceLabel": "The State House, Abuja — Lagos Blue Line Phase 1 Inauguration",
+    "arenaCategory": "lagos-culture",
+    "arenaSubcategory": "lagos-culture-curated",
+    "topic": "Lagos History, Culture & Public Infrastructure",
+    "packIds": [
+      "naija_culture"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "lagos-history-culture"
+    }
+  },
+  {
+    "id": "afrobeats-afrobeat-distinction",
+    "domain": "afrobeats",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Which statement best distinguishes Fela Kuti's Afrobeat from contemporary Afrobeats?",
+    "answer": "Afrobeat is Fela Kuti's distinct fusion genre; Afrobeats is a broader, evolving label for contemporary African popular music.",
+    "distractors": [
+      "They are identical names for one fixed genre",
+      "Afrobeat is a South African dance style and Afrobeats is classical music",
+      "Afrobeats refers only to instrumental jazz and Afrobeat only to gospel"
+    ],
+    "explanation": "The Recording Academy and Music In Africa both distinguish Fela's Afrobeat from the broader, fluid modern Afrobeats umbrella.",
+    "sourceId": "musicinafrica-afrobeats",
+    "sourceRecordId": "afrobeats-afrobeat-distinction",
+    "sourceLabel": "Music In Africa — From Nigeria to the World: Afrobeats",
+    "arenaCategory": "afrobeats-music",
+    "arenaSubcategory": "afrobeats-music-curated",
+    "topic": "Afrobeats, Afrobeat & West African Sound",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "afrobeats-history"
+    }
+  },
+  {
+    "id": "afrobeats-term-uk-popularisation",
+    "domain": "afrobeats",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which UK-based broadcaster and DJ is commonly credited with popularising the term 'Afrobeats' in the early 2010s?",
+    "answer": "DJ Abrantee",
+    "distractors": [
+      "DJ Jazzy Jeff",
+      "Tim Westwood",
+      "Pete Tong"
+    ],
+    "explanation": "GRAMMY.com's account notes that British-Ghanaian DJ Abrantee popularised the catch-all term in the early 2010s.",
+    "sourceId": "grammy-afrobeats-guide",
+    "sourceRecordId": "afrobeats-term-uk-popularisation",
+    "sourceLabel": "The Recording Academy / GRAMMY.com — The Evolution of Afrobeats",
+    "arenaCategory": "afrobeats-music",
+    "arenaSubcategory": "afrobeats-music-curated",
+    "topic": "Afrobeats, Afrobeat & West African Sound",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "afrobeats-history"
+    }
+  },
+  {
+    "id": "afrobeats-umbrella-term",
+    "domain": "afrobeats",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Why is Afrobeats often described as an umbrella term rather than one single fixed musical formula?",
+    "answer": "It covers a range of contemporary African popular sounds and fusions that continue to evolve.",
+    "distractors": [
+      "Every Afrobeats song must use the same tempo and instruments",
+      "It refers only to one record label",
+      "It is a strict classical form with one required chord sequence"
+    ],
+    "explanation": "The Recording Academy describes Afrobeats as broad and fluid, with shifting sounds and experimentation across eras.",
+    "sourceId": "grammy-afrobeats-guide",
+    "sourceRecordId": "afrobeats-umbrella-term",
+    "sourceLabel": "The Recording Academy / GRAMMY.com — The Evolution of Afrobeats",
+    "arenaCategory": "afrobeats-music",
+    "arenaSubcategory": "afrobeats-music-curated",
+    "topic": "Afrobeats, Afrobeat & West African Sound",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "afrobeats-history"
+    }
+  },
+  {
+    "id": "afrobeats-afrobeat-pioneer",
+    "domain": "afrobeats",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Which Nigerian musician pioneered and named the genre Afrobeat?",
+    "answer": "Fela Anikulapo Kuti",
+    "distractors": [
+      "King Sunny Adé",
+      "Oliver de Coque",
+      "Sir Victor Uwaifo"
+    ],
+    "explanation": "Cambridge International and Music In Africa identify Fela Kuti as the pioneer of Afrobeat.",
+    "sourceId": "grammy-afrobeats-guide",
+    "sourceRecordId": "afrobeats-afrobeat-pioneer",
+    "sourceLabel": "The Recording Academy / GRAMMY.com — The Evolution of Afrobeats",
+    "arenaCategory": "afrobeats-music",
+    "arenaSubcategory": "afrobeats-music-curated",
+    "topic": "Afrobeats, Afrobeat & West African Sound",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "afrobeats-history"
+    }
+  },
+  {
+    "id": "afrobeats-afrobeat-highlife-jazz-funk",
+    "domain": "afrobeats",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which combination of musical influences is central to Fela Kuti's Afrobeat?",
+    "answer": "West African rhythms and highlife combined with jazz and funk",
+    "distractors": [
+      "Only European waltz and baroque strings",
+      "Only electronic house and techno",
+      "Only country music and bluegrass"
+    ],
+    "explanation": "Cambridge International describes Afrobeat as a fusion of Highlife, jazz, funk, soul and traditional African elements.",
+    "sourceId": "cambridge-afrobeat-guide",
+    "sourceRecordId": "afrobeats-afrobeat-highlife-jazz-funk",
+    "sourceLabel": "Cambridge International — Afrobeat Musical Features & History",
+    "arenaCategory": "afrobeats-music",
+    "arenaSubcategory": "afrobeats-music-curated",
+    "topic": "Afrobeats, Afrobeat & West African Sound",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "afrobeats-history"
+    }
+  },
+  {
+    "id": "afrobeats-afrobeat-horn-section",
+    "domain": "afrobeats",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which instrumental section is especially prominent in many classic Afrobeat arrangements?",
+    "answer": "A large horn section featuring trumpets, saxophones and trombones",
+    "distractors": [
+      "A chamber section of only flutes and recorders",
+      "A string quartet of violins and cellos only",
+      "A brass-free acoustic guitar duo"
+    ],
+    "explanation": "Cambridge's music guide describes bright, layered horn parts as a distinctive part of Afrobeat's sound.",
+    "sourceId": "cambridge-afrobeat-guide",
+    "sourceRecordId": "afrobeats-afrobeat-horn-section",
+    "sourceLabel": "Cambridge International — Afrobeat Musical Features & History",
+    "arenaCategory": "afrobeats-music",
+    "arenaSubcategory": "afrobeats-music-curated",
+    "topic": "Afrobeats, Afrobeat & West African Sound",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "afrobeats-history"
+    }
+  },
+  {
+    "id": "afrobeats-polyrhythm",
+    "domain": "afrobeats",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "What does polyrhythm mean in the context of Afrobeat arrangements?",
+    "answer": "Different rhythmic patterns are layered and interlock at the same time.",
+    "distractors": [
+      "Every instrument plays exactly the same rhythm",
+      "The song has no regular pulse",
+      "The melody is performed without percussion"
+    ],
+    "explanation": "Cambridge's guide highlights complex interlocking polyrhythms created by layered percussion and ensemble parts.",
+    "sourceId": "cambridge-afrobeat-guide",
+    "sourceRecordId": "afrobeats-polyrhythm",
+    "sourceLabel": "Cambridge International — Afrobeat Musical Features & History",
+    "arenaCategory": "afrobeats-music",
+    "arenaSubcategory": "afrobeats-music-curated",
+    "topic": "Afrobeats, Afrobeat & West African Sound",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "afrobeats-history"
+    }
+  },
+  {
+    "id": "afrobeats-call-response",
+    "domain": "afrobeats",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is call-and-response in Afrobeat performance?",
+    "answer": "A musical phrase or vocal line is answered by another instrument or group of voices.",
+    "distractors": [
+      "A singer performs without any instrumental reply",
+      "The band stops after every verse",
+      "The audience chooses the song's key"
+    ],
+    "explanation": "Cambridge International describes call-and-response between horns and in chorus parts as a feature of Afrobeat.",
+    "sourceId": "grammy-afrobeats-guide",
+    "sourceRecordId": "afrobeats-call-response",
+    "sourceLabel": "The Recording Academy / GRAMMY.com — The Evolution of Afrobeats",
+    "arenaCategory": "afrobeats-music",
+    "arenaSubcategory": "afrobeats-music-curated",
+    "topic": "Afrobeats, Afrobeat & West African Sound",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "afrobeats-history"
+    }
+  },
+  {
+    "id": "afrobeats-tony-allen-role",
+    "domain": "afrobeats",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What was Tony Allen's major role in the development of Afrobeat?",
+    "answer": "He was the drummer and a key rhythmic co-architect alongside Fela Kuti.",
+    "distractors": [
+      "He designed the first Afrobeats record label",
+      "He was Fela's film director",
+      "He invented the talking drum"
+    ],
+    "explanation": "Cambridge's guide identifies Tony Allen as a drummer and co-founder of the Afrobeat sound.",
+    "sourceId": "cambridge-afrobeat-guide",
+    "sourceRecordId": "afrobeats-tony-allen-role",
+    "sourceLabel": "Cambridge International — Afrobeat Musical Features & History",
+    "arenaCategory": "afrobeats-music",
+    "arenaSubcategory": "afrobeats-music-curated",
+    "topic": "Afrobeats, Afrobeat & West African Sound",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "afrobeats-history"
+    }
+  },
+  {
+    "id": "afrobeats-koola-lobitos",
+    "domain": "afrobeats",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "What was the name of the early band Fela Kuti formed after returning to Nigeria in 1963?",
+    "answer": "Koola Lobitos",
+    "distractors": [
+      "Africa '70",
+      "Egypt '80",
+      "The Green Arrows"
+    ],
+    "explanation": "Cambridge International's guide records Fela's early band as Koola Lobitos, playing a jazz-Highlife fusion.",
+    "sourceId": "cambridge-afrobeat-guide",
+    "sourceRecordId": "afrobeats-koola-lobitos",
+    "sourceLabel": "Cambridge International — Afrobeat Musical Features & History",
+    "arenaCategory": "afrobeats-music",
+    "arenaSubcategory": "afrobeats-music-curated",
+    "topic": "Afrobeats, Afrobeat & West African Sound",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "afrobeats-history"
+    }
+  },
+  {
+    "id": "afrobeats-live-band-arrangement",
+    "domain": "afrobeats",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "Which description best fits the layered arrangement of a classic Afrobeat ensemble?",
+    "answer": "Interlocking percussion and rhythm guitar support bass, keyboards, horns and vocal responses.",
+    "distractors": [
+      "A solo acoustic guitar with no rhythm section",
+      "A string orchestra with no drums or bass",
+      "A purely electronic arrangement with no live instruments"
+    ],
+    "explanation": "Cambridge's guide describes Afrobeat as a layered ensemble sound with guitars, bass, keys, horns, African percussion and responsorial vocals.",
+    "sourceId": "cambridge-afrobeat-guide",
+    "sourceRecordId": "afrobeats-live-band-arrangement",
+    "sourceLabel": "Cambridge International — Afrobeat Musical Features & History",
+    "arenaCategory": "afrobeats-music",
+    "arenaSubcategory": "afrobeats-music-curated",
+    "topic": "Afrobeats, Afrobeat & West African Sound",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "afrobeats-history"
+    }
+  },
+  {
+    "id": "afrobeats-global-modern-sound",
+    "domain": "afrobeats",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which pair of influences is specifically mentioned in accounts of modern Afrobeats' wider pop fusions?",
+    "answer": "Hip-hop and house music",
+    "distractors": [
+      "Gregorian chant and medieval motets",
+      "Polka and bluegrass",
+      "Only baroque opera and tango"
+    ],
+    "explanation": "Music In Africa and GRAMMY.com describe contemporary Afrobeats as an evolving blend that has incorporated hip-hop, house and other styles.",
+    "sourceId": "musicinafrica-afrobeats",
+    "sourceRecordId": "afrobeats-global-modern-sound",
+    "sourceLabel": "Music In Africa — From Nigeria to the World: Afrobeats",
+    "arenaCategory": "afrobeats-music",
+    "arenaSubcategory": "afrobeats-music-curated",
+    "topic": "Afrobeats, Afrobeat & West African Sound",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "afrobeats-history"
+    }
+  },
+  {
+    "id": "afrobeats-genre-media-context",
+    "domain": "afrobeats",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "Why did the term 'Afrobeats' become useful to music media outside Africa in the early 2010s?",
+    "answer": "It offered a broad label for a rising wave of West African pop that did not fit neatly into older genre boxes.",
+    "distractors": [
+      "It was a legal name for a single Nigerian record company",
+      "It identified only music made with traditional drums",
+      "It was created as the official title of a Grammy award"
+    ],
+    "explanation": "GRAMMY.com's historical account says the label became a convenient catch-all for newer African pop sounds gaining attention in the UK.",
+    "sourceId": "grammy-afrobeats-guide",
+    "sourceRecordId": "afrobeats-genre-media-context",
+    "sourceLabel": "The Recording Academy / GRAMMY.com — The Evolution of Afrobeats",
+    "arenaCategory": "afrobeats-music",
+    "arenaSubcategory": "afrobeats-music-curated",
+    "topic": "Afrobeats, Afrobeat & West African Sound",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "afrobeats-history"
+    }
+  },
+  {
+    "id": "afrobeats-afrobeat-political-voice",
+    "domain": "afrobeats",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What has often distinguished the lyrical stance of Fela Kuti's Afrobeat from purely escapist dance music?",
+    "answer": "Social and political criticism, including challenges to oppression and corruption.",
+    "distractors": [
+      "Lyrics limited to weather forecasts",
+      "Songs written only for royal wedding ceremonies",
+      "A rule that lyrics must contain no words"
+    ],
+    "explanation": "The Rock & Roll Hall of Fame account describes Fela's Afrobeat as politically confrontational and associated with resistance to tyranny and corruption.",
+    "sourceId": "musicinafrica-afrobeats",
+    "sourceRecordId": "afrobeats-afrobeat-political-voice",
+    "sourceLabel": "Music In Africa — From Nigeria to the World: Afrobeats",
+    "arenaCategory": "afrobeats-music",
+    "arenaSubcategory": "afrobeats-music-curated",
+    "topic": "Afrobeats, Afrobeat & West African Sound",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "afrobeats-history"
+    }
+  },
+  {
+    "id": "nollywood-term-coined",
+    "domain": "nollywood",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "In what year was the term 'Nollywood' first coined, according to Oxford Bibliographies?",
+    "answer": "2002",
+    "distractors": [
+      "1982",
+      "1992",
+      "2012"
+    ],
+    "explanation": "Oxford Bibliographies states that the term Nollywood was not coined until 2002, although it was later applied to earlier Nigerian video films.",
+    "sourceId": "oxford-nollywood",
+    "sourceRecordId": "nollywood-term-coined",
+    "sourceLabel": "Oxford Bibliographies in African Studies — Nollywood",
+    "arenaCategory": "nollywood-entertainment",
+    "arenaSubcategory": "nollywood-entertainment-curated",
+    "topic": "Nollywood History, Craft & Screen Regulation",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "nollywood-history"
+    }
+  },
+  {
+    "id": "nollywood-term-retroactive",
+    "domain": "nollywood",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "Why is the word 'Nollywood' often applied retroactively to Nigerian films made before 2002?",
+    "answer": "The term later became a label for an industry and style of production that had already developed.",
+    "distractors": [
+      "The films were secretly released in 2002",
+      "The name was printed on all VHS tapes in 1980",
+      "The term was a legal title for a single studio"
+    ],
+    "explanation": "Oxford Bibliographies explains that the term has been applied retrospectively to direct-to-video works dating back to the late 1980s.",
+    "sourceId": "oxford-nollywood",
+    "sourceRecordId": "nollywood-term-retroactive",
+    "sourceLabel": "Oxford Bibliographies in African Studies — Nollywood",
+    "arenaCategory": "nollywood-entertainment",
+    "arenaSubcategory": "nollywood-entertainment-curated",
+    "topic": "Nollywood History, Craft & Screen Regulation",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "nollywood-history"
+    }
+  },
+  {
+    "id": "nollywood-early-video-format",
+    "domain": "nollywood",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Which distribution format played a major role in the early growth of modern Nollywood?",
+    "answer": "Direct-to-video releases, especially on videocassette",
+    "distractors": [
+      "Only 70 mm cinema prints",
+      "Radio serials",
+      "Live theatre tickets"
+    ],
+    "explanation": "Oxford and Open University accounts describe the growth of Nigerian home-video production and direct-to-video distribution in the late 1980s and 1990s.",
+    "sourceId": "oxford-nollywood",
+    "sourceRecordId": "nollywood-early-video-format",
+    "sourceLabel": "Oxford Bibliographies in African Studies — Nollywood",
+    "arenaCategory": "nollywood-entertainment",
+    "arenaSubcategory": "nollywood-entertainment-curated",
+    "topic": "Nollywood History, Craft & Screen Regulation",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "nollywood-history"
+    }
+  },
+  {
+    "id": "nollywood-television-roots",
+    "domain": "nollywood",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which earlier media sector supplied many writers, producers and directors who helped Nollywood emerge?",
+    "answer": "Nigerian television",
+    "distractors": [
+      "Commercial aviation",
+      "Newspaper printing only",
+      "Professional football"
+    ],
+    "explanation": "Oxford Bibliographies notes that many Nollywood stars and creative workers came from Nigerian television.",
+    "sourceId": "oxford-nollywood",
+    "sourceRecordId": "nollywood-television-roots",
+    "sourceLabel": "Oxford Bibliographies in African Studies — Nollywood",
+    "arenaCategory": "nollywood-entertainment",
+    "arenaSubcategory": "nollywood-entertainment-curated",
+    "topic": "Nollywood History, Craft & Screen Regulation",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "nollywood-history"
+    }
+  },
+  {
+    "id": "nollywood-stage-screen-transition",
+    "domain": "nollywood",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which earlier performance tradition helped shape Nigerian cinema before and during the rise of Nollywood?",
+    "answer": "Travelling theatre and stage drama",
+    "distractors": [
+      "Ice hockey touring shows",
+      "Radio-only quiz competitions",
+      "European opera companies alone"
+    ],
+    "explanation": "The Open University documents the transition from stage to screen, including theatre practitioners who became film-makers.",
+    "sourceId": "open-university-nollywood",
+    "sourceRecordId": "nollywood-stage-screen-transition",
+    "sourceLabel": "The Open University — Nollywood Film Industry and African Diaspora",
+    "arenaCategory": "nollywood-entertainment",
+    "arenaSubcategory": "nollywood-entertainment-curated",
+    "topic": "Nollywood History, Craft & Screen Regulation",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "nollywood-history"
+    }
+  },
+  {
+    "id": "nollywood-hubert-ogunde",
+    "domain": "nollywood",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "Which pioneering Nigerian theatre figure is highlighted by the Open University as a leading figure in the transition from stage to screen?",
+    "answer": "Hubert Ogunde",
+    "distractors": [
+      "Tunde Kelani",
+      "Amaka Igwe",
+      "Lancelot Oduwa Imasuen"
+    ],
+    "explanation": "The Open University describes Hubert Ogunde as a leading figure in the transition from stage to screen in the late 1970s and 1980s.",
+    "sourceId": "open-university-nollywood",
+    "sourceRecordId": "nollywood-hubert-ogunde",
+    "sourceLabel": "The Open University — Nollywood Film Industry and African Diaspora",
+    "arenaCategory": "nollywood-entertainment",
+    "arenaSubcategory": "nollywood-entertainment-curated",
+    "topic": "Nollywood History, Craft & Screen Regulation",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "nollywood-history"
+    }
+  },
+  {
+    "id": "nollywood-ogunde-aiye",
+    "domain": "nollywood",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "Which Hubert Ogunde film title is part of the trilogy noted in the Open University account of his screen work?",
+    "answer": "Aiye",
+    "distractors": [
+      "Living in Bondage",
+      "October 1",
+      "The Figurine"
+    ],
+    "explanation": "The Open University identifies Aiye, Jaiyesimi and Aropin N't'enia among Hubert Ogunde's screen works.",
+    "sourceId": "open-university-nollywood",
+    "sourceRecordId": "nollywood-ogunde-aiye",
+    "sourceLabel": "The Open University — Nollywood Film Industry and African Diaspora",
+    "arenaCategory": "nollywood-entertainment",
+    "arenaSubcategory": "nollywood-entertainment-curated",
+    "topic": "Nollywood History, Craft & Screen Regulation",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "nollywood-history"
+    }
+  },
+  {
+    "id": "nollywood-nfvcb-established",
+    "domain": "nollywood",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Under which year was Nigeria's National Film and Video Censors Board established by Act No. 85?",
+    "answer": "1993",
+    "distractors": [
+      "1977",
+      "1985",
+      "2002"
+    ],
+    "explanation": "The NFVCB states that it was established under Act No. 85 of 1993.",
+    "sourceId": "oxford-nollywood",
+    "sourceRecordId": "nollywood-nfvcb-established",
+    "sourceLabel": "Oxford Bibliographies in African Studies — Nollywood",
+    "arenaCategory": "nollywood-entertainment",
+    "arenaSubcategory": "nollywood-entertainment-curated",
+    "topic": "Nollywood History, Craft & Screen Regulation",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "nollywood-history"
+    }
+  },
+  {
+    "id": "nollywood-nfvcb-main-role",
+    "domain": "nollywood",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is the NFVCB's central statutory responsibility in relation to films and videos in Nigeria?",
+    "answer": "To classify film and video works and register exhibition outlets",
+    "distractors": [
+      "To finance every Nigerian film",
+      "To choose award winners for all film festivals",
+      "To operate every cinema in the country"
+    ],
+    "explanation": "The NFVCB says its mandate includes classification of films and videos and registration of outlets.",
+    "sourceId": "oxford-nollywood",
+    "sourceRecordId": "nollywood-nfvcb-main-role",
+    "sourceLabel": "Oxford Bibliographies in African Studies — Nollywood",
+    "arenaCategory": "nollywood-entertainment",
+    "arenaSubcategory": "nollywood-entertainment-curated",
+    "topic": "Nollywood History, Craft & Screen Regulation",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "nollywood-history"
+    }
+  },
+  {
+    "id": "nollywood-nfvcb-applies-imports",
+    "domain": "nollywood",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Does the NFVCB's classification mandate cover only locally produced Nigerian films?",
+    "answer": "No. It covers films and videos produced locally as well as imported works.",
+    "distractors": [
+      "Yes, imported works are always exempt",
+      "Yes, but only films made in Lagos are covered",
+      "No, it covers only television news"
+    ],
+    "explanation": "The NFVCB describes its statutory mandate as applying to both imported and locally produced films and video works.",
+    "sourceId": "oxford-nollywood",
+    "sourceRecordId": "nollywood-nfvcb-applies-imports",
+    "sourceLabel": "Oxford Bibliographies in African Studies — Nollywood",
+    "arenaCategory": "nollywood-entertainment",
+    "arenaSubcategory": "nollywood-entertainment-curated",
+    "topic": "Nollywood History, Craft & Screen Regulation",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "nollywood-history"
+    }
+  },
+  {
+    "id": "nollywood-classification-symbols",
+    "domain": "nollywood",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "How many film-classification symbols does the NFVCB currently list on its classification page?",
+    "answer": "Seven",
+    "distractors": [
+      "Three",
+      "Five",
+      "Ten"
+    ],
+    "explanation": "The NFVCB classification page lists seven symbols: G, PG, 12, 12A, 15, 18 and RE.",
+    "sourceId": "nfvcb-nollywood",
+    "sourceRecordId": "nollywood-classification-symbols",
+    "sourceLabel": "National Film and Video Censors Board — Statutory Mandate & Classification",
+    "arenaCategory": "nollywood-entertainment",
+    "arenaSubcategory": "nollywood-entertainment-curated",
+    "topic": "Nollywood History, Craft & Screen Regulation",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "nollywood-history"
+    }
+  },
+  {
+    "id": "nollywood-general-exhibition",
+    "domain": "nollywood",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What does the NFVCB's 'G' classification mean?",
+    "answer": "General Exhibition: suitable for all audiences",
+    "distractors": [
+      "Restricted exhibition in licensed adult venues",
+      "Suitable only for viewers aged 18 and above",
+      "Suitable only for viewers aged 15 and above"
+    ],
+    "explanation": "The NFVCB defines G as General Exhibition, suitable for all audiences.",
+    "sourceId": "nfvcb-nollywood",
+    "sourceRecordId": "nollywood-general-exhibition",
+    "sourceLabel": "National Film and Video Censors Board — Statutory Mandate & Classification",
+    "arenaCategory": "nollywood-entertainment",
+    "arenaSubcategory": "nollywood-entertainment-curated",
+    "topic": "Nollywood History, Craft & Screen Regulation",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "nollywood-history"
+    }
+  },
+  {
+    "id": "nollywood-classification-12a",
+    "domain": "nollywood",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What does the NFVCB's 12A classification indicate?",
+    "answer": "A work suitable for ages 12 and above, with younger children permitted when accompanied by a responsible adult",
+    "distractors": [
+      "A work restricted to adults only",
+      "A work suitable only for viewers over 15",
+      "A work approved for unrestricted late-night broadcast only"
+    ],
+    "explanation": "The NFVCB explains 12A as suitable for viewers 12 and above, with younger children accompanied by a responsible adult.",
+    "sourceId": "nfvcb-nollywood",
+    "sourceRecordId": "nollywood-classification-12a",
+    "sourceLabel": "National Film and Video Censors Board — Statutory Mandate & Classification",
+    "arenaCategory": "nollywood-entertainment",
+    "arenaSubcategory": "nollywood-entertainment-curated",
+    "topic": "Nollywood History, Craft & Screen Regulation",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "nollywood-history"
+    }
+  },
+  {
+    "id": "nollywood-restricted-exhibition",
+    "domain": "nollywood",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "What does the NFVCB classification symbol 'RE' mean?",
+    "answer": "Restricted Exhibition in specific controlled settings",
+    "distractors": [
+      "Recommended Education",
+      "Regional Entertainment",
+      "Released Everywhere"
+    ],
+    "explanation": "The NFVCB defines RE as Restricted Exhibition, for controlled exhibition settings such as licensed adult venues.",
+    "sourceId": "nfvcb-nollywood",
+    "sourceRecordId": "nollywood-restricted-exhibition",
+    "sourceLabel": "National Film and Video Censors Board — Statutory Mandate & Classification",
+    "arenaCategory": "nollywood-entertainment",
+    "arenaSubcategory": "nollywood-entertainment-curated",
+    "topic": "Nollywood History, Craft & Screen Regulation",
+    "packIds": [
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "music_film_arts": "nollywood-history"
+    }
   }
 ]
