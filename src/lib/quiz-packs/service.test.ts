@@ -17,11 +17,11 @@ import {
   verifyPracticeToken,
 } from "@/lib/quiz-packs/service";
 
-describe("TRC Multi-Field Quiz Question Packs Engine (559,836+ addressable variants)", () => {
+describe("TRC Multi-Field Quiz Question Packs Engine (560,018+ addressable variants)", () => {
   it("exposes 18 fields and accurately counts generated question variations", () => {
     expect(QUIZ_PACK_CATALOG.length).toBe(18);
     expect(ALL_QUIZ_PACK_IDS.length).toBe(18);
-    expect(TOTAL_QUIZ_PACK_QUESTIONS).toBe(559_836);
+    expect(TOTAL_QUIZ_PACK_QUESTIONS).toBe(560_018);
     for (const pack of QUIZ_PACK_CATALOG) {
       expect(pack.questionCount).toBe(QUIZ_PACK_COUNTS[pack.id]);
       expect(pack.questionCount).toBeGreaterThanOrEqual(4_000);
@@ -132,6 +132,21 @@ describe("TRC Multi-Field Quiz Question Packs Engine (559,836+ addressable varia
     expect(getPackQuestionAt("naija_culture", 25_999).id).toBe("qpk:naija_culture:25999");
     expect(getPackQuestionAt("computing_tech", 43_999).id).toBe("qpk:computing_tech:43999");
     expect(getPackQuestionAt("sports_athletics", 19_999).id).toBe("qpk:sports_athletics:19999");
+  });
+
+
+  it("extends chemistry, astronomy, maths, money, civics, logic, literature, arts and Bible packs", () => {
+    expect(getPackQuestionAt("science_chemistry", 40_000).prompt).toBe("What does an element's atomic number tell you?");
+    expect(getPackQuestionAt("astronomy_space", 18_000).prompt).toBe("What type of astronomical object is the Sun?");
+    expect(getPackQuestionAt("mathematics", 90_000).prompt).toBe("Which statement correctly describes a prime number?");
+    expect(getPackQuestionAt("business_finance", 28_000).prompt).toBe("What is a personal budget designed to help someone do?");
+    expect(getPackQuestionAt("law_civics", 15_000).prompt).toBe("Which three branches of government are established by Nigeria's constitutional structure?");
+    expect(getPackQuestionAt("logic_puzzles", 28_000).prompt).toBe("In a valid deductive argument, what follows if all its premises are true?");
+    expect(getPackQuestionAt("english_literature", 32_000).prompt).toBe("What is a metaphor?");
+    expect(getPackQuestionAt("music_film_arts", 18_000).prompt).toBe("What distinguishes sculpture from a typical flat painting?");
+    expect(getPackQuestionAt("bible_quiz", 24_000).prompt).toBe("Which book opens the Bible?");
+    expect(getPackQuestionAt("science_chemistry", 39_999).id).toBe("qpk:science_chemistry:39999");
+    expect(getPackQuestionAt("astronomy_space", 17_999).id).toBe("qpk:astronomy_space:17999");
   });
 
   it("distributes correct answers across A/B/C/D without index bias", () => {
