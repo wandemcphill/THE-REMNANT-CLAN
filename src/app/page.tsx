@@ -122,18 +122,6 @@ export default async function HomePage() {
         <Suspense fallback={<GiveawaysSpotlightFallback />}>
           <HomeGiveawaysSection userId={userId} />
         </Suspense>
-        <Suspense
-          fallback={
-            <div
-              aria-busy="true"
-              className="min-h-[240px] rounded-3xl border border-[var(--trc-border)] bg-[var(--trc-surface)] p-6 text-sm text-[var(--trc-ink-muted)]"
-            >
-              Loading the rest of TRC…
-            </div>
-          }
-        >
-          <HomePageContent userId={userId} />
-        </Suspense>
       </div>
     </PageFrame>
   );
@@ -150,6 +138,17 @@ function GiveawaysSpotlightFallback() {
       <div className="mt-4 h-7 w-64 max-w-full animate-pulse rounded-lg bg-white/10" />
       <div className="mt-3 h-3 w-full max-w-xl animate-pulse rounded bg-white/10" />
       <div className="mt-2 h-3 w-3/4 max-w-lg animate-pulse rounded bg-white/10" />
+    </div>
+  );
+}
+
+function HomePageContentFallback() {
+  return (
+    <div
+      aria-busy="true"
+      className="min-h-[240px] rounded-3xl border border-[var(--trc-border)] bg-[var(--trc-surface)] p-6 text-sm text-[var(--trc-ink-muted)]"
+    >
+      Loading the rest of TRC…
     </div>
   );
 }
@@ -182,17 +181,24 @@ async function HomeGiveawaysSection({ userId }: { userId: string | null }) {
   ]);
 
   return (
-    <ActiveGiveawaysSpotlight
-      standardGiveaways={standardGiveaways}
-      sponsoredGiveaways={sponsoredGiveaways}
-      isAuthenticated={Boolean(userId)}
-    />
+    <>
+      <ActiveGiveawaysSpotlight
+        standardGiveaways={standardGiveaways}
+        sponsoredGiveaways={sponsoredGiveaways}
+        isAuthenticated={Boolean(userId)}
+      />
+      <Suspense fallback={<HomePageContentFallback />}>
+        <HomePageContent giveaways={standardGiveaways} userId={userId} />
+      </Suspense>
+    </>
   );
 }
 
 async function HomePageContent({
+  giveaways,
   userId,
 }: {
+  giveaways: HomeGiveaway[];
   userId: string | null;
 }) {
   const supabase = await createClient();
