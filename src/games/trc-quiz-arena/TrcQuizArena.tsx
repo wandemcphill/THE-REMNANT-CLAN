@@ -922,8 +922,12 @@ export const TrcQuizArena: React.FC<TrcQuizArenaHostProps> = ({
   const handleOpenTournaments = useCallback(() => {
     soundRef.current?.unlock();
     setInventoryNotice(null);
+    if (typeof window !== 'undefined' && window.history?.replaceState) {
+      const rootPath = lockedCategory ? '/quizzes/ielts-prep-quiz' : '/quizzes/trc-quiz-arena';
+      window.history.replaceState(null, '', `${rootPath}/tournaments`);
+    }
     dispatch({ type: 'OPEN_TOURNAMENTS' });
-  }, []);
+  }, [lockedCategory]);
 
   const handleSelectCountrySubtopicAndPlay = useCallback(
     (subtopicId?: string) => {
@@ -1675,13 +1679,14 @@ export const TrcQuizArena: React.FC<TrcQuizArenaHostProps> = ({
 
   const handleClearRoomRoute = useCallback(() => {
     setPendingRoomRoute(null);
-    if (
-      typeof window !== 'undefined' &&
-      window.location.pathname.startsWith('/games/trc-quiz-arena/tournaments/')
-    ) {
-      window.history.replaceState(null, '', '/games/trc-quiz-arena');
+    if (typeof window !== 'undefined' && window.history?.replaceState) {
+      const path = window.location.pathname;
+      if (/^\\/(?:quizzes|games)\\/(?:trc-quiz-arena|ielts-prep-quiz)\\/tournaments\\//.test(path)) {
+        const rootPath = lockedCategory ? '/quizzes/ielts-prep-quiz' : '/quizzes/trc-quiz-arena';
+        window.history.replaceState(null, '', rootPath);
+      }
     }
-  }, []);
+  }, [lockedCategory]);
 
   // Unified mode-aware keyboard navigation
   useEffect(() => {
