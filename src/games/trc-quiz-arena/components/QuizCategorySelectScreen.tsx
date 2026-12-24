@@ -93,6 +93,13 @@ export const QuizCategorySelectScreen: React.FC<QuizCategorySelectScreenProps> =
     }
   }, []);
 
+  const visibleCategories = lockedCategory
+    ? QUIZ_CATEGORIES.filter((category) => category.id === lockedCategory)
+    : QUIZ_CATEGORIES;
+  const visibleQuestionCount = lockedCategory
+    ? categoryCounts[lockedCategory] ?? 0
+    : totalBankCount;
+
   const tier = getProgressionTier(stats.gamesPlayed);
   const progressPct =
     tier.nextGamesTarget !== null
