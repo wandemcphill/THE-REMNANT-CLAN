@@ -6,6 +6,8 @@ import type { ClanSettings, Profile } from "@/types/database";
 
 let mockPathname = "/";
 let mockWorld: "clan" | "stage" | "vault" | "ops" = "clan";
+let mockSessionId: string | null = null;
+let mockDatabaseProfile: Profile | null = null;
 
 vi.mock("next/navigation", () => ({
   usePathname: () => mockPathname,
@@ -58,17 +60,47 @@ vi.mock("@/components/notifications/NotificationInboxBadge", () => ({
 }));
 
 vi.mock("@/lib/supabase/client", () => ({
-  createClient: () => ({
-    channel: () => ({
-      on: () => ({
-        subscribe: () => ({}),
+  createClient: () => {
+    const makeQuery = (table: string) => {
+      const query: Record<string, any> = {};
+      const data =
+        table === "profiles"
+          ? mockDatabaseProfile
+          : table === "clan_settings"
+            ? baseSettings
+            : null;
+      query.select = vi.fn(() => query);
+      query.eq = vi.fn(() => query);
+      query.neq = vi.fn(() => query);
+      query.abortSignal = vi.fn(() => query);
+      query.maybeSingle = vi.fn().mockResolvedValue({ data, error: null });
+      query.then = (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) =>
+        Promise.resolve({ data: null, count: 0, error: null }).then(resolve, reject);
+      return query;
+    };
+
+    return {
+      from: vi.fn((table: string) => makeQuery(table)),
+      channel: () => ({
+        on: () => ({
+          subscribe: () => ({}),
+        }),
       }),
-    }),
-    removeChannel: vi.fn(),
-    auth: {
-      signOut: vi.fn().mockResolvedValue({}),
-    },
-  }),
+      removeChannel: vi.fn(),
+      auth: {
+        getSession: vi.fn().mockImplementation(async () => ({
+          data: {
+            session: mockSessionId ? { user: { id: mockSessionId } } : null,
+          },
+          error: null,
+        })),
+        onAuthStateChange: vi.fn(() => ({
+          data: { subscription: { unsubscribe: vi.fn() } },
+        })),
+        signOut: vi.fn().mockResolvedValue({}),
+      },
+    };
+  },
 }));
 
 const baseSettings: ClanSettings = {
@@ -126,6 +158,8 @@ describe("AppShell Tri-World layout and navigation", () => {
   beforeEach(() => {
     mockPathname = "/";
     mockWorld = "clan";
+    mockSessionId = null;
+    mockDatabaseProfile = null;
   });
 
   it("renders five primary destinations on desktop and mobile for guests without exposing Admin", () => {
@@ -159,8 +193,11 @@ describe("AppShell Tri-World layout and navigation", () => {
   });
 
   it("keeps the same five mobile destinations for signed-in members without exposing Admin", () => {
+    const member = makeUser("member");
+    mockSessionId = member.id;
+    mockDatabaseProfile = member;
     render(
-      <AppShell currentUser={makeUser("member")} settings={baseSettings}>
+      <AppShell currentUser={member} settings={baseSettings}>
         <div>Member Child</div>
       </AppShell>
     );
@@ -179,9 +216,12 @@ describe("AppShell Tri-World layout and navigation", () => {
 
   it("shows the Admin world switcher pill for chief moderators and renders LivePipBar when live outside stage", () => {
     mockWorld = "clan";
+    const chief = makeUser("chief_moderator");
+    mockSessionId = chief.id;
+    mockDatabaseProfile = chief;
     render(
       <AppShell
-        currentUser={makeUser("chief_moderator")}
+        currentUser={chief}
         settings={{ ...baseSettings, is_live_now: true }}
       >
         <div>Staff Child</div>
@@ -198,9 +238,12 @@ describe("AppShell Tri-World layout and navigation", () => {
   it("hides LivePipBar inside Stage world and exposes Stage icon rail", () => {
     mockPathname = "/live";
     mockWorld = "stage";
+    const member = makeUser("member");
+    mockSessionId = member.id;
+    mockDatabaseProfile = member;
     render(
       <AppShell
-        currentUser={makeUser("member")}
+        currentUser={member}
         settings={{ ...baseSettings, is_live_now: true }}
       >
         <div>Stage Child</div>
