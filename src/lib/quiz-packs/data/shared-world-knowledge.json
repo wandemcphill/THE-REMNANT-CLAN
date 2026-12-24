@@ -4544,5 +4544,2673 @@
       "sports_athletics": "sports_fundamentals",
       "general_knowledge": "sports"
     }
+  },
+  {
+    "id": "chem-atomic-number-protons",
+    "domain": "chemistry",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What does an element's atomic number tell you?",
+    "answer": "The number of protons in its nucleus",
+    "distractors": [
+      "The number of neutrons in its most common isotope",
+      "The number of electron shells in every atom",
+      "The atom's total mass in grams"
+    ],
+    "explanation": "The atomic number is the number of protons in the nucleus and defines which chemical element an atom is.",
+    "sourceId": "iupac-periodic",
+    "sourceRecordId": "chem-atomic-number-protons",
+    "sourceLabel": "IUPAC Periodic Table of Elements",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "chemistry-fundamentals",
+    "topic": "Chemistry Foundations",
+    "packIds": [
+      "general_knowledge",
+      "science_chemistry"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "everyday_science",
+      "science_chemistry": "chemistry_fundamentals"
+    }
+  },
+  {
+    "id": "chem-isotopes",
+    "domain": "chemistry",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Atoms of the same element are isotopes when they have the same number of protons but different numbers of what?",
+    "answer": "Neutrons",
+    "distractors": [
+      "Electrons in a neutral atom",
+      "Chemical bonds",
+      "Electron shells"
+    ],
+    "explanation": "Isotopes are forms of the same element with the same proton count but different neutron counts.",
+    "sourceId": "iupac-periodic",
+    "sourceRecordId": "chem-isotopes",
+    "sourceLabel": "IUPAC Periodic Table of Elements",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "chemistry-fundamentals",
+    "topic": "Chemistry Foundations",
+    "packIds": [
+      "general_knowledge",
+      "science_chemistry"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "everyday_science",
+      "science_chemistry": "chemistry_fundamentals"
+    }
+  },
+  {
+    "id": "chem-covalent-bond",
+    "domain": "chemistry",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What happens when atoms form a covalent bond?",
+    "answer": "They share one or more pairs of electrons",
+    "distractors": [
+      "They always exchange entire nuclei",
+      "They share protons between atoms",
+      "They turn into different elements"
+    ],
+    "explanation": "A covalent bond forms when atoms share pairs of electrons.",
+    "sourceId": "iupac-periodic",
+    "sourceRecordId": "chem-covalent-bond",
+    "sourceLabel": "IUPAC Periodic Table of Elements",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "chemistry-fundamentals",
+    "topic": "Chemistry Foundations",
+    "packIds": [
+      "general_knowledge",
+      "science_chemistry"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "everyday_science",
+      "science_chemistry": "chemistry_fundamentals"
+    }
+  },
+  {
+    "id": "chem-ionic-bond",
+    "domain": "chemistry",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "An ionic bond is the attraction between which particles?",
+    "answer": "Positively and negatively charged ions",
+    "distractors": [
+      "Two neutral atoms with no charge difference",
+      "Two atomic nuclei only",
+      "Two electrons with the same charge"
+    ],
+    "explanation": "Ionic bonding involves electrostatic attraction between oppositely charged ions, often formed after electron transfer.",
+    "sourceId": "iupac-periodic",
+    "sourceRecordId": "chem-ionic-bond",
+    "sourceLabel": "IUPAC Periodic Table of Elements",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "chemistry-fundamentals",
+    "topic": "Chemistry Foundations",
+    "packIds": [
+      "general_knowledge",
+      "science_chemistry"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "everyday_science",
+      "science_chemistry": "chemistry_fundamentals"
+    }
+  },
+  {
+    "id": "chem-anion",
+    "domain": "chemistry",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What happens when an atom gains one or more electrons and becomes an anion?",
+    "answer": "It becomes negatively charged",
+    "distractors": [
+      "It becomes positively charged",
+      "Its number of protons increases",
+      "It becomes electrically neutral in every case"
+    ],
+    "explanation": "An anion is a negatively charged ion formed when an atom or group gains electrons.",
+    "sourceId": "iupac-periodic",
+    "sourceRecordId": "chem-anion",
+    "sourceLabel": "IUPAC Periodic Table of Elements",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "chemistry-fundamentals",
+    "topic": "Chemistry Foundations",
+    "packIds": [
+      "general_knowledge",
+      "science_chemistry"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "everyday_science",
+      "science_chemistry": "chemistry_fundamentals"
+    }
+  },
+  {
+    "id": "chem-cation",
+    "domain": "chemistry",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What happens when an atom loses one or more electrons and becomes a cation?",
+    "answer": "It becomes positively charged",
+    "distractors": [
+      "It becomes negatively charged",
+      "Its number of neutrons becomes zero",
+      "It becomes a different isotope only"
+    ],
+    "explanation": "A cation is a positively charged ion formed when an atom or group loses electrons.",
+    "sourceId": "iupac-periodic",
+    "sourceRecordId": "chem-cation",
+    "sourceLabel": "IUPAC Periodic Table of Elements",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "chemistry-fundamentals",
+    "topic": "Chemistry Foundations",
+    "packIds": [
+      "general_knowledge",
+      "science_chemistry"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "everyday_science",
+      "science_chemistry": "chemistry_fundamentals"
+    }
+  },
+  {
+    "id": "chem-acidic-ph",
+    "domain": "chemistry",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "A water-based solution with a pH below 7 is generally described as what at room temperature?",
+    "answer": "Acidic",
+    "distractors": [
+      "Alkaline",
+      "Always neutral",
+      "Metallic"
+    ],
+    "explanation": "On the common aqueous pH scale at room temperature, values below 7 are acidic and values above 7 are basic.",
+    "sourceId": "iupac-periodic",
+    "sourceRecordId": "chem-acidic-ph",
+    "sourceLabel": "IUPAC Periodic Table of Elements",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "chemistry-fundamentals",
+    "topic": "Chemistry Foundations",
+    "packIds": [
+      "general_knowledge",
+      "science_chemistry"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "everyday_science",
+      "science_chemistry": "chemistry_fundamentals"
+    }
+  },
+  {
+    "id": "chem-catalyst-activation",
+    "domain": "chemistry",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What does a catalyst do in a chemical reaction?",
+    "answer": "It provides a pathway with lower activation energy",
+    "distractors": [
+      "It permanently increases the mass of every reactant",
+      "It changes the identity of every element involved",
+      "It must be used up completely as a reactant"
+    ],
+    "explanation": "A catalyst speeds a reaction by providing an alternative pathway with lower activation energy and is regenerated in the reaction cycle.",
+    "sourceId": "iupac-periodic",
+    "sourceRecordId": "chem-catalyst-activation",
+    "sourceLabel": "IUPAC Periodic Table of Elements",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "chemistry-fundamentals",
+    "topic": "Chemistry Foundations",
+    "packIds": [
+      "general_knowledge",
+      "science_chemistry"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "everyday_science",
+      "science_chemistry": "chemistry_fundamentals"
+    }
+  },
+  {
+    "id": "chem-exothermic",
+    "domain": "chemistry",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What happens to the surroundings during an exothermic reaction?",
+    "answer": "They receive heat from the reacting system",
+    "distractors": [
+      "They always freeze instantly",
+      "They supply all the heat to the reaction",
+      "They lose all their oxygen"
+    ],
+    "explanation": "An exothermic process transfers energy, commonly as heat, from the system to its surroundings.",
+    "sourceId": "iupac-periodic",
+    "sourceRecordId": "chem-exothermic",
+    "sourceLabel": "IUPAC Periodic Table of Elements",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "chemistry-fundamentals",
+    "topic": "Chemistry Foundations",
+    "packIds": [
+      "general_knowledge",
+      "science_chemistry"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "everyday_science",
+      "science_chemistry": "chemistry_fundamentals"
+    }
+  },
+  {
+    "id": "chem-endothermic",
+    "domain": "chemistry",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What happens in an endothermic process?",
+    "answer": "The system absorbs energy from its surroundings",
+    "distractors": [
+      "The system releases heat to its surroundings",
+      "The system creates matter from nothing",
+      "The system must produce light"
+    ],
+    "explanation": "An endothermic process absorbs energy from the surroundings, often causing the surroundings to cool.",
+    "sourceId": "iupac-periodic",
+    "sourceRecordId": "chem-endothermic",
+    "sourceLabel": "IUPAC Periodic Table of Elements",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "chemistry-fundamentals",
+    "topic": "Chemistry Foundations",
+    "packIds": [
+      "general_knowledge",
+      "science_chemistry"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "everyday_science",
+      "science_chemistry": "chemistry_fundamentals"
+    }
+  },
+  {
+    "id": "chem-noble-gases",
+    "domain": "chemistry",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "In which group of the periodic table are the noble gases placed?",
+    "answer": "Group 18",
+    "distractors": [
+      "Group 1",
+      "Group 2",
+      "Group 17"
+    ],
+    "explanation": "The noble gases occupy Group 18 of the periodic table.",
+    "sourceId": "iupac-periodic",
+    "sourceRecordId": "chem-noble-gases",
+    "sourceLabel": "IUPAC Periodic Table of Elements",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "chemistry-fundamentals",
+    "topic": "Chemistry Foundations",
+    "packIds": [
+      "general_knowledge",
+      "science_chemistry"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "everyday_science",
+      "science_chemistry": "chemistry_fundamentals"
+    }
+  },
+  {
+    "id": "chem-element-definition",
+    "domain": "chemistry",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What makes atoms belong to the same chemical element?",
+    "answer": "They have the same number of protons",
+    "distractors": [
+      "They have the same number of neutrons",
+      "They have the same mass number",
+      "They always have the same number of electrons, even when ionised"
+    ],
+    "explanation": "An element is defined by its atomic number: every atom of that element has the same number of protons.",
+    "sourceId": "iupac-periodic",
+    "sourceRecordId": "chem-element-definition",
+    "sourceLabel": "IUPAC Periodic Table of Elements",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "chemistry-fundamentals",
+    "topic": "Chemistry Foundations",
+    "packIds": [
+      "general_knowledge",
+      "science_chemistry"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "everyday_science",
+      "science_chemistry": "chemistry_fundamentals"
+    }
+  },
+  {
+    "id": "astro-sun-star",
+    "domain": "astronomy",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What type of astronomical object is the Sun?",
+    "answer": "A star",
+    "distractors": [
+      "A planet",
+      "A moon",
+      "An asteroid"
+    ],
+    "explanation": "The Sun is the star at the centre of our solar system; its gravity holds the planetary system together.",
+    "sourceId": "nasa-esa-astro",
+    "sourceRecordId": "astro-sun-star",
+    "sourceLabel": "NASA Planetary Fact Sheets & ESA Archives",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "astronomy",
+    "topic": "Astronomy & Space Science",
+    "packIds": [
+      "general_knowledge",
+      "astronomy_space"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "space_science",
+      "astronomy_space": "solar_system"
+    }
+  },
+  {
+    "id": "astro-moon-reflected-light",
+    "domain": "astronomy",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Why can we see the Moon shining in the night sky?",
+    "answer": "It reflects sunlight",
+    "distractors": [
+      "It produces sunlight through nuclear fusion",
+      "It is a giant ball of fire",
+      "It reflects light from Earth's core"
+    ],
+    "explanation": "The Moon does not make its own visible light; sunlight illuminates its surface and is reflected toward Earth.",
+    "sourceId": "nasa-esa-astro",
+    "sourceRecordId": "astro-moon-reflected-light",
+    "sourceLabel": "NASA Planetary Fact Sheets & ESA Archives",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "astronomy",
+    "topic": "Astronomy & Space Science",
+    "packIds": [
+      "general_knowledge",
+      "astronomy_space"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "space_science",
+      "astronomy_space": "solar_system"
+    }
+  },
+  {
+    "id": "astro-earth-rotation",
+    "domain": "astronomy",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What causes the regular cycle of day and night on Earth?",
+    "answer": "Earth rotating on its axis",
+    "distractors": [
+      "Earth orbiting the Sun once a year",
+      "The Moon orbiting Earth",
+      "The Sun orbiting Earth every 24 hours"
+    ],
+    "explanation": "As Earth rotates, locations turn toward the Sun and then away from it, creating day and night.",
+    "sourceId": "nasa-esa-astro",
+    "sourceRecordId": "astro-earth-rotation",
+    "sourceLabel": "NASA Planetary Fact Sheets & ESA Archives",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "astronomy",
+    "topic": "Astronomy & Space Science",
+    "packIds": [
+      "general_knowledge",
+      "astronomy_space"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "space_science",
+      "astronomy_space": "solar_system"
+    }
+  },
+  {
+    "id": "astro-earth-revolution",
+    "domain": "astronomy",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Approximately how long does Earth take to complete one orbit around the Sun?",
+    "answer": "One year",
+    "distractors": [
+      "One day",
+      "One month",
+      "One week"
+    ],
+    "explanation": "Earth completes one revolution around the Sun in about one year.",
+    "sourceId": "nasa-esa-astro",
+    "sourceRecordId": "astro-earth-revolution",
+    "sourceLabel": "NASA Planetary Fact Sheets & ESA Archives",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "astronomy",
+    "topic": "Astronomy & Space Science",
+    "packIds": [
+      "general_knowledge",
+      "astronomy_space"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "space_science",
+      "astronomy_space": "solar_system"
+    }
+  },
+  {
+    "id": "astro-moon-orbit",
+    "domain": "astronomy",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Which celestial body does the Moon orbit?",
+    "answer": "Earth",
+    "distractors": [
+      "Mars",
+      "The Sun directly as a planet",
+      "Jupiter"
+    ],
+    "explanation": "The Moon is Earth's natural satellite and orbits our planet.",
+    "sourceId": "nasa-esa-astro",
+    "sourceRecordId": "astro-moon-orbit",
+    "sourceLabel": "NASA Planetary Fact Sheets & ESA Archives",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "astronomy",
+    "topic": "Astronomy & Space Science",
+    "packIds": [
+      "general_knowledge",
+      "astronomy_space"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "space_science",
+      "astronomy_space": "solar_system"
+    }
+  },
+  {
+    "id": "astro-solar-eclipse",
+    "domain": "astronomy",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "During a solar eclipse, which body moves between the Sun and Earth?",
+    "answer": "The Moon",
+    "distractors": [
+      "Mars",
+      "Jupiter",
+      "The Moon's largest crater"
+    ],
+    "explanation": "A solar eclipse occurs when the Moon passes between the Sun and Earth and blocks some or all of the Sun from view.",
+    "sourceId": "nasa-esa-astro",
+    "sourceRecordId": "astro-solar-eclipse",
+    "sourceLabel": "NASA Planetary Fact Sheets & ESA Archives",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "astronomy",
+    "topic": "Astronomy & Space Science",
+    "packIds": [
+      "general_knowledge",
+      "astronomy_space"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "space_science",
+      "astronomy_space": "solar_system"
+    }
+  },
+  {
+    "id": "astro-lunar-eclipse",
+    "domain": "astronomy",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "During a lunar eclipse, which body lies between the Sun and the Moon?",
+    "answer": "Earth",
+    "distractors": [
+      "Venus",
+      "Mercury",
+      "The International Space Station"
+    ],
+    "explanation": "A lunar eclipse occurs when Earth moves between the Sun and Moon, casting its shadow on the Moon.",
+    "sourceId": "nasa-esa-astro",
+    "sourceRecordId": "astro-lunar-eclipse",
+    "sourceLabel": "NASA Planetary Fact Sheets & ESA Archives",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "astronomy",
+    "topic": "Astronomy & Space Science",
+    "packIds": [
+      "general_knowledge",
+      "astronomy_space"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "space_science",
+      "astronomy_space": "solar_system"
+    }
+  },
+  {
+    "id": "astro-light-year",
+    "domain": "astronomy",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What does a light-year measure?",
+    "answer": "Distance",
+    "distractors": [
+      "Time",
+      "Brightness",
+      "Temperature"
+    ],
+    "explanation": "A light-year is the distance light travels in one year; it is used to describe vast astronomical distances.",
+    "sourceId": "nasa-esa-astro",
+    "sourceRecordId": "astro-light-year",
+    "sourceLabel": "NASA Planetary Fact Sheets & ESA Archives",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "astronomy",
+    "topic": "Astronomy & Space Science",
+    "packIds": [
+      "general_knowledge",
+      "astronomy_space"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "space_science",
+      "astronomy_space": "solar_system"
+    }
+  },
+  {
+    "id": "astro-mars-red",
+    "domain": "astronomy",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Why does Mars appear reddish from Earth?",
+    "answer": "Iron-rich minerals in its surface have oxidised, forming iron oxides",
+    "distractors": [
+      "Its oceans are filled with red dye",
+      "It is covered in molten copper",
+      "Its atmosphere is made entirely of red gas"
+    ],
+    "explanation": "Iron oxide, often called rust, in Martian dust and rocks gives the planet its reddish appearance.",
+    "sourceId": "nasa-esa-astro",
+    "sourceRecordId": "astro-mars-red",
+    "sourceLabel": "NASA Planetary Fact Sheets & ESA Archives",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "astronomy",
+    "topic": "Astronomy & Space Science",
+    "packIds": [
+      "general_knowledge",
+      "astronomy_space"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "space_science",
+      "astronomy_space": "solar_system"
+    }
+  },
+  {
+    "id": "astro-venus-hot",
+    "domain": "astronomy",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Why is Venus hotter at its surface than Mercury, even though Mercury is closer to the Sun?",
+    "answer": "Venus has an extremely dense carbon-dioxide atmosphere that traps heat",
+    "distractors": [
+      "Venus is much closer to the Sun",
+      "Venus has no atmosphere",
+      "Mercury receives no sunlight"
+    ],
+    "explanation": "Venus's dense carbon-dioxide atmosphere creates an intense greenhouse effect, making its surface hotter than Mercury's.",
+    "sourceId": "nasa-esa-astro",
+    "sourceRecordId": "astro-venus-hot",
+    "sourceLabel": "NASA Planetary Fact Sheets & ESA Archives",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "astronomy",
+    "topic": "Astronomy & Space Science",
+    "packIds": [
+      "general_knowledge",
+      "astronomy_space"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "space_science",
+      "astronomy_space": "solar_system"
+    }
+  },
+  {
+    "id": "astro-jupiter-largest",
+    "domain": "astronomy",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Which planet is the largest in our solar system?",
+    "answer": "Jupiter",
+    "distractors": [
+      "Saturn",
+      "Earth",
+      "Neptune"
+    ],
+    "explanation": "Jupiter is the largest planet in the solar system by both diameter and mass.",
+    "sourceId": "nasa-esa-astro",
+    "sourceRecordId": "astro-jupiter-largest",
+    "sourceLabel": "NASA Planetary Fact Sheets & ESA Archives",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "astronomy",
+    "topic": "Astronomy & Space Science",
+    "packIds": [
+      "general_knowledge",
+      "astronomy_space"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "space_science",
+      "astronomy_space": "solar_system"
+    }
+  },
+  {
+    "id": "astro-saturn-rings",
+    "domain": "astronomy",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Saturn's rings are made mostly of what?",
+    "answer": "Countless pieces of ice and rocky material",
+    "distractors": [
+      "Liquid water",
+      "Pure oxygen gas",
+      "Solid gold sheets"
+    ],
+    "explanation": "Saturn's rings consist of many particles, mostly water ice with some rocky material.",
+    "sourceId": "nasa-esa-astro",
+    "sourceRecordId": "astro-saturn-rings",
+    "sourceLabel": "NASA Planetary Fact Sheets & ESA Archives",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "astronomy",
+    "topic": "Astronomy & Space Science",
+    "packIds": [
+      "general_knowledge",
+      "astronomy_space"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "space_science",
+      "astronomy_space": "solar_system"
+    }
+  },
+  {
+    "id": "math-prime-number",
+    "domain": "mathematics",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Which statement correctly describes a prime number?",
+    "answer": "An integer greater than 1 with exactly two positive factors: 1 and itself",
+    "distractors": [
+      "Any odd number",
+      "Any number that ends in 1",
+      "An integer with exactly three positive factors"
+    ],
+    "explanation": "A prime number is an integer greater than 1 whose only positive divisors are 1 and itself.",
+    "sourceId": "nist-math-education",
+    "sourceRecordId": "math-prime-number",
+    "sourceLabel": "NIST Engineering Statistics Handbook",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "mathematics",
+    "topic": "Mathematics in Everyday Life",
+    "packIds": [
+      "general_knowledge",
+      "mathematics"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "quantitative_literacy",
+      "mathematics": "math_foundations"
+    }
+  },
+  {
+    "id": "math-mean",
+    "domain": "mathematics",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "How do you calculate the arithmetic mean of a list of numbers?",
+    "answer": "Add all the values and divide by how many values there are",
+    "distractors": [
+      "Choose the most frequent value",
+      "Subtract the smallest value from the largest",
+      "Multiply all values together"
+    ],
+    "explanation": "The mean is the sum of the data values divided by the number of values.",
+    "sourceId": "nist-math-education",
+    "sourceRecordId": "math-mean",
+    "sourceLabel": "NIST Engineering Statistics Handbook",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "mathematics",
+    "topic": "Mathematics in Everyday Life",
+    "packIds": [
+      "general_knowledge",
+      "mathematics"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "quantitative_literacy",
+      "mathematics": "math_foundations"
+    }
+  },
+  {
+    "id": "math-median",
+    "domain": "mathematics",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is the median of an ordered list of numbers?",
+    "answer": "The middle value, or the average of the two middle values when there are an even number",
+    "distractors": [
+      "The value that appears most often",
+      "The sum of all values",
+      "The largest value"
+    ],
+    "explanation": "The median divides ordered data so that half the observations lie on each side; with an even number of observations it is the mean of the two central values.",
+    "sourceId": "nist-math-education",
+    "sourceRecordId": "math-median",
+    "sourceLabel": "NIST Engineering Statistics Handbook",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "mathematics",
+    "topic": "Mathematics in Everyday Life",
+    "packIds": [
+      "general_knowledge",
+      "mathematics"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "quantitative_literacy",
+      "mathematics": "math_foundations"
+    }
+  },
+  {
+    "id": "math-mode",
+    "domain": "mathematics",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is the mode of a set of data?",
+    "answer": "The value that occurs most frequently",
+    "distractors": [
+      "The middle value",
+      "The sum divided by the count",
+      "The difference between the largest and smallest"
+    ],
+    "explanation": "The mode is the value with the greatest frequency in a dataset; a dataset can have more than one mode or none.",
+    "sourceId": "nist-math-education",
+    "sourceRecordId": "math-mode",
+    "sourceLabel": "NIST Engineering Statistics Handbook",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "mathematics",
+    "topic": "Mathematics in Everyday Life",
+    "packIds": [
+      "general_knowledge",
+      "mathematics"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "quantitative_literacy",
+      "mathematics": "math_foundations"
+    }
+  },
+  {
+    "id": "math-area-rectangle",
+    "domain": "mathematics",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "How do you find the area of a rectangle?",
+    "answer": "Multiply its length by its width",
+    "distractors": [
+      "Add its four sides",
+      "Multiply its length by 2 only",
+      "Divide its perimeter by 4"
+    ],
+    "explanation": "The area of a rectangle is length multiplied by width.",
+    "sourceId": "nist-math-education",
+    "sourceRecordId": "math-area-rectangle",
+    "sourceLabel": "NIST Engineering Statistics Handbook",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "mathematics",
+    "topic": "Mathematics in Everyday Life",
+    "packIds": [
+      "general_knowledge",
+      "mathematics"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "quantitative_literacy",
+      "mathematics": "math_foundations"
+    }
+  },
+  {
+    "id": "math-perimeter-rectangle",
+    "domain": "mathematics",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "How do you find the perimeter of a rectangle?",
+    "answer": "Add all four side lengths",
+    "distractors": [
+      "Multiply length by width",
+      "Multiply the diagonal by itself",
+      "Divide the area by two"
+    ],
+    "explanation": "Perimeter is the total distance around a shape; for a rectangle it is 2 times the length plus 2 times the width.",
+    "sourceId": "nist-math-education",
+    "sourceRecordId": "math-perimeter-rectangle",
+    "sourceLabel": "NIST Engineering Statistics Handbook",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "mathematics",
+    "topic": "Mathematics in Everyday Life",
+    "packIds": [
+      "general_knowledge",
+      "mathematics"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "quantitative_literacy",
+      "mathematics": "math_foundations"
+    }
+  },
+  {
+    "id": "math-right-angle",
+    "domain": "mathematics",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "How many degrees are in a right angle?",
+    "answer": "90 degrees",
+    "distractors": [
+      "45 degrees",
+      "180 degrees",
+      "360 degrees"
+    ],
+    "explanation": "A right angle measures exactly 90 degrees.",
+    "sourceId": "nist-math-education",
+    "sourceRecordId": "math-right-angle",
+    "sourceLabel": "NIST Engineering Statistics Handbook",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "mathematics",
+    "topic": "Mathematics in Everyday Life",
+    "packIds": [
+      "general_knowledge",
+      "mathematics"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "quantitative_literacy",
+      "mathematics": "math_foundations"
+    }
+  },
+  {
+    "id": "math-decimal-percent",
+    "domain": "mathematics",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What percentage is equivalent to the decimal 0.25?",
+    "answer": "25%",
+    "distractors": [
+      "2.5%",
+      "250%",
+      "0.025%"
+    ],
+    "explanation": "To convert a decimal to a percentage, multiply by 100: 0.25 becomes 25%.",
+    "sourceId": "nist-math-education",
+    "sourceRecordId": "math-decimal-percent",
+    "sourceLabel": "NIST Engineering Statistics Handbook",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "mathematics",
+    "topic": "Mathematics in Everyday Life",
+    "packIds": [
+      "general_knowledge",
+      "mathematics"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "quantitative_literacy",
+      "mathematics": "math_foundations"
+    }
+  },
+  {
+    "id": "math-ratio",
+    "domain": "mathematics",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What does a ratio of 2:3 compare?",
+    "answer": "Two parts of one quantity for every three parts of another",
+    "distractors": [
+      "Two quantities that must be equal",
+      "A total of two items only",
+      "A percentage of 3%"
+    ],
+    "explanation": "A ratio compares quantities by showing how many parts of one there are relative to another.",
+    "sourceId": "nist-math-education",
+    "sourceRecordId": "math-ratio",
+    "sourceLabel": "NIST Engineering Statistics Handbook",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "mathematics",
+    "topic": "Mathematics in Everyday Life",
+    "packIds": [
+      "general_knowledge",
+      "mathematics"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "quantitative_literacy",
+      "mathematics": "math_foundations"
+    }
+  },
+  {
+    "id": "math-fair-coin-probability",
+    "domain": "mathematics",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "For a fair coin, what is the probability of getting heads on one toss?",
+    "answer": "1/2",
+    "distractors": [
+      "1/4",
+      "1/3",
+      "1"
+    ],
+    "explanation": "A fair coin has two equally likely outcomes, so the probability of heads is one out of two.",
+    "sourceId": "nist-math-education",
+    "sourceRecordId": "math-fair-coin-probability",
+    "sourceLabel": "NIST Engineering Statistics Handbook",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "mathematics",
+    "topic": "Mathematics in Everyday Life",
+    "packIds": [
+      "general_knowledge",
+      "mathematics"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "quantitative_literacy",
+      "mathematics": "math_foundations"
+    }
+  },
+  {
+    "id": "math-negative-product",
+    "domain": "mathematics",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is the result when a negative number is multiplied by another negative number?",
+    "answer": "A positive number",
+    "distractors": [
+      "A negative number",
+      "Always zero",
+      "An undefined number"
+    ],
+    "explanation": "The product of two numbers with the same sign is positive; two negative factors therefore give a positive product.",
+    "sourceId": "nist-math-education",
+    "sourceRecordId": "math-negative-product",
+    "sourceLabel": "NIST Engineering Statistics Handbook",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "mathematics",
+    "topic": "Mathematics in Everyday Life",
+    "packIds": [
+      "general_knowledge",
+      "mathematics"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "quantitative_literacy",
+      "mathematics": "math_foundations"
+    }
+  },
+  {
+    "id": "math-square-root",
+    "domain": "mathematics",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is the principal square root of 81?",
+    "answer": "9",
+    "distractors": [
+      "8",
+      "7",
+      "18"
+    ],
+    "explanation": "The principal square root is the non-negative number that multiplies by itself to give the original value; 9 × 9 = 81.",
+    "sourceId": "nist-math-education",
+    "sourceRecordId": "math-square-root",
+    "sourceLabel": "NIST Engineering Statistics Handbook",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "mathematics",
+    "topic": "Mathematics in Everyday Life",
+    "packIds": [
+      "general_knowledge",
+      "mathematics"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "quantitative_literacy",
+      "mathematics": "math_foundations"
+    }
+  },
+  {
+    "id": "finance-budget",
+    "domain": "finance",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is a personal budget designed to help someone do?",
+    "answer": "Plan how income will be used for expenses, saving and other goals",
+    "distractors": [
+      "Guarantee investment profits",
+      "Remove the need to track spending",
+      "Make prices stay unchanged"
+    ],
+    "explanation": "A budget is a plan for expected income and spending over a period, helping people make informed choices about money.",
+    "sourceId": "investor-gov-literacy",
+    "sourceRecordId": "finance-budget",
+    "sourceLabel": "U.S. SEC Investor.gov — Financial Literacy",
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "financial-literacy",
+    "topic": "Everyday Financial Literacy",
+    "packIds": [
+      "general_knowledge",
+      "business_finance"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "money_finance",
+      "business_finance": "financial_literacy"
+    }
+  },
+  {
+    "id": "finance-inflation",
+    "domain": "finance",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What does inflation generally mean for the purchasing power of a fixed amount of money?",
+    "answer": "It usually buys fewer goods and services over time",
+    "distractors": [
+      "It always buys more goods and services",
+      "It doubles automatically every year",
+      "It has no effect on prices"
+    ],
+    "explanation": "Inflation is a sustained rise in the general price level, which reduces the purchasing power of money when income does not keep pace.",
+    "sourceId": "investor-gov-literacy",
+    "sourceRecordId": "finance-inflation",
+    "sourceLabel": "U.S. SEC Investor.gov — Financial Literacy",
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "financial-literacy",
+    "topic": "Everyday Financial Literacy",
+    "packIds": [
+      "general_knowledge",
+      "business_finance"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "money_finance",
+      "business_finance": "financial_literacy"
+    }
+  },
+  {
+    "id": "finance-compound-interest",
+    "domain": "finance",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What makes compound interest different from simple interest?",
+    "answer": "Interest can be earned on previously added interest as well as the original principal",
+    "distractors": [
+      "Interest is paid only once",
+      "It never depends on time",
+      "It applies only to cash held at home"
+    ],
+    "explanation": "With compound interest, accumulated interest becomes part of the balance on which future interest can be calculated.",
+    "sourceId": "investor-gov-literacy",
+    "sourceRecordId": "finance-compound-interest",
+    "sourceLabel": "U.S. SEC Investor.gov — Financial Literacy",
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "financial-literacy",
+    "topic": "Everyday Financial Literacy",
+    "packIds": [
+      "general_knowledge",
+      "business_finance"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "money_finance",
+      "business_finance": "financial_literacy"
+    }
+  },
+  {
+    "id": "finance-principal",
+    "domain": "finance",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "In a loan or investment, what does the term principal refer to?",
+    "answer": "The original amount borrowed or invested",
+    "distractors": [
+      "The interest charged each month",
+      "A late-payment penalty",
+      "The final profit after tax"
+    ],
+    "explanation": "Principal is the original sum of money borrowed or invested, before interest, fees or returns are added.",
+    "sourceId": "investor-gov-literacy",
+    "sourceRecordId": "finance-principal",
+    "sourceLabel": "U.S. SEC Investor.gov — Financial Literacy",
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "financial-literacy",
+    "topic": "Everyday Financial Literacy",
+    "packIds": [
+      "general_knowledge",
+      "business_finance"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "money_finance",
+      "business_finance": "financial_literacy"
+    }
+  },
+  {
+    "id": "finance-diversification",
+    "domain": "finance",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is the main idea behind diversification in investing?",
+    "answer": "Spread exposure across different investments rather than relying on one",
+    "distractors": [
+      "Put all money into the single riskiest asset",
+      "Guarantee that losses can never happen",
+      "Borrow as much as possible"
+    ],
+    "explanation": "Diversification spreads exposure across assets or sectors; it can reduce concentration risk but does not guarantee against losses.",
+    "sourceId": "investor-gov-literacy",
+    "sourceRecordId": "finance-diversification",
+    "sourceLabel": "U.S. SEC Investor.gov — Financial Literacy",
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "financial-literacy",
+    "topic": "Everyday Financial Literacy",
+    "packIds": [
+      "general_knowledge",
+      "business_finance"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "money_finance",
+      "business_finance": "financial_literacy"
+    }
+  },
+  {
+    "id": "finance-emergency-fund",
+    "domain": "finance",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is an emergency fund primarily intended for?",
+    "answer": "Unexpected expenses or interruptions to income",
+    "distractors": [
+      "Routine luxury purchases only",
+      "Guaranteed stock-market returns",
+      "Paying interest on a loan that has not been taken"
+    ],
+    "explanation": "An emergency fund is accessible savings set aside for unexpected costs or periods when income is disrupted.",
+    "sourceId": "investor-gov-literacy",
+    "sourceRecordId": "finance-emergency-fund",
+    "sourceLabel": "U.S. SEC Investor.gov — Financial Literacy",
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "financial-literacy",
+    "topic": "Everyday Financial Literacy",
+    "packIds": [
+      "general_knowledge",
+      "business_finance"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "money_finance",
+      "business_finance": "financial_literacy"
+    }
+  },
+  {
+    "id": "finance-cash-flow",
+    "domain": "finance",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "In personal or business finance, what does cash flow describe?",
+    "answer": "Money moving into and out of a person or organisation",
+    "distractors": [
+      "The total value of all buildings owned",
+      "The interest rate set by every bank",
+      "The number of coins in a cash register at one moment"
+    ],
+    "explanation": "Cash flow tracks the timing and amount of money received and paid out.",
+    "sourceId": "investor-gov-literacy",
+    "sourceRecordId": "finance-cash-flow",
+    "sourceLabel": "U.S. SEC Investor.gov — Financial Literacy",
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "financial-literacy",
+    "topic": "Everyday Financial Literacy",
+    "packIds": [
+      "general_knowledge",
+      "business_finance"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "money_finance",
+      "business_finance": "financial_literacy"
+    }
+  },
+  {
+    "id": "finance-net-worth",
+    "domain": "finance",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "How is personal net worth commonly calculated?",
+    "answer": "Total assets minus total liabilities",
+    "distractors": [
+      "Monthly income minus food expenses only",
+      "Total liabilities minus total assets",
+      "Savings multiplied by the interest rate"
+    ],
+    "explanation": "Net worth is the value of what someone owns (assets) minus what they owe (liabilities).",
+    "sourceId": "investor-gov-literacy",
+    "sourceRecordId": "finance-net-worth",
+    "sourceLabel": "U.S. SEC Investor.gov — Financial Literacy",
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "financial-literacy",
+    "topic": "Everyday Financial Literacy",
+    "packIds": [
+      "general_knowledge",
+      "business_finance"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "money_finance",
+      "business_finance": "financial_literacy"
+    }
+  },
+  {
+    "id": "finance-opportunity-cost",
+    "domain": "finance",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is opportunity cost?",
+    "answer": "The value of the next-best alternative given up when making a choice",
+    "distractors": [
+      "A fee charged by an ATM",
+      "The total amount of tax paid in a year",
+      "A guaranteed discount for paying early"
+    ],
+    "explanation": "Opportunity cost is the benefit of the best alternative that is not chosen.",
+    "sourceId": "investor-gov-literacy",
+    "sourceRecordId": "finance-opportunity-cost",
+    "sourceLabel": "U.S. SEC Investor.gov — Financial Literacy",
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "financial-literacy",
+    "topic": "Everyday Financial Literacy",
+    "packIds": [
+      "general_knowledge",
+      "business_finance"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "money_finance",
+      "business_finance": "financial_literacy"
+    }
+  },
+  {
+    "id": "finance-interest-rate",
+    "domain": "finance",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What does an interest rate express in a loan or savings account?",
+    "answer": "The cost of borrowing or the return on money, expressed as a proportion over time",
+    "distractors": [
+      "The number of bank branches in a city",
+      "The currency's country of origin",
+      "The number of days in a calendar year"
+    ],
+    "explanation": "An interest rate is the price of borrowing money or the return earned on savings, commonly quoted as a percentage per period.",
+    "sourceId": "investor-gov-literacy",
+    "sourceRecordId": "finance-interest-rate",
+    "sourceLabel": "U.S. SEC Investor.gov — Financial Literacy",
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "financial-literacy",
+    "topic": "Everyday Financial Literacy",
+    "packIds": [
+      "general_knowledge",
+      "business_finance"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "money_finance",
+      "business_finance": "financial_literacy"
+    }
+  },
+  {
+    "id": "law-nigeria-three-branches",
+    "domain": "civics-law",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Which three branches of government are established by Nigeria's constitutional structure?",
+    "answer": "Executive, Legislature and Judiciary",
+    "distractors": [
+      "Police, Army and Civil Service",
+      "Federal, State and Local Councils",
+      "President, Governors and Traditional Councils"
+    ],
+    "explanation": "Nigeria's constitutional structure separates government powers among the Executive, Legislature and Judiciary.",
+    "sourceId": "nigeria-constitution-1999",
+    "sourceRecordId": "law-nigeria-three-branches",
+    "sourceLabel": "Constitution of the Federal Republic of Nigeria 1999",
+    "arenaCategory": "nigeria-general",
+    "arenaSubcategory": "civic-law",
+    "topic": "Civics, Law & Public Institutions",
+    "packIds": [
+      "general_knowledge",
+      "law_civics"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "civics_law",
+      "law_civics": "civic_law"
+    }
+  },
+  {
+    "id": "law-national-assembly",
+    "domain": "civics-law",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What are the two chambers of Nigeria's National Assembly?",
+    "answer": "The Senate and the House of Representatives",
+    "distractors": [
+      "The Supreme Court and Court of Appeal",
+      "The Cabinet and Federal Executive Council",
+      "The Governors' Forum and State Houses of Assembly"
+    ],
+    "explanation": "Nigeria's federal legislature is bicameral: it consists of the Senate and the House of Representatives.",
+    "sourceId": "nigeria-constitution-1999",
+    "sourceRecordId": "law-national-assembly",
+    "sourceLabel": "Constitution of the Federal Republic of Nigeria 1999",
+    "arenaCategory": "nigeria-general",
+    "arenaSubcategory": "civic-law",
+    "topic": "Civics, Law & Public Institutions",
+    "packIds": [
+      "general_knowledge",
+      "law_civics"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "civics_law",
+      "law_civics": "civic_law"
+    }
+  },
+  {
+    "id": "law-legislature-role",
+    "domain": "civics-law",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is a central responsibility of a legislature?",
+    "answer": "Making laws and overseeing the executive",
+    "distractors": [
+      "Conducting criminal trials",
+      "Commanding the armed forces in daily operations",
+      "Issuing weather forecasts"
+    ],
+    "explanation": "Legislatures debate and pass laws and often scrutinise government activity through oversight.",
+    "sourceId": "nigeria-constitution-1999",
+    "sourceRecordId": "law-legislature-role",
+    "sourceLabel": "Constitution of the Federal Republic of Nigeria 1999",
+    "arenaCategory": "nigeria-general",
+    "arenaSubcategory": "civic-law",
+    "topic": "Civics, Law & Public Institutions",
+    "packIds": [
+      "general_knowledge",
+      "law_civics"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "civics_law",
+      "law_civics": "civic_law"
+    }
+  },
+  {
+    "id": "law-executive-role",
+    "domain": "civics-law",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is the main role of the executive branch of government?",
+    "answer": "Implementing and administering laws and public policy",
+    "distractors": [
+      "Interpreting the constitution in court cases",
+      "Deciding whether a witness is credible in every trial",
+      "Writing all judicial judgments"
+    ],
+    "explanation": "The executive administers government and carries out laws and policies.",
+    "sourceId": "nigeria-constitution-1999",
+    "sourceRecordId": "law-executive-role",
+    "sourceLabel": "Constitution of the Federal Republic of Nigeria 1999",
+    "arenaCategory": "nigeria-general",
+    "arenaSubcategory": "civic-law",
+    "topic": "Civics, Law & Public Institutions",
+    "packIds": [
+      "general_knowledge",
+      "law_civics"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "civics_law",
+      "law_civics": "civic_law"
+    }
+  },
+  {
+    "id": "law-judiciary-role",
+    "domain": "civics-law",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is a primary function of the judiciary?",
+    "answer": "Interpreting and applying the law when resolving disputes",
+    "distractors": [
+      "Preparing the national budget alone",
+      "Running election campaigns",
+      "Operating every government ministry"
+    ],
+    "explanation": "Courts interpret and apply law in cases, resolve disputes and uphold the constitution.",
+    "sourceId": "nigeria-constitution-1999",
+    "sourceRecordId": "law-judiciary-role",
+    "sourceLabel": "Constitution of the Federal Republic of Nigeria 1999",
+    "arenaCategory": "nigeria-general",
+    "arenaSubcategory": "civic-law",
+    "topic": "Civics, Law & Public Institutions",
+    "packIds": [
+      "general_knowledge",
+      "law_civics"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "civics_law",
+      "law_civics": "civic_law"
+    }
+  },
+  {
+    "id": "law-supremacy-constitution",
+    "domain": "civics-law",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What does it mean to say the Constitution of Nigeria is the supreme law?",
+    "answer": "Other laws and government actions must be consistent with it",
+    "distractors": [
+      "It can be ignored by state governments",
+      "It applies only during elections",
+      "It is subordinate to every ordinary regulation"
+    ],
+    "explanation": "The Constitution is the highest legal authority; inconsistent laws are invalid to the extent of the inconsistency.",
+    "sourceId": "nigeria-constitution-1999",
+    "sourceRecordId": "law-supremacy-constitution",
+    "sourceLabel": "Constitution of the Federal Republic of Nigeria 1999",
+    "arenaCategory": "nigeria-general",
+    "arenaSubcategory": "civic-law",
+    "topic": "Civics, Law & Public Institutions",
+    "packIds": [
+      "general_knowledge",
+      "law_civics"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "civics_law",
+      "law_civics": "civic_law"
+    }
+  },
+  {
+    "id": "law-separation-powers",
+    "domain": "civics-law",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is the purpose of separating powers among branches of government?",
+    "answer": "To limit concentration of power and allow checks between institutions",
+    "distractors": [
+      "To prevent courts from hearing cases",
+      "To give one branch unlimited authority",
+      "To remove accountability from public officials"
+    ],
+    "explanation": "Separation of powers distributes responsibilities and helps prevent excessive concentration of government authority.",
+    "sourceId": "nigeria-constitution-1999",
+    "sourceRecordId": "law-separation-powers",
+    "sourceLabel": "Constitution of the Federal Republic of Nigeria 1999",
+    "arenaCategory": "nigeria-general",
+    "arenaSubcategory": "civic-law",
+    "topic": "Civics, Law & Public Institutions",
+    "packIds": [
+      "general_knowledge",
+      "law_civics"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "civics_law",
+      "law_civics": "civic_law"
+    }
+  },
+  {
+    "id": "law-federalism",
+    "domain": "civics-law",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is a defining feature of federalism?",
+    "answer": "Constitutional powers are divided between a central government and regional units",
+    "distractors": [
+      "All decisions are made by one local council",
+      "There is no written constitution",
+      "The courts are controlled by private companies"
+    ],
+    "explanation": "In a federation, the constitution allocates powers between the federal level and constituent units such as states.",
+    "sourceId": "nigeria-constitution-1999",
+    "sourceRecordId": "law-federalism",
+    "sourceLabel": "Constitution of the Federal Republic of Nigeria 1999",
+    "arenaCategory": "nigeria-general",
+    "arenaSubcategory": "civic-law",
+    "topic": "Civics, Law & Public Institutions",
+    "packIds": [
+      "general_knowledge",
+      "law_civics"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "civics_law",
+      "law_civics": "civic_law"
+    }
+  },
+  {
+    "id": "law-fundamental-rights",
+    "domain": "civics-law",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which of these is an example of a fundamental right recognised in Nigeria's Constitution?",
+    "answer": "Freedom of expression",
+    "distractors": [
+      "A right to ignore every court order",
+      "A right to own public roads",
+      "A right to avoid all taxation"
+    ],
+    "explanation": "Nigeria's Constitution recognises fundamental rights including freedom of expression, subject to the Constitution's provisions and lawful limits.",
+    "sourceId": "nigeria-constitution-1999",
+    "sourceRecordId": "law-fundamental-rights",
+    "sourceLabel": "Constitution of the Federal Republic of Nigeria 1999",
+    "arenaCategory": "nigeria-general",
+    "arenaSubcategory": "civic-law",
+    "topic": "Civics, Law & Public Institutions",
+    "packIds": [
+      "general_knowledge",
+      "law_civics"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "civics_law",
+      "law_civics": "civic_law"
+    }
+  },
+  {
+    "id": "law-presumption-innocence",
+    "domain": "civics-law",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What does the presumption of innocence mean in criminal proceedings?",
+    "answer": "A person is treated as innocent unless guilt is established according to law",
+    "distractors": [
+      "A person must prove innocence before being charged",
+      "An accusation is automatically proof of guilt",
+      "Only witnesses can be presumed innocent"
+    ],
+    "explanation": "The presumption of innocence is a basic fair-trial principle: the prosecution must establish guilt under the applicable legal standard.",
+    "sourceId": "nigeria-constitution-1999",
+    "sourceRecordId": "law-presumption-innocence",
+    "sourceLabel": "Constitution of the Federal Republic of Nigeria 1999",
+    "arenaCategory": "nigeria-general",
+    "arenaSubcategory": "civic-law",
+    "topic": "Civics, Law & Public Institutions",
+    "packIds": [
+      "general_knowledge",
+      "law_civics"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "civics_law",
+      "law_civics": "civic_law"
+    }
+  },
+  {
+    "id": "logic-deduction",
+    "domain": "logic",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "In a valid deductive argument, what follows if all its premises are true?",
+    "answer": "Its conclusion must be true",
+    "distractors": [
+      "Its conclusion is only a random guess",
+      "Its conclusion must be unpopular",
+      "Its premises become opinions"
+    ],
+    "explanation": "Deductive validity means that true premises cannot lead to a false conclusion.",
+    "sourceId": "stanford-logic-argument",
+    "sourceRecordId": "logic-deduction",
+    "sourceLabel": "Stanford Encyclopedia of Philosophy — Argument and Fallacies",
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "critical-thinking",
+    "topic": "Logic & Critical Thinking",
+    "packIds": [
+      "general_knowledge",
+      "logic_puzzles"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "critical_thinking",
+      "logic_puzzles": "reasoning_foundations"
+    }
+  },
+  {
+    "id": "logic-induction",
+    "domain": "logic",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What does an inductive argument do?",
+    "answer": "Uses observations or examples to support a likely general conclusion",
+    "distractors": [
+      "Guarantees a conclusion from premises with absolute necessity",
+      "Repeats the same premise as its conclusion",
+      "Avoids using evidence"
+    ],
+    "explanation": "Inductive reasoning generalises from observed cases; its premises can support a conclusion without making it certain.",
+    "sourceId": "stanford-logic-argument",
+    "sourceRecordId": "logic-induction",
+    "sourceLabel": "Stanford Encyclopedia of Philosophy — Argument and Fallacies",
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "critical-thinking",
+    "topic": "Logic & Critical Thinking",
+    "packIds": [
+      "general_knowledge",
+      "logic_puzzles"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "critical_thinking",
+      "logic_puzzles": "reasoning_foundations"
+    }
+  },
+  {
+    "id": "logic-sound-argument",
+    "domain": "logic",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "What makes a deductive argument sound?",
+    "answer": "It is valid and all its premises are true",
+    "distractors": [
+      "It is long and uses technical words",
+      "It has at least five premises",
+      "Its conclusion agrees with the audience"
+    ],
+    "explanation": "A sound deductive argument has a valid structure and true premises.",
+    "sourceId": "stanford-logic-argument",
+    "sourceRecordId": "logic-sound-argument",
+    "sourceLabel": "Stanford Encyclopedia of Philosophy — Argument and Fallacies",
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "critical-thinking",
+    "topic": "Logic & Critical Thinking",
+    "packIds": [
+      "general_knowledge",
+      "logic_puzzles"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "critical_thinking",
+      "logic_puzzles": "reasoning_foundations"
+    }
+  },
+  {
+    "id": "logic-ad-hominem",
+    "domain": "logic",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which description best fits an ad hominem fallacy?",
+    "answer": "Attacking the person instead of addressing the person's argument",
+    "distractors": [
+      "Checking whether a source is reliable",
+      "Comparing two numerical datasets",
+      "Drawing a conclusion from a valid proof"
+    ],
+    "explanation": "An ad hominem shifts attention from the argument to an irrelevant attack on the speaker.",
+    "sourceId": "stanford-logic-argument",
+    "sourceRecordId": "logic-ad-hominem",
+    "sourceLabel": "Stanford Encyclopedia of Philosophy — Argument and Fallacies",
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "critical-thinking",
+    "topic": "Logic & Critical Thinking",
+    "packIds": [
+      "general_knowledge",
+      "logic_puzzles"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "critical_thinking",
+      "logic_puzzles": "reasoning_foundations"
+    }
+  },
+  {
+    "id": "logic-straw-man",
+    "domain": "logic",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is a straw man fallacy?",
+    "answer": "Misrepresenting an opponent's position to make it easier to attack",
+    "distractors": [
+      "Restating an opposing view accurately",
+      "Offering evidence that supports a claim",
+      "Admitting that evidence is uncertain"
+    ],
+    "explanation": "A straw man substitutes a distorted or weaker version of a view for the actual argument.",
+    "sourceId": "stanford-logic-argument",
+    "sourceRecordId": "logic-straw-man",
+    "sourceLabel": "Stanford Encyclopedia of Philosophy — Argument and Fallacies",
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "critical-thinking",
+    "topic": "Logic & Critical Thinking",
+    "packIds": [
+      "general_knowledge",
+      "logic_puzzles"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "critical_thinking",
+      "logic_puzzles": "reasoning_foundations"
+    }
+  },
+  {
+    "id": "logic-false-dilemma",
+    "domain": "logic",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "A speaker claims, 'Either you agree with every proposal or you oppose progress.' Which fallacy is this?",
+    "answer": "False dilemma",
+    "distractors": [
+      "Appeal to authority",
+      "Post hoc fallacy",
+      "Hasty calculation"
+    ],
+    "explanation": "A false dilemma presents two choices as the only possibilities when more options may exist.",
+    "sourceId": "stanford-logic-argument",
+    "sourceRecordId": "logic-false-dilemma",
+    "sourceLabel": "Stanford Encyclopedia of Philosophy — Argument and Fallacies",
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "critical-thinking",
+    "topic": "Logic & Critical Thinking",
+    "packIds": [
+      "general_knowledge",
+      "logic_puzzles"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "critical_thinking",
+      "logic_puzzles": "reasoning_foundations"
+    }
+  },
+  {
+    "id": "logic-correlation-causation",
+    "domain": "logic",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Why does correlation alone not prove causation?",
+    "answer": "Two things can vary together without one causing the other",
+    "distractors": [
+      "Correlation always happens by accident",
+      "Causes cannot be measured",
+      "A correlation proves the variables are identical"
+    ],
+    "explanation": "A relationship between two variables can be explained by coincidence, reverse causation or a third factor.",
+    "sourceId": "stanford-logic-argument",
+    "sourceRecordId": "logic-correlation-causation",
+    "sourceLabel": "Stanford Encyclopedia of Philosophy — Argument and Fallacies",
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "critical-thinking",
+    "topic": "Logic & Critical Thinking",
+    "packIds": [
+      "general_knowledge",
+      "logic_puzzles"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "critical_thinking",
+      "logic_puzzles": "reasoning_foundations"
+    }
+  },
+  {
+    "id": "logic-circular-reasoning",
+    "domain": "logic",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is circular reasoning?",
+    "answer": "Using a claim as support for itself rather than giving independent evidence",
+    "distractors": [
+      "Testing a claim with a new dataset",
+      "Checking a conclusion against several sources",
+      "Using a counterexample to revise a theory"
+    ],
+    "explanation": "Circular reasoning assumes what it is supposed to establish, so the argument provides no independent support.",
+    "sourceId": "stanford-logic-argument",
+    "sourceRecordId": "logic-circular-reasoning",
+    "sourceLabel": "Stanford Encyclopedia of Philosophy — Argument and Fallacies",
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "critical-thinking",
+    "topic": "Logic & Critical Thinking",
+    "packIds": [
+      "general_knowledge",
+      "logic_puzzles"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "critical_thinking",
+      "logic_puzzles": "reasoning_foundations"
+    }
+  },
+  {
+    "id": "logic-representative-sample",
+    "domain": "logic",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Why is a representative sample important when drawing conclusions about a population?",
+    "answer": "It helps the sample reflect important features of the population",
+    "distractors": [
+      "It guarantees every person has the same opinion",
+      "It removes the need to collect data",
+      "It must always contain exactly ten people"
+    ],
+    "explanation": "A representative sample reduces the risk that the sample systematically misrepresents the population.",
+    "sourceId": "stanford-logic-argument",
+    "sourceRecordId": "logic-representative-sample",
+    "sourceLabel": "Stanford Encyclopedia of Philosophy — Argument and Fallacies",
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "critical-thinking",
+    "topic": "Logic & Critical Thinking",
+    "packIds": [
+      "general_knowledge",
+      "logic_puzzles"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "critical_thinking",
+      "logic_puzzles": "reasoning_foundations"
+    }
+  },
+  {
+    "id": "logic-base-rate",
+    "domain": "logic",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "What is the base rate of an event?",
+    "answer": "Its underlying frequency or prevalence in a relevant population",
+    "distractors": [
+      "The speed at which a computer runs",
+      "The order in which evidence is presented",
+      "The number of conclusions in an argument"
+    ],
+    "explanation": "A base rate is the background frequency of an event and can be important when interpreting new evidence.",
+    "sourceId": "stanford-logic-argument",
+    "sourceRecordId": "logic-base-rate",
+    "sourceLabel": "Stanford Encyclopedia of Philosophy — Argument and Fallacies",
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "critical-thinking",
+    "topic": "Logic & Critical Thinking",
+    "packIds": [
+      "general_knowledge",
+      "logic_puzzles"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "critical_thinking",
+      "logic_puzzles": "reasoning_foundations"
+    }
+  },
+  {
+    "id": "lit-metaphor",
+    "domain": "literature",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is a metaphor?",
+    "answer": "A direct comparison that describes one thing as another",
+    "distractors": [
+      "A comparison using only the words like or as",
+      "A repeated opening consonant sound",
+      "A list of events in chronological order"
+    ],
+    "explanation": "A metaphor makes a comparison by speaking of one thing as another, without using an explicit like/as comparison.",
+    "sourceId": "poets-org-glossary",
+    "sourceRecordId": "lit-metaphor",
+    "sourceLabel": "Academy of American Poets — Glossary of Poetic Terms",
+    "arenaCategory": "pop-culture",
+    "arenaSubcategory": "literature",
+    "topic": "Literature & Literary Devices",
+    "packIds": [
+      "general_knowledge",
+      "english_literature"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "literature",
+      "english_literature": "literary_terms"
+    }
+  },
+  {
+    "id": "lit-simile",
+    "domain": "literature",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Which feature usually identifies a simile?",
+    "answer": "It compares things using words such as 'like' or 'as'",
+    "distractors": [
+      "It always contains a rhyme",
+      "It gives a human voice to an object",
+      "It repeats a consonant at the start of several words"
+    ],
+    "explanation": "A simile compares unlike things explicitly with words such as like, as or as though.",
+    "sourceId": "poets-org-glossary",
+    "sourceRecordId": "lit-simile",
+    "sourceLabel": "Academy of American Poets — Glossary of Poetic Terms",
+    "arenaCategory": "pop-culture",
+    "arenaSubcategory": "literature",
+    "topic": "Literature & Literary Devices",
+    "packIds": [
+      "general_knowledge",
+      "english_literature"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "literature",
+      "english_literature": "literary_terms"
+    }
+  },
+  {
+    "id": "lit-alliteration",
+    "domain": "literature",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is alliteration?",
+    "answer": "The repetition of similar initial consonant sounds in nearby words",
+    "distractors": [
+      "A poem with exactly fourteen lines",
+      "A comparison that uses 'as'",
+      "A story told by several narrators"
+    ],
+    "explanation": "Alliteration repeats consonant sounds, particularly at the beginnings of nearby words.",
+    "sourceId": "poets-org-glossary",
+    "sourceRecordId": "lit-alliteration",
+    "sourceLabel": "Academy of American Poets — Glossary of Poetic Terms",
+    "arenaCategory": "pop-culture",
+    "arenaSubcategory": "literature",
+    "topic": "Literature & Literary Devices",
+    "packIds": [
+      "general_knowledge",
+      "english_literature"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "literature",
+      "english_literature": "literary_terms"
+    }
+  },
+  {
+    "id": "lit-personification",
+    "domain": "literature",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is personification in literature?",
+    "answer": "Giving human qualities or actions to a non-human thing",
+    "distractors": [
+      "Listing characters at the end of a book",
+      "Using a word that imitates a sound",
+      "Repeating the final line of each stanza"
+    ],
+    "explanation": "Personification presents an object, animal or idea with human characteristics.",
+    "sourceId": "poets-org-glossary",
+    "sourceRecordId": "lit-personification",
+    "sourceLabel": "Academy of American Poets — Glossary of Poetic Terms",
+    "arenaCategory": "pop-culture",
+    "arenaSubcategory": "literature",
+    "topic": "Literature & Literary Devices",
+    "packIds": [
+      "general_knowledge",
+      "english_literature"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "literature",
+      "english_literature": "literary_terms"
+    }
+  },
+  {
+    "id": "lit-irony",
+    "domain": "literature",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is irony?",
+    "answer": "A contrast between what is expected and what happens or what is meant",
+    "distractors": [
+      "A literal description with no contrast",
+      "The sequence of events in a plot",
+      "A poem's regular beat pattern"
+    ],
+    "explanation": "Irony involves a meaningful contrast between appearance and reality, expectation and outcome, or words and intended meaning.",
+    "sourceId": "poets-org-glossary",
+    "sourceRecordId": "lit-irony",
+    "sourceLabel": "Academy of American Poets — Glossary of Poetic Terms",
+    "arenaCategory": "pop-culture",
+    "arenaSubcategory": "literature",
+    "topic": "Literature & Literary Devices",
+    "packIds": [
+      "general_knowledge",
+      "english_literature"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "literature",
+      "english_literature": "literary_terms"
+    }
+  },
+  {
+    "id": "lit-protagonist",
+    "domain": "literature",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Who is the protagonist in a story?",
+    "answer": "The central character whose actions drive the main narrative",
+    "distractors": [
+      "The person who prints the book",
+      "The reader who reviews the story",
+      "The character who appears only in the final sentence"
+    ],
+    "explanation": "The protagonist is the central figure in a story; that character is not necessarily morally good.",
+    "sourceId": "poets-org-glossary",
+    "sourceRecordId": "lit-protagonist",
+    "sourceLabel": "Academy of American Poets — Glossary of Poetic Terms",
+    "arenaCategory": "pop-culture",
+    "arenaSubcategory": "literature",
+    "topic": "Literature & Literary Devices",
+    "packIds": [
+      "general_knowledge",
+      "english_literature"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "literature",
+      "english_literature": "literary_terms"
+    }
+  },
+  {
+    "id": "lit-antagonist",
+    "domain": "literature",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is the role of an antagonist in a narrative?",
+    "answer": "A character or force that opposes the protagonist",
+    "distractors": [
+      "The narrator who tells every story",
+      "The author who edits the manuscript",
+      "The setting where the story takes place"
+    ],
+    "explanation": "An antagonist creates opposition or conflict for the protagonist and may be a person, group or other force.",
+    "sourceId": "poets-org-glossary",
+    "sourceRecordId": "lit-antagonist",
+    "sourceLabel": "Academy of American Poets — Glossary of Poetic Terms",
+    "arenaCategory": "pop-culture",
+    "arenaSubcategory": "literature",
+    "topic": "Literature & Literary Devices",
+    "packIds": [
+      "general_knowledge",
+      "english_literature"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "literature",
+      "english_literature": "literary_terms"
+    }
+  },
+  {
+    "id": "lit-theme",
+    "domain": "literature",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What does the theme of a literary work refer to?",
+    "answer": "A central idea or underlying concern explored by the work",
+    "distractors": [
+      "The exact number of pages",
+      "The place where the author was born",
+      "The font used in the printed edition"
+    ],
+    "explanation": "A theme is a central idea, question or insight developed through a literary work.",
+    "sourceId": "poets-org-glossary",
+    "sourceRecordId": "lit-theme",
+    "sourceLabel": "Academy of American Poets — Glossary of Poetic Terms",
+    "arenaCategory": "pop-culture",
+    "arenaSubcategory": "literature",
+    "topic": "Literature & Literary Devices",
+    "packIds": [
+      "general_knowledge",
+      "english_literature"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "literature",
+      "english_literature": "literary_terms"
+    }
+  },
+  {
+    "id": "lit-sonnet-lines",
+    "domain": "literature",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "How many lines does a traditional sonnet contain?",
+    "answer": "Fourteen",
+    "distractors": [
+      "Eight",
+      "Ten",
+      "Twenty-four"
+    ],
+    "explanation": "A sonnet is a poetic form traditionally consisting of fourteen lines, often following a set rhyme scheme.",
+    "sourceId": "poets-org-glossary",
+    "sourceRecordId": "lit-sonnet-lines",
+    "sourceLabel": "Academy of American Poets — Glossary of Poetic Terms",
+    "arenaCategory": "pop-culture",
+    "arenaSubcategory": "literature",
+    "topic": "Literature & Literary Devices",
+    "packIds": [
+      "general_knowledge",
+      "english_literature"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "literature",
+      "english_literature": "literary_terms"
+    }
+  },
+  {
+    "id": "lit-dramatic-irony",
+    "domain": "literature",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "What is dramatic irony?",
+    "answer": "The audience knows something important that a character does not know",
+    "distractors": [
+      "The narrator speaks in the first person",
+      "The plot contains a funny event",
+      "A poem repeats the same vowel sound"
+    ],
+    "explanation": "Dramatic irony occurs when the audience or reader has information that a character lacks.",
+    "sourceId": "poets-org-glossary",
+    "sourceRecordId": "lit-dramatic-irony",
+    "sourceLabel": "Academy of American Poets — Glossary of Poetic Terms",
+    "arenaCategory": "pop-culture",
+    "arenaSubcategory": "literature",
+    "topic": "Literature & Literary Devices",
+    "packIds": [
+      "general_knowledge",
+      "english_literature"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "literature",
+      "english_literature": "literary_terms"
+    }
+  },
+  {
+    "id": "arts-sculpture",
+    "domain": "arts",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What distinguishes sculpture from a typical flat painting?",
+    "answer": "Sculpture is a three-dimensional art form",
+    "distractors": [
+      "It can only be made with sound",
+      "It must always be painted blue",
+      "It is a type of written poem"
+    ],
+    "explanation": "Sculpture is a visual art form in which materials are shaped into three-dimensional works.",
+    "sourceId": "metmuseum-art-education",
+    "sourceRecordId": "arts-sculpture",
+    "sourceLabel": "The Metropolitan Museum of Art — Art Education Resources",
+    "arenaCategory": "pop-culture",
+    "arenaSubcategory": "visual-arts",
+    "topic": "Visual Arts & Art Forms",
+    "packIds": [
+      "general_knowledge",
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "arts_music",
+      "music_film_arts": "arts_music_fundamentals"
+    }
+  },
+  {
+    "id": "arts-perspective",
+    "domain": "arts",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "In drawing and painting, what is linear perspective used to create?",
+    "answer": "An illusion of depth and space on a flat surface",
+    "distractors": [
+      "A louder sound in a gallery",
+      "A perfectly circular colour wheel",
+      "A texture that can only be felt by touch"
+    ],
+    "explanation": "Linear perspective uses converging lines and a vanishing point to suggest three-dimensional space on a two-dimensional surface.",
+    "sourceId": "metmuseum-art-education",
+    "sourceRecordId": "arts-perspective",
+    "sourceLabel": "The Metropolitan Museum of Art — Art Education Resources",
+    "arenaCategory": "pop-culture",
+    "arenaSubcategory": "visual-arts",
+    "topic": "Visual Arts & Art Forms",
+    "packIds": [
+      "general_knowledge",
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "arts_music",
+      "music_film_arts": "arts_music_fundamentals"
+    }
+  },
+  {
+    "id": "arts-percussion-family",
+    "domain": "arts",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "How does a percussion instrument typically produce sound?",
+    "answer": "By being struck, shaken or scraped",
+    "distractors": [
+      "Only by blowing air through a reed",
+      "Only by vibrating strings with a bow",
+      "Only by electronic light pulses"
+    ],
+    "explanation": "Percussion instruments include objects that produce sound when struck, shaken or scraped.",
+    "sourceId": "carnegiehall-music-education",
+    "sourceRecordId": "arts-percussion-family",
+    "sourceLabel": "Carnegie Hall — Instrument Families Education",
+    "arenaCategory": "pop-culture",
+    "arenaSubcategory": "music-families",
+    "topic": "Music & Instrument Families",
+    "packIds": [
+      "general_knowledge",
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "arts_music",
+      "music_film_arts": "arts_music_fundamentals"
+    }
+  },
+  {
+    "id": "arts-strings-family",
+    "domain": "arts",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Which action commonly produces sound from a string instrument?",
+    "answer": "A string vibrates after being bowed or plucked",
+    "distractors": [
+      "Air is blown only through a metal tube",
+      "A membrane is struck with a mallet only",
+      "A bellows pushes air through wooden pipes"
+    ],
+    "explanation": "String instruments produce sound through vibrating strings, which can be bowed, plucked or struck.",
+    "sourceId": "carnegiehall-music-education",
+    "sourceRecordId": "arts-strings-family",
+    "sourceLabel": "Carnegie Hall — Instrument Families Education",
+    "arenaCategory": "pop-culture",
+    "arenaSubcategory": "music-families",
+    "topic": "Music & Instrument Families",
+    "packIds": [
+      "general_knowledge",
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "arts_music",
+      "music_film_arts": "arts_music_fundamentals"
+    }
+  },
+  {
+    "id": "arts-brass-family",
+    "domain": "arts",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "How is sound usually started in a brass instrument such as a trumpet?",
+    "answer": "The player's buzzing lips set the air column vibrating",
+    "distractors": [
+      "A string is plucked inside the mouthpiece",
+      "A drum skin is struck with a stick",
+      "A reed is always the vibrating source"
+    ],
+    "explanation": "Brass instruments are played by buzzing the lips into a cup-shaped mouthpiece, setting the air column vibrating.",
+    "sourceId": "carnegiehall-music-education",
+    "sourceRecordId": "arts-brass-family",
+    "sourceLabel": "Carnegie Hall — Instrument Families Education",
+    "arenaCategory": "pop-culture",
+    "arenaSubcategory": "music-families",
+    "topic": "Music & Instrument Families",
+    "packIds": [
+      "general_knowledge",
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "arts_music",
+      "music_film_arts": "arts_music_fundamentals"
+    }
+  },
+  {
+    "id": "arts-woodwind-family",
+    "domain": "arts",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which method is common to woodwind instruments?",
+    "answer": "Air is directed through a tube, often using a reed or an edge",
+    "distractors": [
+      "The instrument must contain bowed strings",
+      "The sound comes only from a stretched drum skin",
+      "The instrument works by striking metal bars only"
+    ],
+    "explanation": "Woodwind instruments produce sound by directing air through a tube; some use reeds while others use an edge or fipple.",
+    "sourceId": "carnegiehall-music-education",
+    "sourceRecordId": "arts-woodwind-family",
+    "sourceLabel": "Carnegie Hall — Instrument Families Education",
+    "arenaCategory": "pop-culture",
+    "arenaSubcategory": "music-families",
+    "topic": "Music & Instrument Families",
+    "packIds": [
+      "general_knowledge",
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "arts_music",
+      "music_film_arts": "arts_music_fundamentals"
+    }
+  },
+  {
+    "id": "arts-melody",
+    "domain": "arts",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is a melody in music?",
+    "answer": "A sequence of pitches heard as a musical line",
+    "distractors": [
+      "A list of instruments on a stage",
+      "The speed of the audience's applause",
+      "The silence between two concerts"
+    ],
+    "explanation": "Melody is the succession of pitches that forms a recognisable musical line.",
+    "sourceId": "carnegiehall-music-education",
+    "sourceRecordId": "arts-melody",
+    "sourceLabel": "Carnegie Hall — Instrument Families Education",
+    "arenaCategory": "pop-culture",
+    "arenaSubcategory": "music-families",
+    "topic": "Music & Instrument Families",
+    "packIds": [
+      "general_knowledge",
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "arts_music",
+      "music_film_arts": "arts_music_fundamentals"
+    }
+  },
+  {
+    "id": "arts-harmony",
+    "domain": "arts",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "In music, what is harmony?",
+    "answer": "The combination of notes sounding together",
+    "distractors": [
+      "The exact order of a book's chapters",
+      "A single drum beat repeated forever",
+      "The volume level of a concert only"
+    ],
+    "explanation": "Harmony concerns notes combined simultaneously, often supporting a melody.",
+    "sourceId": "carnegiehall-music-education",
+    "sourceRecordId": "arts-harmony",
+    "sourceLabel": "Carnegie Hall — Instrument Families Education",
+    "arenaCategory": "pop-culture",
+    "arenaSubcategory": "music-families",
+    "topic": "Music & Instrument Families",
+    "packIds": [
+      "general_knowledge",
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "arts_music",
+      "music_film_arts": "arts_music_fundamentals"
+    }
+  },
+  {
+    "id": "arts-rhythm",
+    "domain": "arts",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What does rhythm organise in music?",
+    "answer": "The pattern of sounds and silences through time",
+    "distractors": [
+      "The colour of an instrument",
+      "The material a stage is built from",
+      "The names of the musicians"
+    ],
+    "explanation": "Rhythm is the pattern of durations and accents that shapes how musical sounds unfold through time.",
+    "sourceId": "carnegiehall-music-education",
+    "sourceRecordId": "arts-rhythm",
+    "sourceLabel": "Carnegie Hall — Instrument Families Education",
+    "arenaCategory": "pop-culture",
+    "arenaSubcategory": "music-families",
+    "topic": "Music & Instrument Families",
+    "packIds": [
+      "general_knowledge",
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "arts_music",
+      "music_film_arts": "arts_music_fundamentals"
+    }
+  },
+  {
+    "id": "arts-opera",
+    "domain": "arts",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is opera?",
+    "answer": "A form of musical theatre in which drama is largely sung",
+    "distractors": [
+      "A type of silent painting",
+      "A poem written only in footnotes",
+      "A competition between percussion instruments"
+    ],
+    "explanation": "Opera combines drama and music, with much of the story conveyed through singing and orchestral accompaniment.",
+    "sourceId": "carnegiehall-music-education",
+    "sourceRecordId": "arts-opera",
+    "sourceLabel": "Carnegie Hall — Instrument Families Education",
+    "arenaCategory": "pop-culture",
+    "arenaSubcategory": "music-families",
+    "topic": "Music & Instrument Families",
+    "packIds": [
+      "general_knowledge",
+      "music_film_arts"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "arts_music",
+      "music_film_arts": "arts_music_fundamentals"
+    }
+  },
+  {
+    "id": "bible-genesis-first",
+    "domain": "bible",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Which book opens the Bible?",
+    "answer": "Genesis",
+    "distractors": [
+      "Exodus",
+      "Psalms",
+      "Matthew"
+    ],
+    "explanation": "Genesis is the first book of the Bible and begins the Torah or Pentateuch.",
+    "sourceId": "bible-canon-public",
+    "sourceRecordId": "bible-genesis-first",
+    "sourceLabel": "Public Domain Canonical Scripture Reference",
+    "arenaCategory": "bible-quiz",
+    "arenaSubcategory": "bible-literacy",
+    "topic": "Bible Literacy & Scripture",
+    "packIds": [
+      "bible_quiz"
+    ],
+    "packSubcategoryByPack": {
+      "bible_quiz": "scripture_literacy"
+    }
+  },
+  {
+    "id": "bible-pentateuch",
+    "domain": "bible",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What name is commonly given to the first five books of the Bible?",
+    "answer": "The Pentateuch",
+    "distractors": [
+      "The Gospels",
+      "The Minor Prophets",
+      "The General Epistles"
+    ],
+    "explanation": "The Pentateuch refers to Genesis, Exodus, Leviticus, Numbers and Deuteronomy.",
+    "sourceId": "bible-canon-public",
+    "sourceRecordId": "bible-pentateuch",
+    "sourceLabel": "Public Domain Canonical Scripture Reference",
+    "arenaCategory": "bible-quiz",
+    "arenaSubcategory": "bible-literacy",
+    "topic": "Bible Literacy & Scripture",
+    "packIds": [
+      "bible_quiz"
+    ],
+    "packSubcategoryByPack": {
+      "bible_quiz": "scripture_literacy"
+    }
+  },
+  {
+    "id": "bible-four-gospels",
+    "domain": "bible",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Which four books are known as the canonical Gospels in the New Testament?",
+    "answer": "Matthew, Mark, Luke and John",
+    "distractors": [
+      "Acts, Romans, Hebrews and James",
+      "Genesis, Exodus, Leviticus and Numbers",
+      "Psalms, Proverbs, Ecclesiastes and Job"
+    ],
+    "explanation": "The four canonical Gospels are Matthew, Mark, Luke and John.",
+    "sourceId": "bible-canon-public",
+    "sourceRecordId": "bible-four-gospels",
+    "sourceLabel": "Public Domain Canonical Scripture Reference",
+    "arenaCategory": "bible-quiz",
+    "arenaSubcategory": "bible-literacy",
+    "topic": "Bible Literacy & Scripture",
+    "packIds": [
+      "bible_quiz"
+    ],
+    "packSubcategoryByPack": {
+      "bible_quiz": "scripture_literacy"
+    }
+  },
+  {
+    "id": "bible-acts-after-john",
+    "domain": "bible",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which New Testament book follows the Gospel of John in the standard Bible order?",
+    "answer": "Acts",
+    "distractors": [
+      "Romans",
+      "Revelation",
+      "Hebrews"
+    ],
+    "explanation": "The Acts of the Apostles follows the four Gospels and describes the early Christian community.",
+    "sourceId": "bible-canon-public",
+    "sourceRecordId": "bible-acts-after-john",
+    "sourceLabel": "Public Domain Canonical Scripture Reference",
+    "arenaCategory": "bible-quiz",
+    "arenaSubcategory": "bible-literacy",
+    "topic": "Bible Literacy & Scripture",
+    "packIds": [
+      "bible_quiz"
+    ],
+    "packSubcategoryByPack": {
+      "bible_quiz": "scripture_literacy"
+    }
+  },
+  {
+    "id": "bible-psalms-literary-form",
+    "domain": "bible",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Which literary form is especially associated with the Book of Psalms?",
+    "answer": "Songs, prayers and poetic praise",
+    "distractors": [
+      "Legal case reports",
+      "Letters to Roman governors only",
+      "Lists of kings and tax records"
+    ],
+    "explanation": "Psalms is a collection of poetic prayers, hymns, laments and songs.",
+    "sourceId": "bible-canon-public",
+    "sourceRecordId": "bible-psalms-literary-form",
+    "sourceLabel": "Public Domain Canonical Scripture Reference",
+    "arenaCategory": "bible-quiz",
+    "arenaSubcategory": "bible-literacy",
+    "topic": "Bible Literacy & Scripture",
+    "packIds": [
+      "bible_quiz"
+    ],
+    "packSubcategoryByPack": {
+      "bible_quiz": "scripture_literacy"
+    }
+  },
+  {
+    "id": "bible-beatitudes-location",
+    "domain": "bible",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Where in the New Testament are the Beatitudes presented?",
+    "answer": "In the Sermon on the Mount in Matthew",
+    "distractors": [
+      "In Paul's letter to Philemon",
+      "In the Book of Revelation's final chapter",
+      "In the Acts of the Apostles' opening chapter"
+    ],
+    "explanation": "The Beatitudes appear at the beginning of the Sermon on the Mount in Matthew 5.",
+    "sourceId": "bible-canon-public",
+    "sourceRecordId": "bible-beatitudes-location",
+    "sourceLabel": "Public Domain Canonical Scripture Reference",
+    "arenaCategory": "bible-quiz",
+    "arenaSubcategory": "bible-literacy",
+    "topic": "Bible Literacy & Scripture",
+    "packIds": [
+      "bible_quiz"
+    ],
+    "packSubcategoryByPack": {
+      "bible_quiz": "scripture_literacy"
+    }
+  },
+  {
+    "id": "bible-good-samaritan-luke",
+    "domain": "bible",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which Gospel contains the Parable of the Good Samaritan?",
+    "answer": "Luke",
+    "distractors": [
+      "Mark",
+      "John",
+      "Matthew only"
+    ],
+    "explanation": "The Parable of the Good Samaritan is found in Luke 10:25–37.",
+    "sourceId": "bible-canon-public",
+    "sourceRecordId": "bible-good-samaritan-luke",
+    "sourceLabel": "Public Domain Canonical Scripture Reference",
+    "arenaCategory": "bible-quiz",
+    "arenaSubcategory": "bible-literacy",
+    "topic": "Bible Literacy & Scripture",
+    "packIds": [
+      "bible_quiz"
+    ],
+    "packSubcategoryByPack": {
+      "bible_quiz": "scripture_literacy"
+    }
+  },
+  {
+    "id": "bible-paul-epistles",
+    "domain": "bible",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is another name for the letters attributed to Paul in the New Testament?",
+    "answer": "Pauline epistles",
+    "distractors": [
+      "The Minor Prophets",
+      "The Wisdom Songs",
+      "The Apocryphal Gospels"
+    ],
+    "explanation": "Epistle means letter; Pauline epistles are letters associated with the apostle Paul.",
+    "sourceId": "bible-canon-public",
+    "sourceRecordId": "bible-paul-epistles",
+    "sourceLabel": "Public Domain Canonical Scripture Reference",
+    "arenaCategory": "bible-quiz",
+    "arenaSubcategory": "bible-literacy",
+    "topic": "Bible Literacy & Scripture",
+    "packIds": [
+      "bible_quiz"
+    ],
+    "packSubcategoryByPack": {
+      "bible_quiz": "scripture_literacy"
+    }
+  },
+  {
+    "id": "bible-exodus-theme",
+    "domain": "bible",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Which major event gives the Book of Exodus its name and central narrative?",
+    "answer": "The Israelites' departure from Egypt",
+    "distractors": [
+      "The rebuilding of Jerusalem's walls",
+      "The creation of the first Christian church in Rome",
+      "The journeys of Paul to Greece"
+    ],
+    "explanation": "Exodus tells the story of Israel's deliverance from slavery in Egypt and journey toward the covenant at Sinai.",
+    "sourceId": "bible-canon-public",
+    "sourceRecordId": "bible-exodus-theme",
+    "sourceLabel": "Public Domain Canonical Scripture Reference",
+    "arenaCategory": "bible-quiz",
+    "arenaSubcategory": "bible-literacy",
+    "topic": "Bible Literacy & Scripture",
+    "packIds": [
+      "bible_quiz"
+    ],
+    "packSubcategoryByPack": {
+      "bible_quiz": "scripture_literacy"
+    }
+  },
+  {
+    "id": "bible-sinai-commandments",
+    "domain": "bible",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "According to the biblical account, where did Moses receive the Ten Commandments?",
+    "answer": "At Mount Sinai",
+    "distractors": [
+      "On the Mount of Olives",
+      "At the city of Jericho",
+      "In the Garden of Eden"
+    ],
+    "explanation": "Exodus describes Moses receiving the covenant commandments at Mount Sinai.",
+    "sourceId": "bible-canon-public",
+    "sourceRecordId": "bible-sinai-commandments",
+    "sourceLabel": "Public Domain Canonical Scripture Reference",
+    "arenaCategory": "bible-quiz",
+    "arenaSubcategory": "bible-literacy",
+    "topic": "Bible Literacy & Scripture",
+    "packIds": [
+      "bible_quiz"
+    ],
+    "packSubcategoryByPack": {
+      "bible_quiz": "scripture_literacy"
+    }
   }
 ]
