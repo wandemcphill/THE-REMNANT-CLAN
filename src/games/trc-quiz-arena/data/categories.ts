@@ -105,6 +105,13 @@ export const QUIZ_CATEGORIES: CategoryMeta[] = [
     description: 'Oceans, mountains, landmarks, rivers & global wonders.',
     accentHex: '#60A5FA',
   },
+  {
+    id: 'english-language',
+    label: 'English & IELTS Practice',
+    shortLabel: 'English & IELTS',
+    description: 'IELTS-style Listening, Reading, Writing & Speaking practice, grammar, vocabulary, pronunciation and everyday conversation.',
+    accentHex: '#A78BFA',
+  },
 ];
 
 export const SPECIFIC_CATEGORY_IDS: SpecificCategoryId[] = [
