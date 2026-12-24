@@ -1,14 +1,25 @@
 -- Enforce a hard 3,000,000 TRC maximum on trader TRC Coin BUY offers.
 -- The RPC returns a clear validation error; the CHECK constraint also protects direct writes.
 
-alter table public.trc_trader_offers
-  add constraint trc_trader_offers_trc_buy_capacity_max_chk
-  check (
-    side <> 'buy'
-    or asset_unit <> 'trc_coin'
-    or buy_capacity is null
-    or buy_capacity <= 3000000
-  );
+do $
+begin
+  if not exists (
+    select 1
+    from pg_constraint
+    where conrelid = 'public.trc_trader_offers'::regclass
+      and conname = 'trc_trader_offers_trc_buy_capacity_max_chk'
+  ) then
+    alter table public.trc_trader_offers
+      add constraint trc_trader_offers_trc_buy_capacity_max_chk
+      check (
+        side <> 'buy'
+        or asset_unit <> 'trc_coin'
+        or buy_capacity is null
+        or buy_capacity <= 3000000
+      );
+  end if;
+end
+$;
 
 create or replace function public.trc_trader_upsert_offer(p_payload jsonb)
 returns public.trc_trader_offers
