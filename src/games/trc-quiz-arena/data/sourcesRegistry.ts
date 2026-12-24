@@ -527,7 +527,7 @@ export const SOURCE_REGISTRY: readonly SourceRegistryEntry[] = [
     ingestedAt: '2026-12-24',
     verificationStatus: 'official-reference',
     attribution: 'The Metropolitan Museum of Art — visual arts, sculpture and artistic techniques',
-  }
+  },
   {
     sourceId: 'ifab-laws-2026-27',
     publisher: 'The International Football Association Board',
