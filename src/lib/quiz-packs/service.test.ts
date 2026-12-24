@@ -15,18 +15,18 @@ import {
   verifyPracticeToken,
 } from "@/lib/quiz-packs/service";
 
-describe("TRC Multi-Field Quiz Question Packs Engine (559,500+ verified Q&As)", () => {
-  it("exposes 18 fields with over 500,000 total individually addressable questions", () => {
+describe("TRC Multi-Field Quiz Question Packs Engine (559,642+ addressable variants)", () => {
+  it("exposes 18 fields and accurately counts generated question variations", () => {
     expect(QUIZ_PACK_CATALOG.length).toBe(18);
     expect(ALL_QUIZ_PACK_IDS.length).toBe(18);
-    expect(TOTAL_QUIZ_PACK_QUESTIONS).toBeGreaterThanOrEqual(500_000);
+    expect(TOTAL_QUIZ_PACK_QUESTIONS).toBe(559_642);
     for (const pack of QUIZ_PACK_CATALOG) {
       expect(pack.questionCount).toBe(QUIZ_PACK_COUNTS[pack.id]);
       expect(pack.questionCount).toBeGreaterThanOrEqual(4_000);
     }
   });
 
-  it("generates valid, non-duplicate 4-option questions across every pack at boundary & sampled indices", () => {
+  it("generates valid, four-option questions at boundary and sampled indices", () => {
     for (const packId of ALL_QUIZ_PACK_IDS) {
       const size = QUIZ_PACK_COUNTS[packId];
       const sampleIndices = [
@@ -51,32 +51,54 @@ describe("TRC Multi-Field Quiz Question Packs Engine (559,500+ verified Q&As)", 
         expect(q.correctIndex).toBeGreaterThanOrEqual(0);
         expect(q.correctIndex).toBeLessThanOrEqual(3);
 
-        // Verify 4 strictly distinct, non-empty options
         const normalized = new Set(q.options.map((o) => o.trim().toLowerCase()));
         expect(normalized.size).toBe(4);
         expect(q.prompt).not.toContain("NaN");
         expect(q.prompt).not.toContain("undefined");
         expect(q.explanation).not.toContain("NaN");
         expect(q.explanation).not.toContain("undefined");
-
-        // Verify O(1) reconstruction by canonical ID matches identically
-        const byId = getPackQuestionById(q.id);
-        expect(byId).toEqual(q);
+        expect(getPackQuestionById(q.id)).toEqual(q);
       }
     }
   });
 
-  it("distributes correct answers cleanly across A/B/C/D without index bias", () => {
+  it("reuses one canonical animal fact across General Knowledge and Biology", () => {
+    const general = getPackQuestionAt("general_knowledge", 28_000);
+    const biology = getPackQuestionAt("science_biology", 24_000);
+    expect(general.prompt).toBe("What is a young goat called?");
+    expect(general.prompt).toBe(biology.prompt);
+    expect(general.questionFamilyId).toBe(biology.questionFamilyId);
+    expect(general.options[general.correctIndex]).toBe("Kid");
+    expect(biology.options[biology.correctIndex]).toBe("Kid");
+  });
+
+  it("reuses continent and geography facts across General Knowledge and Geography", () => {
+    const general = getPackQuestionAt("general_knowledge", 28_050);
+    const geography = getPackQuestionAt("world_geography", 52_000);
+    expect(general.prompt).toBe("Which continent has the greatest land area?");
+    expect(general.prompt).toBe(geography.prompt);
+    expect(general.questionFamilyId).toBe(geography.questionFamilyId);
+    expect(general.options[general.correctIndex]).toBe("Asia");
+    expect(geography.options[geography.correctIndex]).toBe("Asia");
+  });
+
+  it("includes animal-life and geography learning themes in the shared pools", () => {
+    const animal = getPackQuestionAt("science_biology", 24_011);
+    const groupName = getPackQuestionAt("general_knowledge", 28_028);
+    const geography = getPackQuestionAt("world_geography", 52_020);
+    expect(animal.subcategory).toBe("animal_life");
+    expect(groupName.prompt).toContain("collective noun");
+    expect(geography.prompt).toContain("Alps");
+  });
+
+  it("distributes correct answers across A/B/C/D without index bias", () => {
     const counts = [0, 0, 0, 0];
     const drawn = drawPackQuestions({
       count: 200,
       seed: "balance-check-2026",
     });
     expect(drawn).toHaveLength(200);
-    for (const q of drawn) {
-      counts[q.correctIndex] += 1;
-    }
-    // Every answer slot A..D must get a healthy share (between 25 and 75 out of 200)
+    for (const q of drawn) counts[q.correctIndex] += 1;
     for (const slotCount of counts) {
       expect(slotCount).toBeGreaterThanOrEqual(25);
       expect(slotCount).toBeLessThanOrEqual(75);
@@ -100,12 +122,10 @@ describe("TRC Multi-Field Quiz Question Packs Engine (559,500+ verified Q&As)", 
       excludeFamilyIds: fam1,
     });
     expect(batch2).toHaveLength(40);
-    for (const q of batch2) {
-      expect(fam1.has(q.questionFamilyId)).toBe(false);
-    }
+    for (const q of batch2) expect(fam1.has(q.questionFamilyId)).toBe(false);
   });
 
-  it("converts cleanly into Arena QuestionRecords and ChaseQuestionItems", () => {
+  it("converts cleanly into Arena QuestionRecords and CHASE QuestionItems", () => {
     const drawn = drawPackQuestions({
       packIds: ["naija_culture", "bible_quiz", "computing_tech"],
       count: 15,
@@ -120,7 +140,7 @@ describe("TRC Multi-Field Quiz Question Packs Engine (559,500+ verified Q&As)", 
     expect(["opt_a", "opt_b", "opt_c", "opt_d"]).toContain(chase[0].correctOptionId);
   });
 
-  it("signs and verifies practice session tokens and rejects tampered payloads", () => {
+  it("signs and verifies practice tokens and rejects tampered payloads", () => {
     const token = signPracticeToken({
       ids: ["qpk:mathematics:10", "qpk:bible_quiz:25"],
       issuedAt: Date.now(),
