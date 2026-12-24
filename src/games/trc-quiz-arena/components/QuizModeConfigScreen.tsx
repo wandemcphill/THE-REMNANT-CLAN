@@ -69,6 +69,7 @@ export const QuizModeConfigScreen: React.FC<QuizModeConfigScreenProps> = ({
   onOpenCountriesExplorer,
   onEnterStudio,
   onBack,
+  lockedCategory,
 }) => {
   const isSpeedChallenge = config.competitiveMode === 'SPEED_CHALLENGE';
   const responseDeadlineSeconds = clampResponseDeadlineSeconds(
