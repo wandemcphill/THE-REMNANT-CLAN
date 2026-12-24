@@ -315,7 +315,7 @@ export const EladaLadderSetupScreen: React.FC<EladaLadderSetupScreenProps> = ({
                 <Layers className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Shared Fresh Question Pool</span>
               </div>
-              <div className="flex items-center gap-1.5">
+              {!lockedCategory && <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   data-testid="elada-cat-mode-mixed"
