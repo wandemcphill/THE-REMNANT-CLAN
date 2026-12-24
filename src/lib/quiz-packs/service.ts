@@ -63,7 +63,7 @@ const PACK_GENERATORS: Record<QuizPackId, (index: number) => CanonicalPackQuesti
 };
 
 /**
- * O(1) deterministic retrieval of any question in the 559,500+ multi-field catalog.
+ * O(1) deterministic retrieval of any addressable question variation in the 559,642+ multi-field catalog.
  * Server-only module: never import from a client component.
  */
 export function getPackQuestionAt(
