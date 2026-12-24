@@ -128,6 +128,7 @@ export const SPECIFIC_CATEGORY_IDS: SpecificCategoryId[] = [
   'nollywood-entertainment',
   'sports',
   'world-knowledge',
+  'english-language',
 ];
 
 export const CATEGORY_LABEL_MAP: Record<string, CategoryMeta> = Object.fromEntries(
