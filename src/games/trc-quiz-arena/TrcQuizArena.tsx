@@ -2053,6 +2053,7 @@ export const TrcQuizArena: React.FC<TrcQuizArenaHostProps> = ({
           totalBankCount={totalBankCount}
           onUpdateConfig={handleUpdateConfig}
           onEnterStudio={handleStartShow}
+          lockedCategory={lockedCategory}
           onBack={() => dispatch({ type: 'CLOSE_CATEGORY_SELECT' })}
         />
       ) : (
