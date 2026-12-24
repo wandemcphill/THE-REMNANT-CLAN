@@ -39,7 +39,7 @@ export const QUIZ_CATEGORIES: CategoryMeta[] = [
     id: 'science-education',
     label: 'Science',
     shortLabel: 'Science',
-    description: 'Physics, chemistry, biology, animal life, ecosystems, space exploration & discovery.',
+    description: 'Physics, chemistry, plant biology, water cycles, geology, animal life, ecosystems, space exploration & discovery.',
     accentHex: '#C084FC',
   },
   {
@@ -53,21 +53,21 @@ export const QUIZ_CATEGORIES: CategoryMeta[] = [
     id: 'history',
     label: 'History',
     shortLabel: 'History',
-    description: 'Ancient empires, African royalty, revolutions & milestones.',
+    description: 'Ancient empires, Aksum, Timbuktu, Great Zimbabwe, African royalty, revolutions & heritage milestones.',
     accentHex: '#FBBF24',
   },
   {
     id: 'tech-gaming',
     label: 'Technology',
     shortLabel: 'Technology',
-    description: 'Computing, African fintech, esports, consoles & AI frontiers.',
+    description: 'Internet foundations, DNS, TCP/IP, web standards, computing, African fintech, esports, consoles & AI.',
     accentHex: '#22D3EE',
   },
   {
     id: 'nigeria-general',
     label: 'Nigeria & General Knowledge',
     shortLabel: 'Nigeria GK',
-    description: 'States, landmarks, history, national symbols & civic facts.',
+    description: 'States, national borders, plateaus, river systems, landmarks, heritage, national symbols & civic facts.',
     accentHex: '#10B981',
   },
   {
@@ -95,7 +95,7 @@ export const QUIZ_CATEGORIES: CategoryMeta[] = [
     id: 'sports',
     label: 'Sports',
     shortLabel: 'Sports',
-    description: 'Olympics, athletics, basketball, boxing, tennis & champions.',
+    description: 'Olympic history, athletics, basketball, tennis, volleyball, cricket, rugby, boxing & champions.',
     accentHex: '#22C55E',
   },
   {
