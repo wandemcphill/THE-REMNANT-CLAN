@@ -2,6 +2,7 @@ export type PrimaryShellNavId =
   | "home"
   | "play"
   | "live"
+  | "connections"
   | "community"
   | "wallet";
 
@@ -13,6 +14,7 @@ export const PRIMARY_SHELL_NAV: ReadonlyArray<{
   { id: "home", label: "Home", href: "/" },
   { id: "play", label: "Play", href: "/games" },
   { id: "live", label: "LIVE", href: "/live" },
+  { id: "connections", label: "Connections", href: "/connections" },
   { id: "community", label: "Community", href: "/community" },
   { id: "wallet", label: "Wallet", href: "/wallet" },
 ] as const;
@@ -37,10 +39,10 @@ const PRIMARY_ROUTE_PREFIXES: Record<
     "/challenge",
   ],
   live: ["/live", "/battles"],
+  connections: ["/connections"],
   community: [
     "/community",
     "/feed",
-    "/connections",
     "/directory",
     "/gifters",
     "/subscribers",

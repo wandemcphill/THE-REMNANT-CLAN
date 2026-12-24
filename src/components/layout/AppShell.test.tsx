@@ -162,7 +162,7 @@ describe("AppShell Tri-World layout and navigation", () => {
     mockDatabaseProfile = null;
   });
 
-  it("renders five primary destinations on desktop and mobile for guests without exposing Admin", () => {
+  it("renders six primary destinations on desktop and mobile for guests without exposing Admin", () => {
     render(
       <AppShell currentUser={null} settings={baseSettings}>
         <div>Child</div>
@@ -175,6 +175,7 @@ describe("AppShell Tri-World layout and navigation", () => {
       "Home",
       "Play",
       "LIVE",
+      "Connections",
       "Community",
       "Wallet",
     ]);
@@ -185,6 +186,7 @@ describe("AppShell Tri-World layout and navigation", () => {
       "Home",
       "Play",
       "LIVE",
+      "Connections",
       "Community",
       "Wallet",
     ]);
@@ -194,7 +196,7 @@ describe("AppShell Tri-World layout and navigation", () => {
     expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
   });
 
-  it("keeps the same five mobile destinations for signed-in members without exposing Admin", () => {
+  it("keeps the same six mobile destinations for signed-in members without exposing Admin", () => {
     const member = makeUser("member");
     mockSessionId = member.id;
     mockDatabaseProfile = member;
@@ -210,6 +212,7 @@ describe("AppShell Tri-World layout and navigation", () => {
       "Home",
       "Play",
       "LIVE",
+      "Connections",
       "Community",
       "Wallet",
     ]);

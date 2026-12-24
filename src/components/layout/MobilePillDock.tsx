@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Gamepad2, Radio, Users, Wallet } from "lucide-react";
+import { Home, Gamepad2, Radio, Users, Wallet, HeartHandshake } from "lucide-react";
 import { shellMoneyNavItem } from "@/lib/layout/shell-money-nav";
 import {
   isPrimaryShellNavActive,
@@ -11,7 +11,7 @@ import {
 import type { ShellProfile } from "@/types/shell-profile";
 
 /**
- * Five predictable destinations: Home, Play, LIVE, Community and Wallet.
+ * Six predictable destinations: Home, Play, LIVE, Connections, Community and Wallet.
  * Account actions remain in the always-visible profile control in the header.
  */
 export function MobilePillDock({
@@ -33,6 +33,7 @@ export function MobilePillDock({
     { id: "home", href: "/", label: "Home", icon: Home },
     { id: "play", href: "/games", label: "Play", icon: Gamepad2 },
     { id: "live", href: "/live", label: "LIVE", icon: Radio, center: true },
+    { id: "connections", href: "/connections", label: "Connections", icon: HeartHandshake },
     { id: "community", href: "/community", label: "Community", icon: Users },
     { id: "wallet", href: moneyHref, label: "Wallet", icon: Wallet },
   ];
@@ -75,6 +76,8 @@ export function MobilePillDock({
               key={slot.id}
               href={slot.href}
               aria-current={active ? "page" : undefined}
+              aria-label={slot.id === "connections" ? "Connections" : slot.label}
+              title={slot.id === "connections" ? "Connections" : undefined}
               className={`flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 sm:px-2 py-1 text-[10px] sm:text-[11px] font-bold transition ${
                 active
                   ? "text-[#5C8EFF]"
@@ -82,7 +85,7 @@ export function MobilePillDock({
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" />
-              <span className="truncate max-w-full">{slot.label}</span>
+              <span className={slot.id === "connections" ? "truncate max-w-full text-[9px] sm:text-[10px]" : "truncate max-w-full"}>{slot.id === "connections" ? "Connect" : slot.label}</span>
             </Link>
           );
         })}

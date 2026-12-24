@@ -6,11 +6,12 @@ import {
 } from "@/lib/layout/primary-navigation";
 
 describe("primary TRC navigation", () => {
-  it("exposes exactly five predictable starting destinations", () => {
+  it("exposes six predictable starting destinations", () => {
     expect(PRIMARY_SHELL_NAV.map((item) => item.label)).toEqual([
       "Home",
       "Play",
       "LIVE",
+      "Connections",
       "Community",
       "Wallet",
     ]);
@@ -23,7 +24,8 @@ describe("primary TRC navigation", () => {
     expect(isPrimaryShellNavActive("/arena/drop-zone", "play")).toBe(true);
     expect(isPrimaryShellNavActive("/live/stage", "live")).toBe(true);
     expect(isPrimaryShellNavActive("/battles/contestant/one", "live")).toBe(true);
-    expect(isPrimaryShellNavActive("/connections/love", "community")).toBe(true);
+    expect(isPrimaryShellNavActive("/connections/love", "connections")).toBe(true);
+    expect(isPrimaryShellNavActive("/connections/love", "community")).toBe(false);
     expect(isPrimaryShellNavActive("/directory", "community")).toBe(true);
     expect(isPrimaryShellNavActive("/marketplace/buy", "wallet")).toBe(true);
     expect(isPrimaryShellNavActive("/ajo/room/one", "wallet")).toBe(true);
