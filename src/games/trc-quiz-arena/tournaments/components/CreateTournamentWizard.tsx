@@ -68,6 +68,7 @@ import type {
 interface CreateTournamentWizardProps {
   defaultHostName: string;
   defaultHostAvatarId: AvatarId;
+  lockedCategory?: QuizCategoryId;
   onCreate: (params: {
     organizerName: string;
     organizerAvatarId: AvatarId;
