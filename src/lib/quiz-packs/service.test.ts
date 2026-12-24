@@ -17,11 +17,11 @@ import {
   verifyPracticeToken,
 } from "@/lib/quiz-packs/service";
 
-describe("TRC Multi-Field Quiz Question Packs Engine (560,071+ addressable variants)", () => {
+describe("TRC Multi-Field Quiz Question Packs Engine (560,079+ addressable variants)", () => {
   it("exposes 18 fields and accurately counts generated question variations", () => {
     expect(QUIZ_PACK_CATALOG.length).toBe(18);
     expect(ALL_QUIZ_PACK_IDS.length).toBe(18);
-    expect(TOTAL_QUIZ_PACK_QUESTIONS).toBe(560_071);
+    expect(TOTAL_QUIZ_PACK_QUESTIONS).toBe(560_079);
     for (const pack of QUIZ_PACK_CATALOG) {
       expect(pack.questionCount).toBe(QUIZ_PACK_COUNTS[pack.id]);
       expect(pack.questionCount).toBeGreaterThanOrEqual(4_000);
