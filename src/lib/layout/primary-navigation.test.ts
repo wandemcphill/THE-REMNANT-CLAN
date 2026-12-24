@@ -39,14 +39,15 @@ describe("primary TRC navigation", () => {
       "Shop & gifts",
       "Community & account",
     ]);
-    expect(EXPLORE_MORE_GROUPS.flatMap((group) => group.links).some(
-      (link) => link.href === "/connections"
-    )).toBe(true);
-    expect(EXPLORE_MORE_GROUPS.flatMap((group) => group.links).some(
-      (link) => link.href === "/raffle"
-    )).toBe(true);
-    expect(EXPLORE_MORE_GROUPS.flatMap((group) => group.links).some(
-      (link) => link.href === "/sponsors"
-    )).toBe(false);
+    const exploreLinks: Array<{ href: string; label: string }> = [];
+    for (const group of EXPLORE_MORE_GROUPS) {
+      for (const link of group.links) {
+        exploreLinks.push({ href: link.href, label: link.label });
+      }
+    }
+
+    expect(exploreLinks.some((link) => link.href === "/connections")).toBe(true);
+    expect(exploreLinks.some((link) => link.href === "/raffle")).toBe(true);
+    expect(exploreLinks.some((link) => link.href === "/sponsors")).toBe(false);
   });
 });
