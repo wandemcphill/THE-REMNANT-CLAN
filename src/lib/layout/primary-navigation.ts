@@ -80,7 +80,7 @@ function matchesPath(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }
 
-/** Returns whether a route belongs to one of the five primary destinations. */
+/** Returns whether a route belongs to one of the six primary destinations. */
 export function isPrimaryShellNavActive(
   pathname: string,
   destinationId: PrimaryShellNavId
