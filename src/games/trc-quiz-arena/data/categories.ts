@@ -39,7 +39,7 @@ export const QUIZ_CATEGORIES: CategoryMeta[] = [
     id: 'science-education',
     label: 'Science',
     shortLabel: 'Science',
-    description: 'Physics, biology, space exploration, chemistry & discovery.',
+    description: 'Physics, chemistry, biology, animal life, ecosystems, space exploration & discovery.',
     accentHex: '#C084FC',
   },
   {
