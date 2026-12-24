@@ -526,7 +526,7 @@ export const QuizModeConfigScreen: React.FC<QuizModeConfigScreenProps> = ({
                 aria-label="Select trivia topic"
                 className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2"
               >
-                {QUIZ_CATEGORIES.map((cat) => {
+                {visibleCategories.map((cat) => {
                   const active = config.category === cat.id;
                   const count =
                     cat.id === 'mixed'
