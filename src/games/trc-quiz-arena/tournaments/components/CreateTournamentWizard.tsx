@@ -932,7 +932,7 @@ export const CreateTournamentWizard: React.FC<CreateTournamentWizardProps> = ({
                   {lockedCategory ? 'IELTS Prep Quiz Question Pool' : `Trivia Category (${QUIZ_CATEGORIES.length} Topics Available)`}
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
-                  {QUIZ_CATEGORIES.map((cat) => {
+                  {visibleCategories.map((cat) => {
                     const active = settings.category === cat.id;
                     return (
                       <button
