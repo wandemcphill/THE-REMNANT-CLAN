@@ -21,6 +21,7 @@ import { generateSharedWorldKnowledgeQuestion } from "@/lib/quiz-packs/generator
  * Generates any of the 24,000 Bible & Scripture questions (0..23,999).
  */
 export function generateBibleQuestion(index: number): CanonicalPackQuestion {
+  if (index >= 24_000) return generateSharedWorldKnowledgeQuestion("bible_quiz", index - 24_000);
   const bucket = index % 5;
   const k = Math.floor(index / 5);
   const n = BIBLE_BOOKS.length;
@@ -177,6 +178,7 @@ export function generateBibleQuestion(index: number): CanonicalPackQuestion {
  * Generates any of the 32,000 English Vocabulary, Idioms & Literature questions (0..31,999).
  */
 export function generateEnglishLitQuestion(index: number): CanonicalPackQuestion {
+  if (index >= 32_000) return generateSharedWorldKnowledgeQuestion("english_literature", index - 32_000);
   const bucket = index % 4;
   const k = Math.floor(index / 4);
 
@@ -376,6 +378,7 @@ export function generateSportsQuestion(index: number): CanonicalPackQuestion {
  * Generates any of the 18,000 Music, Film, Nollywood & Arts questions (0..17,999).
  */
 export function generateMusicArtsQuestion(index: number): CanonicalPackQuestion {
+  if (index >= 18_000) return generateSharedWorldKnowledgeQuestion("music_film_arts", index - 18_000);
   const bucket = index % 3;
   const k = Math.floor(index / 3);
   const n = ARTS_WORKS.length;
@@ -440,6 +443,7 @@ export function generateMusicArtsQuestion(index: number): CanonicalPackQuestion 
  * Generates any of the 15,000 Law, Governance & Civics questions (0..14,999).
  */
 export function generateLawCivicsQuestion(index: number): CanonicalPackQuestion {
+  if (index >= 15_000) return generateSharedWorldKnowledgeQuestion("law_civics", index - 15_000);
   const bucket = index % 3;
   const k = Math.floor(index / 3);
   const n = INSTITUTIONS.length;
