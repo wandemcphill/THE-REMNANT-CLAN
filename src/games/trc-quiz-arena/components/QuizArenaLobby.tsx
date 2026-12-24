@@ -328,11 +328,11 @@ export const QuizArenaLobby: React.FC<QuizArenaLobbyProps> = ({
                   <span>{lockedCategory === 'english-language' ? 'IELTS Prep Quiz · English tournaments' : 'Multiplayer Elimination Platform · Up to 60 Competitors'}</span>
                 </div>
                 <h2 className="trc-display mt-1 text-lg sm:text-2xl font-extrabold text-white">
-                  {lockedCategory === 'english-language' ? 'IELTS Prep Quiz Tournaments &amp; Live Spectators' : 'User-Created Tournaments &amp; Live Spectator Broadcasts'}
+                  {lockedCategory === 'english-language' ? 'IELTS Prep Quiz Tournaments & Live Spectators' : 'User-Created Tournaments &amp; Live Spectator Broadcasts'}
                 </h2>
                 <p className="mt-1 text-xs sm:text-sm text-slate-200 max-w-2xl">
                   {lockedCategory === 'english-language'
-                    ? 'Compete in English-only brackets across Speed Challenge, Risk &amp; Reward, and Elada Ladder. Invite players, challenge computer opponents, or watch the live room as a spectator.'
+                    ? 'Compete in English-only brackets across Speed Challenge, Risk & Reward, and Elada Ladder. Invite players, challenge computer opponents, or watch the live room as a spectator.'
                     : 'Host or join 1v1, 3-player, 4-player, and 6-player elimination brackets in Speed Challenge, Risk &amp; Reward, or Elada Ladder Match — with 6-digit locked rooms, simulated Coin prize pools, and view-only spectator streams.'}
                 </p>
               </div>
