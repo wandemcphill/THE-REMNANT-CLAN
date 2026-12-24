@@ -2,16 +2,18 @@
 
 The homepage promotes TRC Boxing Championship, JAPA, TRC Danfo, WHOT Arena, Lagos Property Tycoon and Checkers / Draughts, with separate promotional panels for TRC Ajo / Isusu and TRC Coin Raffle draws.
 
-## Instant game-specific poster covers
+## Homepage raster game posters
 
-The homepage game rail uses static, game-specific poster artwork so visitors see the promotion immediately instead of waiting for WebGL assets or video clips to download. Each poster is rendered as a flat visual cover in the card; it is not assigned to a character material, skin, mesh or in-game texture.
+The featured homepage rail displays six individual-looking promotional panels from one optimized WebP sprite sheet at `public/images/home/game-posters/featured-games-sprite.webp`. Each tile has its own raster artwork, game title, sales line and call-to-action; CSS only selects the correct panel from the sprite sheet. No inline SVG or character material is used for the featured posters, and no video or Three.js renderer is mounted in the rail.
 
-- **Boxing** uses a dramatic close-up fight-night composition: red-corner power punch, blue-corner opponent, ring ropes, impact burst and the game's red/blue arena identity.
-- **JAPA** keeps its Lagos / London / Atlanta life-simulation identity.
-- **TRC Danfo** keeps the yellow Lagos bus and road-career visual.
-- **WHOT**, **Lagos Property Tycoon** and **Checkers / Draughts** each retain their own card, board, property and strategy artwork.
+- **Boxing:** Close-up ring combat with a foreground power punch and red-corner lighting.
+- **JAPA:** Adult city-life scene with characters, taxi and Lagos-to-international-city identity; labelled 18+ and desktop.
+- **TRC Danfo:** Yellow Lagos bus and conductor-driven transport career.
+- **WHOT:** Large Nigerian WHOT cards in a fast card-table setting.
+- **Lagos Property Tycoon:** Lagos towers, homes and real-estate ownership theme.
+- **Checkers:** Board and pieces staged for a strategy challenge.
 
-The covers are simple SVG / CSS artwork and render in the initial page response. The homepage does not mount a Three.js renderer, fetch a character rig, or autoplay a promotional clip for any featured card. Full game assets and interactive scenes remain on their respective game pages and load only after a visitor opens a game.
+These are promotional illustrations, not recorded gameplay screenshots. The actual game assets and interactive gameplay remain on each game's own route.
 
 ## Ajo, raffle and winner-promotion panels
 
