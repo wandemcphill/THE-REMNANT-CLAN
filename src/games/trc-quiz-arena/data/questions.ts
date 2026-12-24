@@ -26,6 +26,7 @@ import {
 } from './questionsNewCategories';
 import { COUNTRIES_FLAGS_QUESTIONS } from './questionsCountriesFlags';
 import { EXPANSION_PACK_QUESTIONS } from './questionsExpansionPack';
+import { ENGLISH_QUESTION_FALLBACK } from './questionsEnglishFallback';
 
 function rotateOptionsDeterministically(questions: QuizQuestion[]): QuizQuestion[] {
   return questions.map((q, idx) => {
