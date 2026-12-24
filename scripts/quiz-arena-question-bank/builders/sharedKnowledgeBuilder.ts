@@ -19,7 +19,7 @@ export function buildSharedKnowledgeQuestions(): PublishedQuizQuestion[] {
       sourceRef: {
         sourceId: fact.sourceId,
         recordId: fact.sourceRecordId,
-        referenceYear: 2026,
+        referenceYear: fact.sourceId === 'fort-wayne-zoo-education' ? 2011 : fact.sourceId === 'usgs-hydro-geo' || fact.sourceId === 'unsd-m49' ? 2024 : 2026,
       },
     }),
   );
