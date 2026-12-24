@@ -19,12 +19,6 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-vi.mock("@/components/games/FeaturedBoxingStoryPreview", () => ({
-  FeaturedBoxingStoryPreview: () => (
-    <div data-testid="boxing-scene-preview">Animated fight preview</div>
-  ),
-}));
-
 const FEATURED_IDS = [
   "boxing",
   "japa",
@@ -39,7 +33,7 @@ const featuredGames = FEATURED_IDS.map((id) =>
 );
 
 describe("FeaturedGamesRail", () => {
-  it("showcases Boxing, JAPA, Danfo, WHOT, Property Tycoon and Checkers", () => {
+  it("shows all six featured games as instant, game-specific static posters", () => {
     render(<FeaturedGamesRail games={featuredGames} />);
 
     for (const id of FEATURED_IDS) {
@@ -47,31 +41,38 @@ describe("FeaturedGamesRail", () => {
       expect(
         screen.getByRole("link", { name: new RegExp(game.title, "i") })
       ).toHaveAttribute("href", game.href);
+      expect(screen.getByTestId("featured-game-poster-" + id)).toHaveAttribute(
+        "data-poster-mode",
+        "static"
+      );
     }
 
-    expect(screen.getByTestId("boxing-scene-preview")).toBeInTheDocument();
+    expect(screen.getByText("Power shots. Championship nights.")).toBeInTheDocument();
+    expect(screen.getByText("Lagos to London. Your life, your move.")).toBeInTheDocument();
+    expect(screen.getByText("Own the road. Build your fleet.")).toBeInTheDocument();
     expect(screen.getByText(/Swipe on mobile or scroll sideways/i)).toBeInTheDocument();
     expect(screen.getByText("Monopoly-style Lagos property board")).toBeInTheDocument();
     expect(screen.getByText("18+")).toBeInTheDocument();
     expect(screen.getByText("Desktop")).toBeInTheDocument();
     expect(screen.getByText(/Create and save up to three fighters/i)).toBeInTheDocument();
     expect(screen.getAllByText("What you can do")).toHaveLength(6);
+    expect(document.querySelector("video, canvas")).toBeNull();
   });
 
-  it("renders muted, inline, looping footage only when a real preview source is supplied", () => {
+  it("does not mount a video or WebGL scene even when a legacy clip URL is present", () => {
     const boxing = {
       ...TRC_GAMES_CATALOG.find((game) => game.id === "boxing")!,
       previewVideoSrc: "/videos/games/boxing-preview.webm",
     };
 
-    render(<FeaturedGamesRail games={[boxing]} />);
+    const { container } = render(<FeaturedGamesRail games={[boxing]} />);
 
-    const video = document.querySelector("video");
-    expect(video).not.toBeNull();
-    expect(video).toHaveAttribute("src", "/videos/games/boxing-preview.webm");
-    expect(video).toHaveProperty("muted", true);
-    expect(video).toHaveAttribute("loop");
-    expect(video).toHaveAttribute("playsinline");
+    expect(container.querySelector("video")).toBeNull();
+    expect(container.querySelector("canvas")).toBeNull();
+    expect(screen.getByTestId("featured-game-poster-boxing")).toHaveAttribute(
+      "data-poster-mode",
+      "static"
+    );
   });
 
   it("returns no content for an empty featured lineup", () => {
