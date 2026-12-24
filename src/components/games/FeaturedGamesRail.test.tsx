@@ -19,6 +19,12 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+vi.mock("@/components/games/FeaturedBoxingStoryPreview", () => ({
+  FeaturedBoxingStoryPreview: () => (
+    <div data-testid="boxing-scene-preview">Animated fight preview</div>
+  ),
+}));
+
 const FEATURED_IDS = [
   "boxing",
   "japa",
