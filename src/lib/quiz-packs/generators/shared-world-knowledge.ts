@@ -17,6 +17,15 @@ export const SHARED_PACK_START_INDEX: Partial<Record<QuizPackId, number>> = {
   naija_culture: 26_000,
   computing_tech: 44_000,
   sports_athletics: 20_000,
+  science_chemistry: 40_000,
+  astronomy_space: 18_000,
+  mathematics: 90_000,
+  business_finance: 28_000,
+  law_civics: 15_000,
+  logic_puzzles: 28_000,
+  english_literature: 32_000,
+  music_film_arts: 18_000,
+  bible_quiz: 24_000,
 };
 
 /**
