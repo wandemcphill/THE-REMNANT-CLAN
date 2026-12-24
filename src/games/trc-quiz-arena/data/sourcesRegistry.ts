@@ -492,7 +492,7 @@ export const SOURCE_REGISTRY: readonly SourceRegistryEntry[] = [
     licence: 'Academic reference; TRC-authored question wording',
     dataYear: 2024,
     ingestedAt: '2026-12-24',
-    verificationStatus: 'academic-reference',
+    verificationStatus: 'official-reference',
     attribution: 'Stanford Encyclopedia of Philosophy — deductive, inductive and fallacious reasoning',
   },
   {
@@ -503,7 +503,7 @@ export const SOURCE_REGISTRY: readonly SourceRegistryEntry[] = [
     licence: 'Educational reference; TRC-authored question wording',
     dataYear: 2024,
     ingestedAt: '2026-12-24',
-    verificationStatus: 'educational-reference',
+    verificationStatus: 'official-reference',
     attribution: 'Academy of American Poets — literary and poetic terminology',
   },
   {
@@ -514,7 +514,7 @@ export const SOURCE_REGISTRY: readonly SourceRegistryEntry[] = [
     licence: 'Educational reference; TRC-authored question wording',
     dataYear: 2024,
     ingestedAt: '2026-12-24',
-    verificationStatus: 'educational-reference',
+    verificationStatus: 'official-reference',
     attribution: 'Carnegie Hall — orchestra instrument families and music concepts',
   },
   {
@@ -525,7 +525,7 @@ export const SOURCE_REGISTRY: readonly SourceRegistryEntry[] = [
     licence: 'Educational reference; TRC-authored question wording',
     dataYear: 2024,
     ingestedAt: '2026-12-24',
-    verificationStatus: 'educational-reference',
+    verificationStatus: 'official-reference',
     attribution: 'The Metropolitan Museum of Art — visual arts, sculpture and artistic techniques',
   }
 ];
