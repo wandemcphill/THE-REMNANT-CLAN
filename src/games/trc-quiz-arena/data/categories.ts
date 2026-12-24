@@ -25,7 +25,7 @@ export const QUIZ_CATEGORIES: CategoryMeta[] = [
     id: 'football',
     label: 'Football',
     shortLabel: 'Football',
-    description: 'World Cup, Champions League, AFCON, Premier League & legends.',
+    description: 'World Cup, AFCON, football laws, tactics, Nigerian Olympic milestones, legends & global competitions.',
     accentHex: '#4ADE80',
   },
   {
