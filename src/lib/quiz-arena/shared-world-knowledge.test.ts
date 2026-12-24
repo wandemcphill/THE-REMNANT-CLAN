@@ -91,7 +91,7 @@ describe("shared multi-subject quiz knowledge bank", () => {
 
 
   it("adds sourced specialist football, Lagos, Afrobeats and Nollywood learning", () => {
-    expect(football).toHaveLength(1_639);
+    expect(football).toHaveLength(1_644);
     expect(lagos).toHaveLength(1_710);
     expect(afrobeats).toHaveLength(1_628);
     expect(nollywood).toHaveLength(1_598);
@@ -114,6 +114,6 @@ describe("shared multi-subject quiz knowledge bank", () => {
     );
     expect(new Set(normalizedPrompts).size).toBe(allQuestions.length);
     expect(new Set(allQuestions.map((question) => question.id)).size).toBe(allQuestions.length);
-    expect(allQuestions).toHaveLength(24_990);
+    expect(allQuestions).toHaveLength(24_995);
   });
 });
