@@ -22,11 +22,11 @@ export function validateAuthCredentials(options: {
       error: "Username must be 3–32 characters (letters, numbers, _, ., -).",
     };
   }
-  if (options.password.length < 6) {
+  if ([...options.password].length < 6) {
     return {
       ok: false,
       code: "password_too_short",
-      error: "Password must be at least 6 characters.",
+      error: "Password must contain at least 6 characters. Letters, words, numbers or a mix are accepted.",
     };
   }
   return { ok: true, username };

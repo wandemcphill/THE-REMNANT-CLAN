@@ -7,6 +7,7 @@ import {
   Menu,
   Search,
   ArrowLeft,
+  Gift,
   LogOut,
   Wallet,
   ShieldAlert,
@@ -233,6 +234,17 @@ export function TopAdvertiserBar({
             <ArrowLeft className="h-4 w-4" />
             <span>Back</span>
           </button>
+
+          <Link
+            href="/referrals"
+            aria-label="Refer friends and earn TRC"
+            title="Refer friends and earn TRC"
+            className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border border-[var(--trc-mint)]/35 bg-[var(--trc-mint-soft)] px-2.5 text-[10px] font-black text-[var(--trc-mint)] transition hover:opacity-85 sm:px-3 sm:text-xs"
+          >
+            <Gift className="h-4 w-4" />
+            <span className="hidden xs:inline sm:inline">Refer &amp; Earn</span>
+            <span className="xs:hidden">Earn</span>
+          </Link>
 
           <nav
             aria-label="TRC Primary Navigation"

@@ -8,6 +8,7 @@ export type TrcCoinAccountKind =
   | "user_escrow"
   | "user_promotional"
   | "user_withdrawable_prize"
+  | "user_referral"
   | "trader"
   | "trader_escrow"
   | "p2p_escrow"
@@ -26,7 +27,8 @@ export type TrcCoinAccountKind =
 export type TrcMemberCoinClassification =
   | "ordinary"
   | "promotional"
-  | "withdrawable_prize";
+  | "withdrawable_prize"
+  | "referral";
 
 export type TrcCoinTxnStatus = "pending" | "committed" | "failed";
 
@@ -81,6 +83,7 @@ export interface TrcCoinWalletClassifications {
   ordinary: string | number;
   promotional: string | number;
   withdrawable_prize: string | number;
+  referral?: string | number;
 }
 
 export interface TrcCoinWalletSummary {

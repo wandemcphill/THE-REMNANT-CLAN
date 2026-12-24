@@ -16,7 +16,7 @@ export function friendlyAuthError(error: unknown, mode: AuthMode): string {
     (normalized.includes("password") &&
       (normalized.includes("weak") || normalized.includes("easy to guess")))
   ) {
-    return "That password is too common or easy to guess. Try a longer, unique password (10+ characters), then submit again.";
+    return "The connected authentication provider flagged that password. TRC requires six characters and no special mix; project password-leak protection may still reject passwords reported in a known breach."
   }
 
   if (

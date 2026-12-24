@@ -6,6 +6,14 @@ export function canGiftFrom(classification: TrcMemberCoinClassification): boolea
   return classification === "ordinary";
 }
 
+export function canUseForEligibleGame(classification: TrcMemberCoinClassification): boolean {
+  return classification === "ordinary" || classification === "referral";
+}
+
+export function canUseForAjo(classification: TrcMemberCoinClassification): boolean {
+  return classification === "ordinary";
+}
+
 export function canSellToTrader(classification: TrcMemberCoinClassification): boolean {
   return classification === "withdrawable_prize";
 }

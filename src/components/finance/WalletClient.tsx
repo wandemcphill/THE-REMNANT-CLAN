@@ -245,7 +245,7 @@ export function WalletClient({
       <PageHeader
         eyebrow="TRC Coin Wallet"
         title={currentUser.display_name}
-        description="Ordinary, promotional, and prize balances stay separate on the ledger. Cash out Withdrawable Prize via marketplace sell to a verified trader (or convert 1:1 to Ordinary below)."
+        description="Ordinary, promotional, Referral TRC, and withdrawable-prize balances stay separate. Referral TRC is restricted to eligible in-app use — never cash-out, Ajo or standard raffles."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Link
@@ -322,10 +322,12 @@ export function WalletClient({
           const ord = Number(classifications?.ordinary ?? summary.available) || 0;
           const promo = Number(classifications?.promotional ?? 0) || 0;
           const prize = Number(classifications?.withdrawable_prize ?? 0) || 0;
-          const sum = Math.max(0.0001, ord + promo + prize);
+          const referral = Number(classifications?.referral ?? 0) || 0;
+          const sum = Math.max(0.0001, ord + promo + prize + referral);
           const ordPct = ord > 0 ? Math.max(4, Math.round((ord / sum) * 100)) : 0;
           const promoPct = promo > 0 ? Math.max(4, Math.round((promo / sum) * 100)) : 0;
-          const prizePct = prize > 0 ? Math.max(4, 100 - ordPct - promoPct) : 0;
+          const prizePct = prize > 0 ? Math.max(4, Math.round((prize / sum) * 100)) : 0;
+          const referralPct = referral > 0 ? Math.max(4, 100 - ordPct - promoPct - prizePct) : 0;
           return (
           <div>
             <div className="flex flex-wrap items-end justify-between gap-3">
@@ -336,7 +338,7 @@ export function WalletClient({
                 </div>
               </div>
               <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--trc-border)] bg-[var(--trc-surface)] px-2.5 py-1 text-[11px] font-bold text-[var(--trc-ink-muted)] tabular-nums">
-                Total ledger: {formatTrcCoin(ord + promo + prize)} TRC
+                Total ledger: {formatTrcCoin(ord + promo + prize + referral)} TRC
               </span>
             </div>
 
@@ -352,15 +354,18 @@ export function WalletClient({
                 {prizePct > 0 ? (
                   <span style={{ width: `${prizePct}%` }} className="h-full bg-[var(--trc-mint)] transition-all" />
                 ) : null}
+                {referralPct > 0 ? (
+                  <span style={{ width: `${referralPct}%` }} className="h-full bg-[#A78BFA] transition-all" />
+                ) : null}
               </div>
-              {ord + promo + prize === 0 ? (
+              {ord + promo + prize + referral === 0 ? (
                 <p className="text-[11px] font-medium text-[var(--trc-ink-muted)]">
                   No TRC Coins held yet — claim 5 free Promotional TRC daily or buy verified coins below.
                 </p>
               ) : null}
             </div>
 
-            <div className="mt-4 grid gap-4 sm:mt-5 sm:grid-cols-3 border-t border-[var(--trc-border)] pt-4 sm:gap-0 sm:divide-x sm:divide-[var(--trc-border)]">
+            <div className="mt-4 grid gap-4 sm:mt-5 sm:grid-cols-2 xl:grid-cols-4 border-t border-[var(--trc-border)] pt-4 sm:gap-0 sm:divide-x sm:divide-[var(--trc-border)]">
               <div className="space-y-1 sm:pr-4">
                 <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--trc-ink-muted)]">
                   <span className="h-2 w-2 rounded-full bg-[var(--trc-blue)]" />

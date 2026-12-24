@@ -341,7 +341,7 @@ function AuthCard() {
               <StatusBanner
                 tone="success"
                 title={`Invited by @${referralCode.replace(/^@/, "")}`}
-                message="+25 Bonus Clan Points will be added when you create your account."
+                message="You receive +25 Welcome Clan Points. Your referrer progresses toward 1,000 Referral TRC for every 10 successful signups."
                 className="mb-4"
               />
             ) : null}
@@ -400,7 +400,7 @@ function AuthCard() {
                 </div>
                 {mode === "register" ? (
                   <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--trc-ink-muted)]">
-                    Use a unique password, ideally 10+ characters. Very common or easy-to-guess passwords are rejected.
+                    Any password with at least 6 characters is accepted by TRC — use letters, words, numbers or a mix. No uppercase, number or symbol rule.
                   </p>
                 ) : null}
               </div>

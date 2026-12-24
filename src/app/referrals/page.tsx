@@ -17,21 +17,28 @@ export default async function ReferralsPage() {
     : { data: [] };
 
   let currentUser: Profile | null = null;
+  let campaignSummary: Record<string, unknown> | null = null;
   let myInvites: Pick<
     Profile,
     "id" | "username" | "display_name" | "avatar_url" | "created_at"
   >[] = [];
 
   if (user) {
-    const [{ data: me, error: meError }, { data: invites, error: invitesError }] = await Promise.all([
+    const [
+      { data: me, error: meError },
+      { data: invites, error: invitesError },
+      { data: campaign, error: campaignError },
+    ] = await Promise.all([
       supabase.rpc("trc_get_my_profile"),
       supabase.rpc("trc_list_my_referrals"),
+      supabase.rpc("trc_referral_campaign_summary"),
     ]);
-    if (meError || invitesError) {
+    if (meError || invitesError || campaignError) {
       throw new Error("Unable to load your referral information");
     }
     currentUser = (me as unknown as Profile | null) ?? null;
     myInvites = (invites || []) as unknown as typeof myInvites;
+    campaignSummary = (campaign as Record<string, unknown> | null) ?? null;
   }
 
   return (
@@ -41,6 +48,7 @@ export default async function ReferralsPage() {
       currentUser={currentUser}
       topRecruiters={topRecruiters || []}
       myInvites={myInvites}
+      campaignSummary={campaignSummary}
     />
     </PageFrame>
   );
