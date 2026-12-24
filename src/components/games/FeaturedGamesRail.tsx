@@ -42,11 +42,14 @@ export function FeaturedGamesRail({
               ? "Monopoly-style Lagos property board"
               : game.subtitle;
           return (
-          <Link
+          <div
             key={game.id}
-            href={game.href}
             role="listitem"
-            className="group w-[min(82vw,22rem)] shrink-0 snap-start overflow-hidden rounded-3xl border border-white/10 bg-[#0C152E] shadow-[0_18px_36px_-24px_rgba(0,0,0,0.9)] transition hover:-translate-y-1 hover:border-[#5C8EFF]/55 hover:shadow-[0_22px_44px_-24px_rgba(46,107,255,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6BA0FF] sm:w-[22rem]"
+            className="w-[min(82vw,22rem)] shrink-0 snap-start sm:w-[22rem]"
+          >
+          <Link
+            href={game.href}
+            className="group block w-full overflow-hidden rounded-3xl border border-white/10 bg-[#0C152E] shadow-[0_18px_36px_-24px_rgba(0,0,0,0.9)] transition hover:-translate-y-1 hover:border-[#5C8EFF]/55 hover:shadow-[0_22px_44px_-24px_rgba(46,107,255,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6BA0FF]"
           >
             <div className="relative aspect-video overflow-hidden bg-[#080F24] [&>div]:!h-full">
               <AnimatedStickerCover className="h-full w-full">
@@ -126,6 +129,7 @@ export function FeaturedGamesRail({
               </div>
             </div>
           </Link>
+          </div>
           );
         })}
       </div>
