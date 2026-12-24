@@ -32,21 +32,21 @@ export const QUIZ_CATEGORIES: CategoryMeta[] = [
     id: 'bible-quiz',
     label: 'Bible Quiz',
     shortLabel: 'Bible Quiz',
-    description: 'Old & New Testament stories, prophets, parables, psalms & epistles.',
+    description: 'Bible books, the Pentateuch, Gospels, Acts, prophets, parables, psalms, epistles & Scripture literacy.',
     accentHex: '#FCD34D',
   },
   {
     id: 'science-education',
     label: 'Science',
     shortLabel: 'Science',
-    description: 'Physics, chemistry, plant biology, water cycles, geology, animal life, ecosystems, space exploration & discovery.',
+    description: 'Physics, chemistry, mathematics, astronomy, plant biology, water cycles, geology, animal life, ecosystems & space discovery.',
     accentHex: '#C084FC',
   },
   {
     id: 'pop-culture',
     label: 'Pop Culture',
     shortLabel: 'Pop Culture',
-    description: 'Blockbusters, viral icons, global music, TV & comic legends.',
+    description: 'Books and literature, music theory, instrument families, visual arts, opera, blockbusters, global music, TV & comic legends.',
     accentHex: '#F472B6',
   },
   {
@@ -67,7 +67,7 @@ export const QUIZ_CATEGORIES: CategoryMeta[] = [
     id: 'nigeria-general',
     label: 'Nigeria & General Knowledge',
     shortLabel: 'Nigeria GK',
-    description: 'States, national borders, plateaus, river systems, landmarks, heritage, national symbols & civic facts.',
+    description: 'States, national borders, plateaus, river systems, landmarks, heritage, constitutional structure, public institutions, rights & civic facts.',
     accentHex: '#10B981',
   },
   {
@@ -102,7 +102,7 @@ export const QUIZ_CATEGORIES: CategoryMeta[] = [
     id: 'world-knowledge',
     label: 'World Knowledge',
     shortLabel: 'World',
-    description: 'Animals and their young, animal groups, wildlife, ecosystems, continents, oceans, mountains, rivers & global wonders.',
+    description: 'Animals and their young, animal groups, wildlife, continents, oceans, mountains, rivers, financial literacy, critical thinking and global knowledge.',
     accentHex: '#60A5FA',
   },
   {
