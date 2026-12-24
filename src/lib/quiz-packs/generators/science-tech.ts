@@ -24,6 +24,7 @@ import { generateSharedWorldKnowledgeQuestion } from "@/lib/quiz-packs/generator
  * Generates any of the 40,000 Chemistry & Periodic Table questions (0..39,999).
  */
 export function generateChemistryQuestion(index: number): CanonicalPackQuestion {
+  if (index >= 40_000) return generateSharedWorldKnowledgeQuestion("science_chemistry", index - 40_000);
   const bucket = index % 5;
   const k = Math.floor(index / 5);
 
@@ -518,6 +519,7 @@ export function generateBiologyQuestion(index: number): CanonicalPackQuestion {
  * Generates any of the 18,000 Astronomy & Space Exploration questions (0..17,999).
  */
 export function generateAstronomyQuestion(index: number): CanonicalPackQuestion {
+  if (index >= 18_000) return generateSharedWorldKnowledgeQuestion("astronomy_space", index - 18_000);
   const bucket = index % 3;
   const k = Math.floor(index / 3);
 
