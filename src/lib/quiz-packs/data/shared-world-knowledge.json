@@ -8798,5 +8798,343 @@
     "packSubcategoryByPack": {
       "sports_athletics": "football_rules"
     }
+  },
+  {
+    "id": "football-scenario-deliberate-clearance-resets-offside",
+    "domain": "football",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "An attacker is in an offside position. A defender has time, a clear view and control, then deliberately attempts a clearance but miskicks it to that attacker. Has the defender's deliberate play normally reset the offside phase?",
+    "answer": "Yes. An inaccurate or unsuccessful deliberate clearance can still reset the offside phase.",
+    "distractors": [
+      "No. Any touch by a defender is always only a deflection",
+      "Only a goalkeeper can reset an offside phase",
+      "No. A defender must pass accurately to a teammate"
+    ],
+    "explanation": "IFAB treats an action as deliberate play when the defender had control and the possibility to clear, pass or gain possession. An inaccurate attempt does not automatically turn it into a deflection.",
+    "sourceId": "ifab-laws-2026-27",
+    "sourceRecordId": "football-scenario-deliberate-clearance-resets-offside",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2026/27",
+    "arenaCategory": "football",
+    "arenaSubcategory": "football-curated",
+    "topic": "Football Match Scenarios & Law 2026/27",
+    "packIds": [
+      "sports_athletics"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "football_rules"
+    }
+  },
+  {
+    "id": "football-scenario-deflection-does-not-reset",
+    "domain": "football",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "A defender is surprised by a fast shot and the ball merely ricochets off the defender to an attacker who was already offside. Does the ricochet normally reset the offside phase?",
+    "answer": "No. A deflection does not count as a deliberate play that resets offside.",
+    "distractors": [
+      "Yes. Every defensive touch resets offside",
+      "Yes, but only if the ball changes direction twice",
+      "No, because the ball has become out of play"
+    ],
+    "explanation": "A rebound or deflection from an opponent does not by itself reset offside. An attacker who was offside may still be penalised for gaining an advantage from that rebound.",
+    "sourceId": "ifab-laws-2026-27",
+    "sourceRecordId": "football-scenario-deflection-does-not-reset",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2026/27",
+    "arenaCategory": "football",
+    "arenaSubcategory": "football-curated",
+    "topic": "Football Match Scenarios & Law 2026/27",
+    "packIds": [
+      "sports_athletics"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "football_rules"
+    }
+  },
+  {
+    "id": "football-scenario-deliberate-save-rebound",
+    "domain": "football",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "A goalkeeper saves a shot that was going into the goal. The rebound falls to an attacker who was in an offside position when a teammate originally shot. What is the decision if that attacker plays the rebound?",
+    "answer": "Offside. A deliberate save does not reset the offside phase.",
+    "distractors": [
+      "Play on, because every goalkeeper touch resets offside",
+      "Award a corner to the attacking team",
+      "Award a penalty to the attacking team"
+    ],
+    "explanation": "IFAB defines a save as stopping or attempting to stop a ball going into or very close to the goal. An offside-positioned attacker who plays the rebound gains an advantage from a deliberate save.",
+    "sourceId": "ifab-laws-2026-27",
+    "sourceRecordId": "football-scenario-deliberate-save-rebound",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2026/27",
+    "arenaCategory": "football",
+    "arenaSubcategory": "football-curated",
+    "topic": "Football Match Scenarios & Law 2026/27",
+    "packIds": [
+      "sports_athletics"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "football_rules"
+    }
+  },
+  {
+    "id": "football-scenario-blocks-keeper-view",
+    "domain": "football",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "A forward is in an offside position but does not touch a teammate's shot. The forward clearly blocks the goalkeeper's line of vision and affects the goalkeeper's ability to play the ball. What is the likely decision?",
+    "answer": "An offside offence for interfering with an opponent.",
+    "distractors": [
+      "A goal must always be awarded because the forward did not touch the ball",
+      "A dropped ball",
+      "A corner kick to the defending team"
+    ],
+    "explanation": "An offside-positioned player can be penalised for clearly obstructing an opponent's line of vision even without touching the ball.",
+    "sourceId": "ifab-laws-2026-27",
+    "sourceRecordId": "football-scenario-blocks-keeper-view",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2026/27",
+    "arenaCategory": "football",
+    "arenaSubcategory": "football-curated",
+    "topic": "Football Match Scenarios & Law 2026/27",
+    "packIds": [
+      "sports_athletics"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "football_rules"
+    }
+  },
+  {
+    "id": "football-scenario-direct-goal-kick",
+    "domain": "football",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "A striker stands beyond the second-last defender and receives a teammate's goal kick directly. Can the striker be penalised for offside from that direct reception?",
+    "answer": "No. A player cannot be penalised for offside directly from a goal kick.",
+    "distractors": [
+      "Yes, every pass beyond the defenders is offside",
+      "Yes, unless the goalkeeper takes the kick",
+      "Only if the striker scores"
+    ],
+    "explanation": "Law 11 lists a goal kick as a restart from which a player cannot be penalised for offside directly.",
+    "sourceId": "ifab-laws-2026-27",
+    "sourceRecordId": "football-scenario-direct-goal-kick",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2026/27",
+    "arenaCategory": "football",
+    "arenaSubcategory": "football-curated",
+    "topic": "Football Match Scenarios & Law 2026/27",
+    "packIds": [
+      "sports_athletics"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "football_rules"
+    }
+  },
+  {
+    "id": "football-scenario-direct-corner-offside",
+    "domain": "football",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "An attacker receives the ball directly from a teammate's corner kick while standing beyond the second-last defender. Is that direct reception an offside offence?",
+    "answer": "No. A player cannot be penalised for offside directly from a corner kick.",
+    "distractors": [
+      "Yes, because all attacking restarts use the offside line",
+      "Yes, unless the corner is played short",
+      "Only if the attacker is inside the penalty area"
+    ],
+    "explanation": "Law 11 also exempts a direct reception from a corner kick from an offside offence.",
+    "sourceId": "ifab-laws-2026-27",
+    "sourceRecordId": "football-scenario-direct-corner-offside",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2026/27",
+    "arenaCategory": "football",
+    "arenaSubcategory": "football-curated",
+    "topic": "Football Match Scenarios & Law 2026/27",
+    "packIds": [
+      "sports_athletics"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "football_rules"
+    }
+  },
+  {
+    "id": "football-scenario-foul-before-offside",
+    "domain": "football",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "An attacker is in an offside position and moves towards a pass, but a defender fouls the attacker before the attacker plays or challenges for the ball. Which offence is penalised first?",
+    "answer": "The foul, because it happened before the offside offence.",
+    "distractors": [
+      "Offside, because the attacker was already in an offside position",
+      "Both offences are always penalised together",
+      "Neither; play must continue"
+    ],
+    "explanation": "IFAB explains that when a player in an offside position is fouled before playing or attempting to play the ball or challenging an opponent, the earlier foul is penalised.",
+    "sourceId": "ifab-laws-2026-27",
+    "sourceRecordId": "football-scenario-foul-before-offside",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2026/27",
+    "arenaCategory": "football",
+    "arenaSubcategory": "football-curated",
+    "topic": "Football Match Scenarios & Law 2026/27",
+    "packIds": [
+      "sports_athletics"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "football_rules"
+    }
+  },
+  {
+    "id": "football-scenario-defender-leaves-field",
+    "domain": "football",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "A defender deliberately steps beyond the goal line without the referee's permission to try to trap an attacker offside. How is the defender treated for offside purposes before the relevant reset or stoppage?",
+    "answer": "As though positioned on the goal line.",
+    "distractors": [
+      "As though positioned on the halfway line",
+      "As though the defender is the goalkeeper",
+      "The defender is ignored completely"
+    ],
+    "explanation": "A defending player who leaves the field without permission is considered to be on the goal line or touchline for offside purposes until the next stoppage or the specific Law 11 reset condition.",
+    "sourceId": "ifab-laws-2026-27",
+    "sourceRecordId": "football-scenario-defender-leaves-field",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2026/27",
+    "arenaCategory": "football",
+    "arenaSubcategory": "football-curated",
+    "topic": "Football Match Scenarios & Law 2026/27",
+    "packIds": [
+      "sports_athletics"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "football_rules"
+    }
+  },
+  {
+    "id": "football-scenario-whole-ball-line",
+    "domain": "football",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "A cross appears to pass the touchline, but a small part of the ball is still over the field. Is the ball out of play?",
+    "answer": "No. The whole ball must pass completely over the line.",
+    "distractors": [
+      "Yes. Any part crossing the line makes it out",
+      "Only the ball's shadow must cross the line",
+      "It is out only if the assistant referee touches it"
+    ],
+    "explanation": "Under Law 9, the ball is out only when it has wholly passed over the goal line or touchline, on the ground or in the air.",
+    "sourceId": "ifab-laws-2026-27",
+    "sourceRecordId": "football-scenario-whole-ball-line",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2026/27",
+    "arenaCategory": "football",
+    "arenaSubcategory": "football-curated",
+    "topic": "Football Match Scenarios & Law 2026/27",
+    "packIds": [
+      "sports_athletics"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "football_rules"
+    }
+  },
+  {
+    "id": "football-scenario-corner-own-goal",
+    "domain": "football",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "A player takes a corner kick and the ball curls directly into that player's own goal without touching anyone else. What is the restart?",
+    "answer": "A corner kick to the opposing team.",
+    "distractors": [
+      "A goal for the kicker's team",
+      "A goal kick to the kicker's team",
+      "A dropped ball at the centre circle"
+    ],
+    "explanation": "A goal may be scored directly from a corner only against the opposing team. If the ball goes directly into the kicker's own goal, the opponents receive a corner.",
+    "sourceId": "ifab-laws-2026-27",
+    "sourceRecordId": "football-scenario-corner-own-goal",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2026/27",
+    "arenaCategory": "football",
+    "arenaSubcategory": "football-curated",
+    "topic": "Football Match Scenarios & Law 2026/27",
+    "packIds": [
+      "sports_athletics"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "football_rules"
+    }
+  },
+  {
+    "id": "football-scenario-accidental-handball-scorer",
+    "domain": "football",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "A striker accidentally touches the ball with the hand and immediately scores from that touch. Should the goal count?",
+    "answer": "No. A goal scored directly or immediately after the scorer's hand/arm touch is disallowed even if the touch was accidental.",
+    "distractors": [
+      "Yes. Accidental handball can never affect a goal",
+      "Yes, provided the goalkeeper did not complain",
+      "Only if the striker is inside the six-yard box"
+    ],
+    "explanation": "Law 12 treats it as an offence when a player scores directly from the hand/arm or immediately after the ball has touched the player's hand/arm, even if accidental.",
+    "sourceId": "ifab-laws-2026-27",
+    "sourceRecordId": "football-scenario-accidental-handball-scorer",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2026/27",
+    "arenaCategory": "football",
+    "arenaSubcategory": "football-curated",
+    "topic": "Football Match Scenarios & Law 2026/27",
+    "packIds": [
+      "sports_athletics"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "football_rules"
+    }
+  },
+  {
+    "id": "football-scenario-dogso-advantage-goal",
+    "domain": "football",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "A defender denies an obvious goal-scoring opportunity with an offence. The referee allows advantage, and the attacking team scores as a result. Under the 2026/27 change, what disciplinary sanction is applied to the offender for that DOGSO offence?",
+    "answer": "No disciplinary sanction for that DOGSO offence because the advantage resulted in a goal.",
+    "distractors": [
+      "An automatic red card",
+      "An automatic yellow card",
+      "The goal is cancelled and a penalty is awarded"
+    ],
+    "explanation": "The 2026/27 Law 12 change removes the caution or sending-off for the DOGSO offence when the referee plays advantage and the non-offending team scores as a result.",
+    "sourceId": "ifab-laws-2026-27",
+    "sourceRecordId": "football-scenario-dogso-advantage-goal",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2026/27",
+    "arenaCategory": "football",
+    "arenaSubcategory": "football-curated",
+    "topic": "Football Match Scenarios & Law 2026/27",
+    "packIds": [
+      "sports_athletics"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "football_rules"
+    }
+  },
+  {
+    "id": "football-scenario-corner-kicker-second-touch",
+    "domain": "football",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "A player takes a corner kick and, after the ball has clearly moved, touches it again before any other player does. What is the restart?",
+    "answer": "An indirect free kick to the defending team.",
+    "distractors": [
+      "The corner is retaken automatically",
+      "A penalty kick to the attacking team",
+      "A dropped ball at the corner flag"
+    ],
+    "explanation": "Under Law 17, the corner taker must not play the ball again until it has touched another player. A second touch is punished with an indirect free kick, unless the second touch is a handball offence.",
+    "sourceId": "ifab-laws-2026-27",
+    "sourceRecordId": "football-scenario-corner-kicker-second-touch",
+    "sourceLabel": "The International Football Association Board — Laws of the Game 2026/27",
+    "arenaCategory": "football",
+    "arenaSubcategory": "football-curated",
+    "topic": "Football Match Scenarios & Law 2026/27",
+    "packIds": [
+      "sports_athletics"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "football_rules"
+    }
   }
 ]
