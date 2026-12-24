@@ -53,7 +53,7 @@ describe("QuizDiscoveryBanner", () => {
     expect(screen.getAllByTestId("animated-sticker-cover")).toHaveLength(7);
     expect(screen.getAllByText("What you can do")).toHaveLength(6);
     expect(screen.getByText(/outthink the chaser/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/same question passes to your opponent/i).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText(/same question passes to your opponent/i)).toBeInTheDocument();
   });
 
   it("labels public discovery differently for signed-in members and guests", () => {
