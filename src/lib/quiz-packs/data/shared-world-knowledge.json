@@ -1996,5 +1996,2553 @@
     "sourceId": "usgs-hydro-geo",
     "sourceRecordId": "geo-alps-europe",
     "sourceLabel": "USGS Global Physical Geography Reference"
+  },
+  {
+    "id": "plant-photosynthesis-purpose",
+    "domain": "plant",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is the main purpose of photosynthesis for a green plant?",
+    "answer": "To make sugars that store chemical energy",
+    "distractors": [
+      "To absorb minerals directly from sunlight",
+      "To turn oxygen into soil",
+      "To make the plant's roots produce seeds"
+    ],
+    "explanation": "Photosynthesis uses light energy to turn water and carbon dioxide into sugars the plant can use for growth.",
+    "sourceId": "smithsonian-plant-science",
+    "sourceRecordId": "plant-photosynthesis-purpose",
+    "sourceLabel": "Smithsonian Science Education Center",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "plant-biology",
+    "topic": "Plant Biology & Growth",
+    "packIds": [
+      "science_biology",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_biology": "plant_biology",
+      "general_knowledge": "plants_ecology"
+    }
+  },
+  {
+    "id": "plant-photosynthesis-inputs",
+    "domain": "plant",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Which three inputs are needed for photosynthesis?",
+    "answer": "Light, water and carbon dioxide",
+    "distractors": [
+      "Oxygen, soil and nitrogen gas",
+      "Sugar, oxygen and minerals",
+      "Water, oxygen and methane"
+    ],
+    "explanation": "Plants use light energy, water and carbon dioxide to produce sugars; oxygen is released as a by-product.",
+    "sourceId": "smithsonian-plant-science",
+    "sourceRecordId": "plant-photosynthesis-inputs",
+    "sourceLabel": "Smithsonian Science Education Center",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "plant-biology",
+    "topic": "Plant Biology & Growth",
+    "packIds": [
+      "science_biology",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_biology": "plant_biology",
+      "general_knowledge": "plants_ecology"
+    }
+  },
+  {
+    "id": "plant-chlorophyll",
+    "domain": "plant",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which green pigment in many plants absorbs light energy for photosynthesis?",
+    "answer": "Chlorophyll",
+    "distractors": [
+      "Melanin",
+      "Keratin",
+      "Haemoglobin"
+    ],
+    "explanation": "Chlorophyll is the green pigment in chloroplasts that absorbs light used to power photosynthesis.",
+    "sourceId": "smithsonian-plant-science",
+    "sourceRecordId": "plant-chlorophyll",
+    "sourceLabel": "Smithsonian Science Education Center",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "plant-biology",
+    "topic": "Plant Biology & Growth",
+    "packIds": [
+      "science_biology",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_biology": "plant_biology",
+      "general_knowledge": "plants_ecology"
+    }
+  },
+  {
+    "id": "plant-stomata",
+    "domain": "plant",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is the role of stomata on a leaf?",
+    "answer": "They allow gas exchange and the release of water vapour",
+    "distractors": [
+      "They anchor the plant in the soil",
+      "They carry sugars down the stem",
+      "They form the seed coat"
+    ],
+    "explanation": "Stomata are tiny pores, often especially numerous on leaf undersides, that regulate gas exchange and water loss.",
+    "sourceId": "smithsonian-plant-science",
+    "sourceRecordId": "plant-stomata",
+    "sourceLabel": "Smithsonian Science Education Center",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "plant-biology",
+    "topic": "Plant Biology & Growth",
+    "packIds": [
+      "science_biology",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_biology": "plant_biology",
+      "general_knowledge": "plants_ecology"
+    }
+  },
+  {
+    "id": "plant-xylem",
+    "domain": "plant",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which plant tissue carries water and dissolved minerals from roots toward the rest of the plant?",
+    "answer": "Xylem",
+    "distractors": [
+      "Phloem",
+      "Pollen",
+      "Epidermis"
+    ],
+    "explanation": "Xylem transports water and dissolved minerals from the roots through stems and leaves.",
+    "sourceId": "smithsonian-plant-science",
+    "sourceRecordId": "plant-xylem",
+    "sourceLabel": "Smithsonian Science Education Center",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "plant-biology",
+    "topic": "Plant Biology & Growth",
+    "packIds": [
+      "science_biology",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_biology": "plant_biology",
+      "general_knowledge": "plants_ecology"
+    }
+  },
+  {
+    "id": "plant-phloem",
+    "domain": "plant",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which plant tissue transports sugars made by photosynthesis to parts of the plant that need or store them?",
+    "answer": "Phloem",
+    "distractors": [
+      "Xylem",
+      "Cork",
+      "Pith"
+    ],
+    "explanation": "Phloem moves sugars and other organic nutrients from sources such as leaves to growing or storage tissues.",
+    "sourceId": "smithsonian-plant-science",
+    "sourceRecordId": "plant-phloem",
+    "sourceLabel": "Smithsonian Science Education Center",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "plant-biology",
+    "topic": "Plant Biology & Growth",
+    "packIds": [
+      "science_biology",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_biology": "plant_biology",
+      "general_knowledge": "plants_ecology"
+    }
+  },
+  {
+    "id": "plant-root-function",
+    "domain": "plant",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Which task is a major function of plant roots?",
+    "answer": "Absorbing water and mineral nutrients from the soil",
+    "distractors": [
+      "Capturing most of the plant's sunlight",
+      "Making pollen",
+      "Releasing seeds into the air"
+    ],
+    "explanation": "Roots anchor many plants and absorb water and mineral nutrients from their growing medium.",
+    "sourceId": "smithsonian-plant-science",
+    "sourceRecordId": "plant-root-function",
+    "sourceLabel": "Smithsonian Science Education Center",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "plant-biology",
+    "topic": "Plant Biology & Growth",
+    "packIds": [
+      "science_biology",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_biology": "plant_biology",
+      "general_knowledge": "plants_ecology"
+    }
+  },
+  {
+    "id": "plant-pollination",
+    "domain": "plant",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "In flowering plants, what is pollination?",
+    "answer": "The transfer of pollen to a flower's stigma",
+    "distractors": [
+      "The release of seeds from a fruit",
+      "The absorption of water by roots",
+      "The sprouting of a seed"
+    ],
+    "explanation": "Pollination moves pollen to the stigma, allowing the reproductive process that can lead to fertilisation and seed formation.",
+    "sourceId": "smithsonian-plant-science",
+    "sourceRecordId": "plant-pollination",
+    "sourceLabel": "Smithsonian Science Education Center",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "plant-biology",
+    "topic": "Plant Biology & Growth",
+    "packIds": [
+      "science_biology",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_biology": "plant_biology",
+      "general_knowledge": "plants_ecology"
+    }
+  },
+  {
+    "id": "plant-germination",
+    "domain": "plant",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is the term for a seed beginning to grow into a seedling?",
+    "answer": "Germination",
+    "distractors": [
+      "Pollination",
+      "Transpiration",
+      "Decomposition"
+    ],
+    "explanation": "Germination begins when a viable seed resumes growth under suitable conditions such as water, oxygen and temperature.",
+    "sourceId": "smithsonian-plant-science",
+    "sourceRecordId": "plant-germination",
+    "sourceLabel": "Smithsonian Science Education Center",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "plant-biology",
+    "topic": "Plant Biology & Growth",
+    "packIds": [
+      "science_biology",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_biology": "plant_biology",
+      "general_knowledge": "plants_ecology"
+    }
+  },
+  {
+    "id": "plant-seed-coat",
+    "domain": "plant",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which part of a seed protects the embryo from physical damage and drying?",
+    "answer": "The seed coat",
+    "distractors": [
+      "The stigma",
+      "The xylem",
+      "The petal"
+    ],
+    "explanation": "The seed coat is the protective outer covering around a seed.",
+    "sourceId": "smithsonian-plant-science",
+    "sourceRecordId": "plant-seed-coat",
+    "sourceLabel": "Smithsonian Science Education Center",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "plant-biology",
+    "topic": "Plant Biology & Growth",
+    "packIds": [
+      "science_biology",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_biology": "plant_biology",
+      "general_knowledge": "plants_ecology"
+    }
+  },
+  {
+    "id": "plant-fern-spores",
+    "domain": "plant",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "How do ferns commonly reproduce instead of producing flowers and seeds?",
+    "answer": "By producing spores",
+    "distractors": [
+      "By making cones with nuts",
+      "By growing fruit around seeds",
+      "By splitting into animal-like cells"
+    ],
+    "explanation": "Ferns are seedless vascular plants that reproduce using spores, often formed on the undersides of fronds.",
+    "sourceId": "smithsonian-plant-science",
+    "sourceRecordId": "plant-fern-spores",
+    "sourceLabel": "Smithsonian Science Education Center",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "plant-biology",
+    "topic": "Plant Biology & Growth",
+    "packIds": [
+      "science_biology",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_biology": "plant_biology",
+      "general_knowledge": "plants_ecology"
+    }
+  },
+  {
+    "id": "plant-conifers-gymnosperms",
+    "domain": "plant",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Pine trees and many other conifers belong to which seed-plant group?",
+    "answer": "Gymnosperms",
+    "distractors": [
+      "Angiosperms",
+      "Mosses",
+      "Fungi"
+    ],
+    "explanation": "Conifers are gymnosperms: their seeds are not enclosed inside fruits and are commonly borne on cones.",
+    "sourceId": "smithsonian-plant-science",
+    "sourceRecordId": "plant-conifers-gymnosperms",
+    "sourceLabel": "Smithsonian Science Education Center",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "plant-biology",
+    "topic": "Plant Biology & Growth",
+    "packIds": [
+      "science_biology",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_biology": "plant_biology",
+      "general_knowledge": "plants_ecology"
+    }
+  },
+  {
+    "id": "plant-transpiration",
+    "domain": "plant",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is transpiration in plants?",
+    "answer": "The loss of water vapour, mainly through leaf stomata",
+    "distractors": [
+      "The movement of pollen between flowers",
+      "The conversion of glucose into seeds",
+      "The breakdown of rocks by roots"
+    ],
+    "explanation": "Transpiration is the release of water vapour from a plant, largely through stomata in leaves.",
+    "sourceId": "smithsonian-plant-science",
+    "sourceRecordId": "plant-transpiration",
+    "sourceLabel": "Smithsonian Science Education Center",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "plant-biology",
+    "topic": "Plant Biology & Growth",
+    "packIds": [
+      "science_biology",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_biology": "plant_biology",
+      "general_knowledge": "plants_ecology"
+    }
+  },
+  {
+    "id": "water-evaporation",
+    "domain": "water-cycle",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What happens during evaporation in the water cycle?",
+    "answer": "Liquid water changes into water vapour",
+    "distractors": [
+      "Water vapour changes into ice",
+      "Cloud droplets become soil",
+      "Rainwater turns directly into salt"
+    ],
+    "explanation": "Energy, commonly supplied by sunlight, causes liquid water at Earth's surface to become water vapour.",
+    "sourceId": "nasa-water-cycle",
+    "sourceRecordId": "water-evaporation",
+    "sourceLabel": "NASA Global Precipitation Measurement",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "atmospheric-science",
+    "topic": "Water Cycle & Weather",
+    "packIds": [
+      "science_physics",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_physics": "water_weather_climate",
+      "general_knowledge": "weather_water_cycle"
+    }
+  },
+  {
+    "id": "water-condensation",
+    "domain": "water-cycle",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What process turns water vapour into tiny liquid droplets that can form clouds?",
+    "answer": "Condensation",
+    "distractors": [
+      "Evaporation",
+      "Erosion",
+      "Infiltration"
+    ],
+    "explanation": "As moist air cools, water vapour condenses into liquid droplets or ice crystals that make up clouds.",
+    "sourceId": "nasa-water-cycle",
+    "sourceRecordId": "water-condensation",
+    "sourceLabel": "NASA Global Precipitation Measurement",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "atmospheric-science",
+    "topic": "Water Cycle & Weather",
+    "packIds": [
+      "science_physics",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_physics": "water_weather_climate",
+      "general_knowledge": "weather_water_cycle"
+    }
+  },
+  {
+    "id": "water-precipitation",
+    "domain": "water-cycle",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Rain, snow, sleet and hail falling from clouds are all forms of what?",
+    "answer": "Precipitation",
+    "distractors": [
+      "Transpiration",
+      "Condensation only",
+      "Groundwater"
+    ],
+    "explanation": "Precipitation is water released from clouds that falls to Earth's surface in liquid or solid form.",
+    "sourceId": "nasa-water-cycle",
+    "sourceRecordId": "water-precipitation",
+    "sourceLabel": "NASA Global Precipitation Measurement",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "atmospheric-science",
+    "topic": "Water Cycle & Weather",
+    "packIds": [
+      "science_physics",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_physics": "water_weather_climate",
+      "general_knowledge": "weather_water_cycle"
+    }
+  },
+  {
+    "id": "water-runoff",
+    "domain": "water-cycle",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "After heavy rain, water flowing over the land surface into streams is called what?",
+    "answer": "Surface runoff",
+    "distractors": [
+      "Condensation",
+      "Transpiration",
+      "Sublimation"
+    ],
+    "explanation": "Surface runoff is water that moves over the ground toward streams, rivers, lakes or the ocean.",
+    "sourceId": "nasa-water-cycle",
+    "sourceRecordId": "water-runoff",
+    "sourceLabel": "NASA Global Precipitation Measurement",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "atmospheric-science",
+    "topic": "Water Cycle & Weather",
+    "packIds": [
+      "science_physics",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_physics": "water_weather_climate",
+      "general_knowledge": "weather_water_cycle"
+    }
+  },
+  {
+    "id": "water-infiltration",
+    "domain": "water-cycle",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is infiltration in the water cycle?",
+    "answer": "Water entering the soil from the land surface",
+    "distractors": [
+      "Water vapour leaving a leaf",
+      "Ice turning straight into vapour",
+      "A river flowing into the sea"
+    ],
+    "explanation": "Infiltration is the process by which water at the surface enters soil and can replenish underground stores.",
+    "sourceId": "nasa-water-cycle",
+    "sourceRecordId": "water-infiltration",
+    "sourceLabel": "NASA Global Precipitation Measurement",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "atmospheric-science",
+    "topic": "Water Cycle & Weather",
+    "packIds": [
+      "science_physics",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_physics": "water_weather_climate",
+      "general_knowledge": "weather_water_cycle"
+    }
+  },
+  {
+    "id": "water-groundwater",
+    "domain": "water-cycle",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Where is groundwater found?",
+    "answer": "In pores and fractures beneath Earth's surface",
+    "distractors": [
+      "Only inside clouds",
+      "Only in ocean waves",
+      "Inside the Earth's outer core"
+    ],
+    "explanation": "Groundwater occupies spaces in soil, sediment and rock below the land surface.",
+    "sourceId": "nasa-water-cycle",
+    "sourceRecordId": "water-groundwater",
+    "sourceLabel": "NASA Global Precipitation Measurement",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "atmospheric-science",
+    "topic": "Water Cycle & Weather",
+    "packIds": [
+      "science_physics",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_physics": "water_weather_climate",
+      "general_knowledge": "weather_water_cycle"
+    }
+  },
+  {
+    "id": "water-transpiration",
+    "domain": "water-cycle",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which water-cycle process describes water released to the atmosphere by plants?",
+    "answer": "Transpiration",
+    "distractors": [
+      "Precipitation",
+      "Runoff",
+      "Deposition"
+    ],
+    "explanation": "Plants take up water through roots and release water vapour, largely through small leaf pores.",
+    "sourceId": "nasa-water-cycle",
+    "sourceRecordId": "water-transpiration",
+    "sourceLabel": "NASA Global Precipitation Measurement",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "atmospheric-science",
+    "topic": "Water Cycle & Weather",
+    "packIds": [
+      "science_physics",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_physics": "water_weather_climate",
+      "general_knowledge": "weather_water_cycle"
+    }
+  },
+  {
+    "id": "water-solar-energy",
+    "domain": "water-cycle",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is the main energy source that drives evaporation in Earth's water cycle?",
+    "answer": "The Sun",
+    "distractors": [
+      "The Moon's gravity",
+      "Earth's magnetic field",
+      "Heat from ocean-floor volcanoes alone"
+    ],
+    "explanation": "Solar energy heats surface water and powers much of the evaporation that feeds the water cycle.",
+    "sourceId": "nasa-water-cycle",
+    "sourceRecordId": "water-solar-energy",
+    "sourceLabel": "NASA Global Precipitation Measurement",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "atmospheric-science",
+    "topic": "Water Cycle & Weather",
+    "packIds": [
+      "science_physics",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_physics": "water_weather_climate",
+      "general_knowledge": "weather_water_cycle"
+    }
+  },
+  {
+    "id": "water-gravity-flow",
+    "domain": "water-cycle",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which force helps move rainwater downhill as runoff and return water toward rivers and oceans?",
+    "answer": "Gravity",
+    "distractors": [
+      "Magnetism",
+      "Static electricity",
+      "Nuclear attraction"
+    ],
+    "explanation": "Gravity moves water downhill through streams and rivers and helps precipitation return from land to lower elevations.",
+    "sourceId": "nasa-water-cycle",
+    "sourceRecordId": "water-gravity-flow",
+    "sourceLabel": "NASA Global Precipitation Measurement",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "atmospheric-science",
+    "topic": "Water Cycle & Weather",
+    "packIds": [
+      "science_physics",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_physics": "water_weather_climate",
+      "general_knowledge": "weather_water_cycle"
+    }
+  },
+  {
+    "id": "water-humidity",
+    "domain": "water-cycle",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What does humidity describe in the atmosphere?",
+    "answer": "The amount of water vapour in the air",
+    "distractors": [
+      "The amount of dust in the soil",
+      "The speed of ocean currents",
+      "The brightness of sunlight"
+    ],
+    "explanation": "Humidity describes the moisture content of air, commonly expressed as relative humidity.",
+    "sourceId": "nasa-water-cycle",
+    "sourceRecordId": "water-humidity",
+    "sourceLabel": "NASA Global Precipitation Measurement",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "atmospheric-science",
+    "topic": "Water Cycle & Weather",
+    "packIds": [
+      "science_physics",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_physics": "water_weather_climate",
+      "general_knowledge": "weather_water_cycle"
+    }
+  },
+  {
+    "id": "water-dew",
+    "domain": "water-cycle",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is dew that forms on grass on a cool morning?",
+    "answer": "Water vapour condensing into liquid on a surface",
+    "distractors": [
+      "Rainwater rising from the soil",
+      "Ice melting inside the leaf",
+      "Salt crystallising from plant sap"
+    ],
+    "explanation": "When a surface cools enough, nearby water vapour can condense into liquid droplets on it.",
+    "sourceId": "nasa-water-cycle",
+    "sourceRecordId": "water-dew",
+    "sourceLabel": "NASA Global Precipitation Measurement",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "atmospheric-science",
+    "topic": "Water Cycle & Weather",
+    "packIds": [
+      "science_physics",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_physics": "water_weather_climate",
+      "general_knowledge": "weather_water_cycle"
+    }
+  },
+  {
+    "id": "water-fog",
+    "domain": "water-cycle",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is fog, in basic meteorological terms?",
+    "answer": "A cloud of tiny water droplets near the ground",
+    "distractors": [
+      "Smoke from a volcano",
+      "Dust suspended above the stratosphere",
+      "Rain falling through warm air"
+    ],
+    "explanation": "Fog is a cloud at or near the ground that reduces visibility.",
+    "sourceId": "nasa-water-cycle",
+    "sourceRecordId": "water-fog",
+    "sourceLabel": "NASA Global Precipitation Measurement",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "atmospheric-science",
+    "topic": "Water Cycle & Weather",
+    "packIds": [
+      "science_physics",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_physics": "water_weather_climate",
+      "general_knowledge": "weather_water_cycle"
+    }
+  },
+  {
+    "id": "water-watershed",
+    "domain": "water-cycle",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "What is a watershed or drainage basin?",
+    "answer": "An area of land that drains water to a common outlet",
+    "distractors": [
+      "A deep ocean trench",
+      "A machine used to desalinate seawater",
+      "A layer of the Earth's mantle"
+    ],
+    "explanation": "A watershed is the land area from which precipitation drains to a shared outlet such as a stream, lake or river.",
+    "sourceId": "nasa-water-cycle",
+    "sourceRecordId": "water-watershed",
+    "sourceLabel": "NASA Global Precipitation Measurement",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "atmospheric-science",
+    "topic": "Water Cycle & Weather",
+    "packIds": [
+      "science_physics",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_physics": "water_weather_climate",
+      "general_knowledge": "weather_water_cycle"
+    }
+  },
+  {
+    "id": "water-aquifer",
+    "domain": "water-cycle",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is an aquifer?",
+    "answer": "A body of permeable rock or sediment that stores and transmits groundwater",
+    "distractors": [
+      "A cloud that contains hail",
+      "A river delta made only of sand",
+      "A volcanic crater filled with lava"
+    ],
+    "explanation": "Aquifers are underground geological formations that can store and transmit usable quantities of groundwater.",
+    "sourceId": "nasa-water-cycle",
+    "sourceRecordId": "water-aquifer",
+    "sourceLabel": "NASA Global Precipitation Measurement",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "atmospheric-science",
+    "topic": "Water Cycle & Weather",
+    "packIds": [
+      "science_physics",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_physics": "water_weather_climate",
+      "general_knowledge": "weather_water_cycle"
+    }
+  },
+  {
+    "id": "water-weather-climate",
+    "domain": "water-cycle",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Which statement best distinguishes weather from climate?",
+    "answer": "Weather describes short-term conditions; climate describes long-term patterns",
+    "distractors": [
+      "Weather is only temperature; climate is only rainfall",
+      "Weather is measured underground; climate is measured in space",
+      "They mean exactly the same thing"
+    ],
+    "explanation": "Weather refers to atmospheric conditions over short periods; climate summarises patterns over much longer periods.",
+    "sourceId": "nasa-water-cycle",
+    "sourceRecordId": "water-weather-climate",
+    "sourceLabel": "NASA Global Precipitation Measurement",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "atmospheric-science",
+    "topic": "Water Cycle & Weather",
+    "packIds": [
+      "science_physics",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_physics": "water_weather_climate",
+      "general_knowledge": "weather_water_cycle"
+    }
+  },
+  {
+    "id": "earth-crust",
+    "domain": "geology",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is the Earth's crust?",
+    "answer": "The thin, outermost solid rocky layer of Earth",
+    "distractors": [
+      "The liquid metal at Earth's centre",
+      "The layer of clouds around Earth",
+      "The deepest part of the mantle"
+    ],
+    "explanation": "The crust is Earth's outermost rigid rocky layer and is much thinner than the mantle below it.",
+    "sourceId": "usgs-earth-science",
+    "sourceRecordId": "earth-crust",
+    "sourceLabel": "U.S. Geological Survey",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "geology",
+    "topic": "Earth Structure & Geology",
+    "packIds": [
+      "science_physics",
+      "world_geography",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_physics": "earth_science",
+      "world_geography": "mountains_volcanoes",
+      "general_knowledge": "earth_science"
+    }
+  },
+  {
+    "id": "earth-mantle",
+    "domain": "geology",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which major Earth layer lies directly beneath the crust?",
+    "answer": "The mantle",
+    "distractors": [
+      "The inner core",
+      "The atmosphere",
+      "The oceanic hydrosphere"
+    ],
+    "explanation": "The mantle lies below the crust and is made mainly of hot silicate rock that can deform slowly over geological time.",
+    "sourceId": "usgs-earth-science",
+    "sourceRecordId": "earth-mantle",
+    "sourceLabel": "U.S. Geological Survey",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "geology",
+    "topic": "Earth Structure & Geology",
+    "packIds": [
+      "science_physics",
+      "world_geography",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_physics": "earth_science",
+      "world_geography": "mountains_volcanoes",
+      "general_knowledge": "earth_science"
+    }
+  },
+  {
+    "id": "earth-outer-core",
+    "domain": "geology",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is the physical state of Earth's outer core?",
+    "answer": "Liquid",
+    "distractors": [
+      "Completely solid",
+      "A layer of water",
+      "A layer of gas"
+    ],
+    "explanation": "The outer core is metallic and liquid; its motion helps generate Earth's magnetic field.",
+    "sourceId": "usgs-earth-science",
+    "sourceRecordId": "earth-outer-core",
+    "sourceLabel": "U.S. Geological Survey",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "geology",
+    "topic": "Earth Structure & Geology",
+    "packIds": [
+      "science_physics",
+      "world_geography",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_physics": "earth_science",
+      "world_geography": "mountains_volcanoes",
+      "general_knowledge": "earth_science"
+    }
+  },
+  {
+    "id": "earth-inner-core",
+    "domain": "geology",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Why is Earth's inner core solid despite its very high temperature?",
+    "answer": "The immense pressure keeps its iron-rich material solid",
+    "distractors": [
+      "It is colder than the crust",
+      "It is made of frozen seawater",
+      "It receives no internal heat"
+    ],
+    "explanation": "The immense pressure at Earth's centre allows the iron-rich inner core to remain solid.",
+    "sourceId": "usgs-earth-science",
+    "sourceRecordId": "earth-inner-core",
+    "sourceLabel": "U.S. Geological Survey",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "geology",
+    "topic": "Earth Structure & Geology",
+    "packIds": [
+      "science_physics",
+      "world_geography",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_physics": "earth_science",
+      "world_geography": "mountains_volcanoes",
+      "general_knowledge": "earth_science"
+    }
+  },
+  {
+    "id": "earth-lithosphere",
+    "domain": "geology",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "The lithosphere consists of which parts of Earth?",
+    "answer": "The crust and the rigid uppermost mantle",
+    "distractors": [
+      "The inner core and outer core",
+      "The atmosphere and oceans",
+      "The lower mantle alone"
+    ],
+    "explanation": "The lithosphere is Earth's rigid outer shell, made of the crust and the uppermost mantle.",
+    "sourceId": "usgs-earth-science",
+    "sourceRecordId": "earth-lithosphere",
+    "sourceLabel": "U.S. Geological Survey",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "geology",
+    "topic": "Earth Structure & Geology",
+    "packIds": [
+      "science_physics",
+      "world_geography",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_physics": "earth_science",
+      "world_geography": "mountains_volcanoes",
+      "general_knowledge": "earth_science"
+    }
+  },
+  {
+    "id": "earth-magma-lava",
+    "domain": "geology",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is molten rock called while it is still beneath Earth's surface?",
+    "answer": "Magma",
+    "distractors": [
+      "Lava",
+      "Ash",
+      "Basaltic soil"
+    ],
+    "explanation": "Molten rock below the surface is called magma; once it erupts onto the surface, it is called lava.",
+    "sourceId": "usgs-earth-science",
+    "sourceRecordId": "earth-magma-lava",
+    "sourceLabel": "U.S. Geological Survey",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "geology",
+    "topic": "Earth Structure & Geology",
+    "packIds": [
+      "science_physics",
+      "world_geography",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_physics": "earth_science",
+      "world_geography": "mountains_volcanoes",
+      "general_knowledge": "earth_science"
+    }
+  },
+  {
+    "id": "earth-igneous-rock",
+    "domain": "geology",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "How are igneous rocks formed?",
+    "answer": "By the cooling and solidification of magma or lava",
+    "distractors": [
+      "By the compression of plant leaves only",
+      "By the evaporation of seawater",
+      "By the melting of fossils"
+    ],
+    "explanation": "Igneous rocks form when molten rock cools and solidifies, either underground or at the surface.",
+    "sourceId": "usgs-earth-science",
+    "sourceRecordId": "earth-igneous-rock",
+    "sourceLabel": "U.S. Geological Survey",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "geology",
+    "topic": "Earth Structure & Geology",
+    "packIds": [
+      "science_physics",
+      "world_geography",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_physics": "earth_science",
+      "world_geography": "mountains_volcanoes",
+      "general_knowledge": "earth_science"
+    }
+  },
+  {
+    "id": "earth-sedimentary-rock",
+    "domain": "geology",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which process helps form many sedimentary rocks?",
+    "answer": "Accumulation, compaction and cementation of sediments",
+    "distractors": [
+      "Instant freezing of the Earth's core",
+      "Condensation of clouds",
+      "The magnetisation of lava"
+    ],
+    "explanation": "Many sedimentary rocks form when deposited particles accumulate, become compacted and are cemented together.",
+    "sourceId": "usgs-earth-science",
+    "sourceRecordId": "earth-sedimentary-rock",
+    "sourceLabel": "U.S. Geological Survey",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "geology",
+    "topic": "Earth Structure & Geology",
+    "packIds": [
+      "science_physics",
+      "world_geography",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_physics": "earth_science",
+      "world_geography": "mountains_volcanoes",
+      "general_knowledge": "earth_science"
+    }
+  },
+  {
+    "id": "earth-metamorphic-rock",
+    "domain": "geology",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What commonly causes an existing rock to become metamorphic?",
+    "answer": "Heat and pressure changing the rock without fully melting it",
+    "distractors": [
+      "Exposure to moonlight",
+      "Being dissolved in rainwater only",
+      "Being turned into soil by insects"
+    ],
+    "explanation": "Metamorphic rocks form when heat, pressure and chemically active fluids alter existing rocks in the solid state.",
+    "sourceId": "usgs-earth-science",
+    "sourceRecordId": "earth-metamorphic-rock",
+    "sourceLabel": "U.S. Geological Survey",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "geology",
+    "topic": "Earth Structure & Geology",
+    "packIds": [
+      "science_physics",
+      "world_geography",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_physics": "earth_science",
+      "world_geography": "mountains_volcanoes",
+      "general_knowledge": "earth_science"
+    }
+  },
+  {
+    "id": "earth-fault",
+    "domain": "geology",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "In geology, what is a fault?",
+    "answer": "A fracture in Earth's crust along which rocks have moved",
+    "distractors": [
+      "A circular cloud formation",
+      "A mineral that floats on water",
+      "A deep-sea current"
+    ],
+    "explanation": "A fault is a break in Earth's crust where movement has occurred along the fracture.",
+    "sourceId": "usgs-earth-science",
+    "sourceRecordId": "earth-fault",
+    "sourceLabel": "U.S. Geological Survey",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "geology",
+    "topic": "Earth Structure & Geology",
+    "packIds": [
+      "science_physics",
+      "world_geography",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_physics": "earth_science",
+      "world_geography": "mountains_volcanoes",
+      "general_knowledge": "earth_science"
+    }
+  },
+  {
+    "id": "earth-earthquake",
+    "domain": "geology",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What directly causes most tectonic earthquakes?",
+    "answer": "A sudden slip along a fault that releases stored energy",
+    "distractors": [
+      "The Moon pulling on mountain peaks",
+      "Clouds colliding in the upper atmosphere",
+      "Ocean water freezing at the coast"
+    ],
+    "explanation": "Stress builds along faults as tectonic plates move; sudden slipping releases energy that travels as seismic waves.",
+    "sourceId": "usgs-earth-science",
+    "sourceRecordId": "earth-earthquake",
+    "sourceLabel": "U.S. Geological Survey",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "geology",
+    "topic": "Earth Structure & Geology",
+    "packIds": [
+      "science_physics",
+      "world_geography",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_physics": "earth_science",
+      "world_geography": "mountains_volcanoes",
+      "general_knowledge": "earth_science"
+    }
+  },
+  {
+    "id": "earth-weathering",
+    "domain": "geology",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is weathering?",
+    "answer": "The breakdown of rock at or near Earth's surface",
+    "distractors": [
+      "The transport of sediment by a river",
+      "The movement of tectonic plates around the Sun",
+      "The freezing of the Earth's core"
+    ],
+    "explanation": "Weathering breaks rocks into smaller pieces or changes them chemically where they are found.",
+    "sourceId": "usgs-earth-science",
+    "sourceRecordId": "earth-weathering",
+    "sourceLabel": "U.S. Geological Survey",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "geology",
+    "topic": "Earth Structure & Geology",
+    "packIds": [
+      "science_physics",
+      "world_geography",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_physics": "earth_science",
+      "world_geography": "mountains_volcanoes",
+      "general_knowledge": "earth_science"
+    }
+  },
+  {
+    "id": "earth-erosion",
+    "domain": "geology",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "How does erosion differ from weathering?",
+    "answer": "Erosion moves loosened material from one place to another",
+    "distractors": [
+      "Erosion creates the Earth's inner core",
+      "Erosion is the same as cloud formation",
+      "Erosion only happens inside volcanoes"
+    ],
+    "explanation": "Weathering breaks down rock; erosion involves transport of the resulting sediment by water, wind, ice or gravity.",
+    "sourceId": "usgs-earth-science",
+    "sourceRecordId": "earth-erosion",
+    "sourceLabel": "U.S. Geological Survey",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "geology",
+    "topic": "Earth Structure & Geology",
+    "packIds": [
+      "science_physics",
+      "world_geography",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_physics": "earth_science",
+      "world_geography": "mountains_volcanoes",
+      "general_knowledge": "earth_science"
+    }
+  },
+  {
+    "id": "earth-volcano-vent",
+    "domain": "geology",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is a volcanic vent?",
+    "answer": "An opening through which volcanic material can reach Earth's surface",
+    "distractors": [
+      "A tunnel made by underground rivers",
+      "A gap in the ozone layer",
+      "A type of sedimentary fossil"
+    ],
+    "explanation": "A volcano's vent is an opening through which lava, ash, gases and other volcanic material can erupt.",
+    "sourceId": "usgs-earth-science",
+    "sourceRecordId": "earth-volcano-vent",
+    "sourceLabel": "U.S. Geological Survey",
+    "arenaCategory": "science-education",
+    "arenaSubcategory": "geology",
+    "topic": "Earth Structure & Geology",
+    "packIds": [
+      "science_physics",
+      "world_geography",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "science_physics": "earth_science",
+      "world_geography": "mountains_volcanoes",
+      "general_knowledge": "earth_science"
+    }
+  },
+  {
+    "id": "history-aksum-ethiopia",
+    "domain": "history",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "The ancient city of Aksum, known for its monumental stelae, is in which modern country?",
+    "answer": "Ethiopia",
+    "distractors": [
+      "Mali",
+      "Zimbabwe",
+      "Nigeria"
+    ],
+    "explanation": "Aksum in northern Ethiopia was the centre of a powerful ancient kingdom and is noted for its stone stelae and obelisks.",
+    "sourceId": "unesco-world-heritage",
+    "sourceRecordId": "history-aksum-ethiopia",
+    "sourceLabel": "UNESCO World Heritage Centre",
+    "arenaCategory": "history",
+    "arenaSubcategory": "african-history",
+    "topic": "African Civilisations & Heritage",
+    "packIds": [
+      "world_history",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "world_history": "african_history",
+      "general_knowledge": "world_history"
+    }
+  },
+  {
+    "id": "history-aksum-stelae",
+    "domain": "history",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What type of monument is especially associated with the ancient site of Aksum?",
+    "answer": "Carved stone stelae and obelisks",
+    "distractors": [
+      "Underground pyramids of ice",
+      "Wooden Viking longships",
+      "Roman aqueducts"
+    ],
+    "explanation": "Aksum's surviving monuments include large monolithic stelae, royal tombs and palace ruins.",
+    "sourceId": "unesco-world-heritage",
+    "sourceRecordId": "history-aksum-stelae",
+    "sourceLabel": "UNESCO World Heritage Centre",
+    "arenaCategory": "history",
+    "arenaSubcategory": "african-history",
+    "topic": "African Civilisations & Heritage",
+    "packIds": [
+      "world_history",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "world_history": "african_history",
+      "general_knowledge": "world_history"
+    }
+  },
+  {
+    "id": "history-aksum-adulis",
+    "domain": "history",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "Which ancient port connected the Aksumite kingdom to major Red Sea trade routes?",
+    "answer": "Adulis",
+    "distractors": [
+      "Timbuktu",
+      "Kilwa Kisiwani",
+      "Great Zimbabwe"
+    ],
+    "explanation": "Adulis, on the Red Sea coast, handled much of the Aksumite kingdom's import and export trade.",
+    "sourceId": "unesco-world-heritage",
+    "sourceRecordId": "history-aksum-adulis",
+    "sourceLabel": "UNESCO World Heritage Centre",
+    "arenaCategory": "history",
+    "arenaSubcategory": "african-history",
+    "topic": "African Civilisations & Heritage",
+    "packIds": [
+      "world_history",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "world_history": "african_history",
+      "general_knowledge": "world_history"
+    }
+  },
+  {
+    "id": "history-timbuktu-mali",
+    "domain": "history",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Timbuktu, a historic centre of scholarship and trans-Saharan trade, is in which country?",
+    "answer": "Mali",
+    "distractors": [
+      "Ethiopia",
+      "Zimbabwe",
+      "Ghana"
+    ],
+    "explanation": "Timbuktu lies in present-day Mali, near the southern edge of the Sahara.",
+    "sourceId": "unesco-world-heritage",
+    "sourceRecordId": "history-timbuktu-mali",
+    "sourceLabel": "UNESCO World Heritage Centre",
+    "arenaCategory": "history",
+    "arenaSubcategory": "african-history",
+    "topic": "African Civilisations & Heritage",
+    "packIds": [
+      "world_history",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "world_history": "african_history",
+      "general_knowledge": "world_history"
+    }
+  },
+  {
+    "id": "history-sankore-timbuktu",
+    "domain": "history",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which historic centre of learning is closely associated with Timbuktu?",
+    "answer": "Sankore",
+    "distractors": [
+      "Alexandria Lighthouse",
+      "House of Wisdom in Baghdad",
+      "Library of Pergamum"
+    ],
+    "explanation": "The Sankore institution and other madrasas made Timbuktu an important centre of Islamic scholarship.",
+    "sourceId": "unesco-world-heritage",
+    "sourceRecordId": "history-sankore-timbuktu",
+    "sourceLabel": "UNESCO World Heritage Centre",
+    "arenaCategory": "history",
+    "arenaSubcategory": "african-history",
+    "topic": "African Civilisations & Heritage",
+    "packIds": [
+      "world_history",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "world_history": "african_history",
+      "general_knowledge": "world_history"
+    }
+  },
+  {
+    "id": "history-timbuktu-golden-age",
+    "domain": "history",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "During which centuries did Timbuktu reach a major intellectual and spiritual peak?",
+    "answer": "The 15th and 16th centuries",
+    "distractors": [
+      "The 5th and 6th centuries",
+      "The 9th and 10th centuries",
+      "The 19th and 20th centuries"
+    ],
+    "explanation": "UNESCO describes Timbuktu as an intellectual and spiritual capital during the 15th and 16th centuries.",
+    "sourceId": "unesco-world-heritage",
+    "sourceRecordId": "history-timbuktu-golden-age",
+    "sourceLabel": "UNESCO World Heritage Centre",
+    "arenaCategory": "history",
+    "arenaSubcategory": "african-history",
+    "topic": "African Civilisations & Heritage",
+    "packIds": [
+      "world_history",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "world_history": "african_history",
+      "general_knowledge": "world_history"
+    }
+  },
+  {
+    "id": "history-timbuktu-mosques",
+    "domain": "history",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "Which group lists the three historic mosques associated with Timbuktu's heritage?",
+    "answer": "Djingareyber, Sankore and Sidi Yahia",
+    "distractors": [
+      "Adulis, Aksum and Lalibela",
+      "Great Enclosure, Hill Ruins and Valley Ruins",
+      "Osun, Ife and Oyo"
+    ],
+    "explanation": "The three great mosques of Timbuktu are Djingareyber, Sankore and Sidi Yahia.",
+    "sourceId": "unesco-world-heritage",
+    "sourceRecordId": "history-timbuktu-mosques",
+    "sourceLabel": "UNESCO World Heritage Centre",
+    "arenaCategory": "history",
+    "arenaSubcategory": "african-history",
+    "topic": "African Civilisations & Heritage",
+    "packIds": [
+      "world_history",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "world_history": "african_history",
+      "general_knowledge": "world_history"
+    }
+  },
+  {
+    "id": "history-timbuktu-trade",
+    "domain": "history",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which two valuable goods were traded at Timbuktu from different regions of the trans-Saharan network?",
+    "answer": "Salt from the north and gold from the south",
+    "distractors": [
+      "Tea from Antarctica and wool from the Arctic",
+      "Silk from the Americas and coffee from Japan",
+      "Coal from Australia and rubber from Iceland"
+    ],
+    "explanation": "Timbuktu's markets handled salt arriving from the north and gold moving from the south, alongside manuscripts, cattle and grain.",
+    "sourceId": "unesco-world-heritage",
+    "sourceRecordId": "history-timbuktu-trade",
+    "sourceLabel": "UNESCO World Heritage Centre",
+    "arenaCategory": "history",
+    "arenaSubcategory": "african-history",
+    "topic": "African Civilisations & Heritage",
+    "packIds": [
+      "world_history",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "world_history": "african_history",
+      "general_knowledge": "world_history"
+    }
+  },
+  {
+    "id": "history-great-zimbabwe-country",
+    "domain": "history",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Great Zimbabwe, the monumental stone settlement associated with the Shona, is located in which country?",
+    "answer": "Zimbabwe",
+    "distractors": [
+      "Mali",
+      "Ethiopia",
+      "Nigeria"
+    ],
+    "explanation": "Great Zimbabwe is a major archaeological site in modern Zimbabwe.",
+    "sourceId": "unesco-world-heritage",
+    "sourceRecordId": "history-great-zimbabwe-country",
+    "sourceLabel": "UNESCO World Heritage Centre",
+    "arenaCategory": "history",
+    "arenaSubcategory": "african-history",
+    "topic": "African Civilisations & Heritage",
+    "packIds": [
+      "world_history",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "world_history": "african_history",
+      "general_knowledge": "world_history"
+    }
+  },
+  {
+    "id": "history-great-zimbabwe-shona",
+    "domain": "history",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Great Zimbabwe is recognised by UNESCO as a major testimony to which civilisation?",
+    "answer": "The Shona",
+    "distractors": [
+      "The Aksumites",
+      "The Songhai",
+      "The Phoenicians"
+    ],
+    "explanation": "UNESCO describes Great Zimbabwe as a unique testimony to the Bantu civilisation of the Shona.",
+    "sourceId": "unesco-world-heritage",
+    "sourceRecordId": "history-great-zimbabwe-shona",
+    "sourceLabel": "UNESCO World Heritage Centre",
+    "arenaCategory": "history",
+    "arenaSubcategory": "african-history",
+    "topic": "African Civilisations & Heritage",
+    "packIds": [
+      "world_history",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "world_history": "african_history",
+      "general_knowledge": "world_history"
+    }
+  },
+  {
+    "id": "history-great-zimbabwe-period",
+    "domain": "history",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "The principal Great Zimbabwe monument was built and developed mainly during which broad period?",
+    "answer": "About 1100 to 1450 CE",
+    "distractors": [
+      "About 200 to 500 CE",
+      "About 700 to 900 CE",
+      "About 1750 to 1900 CE"
+    ],
+    "explanation": "The Great Zimbabwe complex was built between roughly 1100 and 1450 CE.",
+    "sourceId": "unesco-world-heritage",
+    "sourceRecordId": "history-great-zimbabwe-period",
+    "sourceLabel": "UNESCO World Heritage Centre",
+    "arenaCategory": "history",
+    "arenaSubcategory": "african-history",
+    "topic": "African Civilisations & Heritage",
+    "packIds": [
+      "world_history",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "world_history": "african_history",
+      "general_knowledge": "world_history"
+    }
+  },
+  {
+    "id": "history-great-zimbabwe-purpose",
+    "domain": "history",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What important role did Great Zimbabwe serve in the medieval period?",
+    "answer": "A major settlement and trading centre",
+    "distractors": [
+      "A Roman naval base",
+      "A Viking shipyard",
+      "A Portuguese colonial capital"
+    ],
+    "explanation": "Great Zimbabwe was a major trading centre and settlement in southern Africa.",
+    "sourceId": "unesco-world-heritage",
+    "sourceRecordId": "history-great-zimbabwe-purpose",
+    "sourceLabel": "UNESCO World Heritage Centre",
+    "arenaCategory": "history",
+    "arenaSubcategory": "african-history",
+    "topic": "African Civilisations & Heritage",
+    "packIds": [
+      "world_history",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "world_history": "african_history",
+      "general_knowledge": "world_history"
+    }
+  },
+  {
+    "id": "history-osun-grove-location",
+    "domain": "history",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "The Osun-Osogbo Sacred Grove is located in which Nigerian state?",
+    "answer": "Osun State",
+    "distractors": [
+      "Adamawa State",
+      "Kano State",
+      "Cross River State"
+    ],
+    "explanation": "The sacred grove is on the outskirts of Osogbo, the capital of Osun State in southwestern Nigeria.",
+    "sourceId": "unesco-world-heritage",
+    "sourceRecordId": "history-osun-grove-location",
+    "sourceLabel": "UNESCO World Heritage Centre",
+    "arenaCategory": "history",
+    "arenaSubcategory": "african-history",
+    "topic": "African Civilisations & Heritage",
+    "packIds": [
+      "world_history",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "world_history": "african_history",
+      "general_knowledge": "world_history"
+    }
+  },
+  {
+    "id": "history-osun-grove-tradition",
+    "domain": "history",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "The Osun-Osogbo Sacred Grove is closely connected with which cultural tradition?",
+    "answer": "Yoruba",
+    "distractors": [
+      "Akan",
+      "Maasai",
+      "Berber"
+    ],
+    "explanation": "The grove is associated with Osun in the Yoruba religious and cultural tradition.",
+    "sourceId": "unesco-world-heritage",
+    "sourceRecordId": "history-osun-grove-tradition",
+    "sourceLabel": "UNESCO World Heritage Centre",
+    "arenaCategory": "history",
+    "arenaSubcategory": "african-history",
+    "topic": "African Civilisations & Heritage",
+    "packIds": [
+      "world_history",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "world_history": "african_history",
+      "general_knowledge": "world_history"
+    }
+  },
+  {
+    "id": "history-sukur-location",
+    "domain": "history",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "The Sukur Cultural Landscape, with its hilltop palace and terraced fields, is in which Nigerian state?",
+    "answer": "Adamawa State",
+    "distractors": [
+      "Osun State",
+      "Lagos State",
+      "Edo State"
+    ],
+    "explanation": "UNESCO places Sukur in Madagali Local Government Area of Adamawa State in northeastern Nigeria.",
+    "sourceId": "unesco-world-heritage",
+    "sourceRecordId": "history-sukur-location",
+    "sourceLabel": "UNESCO World Heritage Centre",
+    "arenaCategory": "history",
+    "arenaSubcategory": "african-history",
+    "topic": "African Civilisations & Heritage",
+    "packIds": [
+      "world_history",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "world_history": "african_history",
+      "general_knowledge": "world_history"
+    }
+  },
+  {
+    "id": "nigeria-border-benin",
+    "domain": "nigeria",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Which country lies directly west of Nigeria?",
+    "answer": "Benin",
+    "distractors": [
+      "Chad",
+      "Cameroon",
+      "Gabon"
+    ],
+    "explanation": "Nigeria shares its western land border with the Republic of Benin.",
+    "sourceId": "nbs-nigeria-geography",
+    "sourceRecordId": "nigeria-border-benin",
+    "sourceLabel": "National Bureau of Statistics, Nigeria",
+    "arenaCategory": "nigeria-general",
+    "arenaSubcategory": "landmarks-geography",
+    "topic": "Nigeria's Geography & Places",
+    "packIds": [
+      "naija_culture",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "nigeria_geography",
+      "general_knowledge": "nigeria"
+    }
+  },
+  {
+    "id": "nigeria-border-niger",
+    "domain": "nigeria",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Which country borders Nigeria to the north?",
+    "answer": "Niger",
+    "distractors": [
+      "Ghana",
+      "Equatorial Guinea",
+      "Togo"
+    ],
+    "explanation": "Niger lies along much of Nigeria's northern border.",
+    "sourceId": "nbs-nigeria-geography",
+    "sourceRecordId": "nigeria-border-niger",
+    "sourceLabel": "National Bureau of Statistics, Nigeria",
+    "arenaCategory": "nigeria-general",
+    "arenaSubcategory": "landmarks-geography",
+    "topic": "Nigeria's Geography & Places",
+    "packIds": [
+      "naija_culture",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "nigeria_geography",
+      "general_knowledge": "nigeria"
+    }
+  },
+  {
+    "id": "nigeria-border-chad",
+    "domain": "nigeria",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which country borders Nigeria near the northeastern Lake Chad region?",
+    "answer": "Chad",
+    "distractors": [
+      "Senegal",
+      "Liberia",
+      "Sierra Leone"
+    ],
+    "explanation": "Nigeria has a short northeastern boundary with Chad in the Lake Chad region.",
+    "sourceId": "nbs-nigeria-geography",
+    "sourceRecordId": "nigeria-border-chad",
+    "sourceLabel": "National Bureau of Statistics, Nigeria",
+    "arenaCategory": "nigeria-general",
+    "arenaSubcategory": "landmarks-geography",
+    "topic": "Nigeria's Geography & Places",
+    "packIds": [
+      "naija_culture",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "nigeria_geography",
+      "general_knowledge": "nigeria"
+    }
+  },
+  {
+    "id": "nigeria-border-cameroon",
+    "domain": "nigeria",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Which country shares Nigeria's eastern land border?",
+    "answer": "Cameroon",
+    "distractors": [
+      "Benin",
+      "Niger",
+      "Burkina Faso"
+    ],
+    "explanation": "Cameroon lies to the east of Nigeria.",
+    "sourceId": "nbs-nigeria-geography",
+    "sourceRecordId": "nigeria-border-cameroon",
+    "sourceLabel": "National Bureau of Statistics, Nigeria",
+    "arenaCategory": "nigeria-general",
+    "arenaSubcategory": "landmarks-geography",
+    "topic": "Nigeria's Geography & Places",
+    "packIds": [
+      "naija_culture",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "nigeria_geography",
+      "general_knowledge": "nigeria"
+    }
+  },
+  {
+    "id": "nigeria-southern-coast",
+    "domain": "nigeria",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Which body of water lies along Nigeria's southern coast?",
+    "answer": "The Gulf of Guinea",
+    "distractors": [
+      "The Red Sea",
+      "The Mediterranean Sea",
+      "The Persian Gulf"
+    ],
+    "explanation": "Nigeria's southern coastline faces the Gulf of Guinea, part of the Atlantic Ocean.",
+    "sourceId": "nbs-nigeria-geography",
+    "sourceRecordId": "nigeria-southern-coast",
+    "sourceLabel": "National Bureau of Statistics, Nigeria",
+    "arenaCategory": "nigeria-general",
+    "arenaSubcategory": "landmarks-geography",
+    "topic": "Nigeria's Geography & Places",
+    "packIds": [
+      "naija_culture",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "nigeria_geography",
+      "general_knowledge": "nigeria"
+    }
+  },
+  {
+    "id": "nigeria-jos-plateau",
+    "domain": "nigeria",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "The Jos Plateau is located in which broad part of Nigeria?",
+    "answer": "Central Nigeria",
+    "distractors": [
+      "The far southwest coast",
+      "The Niger Delta only",
+      "The extreme northeast border"
+    ],
+    "explanation": "The Jos Plateau is a highland region in central Nigeria, centred on Plateau State.",
+    "sourceId": "nbs-nigeria-geography",
+    "sourceRecordId": "nigeria-jos-plateau",
+    "sourceLabel": "National Bureau of Statistics, Nigeria",
+    "arenaCategory": "nigeria-general",
+    "arenaSubcategory": "landmarks-geography",
+    "topic": "Nigeria's Geography & Places",
+    "packIds": [
+      "naija_culture",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "nigeria_geography",
+      "general_knowledge": "nigeria"
+    }
+  },
+  {
+    "id": "nigeria-mambilla-plateau",
+    "domain": "nigeria",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "The Mambilla Plateau is found in which Nigerian state?",
+    "answer": "Taraba State",
+    "distractors": [
+      "Ogun State",
+      "Kebbi State",
+      "Bayelsa State"
+    ],
+    "explanation": "The Mambilla Plateau is in southeastern Taraba State, close to the Cameroon border.",
+    "sourceId": "nbs-nigeria-geography",
+    "sourceRecordId": "nigeria-mambilla-plateau",
+    "sourceLabel": "National Bureau of Statistics, Nigeria",
+    "arenaCategory": "nigeria-general",
+    "arenaSubcategory": "landmarks-geography",
+    "topic": "Nigeria's Geography & Places",
+    "packIds": [
+      "naija_culture",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "nigeria_geography",
+      "general_knowledge": "nigeria"
+    }
+  },
+  {
+    "id": "nigeria-niger-benue-confluence",
+    "domain": "nigeria",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Near which Nigerian city do the Niger and Benue rivers meet?",
+    "answer": "Lokoja",
+    "distractors": [
+      "Lagos",
+      "Port Harcourt",
+      "Sokoto"
+    ],
+    "explanation": "Lokoja in Kogi State sits near the confluence of the Niger and Benue rivers.",
+    "sourceId": "nbs-nigeria-geography",
+    "sourceRecordId": "nigeria-niger-benue-confluence",
+    "sourceLabel": "National Bureau of Statistics, Nigeria",
+    "arenaCategory": "nigeria-general",
+    "arenaSubcategory": "landmarks-geography",
+    "topic": "Nigeria's Geography & Places",
+    "packIds": [
+      "naija_culture",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "nigeria_geography",
+      "general_knowledge": "nigeria"
+    }
+  },
+  {
+    "id": "nigeria-delta-location",
+    "domain": "nigeria",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "The Niger Delta is located mainly in which part of Nigeria?",
+    "answer": "The south of Nigeria",
+    "distractors": [
+      "The far north",
+      "The central Jos Plateau",
+      "The Lake Chad shoreline"
+    ],
+    "explanation": "The Niger Delta occupies a broad area in southern Nigeria where the Niger River system reaches the Atlantic coast.",
+    "sourceId": "nbs-nigeria-geography",
+    "sourceRecordId": "nigeria-delta-location",
+    "sourceLabel": "National Bureau of Statistics, Nigeria",
+    "arenaCategory": "nigeria-general",
+    "arenaSubcategory": "landmarks-geography",
+    "topic": "Nigeria's Geography & Places",
+    "packIds": [
+      "naija_culture",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "nigeria_geography",
+      "general_knowledge": "nigeria"
+    }
+  },
+  {
+    "id": "nigeria-admin-units",
+    "domain": "nigeria",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "How many states does Nigeria have, alongside the Federal Capital Territory?",
+    "answer": "36",
+    "distractors": [
+      "24",
+      "30",
+      "48"
+    ],
+    "explanation": "Nigeria is a federation of 36 states and the Federal Capital Territory, which is a separate federal territory.",
+    "sourceId": "nbs-nigeria-geography",
+    "sourceRecordId": "nigeria-admin-units",
+    "sourceLabel": "National Bureau of Statistics, Nigeria",
+    "arenaCategory": "nigeria-general",
+    "arenaSubcategory": "landmarks-geography",
+    "topic": "Nigeria's Geography & Places",
+    "packIds": [
+      "naija_culture",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "naija_culture": "nigeria_geography",
+      "general_knowledge": "nigeria"
+    }
+  },
+  {
+    "id": "tech-dns",
+    "domain": "technology",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What does the Domain Name System (DNS) do on the Internet?",
+    "answer": "Associates human-readable domain names with network addresses",
+    "distractors": [
+      "Encrypts every file stored on a computer",
+      "Designs the layout of web pages",
+      "Measures the speed of a processor"
+    ],
+    "explanation": "DNS is a distributed naming system that helps translate domain and host names into the network addresses computers use.",
+    "sourceId": "internet-society",
+    "sourceRecordId": "tech-dns",
+    "sourceLabel": "Internet Society",
+    "arenaCategory": "tech-gaming",
+    "arenaSubcategory": "networks-hardware-security",
+    "topic": "Internet & Computing Foundations",
+    "packIds": [
+      "computing_tech",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "computing_tech": "internet_networking",
+      "general_knowledge": "digital_literacy"
+    }
+  },
+  {
+    "id": "tech-http",
+    "domain": "technology",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is HTTP mainly used for on the World Wide Web?",
+    "answer": "Exchanging requests and responses for web resources",
+    "distractors": [
+      "Charging a laptop battery",
+      "Compressing photographs into pixels",
+      "Assigning usernames to social networks"
+    ],
+    "explanation": "HTTP is a stateless application-level request/response protocol used to interact with web resources.",
+    "sourceId": "internet-society",
+    "sourceRecordId": "tech-http",
+    "sourceLabel": "Internet Society",
+    "arenaCategory": "tech-gaming",
+    "arenaSubcategory": "networks-hardware-security",
+    "topic": "Internet & Computing Foundations",
+    "packIds": [
+      "computing_tech",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "computing_tech": "internet_networking",
+      "general_knowledge": "digital_literacy"
+    }
+  },
+  {
+    "id": "tech-tcp-ip",
+    "domain": "technology",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "TCP/IP is best described as what?",
+    "answer": "A suite of communication protocols used to connect networks",
+    "distractors": [
+      "A single programming language",
+      "A type of computer screen",
+      "A file-compression format"
+    ],
+    "explanation": "The Internet's core protocol suite is named after Transmission Control Protocol and Internet Protocol.",
+    "sourceId": "internet-society",
+    "sourceRecordId": "tech-tcp-ip",
+    "sourceLabel": "Internet Society",
+    "arenaCategory": "tech-gaming",
+    "arenaSubcategory": "networks-hardware-security",
+    "topic": "Internet & Computing Foundations",
+    "packIds": [
+      "computing_tech",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "computing_tech": "internet_networking",
+      "general_knowledge": "digital_literacy"
+    }
+  },
+  {
+    "id": "tech-ip-routing",
+    "domain": "technology",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is a core job of the Internet Protocol (IP)?",
+    "answer": "Addressing and forwarding data packets between networks",
+    "distractors": [
+      "Choosing the colour scheme of a website",
+      "Checking whether a password is memorable",
+      "Printing a document on paper"
+    ],
+    "explanation": "IP provides addressing and routing so data packets can travel between connected networks.",
+    "sourceId": "internet-society",
+    "sourceRecordId": "tech-ip-routing",
+    "sourceLabel": "Internet Society",
+    "arenaCategory": "tech-gaming",
+    "arenaSubcategory": "networks-hardware-security",
+    "topic": "Internet & Computing Foundations",
+    "packIds": [
+      "computing_tech",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "computing_tech": "internet_networking",
+      "general_knowledge": "digital_literacy"
+    }
+  },
+  {
+    "id": "tech-internet-vs-web",
+    "domain": "technology",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Which statement correctly distinguishes the Internet from the World Wide Web?",
+    "answer": "The Internet is the network infrastructure; the Web is a service that operates over it",
+    "distractors": [
+      "The Web is the hardware inside a router",
+      "The Internet only contains email, while the Web only contains video",
+      "They are two names for the same physical cable"
+    ],
+    "explanation": "The Internet is a global system of interconnected networks; the Web is one major service built on top of that infrastructure.",
+    "sourceId": "internet-society",
+    "sourceRecordId": "tech-internet-vs-web",
+    "sourceLabel": "Internet Society",
+    "arenaCategory": "tech-gaming",
+    "arenaSubcategory": "networks-hardware-security",
+    "topic": "Internet & Computing Foundations",
+    "packIds": [
+      "computing_tech",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "computing_tech": "internet_networking",
+      "general_knowledge": "digital_literacy"
+    }
+  },
+  {
+    "id": "tech-binary",
+    "domain": "technology",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Which two digits are used in the binary number system?",
+    "answer": "0 and 1",
+    "distractors": [
+      "1 and 2",
+      "0 and 9",
+      "2 and 8"
+    ],
+    "explanation": "Binary is a base-two number system that represents values using only 0 and 1.",
+    "sourceId": "internet-society",
+    "sourceRecordId": "tech-binary",
+    "sourceLabel": "Internet Society",
+    "arenaCategory": "tech-gaming",
+    "arenaSubcategory": "networks-hardware-security",
+    "topic": "Internet & Computing Foundations",
+    "packIds": [
+      "computing_tech",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "computing_tech": "internet_networking",
+      "general_knowledge": "digital_literacy"
+    }
+  },
+  {
+    "id": "tech-html",
+    "domain": "technology",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is HTML primarily used for when building a web page?",
+    "answer": "Structuring the page's content",
+    "distractors": [
+      "Encrypting a Wi-Fi signal",
+      "Managing a computer's battery",
+      "Routing packets across the Internet"
+    ],
+    "explanation": "HTML is a markup language used to structure content such as headings, paragraphs, links and forms.",
+    "sourceId": "internet-society",
+    "sourceRecordId": "tech-html",
+    "sourceLabel": "Internet Society",
+    "arenaCategory": "tech-gaming",
+    "arenaSubcategory": "networks-hardware-security",
+    "topic": "Internet & Computing Foundations",
+    "packIds": [
+      "computing_tech",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "computing_tech": "internet_networking",
+      "general_knowledge": "digital_literacy"
+    }
+  },
+  {
+    "id": "tech-css",
+    "domain": "technology",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is CSS primarily responsible for in web development?",
+    "answer": "Styling and visual presentation",
+    "distractors": [
+      "Storing passwords in a database",
+      "Translating domain names",
+      "Executing database backups"
+    ],
+    "explanation": "CSS controls the presentation of web documents, including layout, colours, typography and spacing.",
+    "sourceId": "internet-society",
+    "sourceRecordId": "tech-css",
+    "sourceLabel": "Internet Society",
+    "arenaCategory": "tech-gaming",
+    "arenaSubcategory": "networks-hardware-security",
+    "topic": "Internet & Computing Foundations",
+    "packIds": [
+      "computing_tech",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "computing_tech": "internet_networking",
+      "general_knowledge": "digital_literacy"
+    }
+  },
+  {
+    "id": "tech-ram",
+    "domain": "technology",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is a typical characteristic of a computer's RAM?",
+    "answer": "It provides fast working memory that is usually volatile",
+    "distractors": [
+      "It stores files permanently without power",
+      "It is the computer's main graphics display",
+      "It is a type of network cable"
+    ],
+    "explanation": "RAM holds data and instructions used by active programs; conventional RAM loses its contents when power is removed.",
+    "sourceId": "internet-society",
+    "sourceRecordId": "tech-ram",
+    "sourceLabel": "Internet Society",
+    "arenaCategory": "tech-gaming",
+    "arenaSubcategory": "networks-hardware-security",
+    "topic": "Internet & Computing Foundations",
+    "packIds": [
+      "computing_tech",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "computing_tech": "internet_networking",
+      "general_knowledge": "digital_literacy"
+    }
+  },
+  {
+    "id": "tech-ssd",
+    "domain": "technology",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "How does a solid-state drive (SSD) store data compared with a traditional hard disk drive?",
+    "answer": "It uses flash memory and has no spinning magnetic platters",
+    "distractors": [
+      "It stores information on paper tape",
+      "It uses only moving magnetic heads and platters",
+      "It stores data as sound waves"
+    ],
+    "explanation": "SSDs use flash memory rather than spinning magnetic disks, which is why they have no moving storage platters.",
+    "sourceId": "internet-society",
+    "sourceRecordId": "tech-ssd",
+    "sourceLabel": "Internet Society",
+    "arenaCategory": "tech-gaming",
+    "arenaSubcategory": "networks-hardware-security",
+    "topic": "Internet & Computing Foundations",
+    "packIds": [
+      "computing_tech",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "computing_tech": "internet_networking",
+      "general_knowledge": "digital_literacy"
+    }
+  },
+  {
+    "id": "tech-algorithm",
+    "domain": "technology",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "In computing, what is an algorithm?",
+    "answer": "A defined sequence of steps for solving a problem or carrying out a task",
+    "distractors": [
+      "A physical part attached to a motherboard",
+      "A type of computer virus",
+      "A password that never changes"
+    ],
+    "explanation": "An algorithm is a procedure or set of steps used to solve a problem or complete a computation.",
+    "sourceId": "internet-society",
+    "sourceRecordId": "tech-algorithm",
+    "sourceLabel": "Internet Society",
+    "arenaCategory": "tech-gaming",
+    "arenaSubcategory": "networks-hardware-security",
+    "topic": "Internet & Computing Foundations",
+    "packIds": [
+      "computing_tech",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "computing_tech": "internet_networking",
+      "general_knowledge": "digital_literacy"
+    }
+  },
+  {
+    "id": "tech-encryption",
+    "domain": "technology",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is the main purpose of encryption?",
+    "answer": "To transform information so it cannot be read without the appropriate key",
+    "distractors": [
+      "To increase a screen's brightness",
+      "To remove all duplicate files",
+      "To make a network cable longer"
+    ],
+    "explanation": "Encryption protects information by transforming readable data into ciphertext that requires a key to recover.",
+    "sourceId": "internet-society",
+    "sourceRecordId": "tech-encryption",
+    "sourceLabel": "Internet Society",
+    "arenaCategory": "tech-gaming",
+    "arenaSubcategory": "networks-hardware-security",
+    "topic": "Internet & Computing Foundations",
+    "packIds": [
+      "computing_tech",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "computing_tech": "internet_networking",
+      "general_knowledge": "digital_literacy"
+    }
+  },
+  {
+    "id": "tech-mfa",
+    "domain": "technology",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What does multi-factor authentication (MFA) require?",
+    "answer": "Two or more different types of verification factor",
+    "distractors": [
+      "Two passwords of the same type only",
+      "A username without a password",
+      "A public social-media profile"
+    ],
+    "explanation": "MFA combines different factor types, such as something you know and something you possess, to strengthen account access.",
+    "sourceId": "internet-society",
+    "sourceRecordId": "tech-mfa",
+    "sourceLabel": "Internet Society",
+    "arenaCategory": "tech-gaming",
+    "arenaSubcategory": "networks-hardware-security",
+    "topic": "Internet & Computing Foundations",
+    "packIds": [
+      "computing_tech",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "computing_tech": "internet_networking",
+      "general_knowledge": "digital_literacy"
+    }
+  },
+  {
+    "id": "sport-tennis-history",
+    "domain": "sport",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Modern lawn tennis was codified in which country during the 1870s?",
+    "answer": "England",
+    "distractors": [
+      "Brazil",
+      "Japan",
+      "Egypt"
+    ],
+    "explanation": "The modern game was codified in England in the 1870s, developing from earlier racket and hand-ball games.",
+    "sourceId": "ioc-sports-history",
+    "sourceRecordId": "sport-tennis-history",
+    "sourceLabel": "International Olympic Committee",
+    "arenaCategory": "sports",
+    "arenaSubcategory": "athletics-basketball-tennis",
+    "topic": "Sport Foundations & History",
+    "packIds": [
+      "sports_athletics",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "sports_fundamentals",
+      "general_knowledge": "sports"
+    }
+  },
+  {
+    "id": "sport-tennis-return-olympics",
+    "domain": "sport",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "In which year did tennis officially return to the Olympic programme after its earlier appearances?",
+    "answer": "1988",
+    "distractors": [
+      "1952",
+      "1972",
+      "2004"
+    ],
+    "explanation": "Tennis appeared in the early modern Games and returned as an official Olympic sport at Seoul 1988.",
+    "sourceId": "ioc-sports-history",
+    "sourceRecordId": "sport-tennis-return-olympics",
+    "sourceLabel": "International Olympic Committee",
+    "arenaCategory": "sports",
+    "arenaSubcategory": "athletics-basketball-tennis",
+    "topic": "Sport Foundations & History",
+    "packIds": [
+      "sports_athletics",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "sports_fundamentals",
+      "general_knowledge": "sports"
+    }
+  },
+  {
+    "id": "sport-volleyball-inventor",
+    "domain": "sport",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Who invented volleyball in 1895?",
+    "answer": "William G. Morgan",
+    "distractors": [
+      "James Naismith",
+      "Pierre de Coubertin",
+      "Walter Camp"
+    ],
+    "explanation": "William G. Morgan created the game at the YMCA in Holyoke, Massachusetts, initially calling it Mintonette.",
+    "sourceId": "fivb-history",
+    "sourceRecordId": "sport-volleyball-inventor",
+    "sourceLabel": "Fédération Internationale de Volleyball",
+    "arenaCategory": "sports",
+    "arenaSubcategory": "athletics-basketball-tennis",
+    "topic": "Sport Foundations & History",
+    "packIds": [
+      "sports_athletics",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "sports_fundamentals",
+      "general_knowledge": "sports"
+    }
+  },
+  {
+    "id": "sport-volleyball-original-name",
+    "domain": "sport",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "What name did William G. Morgan originally give to volleyball?",
+    "answer": "Mintonette",
+    "distractors": [
+      "Netball",
+      "Handball",
+      "Courtball"
+    ],
+    "explanation": "Morgan first called his new indoor game Mintonette before it became known as volleyball.",
+    "sourceId": "fivb-history",
+    "sourceRecordId": "sport-volleyball-original-name",
+    "sourceLabel": "Fédération Internationale de Volleyball",
+    "arenaCategory": "sports",
+    "arenaSubcategory": "athletics-basketball-tennis",
+    "topic": "Sport Foundations & History",
+    "packIds": [
+      "sports_athletics",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "sports_fundamentals",
+      "general_knowledge": "sports"
+    }
+  },
+  {
+    "id": "sport-basketball-inventor",
+    "domain": "sport",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Who invented basketball in 1891?",
+    "answer": "James Naismith",
+    "distractors": [
+      "William G. Morgan",
+      "Pierre de Coubertin",
+      "Abner Doubleday"
+    ],
+    "explanation": "James Naismith devised basketball at the YMCA training school in Springfield, Massachusetts, in 1891.",
+    "sourceId": "basketball-hall",
+    "sourceRecordId": "sport-basketball-inventor",
+    "sourceLabel": "Naismith Basketball Hall of Fame",
+    "arenaCategory": "sports",
+    "arenaSubcategory": "boxing-f1-cricket-rules",
+    "topic": "Sport Foundations & History",
+    "packIds": [
+      "sports_athletics",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "sports_fundamentals",
+      "general_knowledge": "sports"
+    }
+  },
+  {
+    "id": "sport-basketball-first-game",
+    "domain": "sport",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "Where was the first game of basketball played in 1891?",
+    "answer": "The Springfield YMCA in Massachusetts",
+    "distractors": [
+      "The Olympic Stadium in Athens",
+      "Wembley Stadium in London",
+      "Madison Square Garden in New York"
+    ],
+    "explanation": "The first basketball game was played at the Springfield YMCA in Massachusetts in December 1891.",
+    "sourceId": "basketball-hall",
+    "sourceRecordId": "sport-basketball-first-game",
+    "sourceLabel": "Naismith Basketball Hall of Fame",
+    "arenaCategory": "sports",
+    "arenaSubcategory": "boxing-f1-cricket-rules",
+    "topic": "Sport Foundations & History",
+    "packIds": [
+      "sports_athletics",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "sports_fundamentals",
+      "general_knowledge": "sports"
+    }
+  },
+  {
+    "id": "sport-marathon-distance",
+    "domain": "sport",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is the standard distance of a modern marathon?",
+    "answer": "42.195 kilometres",
+    "distractors": [
+      "21.1 kilometres",
+      "40 kilometres exactly",
+      "50 kilometres"
+    ],
+    "explanation": "The marathon distance is standardised at 42.195 kilometres, or 26 miles and 385 yards.",
+    "sourceId": "world-athletics",
+    "sourceRecordId": "sport-marathon-distance",
+    "sourceLabel": "World Athletics",
+    "arenaCategory": "sports",
+    "arenaSubcategory": "athletics-basketball-tennis",
+    "topic": "Sport Foundations & History",
+    "packIds": [
+      "sports_athletics",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "sports_fundamentals",
+      "general_knowledge": "sports"
+    }
+  },
+  {
+    "id": "sport-cricket-wicket",
+    "domain": "sport",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "In cricket, what makes up one set of wickets?",
+    "answer": "Three stumps with two bails on top",
+    "distractors": [
+      "Two stumps and one bail",
+      "Four stumps and three bails",
+      "One stump with two nets"
+    ],
+    "explanation": "The wicket consists of three wooden stumps with two bails resting on top.",
+    "sourceId": "icc-cricket-laws",
+    "sourceRecordId": "sport-cricket-wicket",
+    "sourceLabel": "International Cricket Council",
+    "arenaCategory": "sports",
+    "arenaSubcategory": "boxing-f1-cricket-rules",
+    "topic": "Sport Foundations & History",
+    "packIds": [
+      "sports_athletics",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "sports_fundamentals",
+      "general_knowledge": "sports"
+    }
+  },
+  {
+    "id": "sport-rugby-union-players",
+    "domain": "sport",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "How many players from each team may be on the field in a standard 15-a-side rugby union match?",
+    "answer": "15",
+    "distractors": [
+      "7",
+      "9",
+      "11"
+    ],
+    "explanation": "World Rugby Law 3 sets a maximum of 15 players from each team in the playing area during play.",
+    "sourceId": "world-rugby-laws",
+    "sourceRecordId": "sport-rugby-union-players",
+    "sourceLabel": "World Rugby",
+    "arenaCategory": "sports",
+    "arenaSubcategory": "boxing-f1-cricket-rules",
+    "topic": "Sport Foundations & History",
+    "packIds": [
+      "sports_athletics",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "sports_fundamentals",
+      "general_knowledge": "sports"
+    }
+  },
+  {
+    "id": "sport-olympic-host-1896",
+    "domain": "sport",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Which city hosted the first modern Olympic Games in 1896?",
+    "answer": "Athens",
+    "distractors": [
+      "Paris",
+      "London",
+      "Rome"
+    ],
+    "explanation": "The first modern Olympic Games were held in Athens, Greece, in 1896.",
+    "sourceId": "ioc-sports-history",
+    "sourceRecordId": "sport-olympic-host-1896",
+    "sourceLabel": "International Olympic Committee",
+    "arenaCategory": "sports",
+    "arenaSubcategory": "athletics-basketball-tennis",
+    "topic": "Sport Foundations & History",
+    "packIds": [
+      "sports_athletics",
+      "general_knowledge"
+    ],
+    "packSubcategoryByPack": {
+      "sports_athletics": "sports_fundamentals",
+      "general_knowledge": "sports"
+    }
   }
 ]
