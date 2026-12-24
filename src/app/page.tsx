@@ -119,6 +119,60 @@ export default async function HomePage() {
     <PageFrame width="wide">
       <div className="space-y-12 sm:space-y-16">
         <FeaturedGamesRail games={homeFeaturedGames} />
+        <section
+          aria-labelledby="homepage-trc-quiz-arena-heading"
+          className="relative isolate overflow-hidden rounded-3xl border border-[#F5C542]/35 bg-gradient-to-br from-[#211A0B] via-[#17152B] to-[#080E23] shadow-[0_22px_60px_-34px_rgba(245,197,66,0.45)]"
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-12">
+            <div className="relative min-h-[230px] overflow-hidden lg:col-span-5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/games/trc-quiz-arena/images/ara_host_chidi_1797640181089.jpg"
+                alt="TRC Quiz Arena host on the studio game-show stage"
+                className="absolute inset-0 h-full w-full object-cover object-center"
+                fetchPriority="high"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#080D1C] via-[#080D1C]/20 to-transparent lg:bg-gradient-to-r lg:from-transparent lg:via-[#080D1C]/10 lg:to-[#17152B]" />
+              <div className="absolute bottom-4 left-4 flex flex-wrap gap-2">
+                <span className="rounded-full border border-[#F5C542]/50 bg-[#17120A]/85 px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-[#FDE68A]">TRC Originals</span>
+                <span className="rounded-full border border-white/20 bg-black/55 px-3 py-1 text-[10px] font-black uppercase tracking-[0.12em] text-white">3 game-show modes</span>
+              </div>
+            </div>
+            <div className="space-y-5 p-6 sm:p-8 lg:col-span-7 lg:p-9">
+              <div className="space-y-2">
+                <p className="inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.18em] text-[#F5C542]">
+                  <Brain className="h-4 w-4" /> Step into the spotlight
+                </p>
+                <h2 id="homepage-trc-quiz-arena-heading" className="font-display text-2xl font-black leading-tight text-white sm:text-3xl">
+                  TRC Quiz Arena <span className="text-[#F5C542]">Game Show</span>
+                </h2>
+                <p className="max-w-2xl text-sm leading-relaxed text-[#D5E0F5]">
+                  Take the host&apos;s stage, trust your knowledge and choose your risk. Jump into a quick round as a guest, then sign in to save your results and compete in multiplayer elimination tournaments.
+                </p>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-3">
+                <div className="rounded-2xl border border-white/10 bg-black/20 p-3">
+                  <p className="text-xs font-extrabold text-[#FDE68A]">Speed Challenge</p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-[#B8C5DD]">Race the clock, answer fast and build your score.</p>
+                </div>
+                <div className="rounded-2xl border border-white/10 bg-black/20 p-3">
+                  <p className="text-xs font-extrabold text-[#FDE68A]">Risk &amp; Reward</p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-[#B8C5DD]">Choose your risk and decide when to play it safe.</p>
+                </div>
+                <div className="rounded-2xl border border-white/10 bg-black/20 p-3">
+                  <p className="text-xs font-extrabold text-[#FDE68A]">Elada Ladder</p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-[#B8C5DD]">Climb through the ladder and keep your run alive.</p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <Link href="/quizzes/trc-quiz-arena" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#F5C542] px-5 py-2.5 text-xs font-black text-[#090D19] transition hover:brightness-110">
+                  Enter TRC Quiz Arena <ArrowRight className="h-4 w-4" />
+                </Link>
+                <span className="text-[11px] font-semibold text-[#AEBBD3]">Guest quick play · Sign in for history &amp; tournaments</span>
+              </div>
+            </div>
+          </div>
+        </section>
         <Suspense fallback={<GiveawaysSpotlightFallback />}>
           <HomeGiveawaysSection userId={userId} />
         </Suspense>
