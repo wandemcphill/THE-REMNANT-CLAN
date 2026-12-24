@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 import {
   Menu,
   Search,
+  ArrowLeft,
+  LogOut,
   Wallet,
   ShieldAlert,
   Home,
@@ -50,6 +52,8 @@ interface TopAdvertiserBarProps {
   onOpenWalletDrawer: () => void;
   onOpenSearch: () => void;
   onOpenMenu: () => void;
+  onBack: () => void;
+  onSignOut: () => void;
 }
 
 export function TopAdvertiserBar({
@@ -63,6 +67,8 @@ export function TopAdvertiserBar({
   onOpenWalletDrawer,
   onOpenSearch,
   onOpenMenu,
+  onBack,
+  onSignOut,
 }: TopAdvertiserBarProps) {
   const pathname = usePathname() || "/";
   const [avatarFailed, setAvatarFailed] = useState(false);
@@ -212,53 +218,79 @@ export function TopAdvertiserBar({
         </div>
       </div>
 
-      {/* One consistent set of primary destinations on desktop. Mobile uses the bottom dock. */}
-      <div className="hidden lg:block border-t border-[var(--trc-border)] bg-[var(--trc-surface)]/80">
-        <nav
-          aria-label="TRC Primary Navigation"
-          className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-6 py-2"
-        >
-          <div className="flex min-w-0 flex-1 items-center justify-between gap-1">
-            {PRIMARY_SHELL_NAV.map((item) => {
-              const Icon = PRIMARY_NAV_ICONS[item.id];
-              const href =
-                item.id === "wallet"
-                  ? shellMoneyNavItem(currentUser).href
-                  : item.href;
-              const active = isPrimaryShellNavActive(pathname, item.id);
-              return (
-                <Link
-                  key={item.id}
-                  href={href}
-                  aria-current={active ? "page" : undefined}
-                  className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-xs font-extrabold transition ${
-                    active
-                      ? "bg-[var(--trc-blue)]/15 text-[var(--trc-blue)]"
-                      : "text-[var(--trc-ink-soft)] hover:bg-[var(--trc-surface-2)] hover:text-[var(--trc-ink)]"
-                  }`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span>{item.label}</span>
-                  {item.id === "live" && isLiveNow ? (
-                    <span
-                      className="h-1.5 w-1.5 rounded-full bg-[#FF5A36] animate-pulse"
-                      aria-hidden="true"
-                    />
-                  ) : null}
-                </Link>
-              );
-            })}
-          </div>
+      {/* Back and account actions stay visible on every screen size. */}
+      <div className="border-t border-[var(--trc-border)] bg-[var(--trc-surface)]/80">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-1.5 sm:px-6">
           <button
             type="button"
-            onClick={onOpenMenu}
-            aria-haspopup="dialog"
-            className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface)] px-3 py-2 text-xs font-extrabold text-[var(--trc-ink-soft)] transition hover:border-[var(--trc-blue)] hover:text-[var(--trc-ink)] cursor-pointer"
+            onClick={onBack}
+            aria-label="Go back"
+            title="Go back"
+            className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border border-[var(--trc-border)] bg-[var(--trc-bg)] px-3 text-xs font-extrabold text-[var(--trc-ink-soft)] transition hover:border-[var(--trc-blue)] hover:text-[var(--trc-ink)] cursor-pointer"
           >
-            <Compass className="h-4 w-4 text-[var(--trc-blue)]" />
-            Explore More
+            <ArrowLeft className="h-4 w-4" />
+            <span>Back</span>
           </button>
-        </nav>
+
+          <nav
+            aria-label="TRC Primary Navigation"
+            className="hidden min-w-0 flex-1 items-center justify-between gap-2 lg:flex"
+          >
+            <div className="flex min-w-0 flex-1 items-center justify-between gap-1">
+              {PRIMARY_SHELL_NAV.map((item) => {
+                const Icon = PRIMARY_NAV_ICONS[item.id];
+                const href =
+                  item.id === "wallet"
+                    ? shellMoneyNavItem(currentUser).href
+                    : item.href;
+                const active = isPrimaryShellNavActive(pathname, item.id);
+                return (
+                  <Link
+                    key={item.id}
+                    href={href}
+                    aria-current={active ? "page" : undefined}
+                    className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-xs font-extrabold transition ${
+                      active
+                        ? "bg-[var(--trc-blue)]/15 text-[var(--trc-blue)]"
+                        : "text-[var(--trc-ink-soft)] hover:bg-[var(--trc-surface-2)] hover:text-[var(--trc-ink)]"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span>{item.label}</span>
+                    {item.id === "live" && isLiveNow ? (
+                      <span
+                        className="h-1.5 w-1.5 rounded-full bg-[#FF5A36] animate-pulse"
+                        aria-hidden="true"
+                      />
+                    ) : null}
+                  </Link>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              onClick={onOpenMenu}
+              aria-haspopup="dialog"
+              className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface)] px-3 py-2 text-xs font-extrabold text-[var(--trc-ink-soft)] transition hover:border-[var(--trc-blue)] hover:text-[var(--trc-ink)] cursor-pointer"
+            >
+              <Compass className="h-4 w-4 text-[var(--trc-blue)]" />
+              Explore More
+            </button>
+          </nav>
+
+          {currentUser ? (
+            <button
+              type="button"
+              onClick={onSignOut}
+              aria-label="Sign out"
+              title="Sign out"
+              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border border-[#FF5A36]/35 bg-[#FF5A36]/10 px-3 text-xs font-extrabold text-[#FF9B83] transition hover:border-[#FF5A36] hover:bg-[#FF5A36]/20 cursor-pointer"
+            >
+              <LogOut className="h-4 w-4" />
+              <span>Sign out</span>
+            </button>
+          ) : null}
+        </div>
       </div>
     </header>
   );

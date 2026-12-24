@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { X, LogOut, LogIn, Search, ShieldAlert, ArrowUpRight } from "lucide-react";
@@ -48,6 +48,42 @@ interface AppShellProps {
   hasTreasuryAccess?: boolean;
 }
 
+function getBackFallback(pathname: string): string {
+  const gameRoutes = [
+    "/danfo",
+    "/japa",
+    "/boxing",
+    "/ludo",
+    "/property-tycoon",
+    "/penalty-clash",
+    "/arena",
+  ];
+
+  if (
+    gameRoutes.some(
+      (route) => pathname === route || pathname.startsWith(`${route}/`)
+    ) ||
+    pathname.startsWith("/games/")
+  ) {
+    return "/games";
+  }
+  if (pathname === "/games") return "/";
+  if (
+    pathname === "/quiz" ||
+    pathname.startsWith("/quiz/") ||
+    pathname === "/chase" ||
+    pathname.startsWith("/chase/")
+  ) {
+    return "/quizzes";
+  }
+  if (pathname === "/quizzes") return "/games";
+  if (pathname.startsWith("/admin/")) return "/admin";
+  if (pathname === "/admin") return "/dashboard";
+
+  const segments = pathname.split("/").filter(Boolean);
+  return segments.length > 1 ? `/${segments.slice(0, -1).join("/")}` : "/";
+}
+
 export function AppShell({
   children,
   currentUser: initialCurrentUser,
@@ -64,6 +100,8 @@ export function AppShell({
   const [hasTreasuryAccess, setHasTreasuryAccess] = useState(initialHasTreasuryAccess);
   const pathname = usePathname() || "/";
   const router = useRouter();
+  const lastPathnameRef = useRef<string | null>(null);
+  const hasInAppHistoryRef = useRef(false);
   const { world } = useTrcWorld();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [walletDrawerOpen, setWalletDrawerOpen] = useState(false);
@@ -84,6 +122,13 @@ export function AppShell({
   useEffect(() => {
     setUnreadDmCount(initialUnreadDmCount);
   }, [initialUnreadDmCount]);
+
+  useEffect(() => {
+    if (lastPathnameRef.current && lastPathnameRef.current !== pathname) {
+      hasInAppHistoryRef.current = true;
+    }
+    lastPathnameRef.current = pathname;
+  }, [pathname]);
 
   useEffect(() => {
     const supabase = createClient();
@@ -279,6 +324,29 @@ export function AppShell({
     return () => window.removeEventListener("keydown", onDrawerEsc);
   }, [drawerOpen]);
 
+  function handleBack() {
+    if (hasInAppHistoryRef.current) {
+      router.back();
+      return;
+    }
+
+    // A same-origin document referrer is a safe indication that this page
+    // was opened from another TRC page, including after a full reload.
+    if (typeof window !== "undefined" && document.referrer) {
+      try {
+        if (new URL(document.referrer).origin === window.location.origin) {
+          router.back();
+          return;
+        }
+      } catch {
+        // Ignore malformed referrers and use the in-app fallback below.
+      }
+    }
+
+    const fallbackPath = getBackFallback(pathname);
+    if (fallbackPath !== pathname) router.push(fallbackPath);
+  }
+
   async function handleSignOut() {
     const supabase = createClient();
     await supabase.auth.signOut();
@@ -308,6 +376,8 @@ export function AppShell({
         onOpenWalletDrawer={() => setWalletDrawerOpen(true)}
         onOpenSearch={() => setSearchOpen(true)}
         onOpenMenu={() => setDrawerOpen(true)}
+        onBack={handleBack}
+        onSignOut={handleSignOut}
       />
 
       <LivePipBar

@@ -190,6 +190,8 @@ describe("AppShell Tri-World layout and navigation", () => {
     ]);
 
     expect(screen.queryByRole("link", { name: "Admin" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Go back" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
   });
 
   it("keeps the same five mobile destinations for signed-in members without exposing Admin", () => {
@@ -212,6 +214,7 @@ describe("AppShell Tri-World layout and navigation", () => {
       "Wallet",
     ]);
     expect(screen.queryByRole("link", { name: "Admin" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
   });
 
   it("shows the Admin world switcher pill for chief moderators and renders LivePipBar when live outside stage", () => {
