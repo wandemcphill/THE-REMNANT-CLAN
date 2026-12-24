@@ -4,12 +4,14 @@ import { createVerifiedQuestion } from '../questionFactory';
 
 /** Build one Arena record per canonical shared fact; no pack-specific copies. */
 export function buildSharedKnowledgeQuestions(): PublishedQuizQuestion[] {
-  return SHARED_WORLD_KNOWLEDGE.map((fact) =>
-    createVerifiedQuestion({
-      id: `shared-${fact.id}`,
-      canonicalFactId: `shared-world:${fact.id}`,
-      category: fact.arenaCategory,
-      subcategory: fact.arenaSubcategory,
+  return SHARED_WORLD_KNOWLEDGE.flatMap((fact) => {
+    const referenceYear =
+      fact.sourceId === 'fort-wayne-zoo-education'
+        ? 2011
+        : fact.sourceId === 'usgs-hydro-geo' || fact.sourceId === 'unsd-m49'
+          ? 2024
+          : 2026;
+    const common = {
       topic: fact.topic,
       difficulty: fact.arenaDifficulty,
       prompt: fact.prompt,
@@ -19,8 +21,28 @@ export function buildSharedKnowledgeQuestions(): PublishedQuizQuestion[] {
       sourceRef: {
         sourceId: fact.sourceId,
         recordId: fact.sourceRecordId,
-        referenceYear: fact.sourceId === 'fort-wayne-zoo-education' ? 2011 : fact.sourceId === 'usgs-hydro-geo' || fact.sourceId === 'unsd-m49' ? 2024 : 2026,
+        referenceYear,
       },
-    }),
-  );
+    };
+    const worldQuestion = createVerifiedQuestion({
+      ...common,
+      id: `shared-${fact.id}`,
+      canonicalFactId: `shared-world:${fact.id}`,
+      category: fact.arenaCategory,
+      subcategory: fact.arenaSubcategory,
+    });
+
+    // Animal-life facts are shared with Science as well as World Knowledge.
+    // Distinct category-specific IDs keep each Arena shard independently valid.
+    if (fact.domain !== 'biology') return [worldQuestion];
+
+    const scienceQuestion = createVerifiedQuestion({
+      ...common,
+      id: `shared-science-${fact.id}`,
+      canonicalFactId: `shared-world:${fact.id}:science-education`,
+      category: 'science-education',
+      subcategory: 'animal-life',
+    });
+    return [worldQuestion, scienceQuestion];
+  });
 }
