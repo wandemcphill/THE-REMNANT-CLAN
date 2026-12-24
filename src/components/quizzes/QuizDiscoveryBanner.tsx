@@ -3,17 +3,16 @@ import {
   ArrowRight,
   BookOpen,
   Brain,
-  Flame,
-  Gamepad2,
   Sparkles,
   Swords,
-  Trophy,
 } from "lucide-react";
 import {
   QUIZ_PACK_CATALOG,
   TOTAL_QUIZ_PACK_QUESTIONS,
 } from "@/lib/quiz-packs/catalog";
 import { ACCENT_STYLES, TRC_QUIZ_EXPERIENCES } from "@/lib/products/catalog";
+import { AnimatedStickerCover } from "@/components/discovery/AnimatedStickerCover";
+import { QuizExperienceStickerCover } from "@/components/quizzes/QuizExperienceStickerCover";
 
 /**
  * Top-level Quiz discovery experience mounted on /quizzes, unifying TRC's real
@@ -63,44 +62,36 @@ export function QuizDiscoveryBanner({
                 href="#live-quizzes"
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#FF5A36] px-4 py-2.5 text-xs font-extrabold text-white hover:brightness-110 transition"
               >
-                <span>LIVE Companion ({liveSessionCount})</span>
+                <span>LIVE Companion · {liveSessionCount} live now</span>
               </a>
-              <Link href="/chase" className="trc-btn-quiet text-xs">
-                <Flame className="h-3.5 w-3.5 text-[#F5C542]" />
-                <span>CHASE Pursuit</span>
-              </Link>
-              <Link href="/arena" className="trc-btn-quiet text-xs">
-                <Gamepad2 className="h-3.5 w-3.5 text-[#6BA0FF]" />
-                <span>1v1 Quiz Arena</span>
-              </Link>
-              <Link href="/leaderboards" className="trc-btn-quiet text-xs">
-                <Trophy className="h-3.5 w-3.5 text-[#F5C542]" />
-                <span>Rankings</span>
-              </Link>
             </div>
           </div>
 
-          <div className="lg:col-span-4 relative overflow-hidden rounded-2xl border border-white/15 bg-[#080F24] h-44">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/quiz-show/studio_backdrop.webp"
-              alt="TRC Quiz Show Broadcast Stage"
-              className="h-full w-full object-cover opacity-85"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#060B1A] via-[#060B1A]/35 to-transparent" />
-            <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2">
-              <div>
-                <p className="text-[10px] font-black uppercase tracking-wider text-[#F5C542]">
-                  {isAuthenticated ? "Signed-In Competitor" : "Open Public Discovery"}
-                </p>
-                <p className="font-display text-sm font-bold text-white">
-                  {isAuthenticated
-                    ? "Your scores sync to live leaderboards"
-                    : "Practice free now · Sign in to save scores"}
-                </p>
+          <div className="lg:col-span-4">
+            <AnimatedStickerCover className="h-44 rounded-2xl border border-white/15">
+              <div className="relative h-full w-full overflow-hidden rounded-2xl bg-[#080F24]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/quiz-show/studio_backdrop.webp"
+                  alt=""
+                  className="h-full w-full object-cover opacity-85"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#060B1A] via-[#060B1A]/35 to-transparent" />
+                <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2">
+                  <div>
+                    <p className="text-[10px] font-black uppercase tracking-wider text-[#F5C542]">
+                      {isAuthenticated ? "Signed-In Competitor" : "Open Public Discovery"}
+                    </p>
+                    <p className="font-display text-sm font-bold text-white">
+                      {isAuthenticated
+                        ? "Your scores sync to live leaderboards"
+                        : "Practice free now · Sign in to save scores"}
+                    </p>
+                  </div>
+                  <Swords className="h-4 w-4 text-[#FF8568] shrink-0" />
+                </div>
               </div>
-              <Swords className="h-4 w-4 text-[#FF8568] shrink-0" />
-            </div>
+            </AnimatedStickerCover>
           </div>
         </div>
       </div>
@@ -141,18 +132,32 @@ export function QuizDiscoveryBanner({
                   <Link
                     key={exp.id}
                     href={exp.href}
-                    className="group min-h-[190px] rounded-2xl border border-white/10 bg-[var(--trc-surface)] p-5 hover:border-white/25 transition flex flex-col justify-between gap-4"
+                    className="group flex min-h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-[var(--trc-surface)] transition hover:border-white/25"
                   >
-                    <div className="space-y-2">
-                      <span className={`inline-block rounded-full border px-2.5 py-1 text-[10px] font-black uppercase ${style.badge}`}>{exp.badge}</span>
-                      <h3 className="font-display text-base font-black text-white group-hover:text-[#99BDFF] transition">{exp.title}</h3>
-                      <p className="text-xs leading-relaxed text-[var(--trc-ink-muted)]">{exp.description}</p>
-                    </div>
-                    <div className="space-y-1">
-                      <p className="text-[10px] text-slate-400">{exp.accessLabel}</p>
-                      <span className={`inline-flex items-center gap-1 text-xs font-extrabold ${style.text}`}>
-                        {exp.ctaLabel} <ArrowRight className="h-3.5 w-3.5" />
-                      </span>
+                    <QuizExperienceStickerCover experience={exp} />
+                    <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
+                      <div className="space-y-2">
+                        <span className={`inline-block rounded-full border px-2.5 py-1 text-[10px] font-black uppercase ${style.badge}`}>{exp.badge}</span>
+                        <h3 className="font-display text-base font-black text-white transition group-hover:text-[#99BDFF]">{exp.title}</h3>
+                        <p className="text-xs leading-relaxed text-[var(--trc-ink-muted)]">{exp.description}</p>
+                      </div>
+                      <div className="space-y-1.5">
+                        <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#99BDFF]">What you can do</p>
+                        <ul className="space-y-1.5">
+                          {exp.highlights.map((highlight) => (
+                            <li key={highlight} className="flex items-start gap-2 text-[11px] leading-relaxed text-[var(--trc-ink-soft)]">
+                              <span aria-hidden="true" className="mt-0.5 text-[#2CEAA3]">✦</span>
+                              <span>{highlight}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div className="mt-auto space-y-1 border-t border-white/10 pt-3">
+                        <p className="text-[10px] text-slate-400">{exp.accessLabel}</p>
+                        <span className={`inline-flex items-center gap-1 text-xs font-extrabold ${style.text}`}>
+                          {exp.ctaLabel} <ArrowRight className="h-3.5 w-3.5" />
+                        </span>
+                      </div>
                     </div>
                   </Link>
                 );

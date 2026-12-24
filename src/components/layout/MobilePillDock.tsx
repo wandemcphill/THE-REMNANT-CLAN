@@ -2,21 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Home,
-  Gamepad2,
-  Radio,
-  Wallet,
-  Coins,
-  LayoutDashboard,
-  LogIn,
-} from "lucide-react";
+import { Home, Gamepad2, Radio, Users, Wallet } from "lucide-react";
 import { shellMoneyNavItem } from "@/lib/layout/shell-money-nav";
+import {
+  isPrimaryShellNavActive,
+  type PrimaryShellNavId,
+} from "@/lib/layout/primary-navigation";
 import type { ShellProfile } from "@/types/shell-profile";
 
 /**
- * Symmetric 5-Slot Floating Translucent Mobile Pill Dock:
- * [ Home | Games | (Centered Coral LIVE Orb) | Coins/Wallet | Me/Sign in ]
+ * Five predictable destinations: Home, Play, LIVE, Community and Wallet.
+ * Account actions remain in the always-visible profile control in the header.
  */
 export function MobilePillDock({
   currentUser,
@@ -26,72 +22,34 @@ export function MobilePillDock({
   isLiveNow: boolean;
 }) {
   const pathname = usePathname() || "/";
-  const moneyNav = shellMoneyNavItem(currentUser);
-  const MoneyIcon = moneyNav.href === "/wallet" ? Wallet : Coins;
-
-  function activeFor(href: string) {
-    const clean = href.split("?")[0];
-    if (clean === "/") return pathname === "/";
-    if (clean === "/games") {
-      return [
-        "/games",
-        "/danfo",
-        "/japa",
-        "/ludo",
-        "/property-tycoon",
-        "/penalty-clash",
-        "/arena/drop-zone",
-      ].some((p) => pathname === p || pathname.startsWith(`${p}/`));
-    }
-    if (clean === "/live") {
-      return (
-        pathname.startsWith("/live") ||
-        pathname.startsWith("/host") ||
-        pathname.startsWith("/battles")
-      );
-    }
-    if (clean === "/wallet" || clean === "/marketplace/buy") {
-      return (
-        pathname.startsWith("/wallet") ||
-        pathname.startsWith("/marketplace") ||
-        pathname.startsWith("/raffle") ||
-        pathname.startsWith("/ajo") ||
-        pathname.startsWith("/rooms") ||
-        pathname.startsWith("/trader")
-      );
-    }
-    return pathname.startsWith(clean);
-  }
-
-  const slots = [
-    { href: "/", label: "Home", icon: Home },
-    { href: "/games", label: "Games", icon: Gamepad2 },
-    { href: "/live", label: "LIVE", icon: Radio, center: true },
-    {
-      href: moneyNav.href,
-      label: moneyNav.label === "Wallet" ? "Wallet" : "Coins",
-      icon: MoneyIcon,
-    },
-    {
-      href: currentUser ? "/dashboard" : "/auth?mode=login",
-      label: currentUser ? "Me" : "Sign in",
-      icon: currentUser ? LayoutDashboard : LogIn,
-    },
-  ] as const;
+  const moneyHref = shellMoneyNavItem(currentUser).href;
+  const slots: ReadonlyArray<{
+    id: PrimaryShellNavId;
+    href: string;
+    label: string;
+    icon: typeof Home;
+    center?: boolean;
+  }> = [
+    { id: "home", href: "/", label: "Home", icon: Home },
+    { id: "play", href: "/games", label: "Play", icon: Gamepad2 },
+    { id: "live", href: "/live", label: "LIVE", icon: Radio, center: true },
+    { id: "community", href: "/community", label: "Community", icon: Users },
+    { id: "wallet", href: moneyHref, label: "Wallet", icon: Wallet },
+  ];
 
   return (
     <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 pointer-events-none px-3 pb-[max(0.6rem,env(safe-area-inset-bottom))]">
       <nav
         aria-label="Mobile Primary Navigation"
-        className="pointer-events-auto mx-auto flex max-w-md items-end justify-between rounded-full border border-[var(--trc-border-strong)] bg-[var(--trc-surface)]/95 px-3 py-1.5 shadow-[0_20px_44px_-12px_rgba(0,4,18,0.85)] backdrop-blur-xl"
+        className="pointer-events-auto mx-auto flex max-w-md items-end justify-between rounded-full border border-[var(--trc-border-strong)] bg-[var(--trc-surface)]/95 px-2 sm:px-3 py-1.5 shadow-[0_20px_44px_-12px_rgba(0,4,18,0.85)] backdrop-blur-xl"
       >
         {slots.map((slot) => {
           const Icon = slot.icon;
-          const active = activeFor(slot.href);
-          if ("center" in slot && slot.center) {
+          const active = isPrimaryShellNavActive(pathname, slot.id);
+          if (slot.center) {
             return (
               <Link
-                key={slot.label}
+                key={slot.id}
                 href={slot.href}
                 aria-current={active ? "page" : undefined}
                 className="flex flex-col items-center -mt-5 px-1"
@@ -114,17 +72,17 @@ export function MobilePillDock({
 
           return (
             <Link
-              key={slot.label}
+              key={slot.id}
               href={slot.href}
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-full px-2 py-1 text-[11px] font-bold transition ${
+              className={`flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 sm:px-2 py-1 text-[10px] sm:text-[11px] font-bold transition ${
                 active
                   ? "text-[#5C8EFF]"
                   : "text-[var(--trc-ink-muted)] hover:text-white"
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" />
-              <span>{slot.label}</span>
+              <span className="truncate max-w-full">{slot.label}</span>
             </Link>
           );
         })}

@@ -6,6 +6,8 @@ import type { ClanSettings, Profile } from "@/types/database";
 
 let mockPathname = "/";
 let mockWorld: "clan" | "stage" | "vault" | "ops" = "clan";
+let mockSessionId: string | null = null;
+let mockDatabaseProfile: Profile | null = null;
 
 vi.mock("next/navigation", () => ({
   usePathname: () => mockPathname,
@@ -58,17 +60,47 @@ vi.mock("@/components/notifications/NotificationInboxBadge", () => ({
 }));
 
 vi.mock("@/lib/supabase/client", () => ({
-  createClient: () => ({
-    channel: () => ({
-      on: () => ({
-        subscribe: () => ({}),
+  createClient: () => {
+    const makeQuery = (table: string) => {
+      const query: Record<string, any> = {};
+      const data =
+        table === "profiles"
+          ? mockDatabaseProfile
+          : table === "clan_settings"
+            ? baseSettings
+            : null;
+      query.select = vi.fn(() => query);
+      query.eq = vi.fn(() => query);
+      query.neq = vi.fn(() => query);
+      query.abortSignal = vi.fn(() => query);
+      query.maybeSingle = vi.fn().mockResolvedValue({ data, error: null });
+      query.then = (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) =>
+        Promise.resolve({ data: null, count: 0, error: null }).then(resolve, reject);
+      return query;
+    };
+
+    return {
+      from: vi.fn((table: string) => makeQuery(table)),
+      channel: () => ({
+        on: () => ({
+          subscribe: () => ({}),
+        }),
       }),
-    }),
-    removeChannel: vi.fn(),
-    auth: {
-      signOut: vi.fn().mockResolvedValue({}),
-    },
-  }),
+      removeChannel: vi.fn(),
+      auth: {
+        getSession: vi.fn().mockImplementation(async () => ({
+          data: {
+            session: mockSessionId ? { user: { id: mockSessionId } } : null,
+          },
+          error: null,
+        })),
+        onAuthStateChange: vi.fn(() => ({
+          data: { subscription: { unsubscribe: vi.fn() } },
+        })),
+        signOut: vi.fn().mockResolvedValue({}),
+      },
+    };
+  },
 }));
 
 const baseSettings: ClanSettings = {
@@ -126,9 +158,11 @@ describe("AppShell Tri-World layout and navigation", () => {
   beforeEach(() => {
     mockPathname = "/";
     mockWorld = "clan";
+    mockSessionId = null;
+    mockDatabaseProfile = null;
   });
 
-  it("renders all 10 product destinations on desktop and the 5-slot mobile dock for guests with Coins tab and no Admin pill", () => {
+  it("renders five primary destinations on desktop and mobile for guests without exposing Admin", () => {
     render(
       <AppShell currentUser={null} settings={baseSettings}>
         <div>Child</div>
@@ -138,34 +172,32 @@ describe("AppShell Tri-World layout and navigation", () => {
     const primaryNav = screen.getByRole("navigation", { name: "TRC Primary Navigation" });
     const primaryLinks = within(primaryNav).getAllByRole("link");
     expect(primaryLinks.map((el) => el.textContent?.trim())).toEqual([
-      "Games",
-      "Quiz",
-      "Connections",
-      "Platform Host",
-      "Buy & Sell Coin",
-      "Raffle",
-      "Ajo / Isusu",
-      "Shop",
-      "Advertise",
+      "Home",
+      "Play",
+      "LIVE",
       "Community",
+      "Wallet",
     ]);
 
     const dock = screen.getByRole("navigation", { name: "Mobile Primary Navigation" });
     const links = within(dock).getAllByRole("link");
     expect(links.map((el) => el.textContent?.trim())).toEqual([
       "Home",
-      "Games",
+      "Play",
       "LIVE",
-      "Coins",
-      "Sign in",
+      "Community",
+      "Wallet",
     ]);
 
     expect(screen.queryByRole("link", { name: "Admin" })).toBeNull();
   });
 
-  it("shows Wallet and Me in mobile dock for regular members without exposing Admin", () => {
+  it("keeps the same five mobile destinations for signed-in members without exposing Admin", () => {
+    const member = makeUser("member");
+    mockSessionId = member.id;
+    mockDatabaseProfile = member;
     render(
-      <AppShell currentUser={makeUser("member")} settings={baseSettings}>
+      <AppShell currentUser={member} settings={baseSettings}>
         <div>Member Child</div>
       </AppShell>
     );
@@ -174,19 +206,22 @@ describe("AppShell Tri-World layout and navigation", () => {
     const links = within(dock).getAllByRole("link");
     expect(links.map((el) => el.textContent?.trim())).toEqual([
       "Home",
-      "Games",
+      "Play",
       "LIVE",
+      "Community",
       "Wallet",
-      "Me",
     ]);
     expect(screen.queryByRole("link", { name: "Admin" })).toBeNull();
   });
 
   it("shows the Admin world switcher pill for chief moderators and renders LivePipBar when live outside stage", () => {
     mockWorld = "clan";
+    const chief = makeUser("chief_moderator");
+    mockSessionId = chief.id;
+    mockDatabaseProfile = chief;
     render(
       <AppShell
-        currentUser={makeUser("chief_moderator")}
+        currentUser={chief}
         settings={{ ...baseSettings, is_live_now: true }}
       >
         <div>Staff Child</div>
@@ -203,9 +238,12 @@ describe("AppShell Tri-World layout and navigation", () => {
   it("hides LivePipBar inside Stage world and exposes Stage icon rail", () => {
     mockPathname = "/live";
     mockWorld = "stage";
+    const member = makeUser("member");
+    mockSessionId = member.id;
+    mockDatabaseProfile = member;
     render(
       <AppShell
-        currentUser={makeUser("member")}
+        currentUser={member}
         settings={{ ...baseSettings, is_live_now: true }}
       >
         <div>Stage Child</div>

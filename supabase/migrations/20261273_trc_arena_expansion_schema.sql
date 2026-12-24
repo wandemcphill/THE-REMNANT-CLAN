@@ -1,7 +1,7 @@
 -- =============================================================================
--- DRAFT ONLY — DO NOT PLACE IN supabase/migrations/ OR APPLY TO LIVE YET
--- TRC Interactive Competition, Live Arena, Sponsored Prizes & Bounded AI Schema
--- Validated in disposable Postgres via scripts/db/validate-expansion-draft.mjs
+-- TRC Interactive Competition, Live Arena, Sponsored Prizes & Bounded AI Schema.
+-- This migration is part of the applied migration history. Keep its ledger account-kind
+-- allow-list compatible with account kinds created by earlier finance migrations.
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------
@@ -40,9 +40,12 @@ begin
       'platform_fee',
       'promotional_allocation',
       'opening_contra',
+      'mint_contra',
       'system',
       'company',
-      'ad_prize_reserve'
+      'ad_prize_reserve',
+      'dm_escrow',
+      'burned'
     ));
 exception when duplicate_object then null;
 end $$;

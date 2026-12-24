@@ -1,6 +1,9 @@
 /**
  * Build a fresh database from the repo: Supabase-like bootstrap, then the live schema
- * baseline, then every file in supabase/migrations in order. Exits non-zero on any failure.
+ * baseline, then every file in supabase/migrations. Historical files may reference objects
+ * added by later migrations, so only PostgreSQL missing-dependency errors are deferred and
+ * retried after the remaining files run. All other errors fail immediately. Unresolved
+ * dependencies fail the replay; no migration is silently skipped.
  *
  * Disposable use only. The target must be a loopback host (localhost, 127.0.0.1, ::1);
  * anything else is refused so this cannot be pointed at production.
@@ -140,17 +143,58 @@ async function main() {
     console.log("baseline: ok");
 
     const files = migrationFiles();
+    const dependencySqlStates = new Set([
+      "42P01", // undefined_table
+      "42703", // undefined_column
+      "42704", // undefined_object (for example, a not-yet-created function or type)
+      "42883", // undefined_function
+    ]);
+    let pending = files.map((migrationPath) => ({
+      migrationPath,
+      file: path.relative(ROOT, migrationPath).split(path.sep).join("/"),
+    }));
     let applied = 0;
-    for (const migrationPath of files) {
-      const file = path.relative(ROOT, migrationPath).split(path.sep).join("/");
-      try {
-        await runStatement(client, prepareSql(fs.readFileSync(migrationPath, "utf8")));
-        applied++;
-      } catch (err) {
-        failures.push({ file, error: err.message });
-        console.log(`FAIL ${file}: ${err.message}`);
+    let pass = 0;
+
+    while (pending.length > 0) {
+      pass++;
+      let appliedThisPass = 0;
+      const deferred = [];
+
+      for (const item of pending) {
+        try {
+          await runStatement(
+            client,
+            prepareSql(fs.readFileSync(item.migrationPath, "utf8")),
+          );
+          applied++;
+          appliedThisPass++;
+        } catch (err) {
+          if (dependencySqlStates.has(err.code)) {
+            deferred.push({ ...item, error: err.message });
+          } else {
+            failures.push({ file: item.file, error: err.message });
+            console.log(`FAIL ${item.file}: ${err.message}`);
+          }
+        }
       }
+
+      if (deferred.length === 0) break;
+
+      if (appliedThisPass === 0) {
+        for (const item of deferred) {
+          failures.push({ file: item.file, error: item.error });
+          console.log(`FAIL ${item.file}: unresolved dependency after ${pass} replay pass(es): ${item.error}`);
+        }
+        break;
+      }
+
+      console.log(
+        `replay pass ${pass}: ${appliedThisPass} applied; ${deferred.length} waiting on later schema dependencies`,
+      );
+      pending = deferred.map(({ migrationPath, file }) => ({ migrationPath, file }));
     }
+
     console.log(`migrations: ${applied}/${files.length} applied, ${failures.length} failed`);
 
     const { rows } = await client.query(

@@ -3,24 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  X,
-  LogOut,
-  LogIn,
-  Search,
-  ShieldAlert,
-  Gamepad2,
-  Brain,
-  HeartHandshake,
-  Radio,
-  Coins,
-  Ticket,
-  Landmark,
-  ShoppingBag,
-  Megaphone,
-  Users,
-  ArrowUpRight,
-} from "lucide-react";
+import { X, LogOut, LogIn, Search, ShieldAlert, ArrowUpRight } from "lucide-react";
 import { TrcLogo } from "@/components/brand/TrcLogo";
 import { TopAdvertiserBar } from "@/components/layout/TopAdvertiserBar";
 import { CommandPaletteModal } from "@/components/layout/CommandPaletteModal";
@@ -40,15 +23,7 @@ import {
   QuickWalletDrawer,
   type WalletDrawerSnapshot,
 } from "@/components/finance/QuickWalletDrawer";
-import {
-  PRIMARY_PRODUCT_NAV,
-  isProductDestinationActive,
-} from "@/lib/layout/world-config";
-import {
-  ACCENT_STYLES,
-  TRC_GAMES_CATALOG,
-  type ProductDestination,
-} from "@/lib/products/catalog";
+import { EXPLORE_MORE_GROUPS } from "@/lib/layout/primary-navigation";
 import type { ClanSettings } from "@/types/database";
 import type { ShellProfile } from "@/types/shell-profile";
 import {
@@ -61,19 +36,6 @@ import { defaultOpsHrefForRole } from "@/components/admin/ops-nav-config";
 import { createClient } from "@/lib/supabase/client";
 import { NotificationSoundListener } from "@/components/notifications/NotificationSoundListener";
 import { playNotificationSound } from "@/lib/notifications/sound";
-
-const DRAWER_ICONS: Record<ProductDestination["id"], typeof Gamepad2> = {
-  games: Gamepad2,
-  quiz: Brain,
-  connections: HeartHandshake,
-  host: Radio,
-  "coin-market": Coins,
-  raffle: Ticket,
-  ajo: Landmark,
-  shop: ShoppingBag,
-  advertise: Megaphone,
-  community: Users,
-};
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -467,122 +429,97 @@ export function AppShell({
         </div>
       </div>
 
-      {/* Full Mobile Product Directory Drawer (All 10 Destinations + Games + Account) */}
+      {/* Secondary destinations are grouped and disclosed only when needed. */}
       {drawerOpen && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="TRC Platform Menu"
-          className="fixed inset-0 z-50 lg:hidden flex"
+          aria-label="Explore More TRC features"
+          className="fixed inset-0 z-50 flex"
         >
-          <div
-            className="fixed inset-0 bg-black/75 backdrop-blur-sm"
+          <button
+            type="button"
+            aria-label="Close Explore More menu"
+            className="fixed inset-0 bg-black/75 backdrop-blur-sm cursor-pointer"
             onClick={() => setDrawerOpen(false)}
           />
-          <div className="relative ml-auto flex h-full w-[22rem] max-w-[90vw] flex-col justify-between border-l border-[var(--trc-border-strong)] bg-[var(--trc-bg)] p-5 text-[var(--trc-ink)] overflow-y-auto shadow-2xl">
-            <div className="space-y-5">
-              <div className="flex items-center justify-between pb-4 border-b border-[var(--trc-border)]">
-                <TrcLogo size="sm" subtitle="10 TRC PRODUCTS" />
-                <button
-                  type="button"
-                  onClick={() => setDrawerOpen(false)}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--trc-border)] bg-[var(--trc-surface)] text-[var(--trc-ink)] cursor-pointer"
-                  aria-label="Close menu"
-                >
-                  <X className="h-4 w-4" />
-                </button>
+          <div className="relative ml-auto flex h-full w-[22rem] max-w-[92vw] sm:w-[30rem] sm:max-w-[30rem] flex-col border-l border-[var(--trc-border-strong)] bg-[var(--trc-bg)] text-[var(--trc-ink)] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[var(--trc-border)] px-5 py-4">
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[var(--trc-blue)]">
+                  The Remnant Clan
+                </p>
+                <h2 className="mt-0.5 text-lg font-display font-extrabold">Explore More</h2>
               </div>
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(false)}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--trc-border)] bg-[var(--trc-surface)] text-[var(--trc-ink)] cursor-pointer"
+                aria-label="Close menu"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
 
-              {showOps && (
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+              <p className="text-xs leading-relaxed text-[var(--trc-ink-muted)]">
+                Start with Home, Play, LIVE, Community or Wallet. These are the specialist features and account tools.
+              </p>
+
+              {showOps ? (
                 <Link
                   href={opsHref}
                   onClick={() => setDrawerOpen(false)}
-                  className="flex items-center gap-2.5 rounded-xl border border-[#FF5A36]/40 bg-[#FF5A36]/12 px-3.5 py-2.5 text-sm font-bold text-[#FFB09D]"
+                  className="flex items-center gap-2.5 rounded-xl border border-[#FF5A36]/40 bg-[#FF5A36]/12 px-3.5 py-3 text-sm font-bold text-[#FFB09D]"
                 >
                   <ShieldAlert className="h-4 w-4" />
                   Admin Controls
                 </Link>
-              )}
+              ) : null}
 
-              <div>
-                <p className="mb-2.5 text-[10px] font-black uppercase tracking-[0.18em] text-[var(--trc-ink-muted)]">
-                  Explore TRC
-                </p>
-                <div className="grid grid-cols-2 gap-2">
-                  {PRIMARY_PRODUCT_NAV.map((dest) => {
-                    const Icon = DRAWER_ICONS[dest.id];
-                    const active = isProductDestinationActive(pathname, dest);
-                    const style = ACCENT_STYLES[dest.accent];
-                    return (
-                      <Link
-                        key={dest.id}
-                        href={dest.href}
-                        onClick={() => setDrawerOpen(false)}
-                        aria-current={active ? "page" : undefined}
-                        className={`flex flex-col gap-1.5 rounded-2xl border p-3 transition ${
-                          active
-                            ? `${style.softBg} ${style.border} text-white`
-                            : "border-[var(--trc-border)] bg-[var(--trc-surface)] text-[var(--trc-ink-soft)] hover:border-[var(--trc-border-strong)]"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <Icon className={`h-4 w-4 ${style.text}`} />
-                          {dest.id === "host" && settings.is_live_now ? (
-                            <span className="h-2 w-2 rounded-full bg-[#FF5A36] animate-pulse" />
-                          ) : null}
-                        </div>
-                        <span className="text-xs font-extrabold leading-tight text-white">
-                          {dest.label}
-                        </span>
-                      </Link>
-                    );
-                  })}
-                </div>
-              </div>
+              {isApprovedTrader ? (
+                <Link
+                  href="/trader/dashboard"
+                  onClick={() => setDrawerOpen(false)}
+                  className="block rounded-xl border border-[var(--trc-mint)]/30 bg-[var(--trc-mint)]/10 px-3.5 py-3 text-sm font-bold text-[var(--trc-mint)]"
+                >
+                  Open Trader Console
+                </Link>
+              ) : null}
 
-              <div>
-                <div className="mb-2 flex items-center justify-between">
-                  <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[var(--trc-ink-muted)]">
-                    Jump into a Game
-                  </p>
-                  <Link
-                    href="/games"
-                    onClick={() => setDrawerOpen(false)}
-                    className="text-[11px] font-bold text-[#6BA0FF]"
+              <nav aria-label="Explore more categories" className="space-y-2">
+                {EXPLORE_MORE_GROUPS.map((group) => (
+                  <details
+                    key={group.id}
+                    className="group rounded-2xl border border-[var(--trc-border)] bg-[var(--trc-surface)]"
                   >
-                    See all 9 →
-                  </Link>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {TRC_GAMES_CATALOG.map((game) => (
-                    <Link
-                      key={game.id}
-                      href={game.href}
-                      onClick={() => setDrawerOpen(false)}
-                      className="rounded-lg border border-[var(--trc-border)] bg-[var(--trc-surface)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--trc-ink-soft)] hover:border-[#2E6BFF] hover:text-white transition"
-                    >
-                      {game.title}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 text-xs font-bold">
-                <Link
-                  href="/wallet"
-                  onClick={() => setDrawerOpen(false)}
-                  className="rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface)] px-3 py-2.5 text-center hover:border-[#F5C542]"
-                >
-                  My Wallet
-                </Link>
-                <Link
-                  href="/passport"
-                  onClick={() => setDrawerOpen(false)}
-                  className="rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface)] px-3 py-2.5 text-center hover:border-[#2E6BFF]"
-                >
-                  Member ID
-                </Link>
-              </div>
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-sm font-extrabold text-[var(--trc-ink)] transition hover:bg-[var(--trc-surface-2)]">
+                      <span>{group.title}</span>
+                      <span className="flex shrink-0 items-center gap-2 text-[10px] font-bold text-[var(--trc-ink-muted)]">
+                        {group.links.length} links
+                        <span className="text-base transition group-open:rotate-45">+</span>
+                      </span>
+                    </summary>
+                    <div className="border-t border-[var(--trc-border)] px-3 pb-3 pt-2.5">
+                      <p className="mb-2.5 text-[11px] leading-relaxed text-[var(--trc-ink-muted)]">
+                        {group.description}
+                      </p>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {group.links.map((item) => (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            onClick={() => setDrawerOpen(false)}
+                            className="flex min-h-10 items-center rounded-lg border border-[var(--trc-border)] bg-[var(--trc-bg)] px-2.5 py-2 text-[11px] font-bold leading-snug text-[var(--trc-ink-soft)] transition hover:border-[var(--trc-blue)] hover:text-[var(--trc-ink)]"
+                          >
+                            {item.label}
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  </details>
+                ))}
+              </nav>
 
               <button
                 type="button"
@@ -593,11 +530,11 @@ export function AppShell({
                 className="flex min-h-11 w-full items-center gap-2.5 rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface)] px-3.5 py-2.5 text-sm font-bold cursor-pointer"
               >
                 <Search className="h-4 w-4 text-[#5C8EFF]" />
-                Jump anywhere in TRC…
+                Search all TRC features
               </button>
             </div>
 
-            <div className="pt-4 mt-5 border-t border-[var(--trc-border)] space-y-3">
+            <div className="space-y-3 border-t border-[var(--trc-border)] p-4 sm:p-5">
               <ThemeSwitcher placement="top" align="left" />
               {currentUser ? (
                 <button

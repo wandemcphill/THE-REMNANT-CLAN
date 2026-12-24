@@ -39,17 +39,17 @@ begin
     'public.trc_p2p_create_order(uuid,numeric,numeric,text,text,jsonb)'::regprocedure
   ) into v_definition;
 
-  if position('substr(v_key, 1, 20)' in v_definition) = 0 then
-    raise exception 'Expected legacy P2P lock reference pattern was not found; aborting collision-safe reference migration';
+  if position('substr(v_key, 1, 20)' in v_definition) > 0 then
+    v_definition := replace(
+      v_definition,
+      'substr(v_key, 1, 20)',
+      'md5(v_key)'
+    );
+    execute v_definition;
+  elsif position('md5(v_key)' in v_definition) = 0
+        and v_definition ~* '(substr|substring|left)[[:space:]]*\([[:space:]]*v_key' then
+    raise exception 'Unexpected shortened P2P lock reference expression; refusing to continue';
   end if;
-
-  v_definition := replace(
-    v_definition,
-    'substr(v_key, 1, 20)',
-    'md5(v_key)'
-  );
-
-  execute v_definition;
 end;
 $migration$;
 
@@ -73,18 +73,17 @@ begin
     select pg_get_functiondef(v_target.signature::regprocedure)
       into v_definition;
 
-    if position(v_target.old_expression in v_definition) = 0 then
-      raise exception 'Expected shortened P2P reference pattern was not found in %',
+    if position(v_target.old_expression in v_definition) > 0 then
+      v_definition := replace(
+        v_definition,
+        v_target.old_expression,
+        'md5(v_order.idempotency_key)'
+      );
+      execute v_definition;
+    elsif v_definition ~* '(substr|substring|left)[[:space:]]*\([[:space:]]*v_order\.idempotency_key' then
+      raise exception 'Unexpected shortened P2P reference expression in %',
         v_target.signature;
     end if;
-
-    v_definition := replace(
-      v_definition,
-      v_target.old_expression,
-      'md5(v_order.idempotency_key)'
-    );
-
-    execute v_definition;
   end loop;
 end;
 $migration$;

@@ -24,6 +24,7 @@ import type {
   QuizPackMetadata,
 } from "@/lib/quiz-packs/types";
 import { StatusBanner } from "@/components/ui/StatePrimitives";
+import { QuizPackStickerCover } from "@/components/quizzes/QuizPackStickerCover";
 
 interface PracticeQuestionClient {
   id: string;
@@ -613,9 +614,10 @@ export function QuizPackPracticeStudio() {
             {filteredPacks.map((pack) => (
               <article
                 key={pack.id}
-                className="flex flex-col justify-between rounded-2xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] p-4 space-y-3 hover:border-[var(--trc-flame)]/45 transition-colors"
+                className="flex flex-col justify-between rounded-2xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] p-3.5 space-y-3 hover:border-[var(--trc-flame)]/45 transition-colors"
               >
-                <div className="space-y-1.5">
+                <QuizPackStickerCover pack={pack} />
+                <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="rounded-full border border-[var(--trc-border)] bg-[var(--trc-surface)] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[var(--trc-ink-soft)]">
                       {pack.badge}
@@ -630,6 +632,19 @@ export function QuizPackPracticeStudio() {
                   <p className="text-xs text-[var(--trc-ink-muted)] leading-relaxed">
                     {pack.description}
                   </p>
+                  <div className="space-y-1.5 pt-1">
+                    <p className="text-[9px] font-black uppercase tracking-[0.16em] text-[var(--trc-flame)]">
+                      What you can practise
+                    </p>
+                    <ul className="space-y-1">
+                      {pack.highlights.map((highlight) => (
+                        <li key={highlight} className="flex items-start gap-2 text-[10px] leading-relaxed text-[var(--trc-ink-soft)]">
+                          <span aria-hidden="true" className="mt-0.5 text-[var(--trc-mint)]">✦</span>
+                          <span>{highlight}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
 
                 <button

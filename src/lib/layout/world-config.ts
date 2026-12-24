@@ -105,6 +105,7 @@ export interface NavLinkSpec {
   label: string;
   shortLabel?: string;
   matchPrefixes?: readonly string[];
+  excludePrefixes?: readonly string[];
   exact?: boolean;
 }
 
@@ -138,46 +139,70 @@ export const CLAN_PILLAR_LINKS: readonly NavLinkSpec[] =
     matchPrefixes: dest.matchPrefixes,
   }));
 
+/**
+ * Compact Stage sidebar: users enter each feature family here, then choose an
+ * individual game or show from its dedicated hub.
+ */
 export const STAGE_RAIL_LINKS: readonly NavLinkSpec[] = [
-  { href: "/games", label: "All Games", shortLabel: "Games", exact: true },
-  { href: "/host", label: "Platform Host", shortLabel: "Host", exact: true },
-  { href: "/live", label: "Live Chat", shortLabel: "Live", exact: true },
-  { href: "/chase", label: "Chase Game", shortLabel: "Chase" },
-  { href: "/arena", label: "Quiz Arena", shortLabel: "Arena", exact: true },
-  { href: "/arena/drop-zone", label: "Drop Zone", shortLabel: "Drop" },
-  { href: "/property-tycoon", label: "Property Tycoon", shortLabel: "Tycoon" },
-  { href: "/ludo", label: "Ludo 3D", shortLabel: "Ludo" },
-  { href: "/games/trc-quiz-arena", label: "TRC Quiz Arena", shortLabel: "QuizShow" },
-  { href: "/games/whot-arena", label: "WHOT ARENA", shortLabel: "Whot" },
-  { href: "/games/scrabble", label: "Scrabble", shortLabel: "Scrabble" },
-  { href: "/games/checkers", label: "Checkers", shortLabel: "Checkers" },
-  { href: "/penalty-clash", label: "Penalty Clash", shortLabel: "Penalty" },
-  { href: "/leaderboards", label: "Rankings", shortLabel: "Ranks" },
-  { href: "/live/stage", label: "TV Stage", shortLabel: "Stage" },
+  {
+    href: "/games",
+    label: "Games Hub",
+    shortLabel: "Games",
+    matchPrefixes: [
+      "/games",
+      "/danfo",
+      "/japa",
+      "/ludo",
+      "/property-tycoon",
+      "/penalty-clash",
+      "/arena/drop-zone",
+    ],
+  },
+  {
+    href: "/quizzes",
+    label: "Quiz & Trivia",
+    shortLabel: "Quiz",
+    matchPrefixes: ["/quizzes", "/quiz", "/chase", "/arena"],
+    excludePrefixes: ["/arena/drop-zone"],
+  },
+  { href: "/live", label: "LIVE Companion", shortLabel: "LIVE", exact: true },
+  { href: "/live/stage", label: "TV Stage", shortLabel: "Stage", exact: true },
   { href: "/battles", label: "Box Games", shortLabel: "Boxes" },
-  { href: "/quizzes", label: "Quiz Hub", shortLabel: "Quiz" },
-  { href: "/giveaways", label: "Giveaways", shortLabel: "Prizes" },
-  { href: "/missions", label: "Daily Tasks", shortLabel: "Tasks" },
-  { href: "/recap", label: "Nightly Recap", shortLabel: "Recap" },
+  {
+    href: "/giveaways",
+    label: "Rewards & Tasks",
+    shortLabel: "Rewards",
+    matchPrefixes: ["/giveaways", "/missions", "/recap"],
+  },
+  { href: "/leaderboards", label: "Rankings", shortLabel: "Ranks" },
 ];
 
+/**
+ * The Vault rail is intentionally task-led rather than a second copy of the
+ * complete money feature directory. Individual wallet actions stay inside
+ * Wallet; approved traders receive their separate console below.
+ */
 export const VAULT_RAIL_LINKS: readonly NavLinkSpec[] = [
   {
     href: "/marketplace/buy",
     label: "Buy & Sell Coin",
     matchPrefixes: ["/marketplace", "/coins"],
   },
-  { href: "/raffle", label: "Weekly Raffle", matchPrefixes: ["/raffle"] },
-  { href: "/active-giveaways", label: "Active Giveaways & Raffles", matchPrefixes: ["/active-giveaways"] },
-  { href: "/ajo", label: "Ajo / Isusu", matchPrefixes: ["/ajo", "/rooms"] },
-  { href: "/wallet", label: "My Wallet", matchPrefixes: ["/wallet"], exact: true },
-  { href: "/wallet/claim", label: "Daily Free Coins", matchPrefixes: ["/wallet/claim"] },
   {
-    href: "/wallet/campaigns",
-    label: "Bonus Tasks",
-    matchPrefixes: ["/wallet/campaigns", "/campaigns"],
+    href: "/wallet",
+    label: "My Wallet",
+    matchPrefixes: ["/wallet", "/cashout", "/referrals", "/campaigns"],
   },
-  { href: "/referrals", label: "Invite Friends", matchPrefixes: ["/referrals"] },
+  {
+    href: "/raffle",
+    label: "Raffles & Rewards",
+    matchPrefixes: ["/raffle", "/active-giveaways"],
+  },
+  {
+    href: "/ajo",
+    label: "Ajo / Isusu",
+    matchPrefixes: ["/ajo", "/rooms"],
+  },
 ];
 
 export const TRADER_RAIL_LINKS: readonly NavLinkSpec[] = [
@@ -202,6 +227,9 @@ export function isNavLinkActive(pathname: string, item: NavLinkSpec): boolean {
   }
   if (item.href === "/" && (!item.matchPrefixes || item.matchPrefixes.length === 1)) {
     return clean === "/";
+  }
+  if (item.excludePrefixes?.some((prefix) => matchesPrefix(clean, prefix))) {
+    return false;
   }
   const prefixes = item.matchPrefixes ?? [item.href];
   return prefixes.some((p) => (p === "/" ? clean === "/" : matchesPrefix(clean, p)));
