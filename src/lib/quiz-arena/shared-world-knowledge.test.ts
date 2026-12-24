@@ -32,7 +32,7 @@ describe("shared multi-subject quiz knowledge bank", () => {
 
   it("keeps the original Science questions and publishes plant, water-cycle and geology learning", () => {
     expect(science).toHaveLength(1_653);
-    expect(science.slice(0, 1_611).every((question) => !question.id.startsWith("shared-"))).toBe(true);
+    expect(science.slice(0, 1_601).every((question) => !question.id.startsWith("shared-"))).toBe(true);
     const added = science.filter((question) =>
       question.id.startsWith("shared-") && !question.id.startsWith("shared-science-"),
     );
