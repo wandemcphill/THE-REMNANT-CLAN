@@ -8,11 +8,13 @@ import {
 } from "@/lib/quiz-packs/data/nigeria-facts";
 import { INVENTIONS, LANDMARKS } from "@/lib/quiz-packs/data/sports-arts-finance-law-gk";
 import type { CanonicalPackQuestion } from "@/lib/quiz-packs/types";
+import { generateSharedWorldKnowledgeQuestion } from "@/lib/quiz-packs/generators/shared-world-knowledge";
 
 /**
  * Generates any of the 52,000 World Geography & Nations questions (0..51,999).
  */
 export function generateGeographyQuestion(index: number): CanonicalPackQuestion {
+  if (index >= 52_000) return generateSharedWorldKnowledgeQuestion("world_geography", index - 52_000);
   const bucket = index % 5;
   const k = Math.floor(index / 5);
   const n = COUNTRIES_FACTS.length;
@@ -427,6 +429,7 @@ export function generateNaijaCultureQuestion(index: number): CanonicalPackQuesti
  * Generates any of the 28,000 General Knowledge & World Trivia questions (0..27,999).
  */
 export function generateGeneralKnowledgeQuestion(index: number): CanonicalPackQuestion {
+  if (index >= 28_000) return generateSharedWorldKnowledgeQuestion("general_knowledge", index - 28_000);
   const bucket = index % 4;
   const k = Math.floor(index / 4);
 
