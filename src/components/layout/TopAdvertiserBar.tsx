@@ -14,8 +14,9 @@ import {
   Home,
   Gamepad2,
   Radio,
-  Users,
   HeartHandshake,
+  PiggyBank,
+  Ticket,
   Compass,
 } from "lucide-react";
 import { TrcLogo } from "@/components/brand/TrcLogo";
@@ -40,7 +41,8 @@ const PRIMARY_NAV_ICONS: Record<PrimaryShellNavId, typeof Home> = {
   play: Gamepad2,
   live: Radio,
   connections: HeartHandshake,
-  community: Users,
+  ajo: PiggyBank,
+  raffle: Ticket,
   wallet: Wallet,
 };
 
