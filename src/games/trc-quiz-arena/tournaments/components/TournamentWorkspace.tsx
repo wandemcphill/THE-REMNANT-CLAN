@@ -122,6 +122,7 @@ export const TournamentWorkspace: React.FC<TournamentWorkspaceProps> = ({
   questionHistoryService,
   initialRoomSlug,
   initialSpectateToken,
+  lockedCategory,
   onClearRoomRoute,
   onExitTournaments,
 }) => {
