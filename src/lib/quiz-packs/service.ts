@@ -34,6 +34,7 @@ import {
   generatePhysicsQuestion,
 } from "@/lib/quiz-packs/generators/science-tech";
 import { createSeededRng } from "@/lib/quiz-packs/prng";
+import { getSharedWorldKnowledgeQuestionCount } from "@/lib/quiz-packs/generators/shared-world-knowledge";
 import type {
   CanonicalPackQuestion,
   DrawPackQuestionsInput,
@@ -119,7 +120,14 @@ export function drawPackQuestions(
   for (let attempt = 0; attempt < maxAttempts && out.length < count; attempt += 1) {
     const packId = packIds[(attempt + Math.floor(rng() * packIds.length)) % packIds.length];
     const packSize = QUIZ_PACK_COUNTS[packId];
-    const idx = Math.floor(rng() * packSize);
+    const sharedCount = getSharedWorldKnowledgeQuestionCount(packId);
+    const basePackSize = Math.max(1, packSize - sharedCount);
+    // Curated learning facts are intentionally weighted into rounds instead of
+    // disappearing inside a tiny tail of hundreds of thousands of generated slots.
+    const chooseSharedFact = sharedCount > 0 && rng() < 0.18;
+    const idx = chooseSharedFact
+      ? basePackSize + Math.floor(rng() * sharedCount)
+      : Math.floor(rng() * basePackSize);
     const q = getPackQuestionAt(packId, idx);
 
     if (difficulty !== "mixed" && q.difficulty !== difficulty) {
