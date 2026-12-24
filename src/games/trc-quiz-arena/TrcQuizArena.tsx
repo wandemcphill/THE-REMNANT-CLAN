@@ -2042,6 +2042,7 @@ export const TrcQuizArena: React.FC<TrcQuizArenaHostProps> = ({
           onOpenProfileStudio={handleOpenProfileStudio}
           onOpenCountriesExplorer={() => setShowCountriesExplorer(true)}
           onEnterStudio={handleStartShow}
+          lockedCategory={lockedCategory}
           onBack={() => dispatch({ type: 'BACK_TO_MODE_SELECT' })}
         />
       ) : state.phase === 'CATEGORY_SELECT' ? (
