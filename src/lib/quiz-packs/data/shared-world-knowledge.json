@@ -1,0 +1,1970 @@
+[
+  {
+    "id": "young-goat-kid",
+    "domain": "baby",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is a young goat called?",
+    "answer": "Kid",
+    "distractors": [
+      "Lamb",
+      "Calf",
+      "Foal"
+    ],
+    "explanation": "A young goat is called a kid. The word is also used for young ibex.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-young",
+    "topic": "Animal Young Names",
+    "sourceId": "vca-baby-animals",
+    "sourceRecordId": "young-goat-kid",
+    "sourceLabel": "VCA Animal Hospitals"
+  },
+  {
+    "id": "young-kangaroo-joey",
+    "domain": "baby",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is a baby kangaroo called?",
+    "answer": "Joey",
+    "distractors": [
+      "Cub",
+      "Calf",
+      "Pup"
+    ],
+    "explanation": "A young kangaroo is called a joey. Joey is also used for other marsupials, including koalas.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-young",
+    "topic": "Animal Young Names",
+    "sourceId": "san-diego-zoo-baby-talk",
+    "sourceRecordId": "young-kangaroo-joey",
+    "sourceLabel": "San Diego Zoo Wildlife Explorers"
+  },
+  {
+    "id": "young-deer-fawn",
+    "domain": "baby",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is a young deer called?",
+    "answer": "Fawn",
+    "distractors": [
+      "Lamb",
+      "Kid",
+      "Foal"
+    ],
+    "explanation": "A young deer is called a fawn; the term is also used for the young of several related hoofed mammals.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-young",
+    "topic": "Animal Young Names",
+    "sourceId": "vca-baby-animals",
+    "sourceRecordId": "young-deer-fawn",
+    "sourceLabel": "VCA Animal Hospitals"
+  },
+  {
+    "id": "young-swan-cygnet",
+    "domain": "baby",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is a young swan called?",
+    "answer": "Cygnet",
+    "distractors": [
+      "Gosling",
+      "Duckling",
+      "Owlet"
+    ],
+    "explanation": "A young swan is called a cygnet, a word used specifically for young swans.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-young",
+    "topic": "Animal Young Names",
+    "sourceId": "vca-baby-animals",
+    "sourceRecordId": "young-swan-cygnet",
+    "sourceLabel": "VCA Animal Hospitals"
+  },
+  {
+    "id": "young-owl-owlet",
+    "domain": "baby",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is a young owl called?",
+    "answer": "Owlet",
+    "distractors": [
+      "Eaglet",
+      "Gosling",
+      "Cygnet"
+    ],
+    "explanation": "A young owl is called an owlet. It is more specific than the general word chick.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-young",
+    "topic": "Animal Young Names",
+    "sourceId": "vca-baby-animals",
+    "sourceRecordId": "young-owl-owlet",
+    "sourceLabel": "VCA Animal Hospitals"
+  },
+  {
+    "id": "young-echidna-puggle",
+    "domain": "baby",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "What is a baby echidna called?",
+    "answer": "Puggle",
+    "distractors": [
+      "Joey",
+      "Cub",
+      "Pup"
+    ],
+    "explanation": "A baby echidna is called a puggle. Echidnas are egg-laying mammals known as monotremes.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-young",
+    "topic": "Animal Young Names",
+    "sourceId": "san-diego-zoo-baby-talk",
+    "sourceRecordId": "young-echidna-puggle",
+    "sourceLabel": "San Diego Zoo Wildlife Explorers"
+  },
+  {
+    "id": "young-llama-cria",
+    "domain": "baby",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "What is a young llama called?",
+    "answer": "Cria",
+    "distractors": [
+      "Foal",
+      "Calf",
+      "Kid"
+    ],
+    "explanation": "A young llama is called a cria; the same term is used for young alpacas and vicuñas.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-young",
+    "topic": "Animal Young Names",
+    "sourceId": "vca-baby-animals",
+    "sourceRecordId": "young-llama-cria",
+    "sourceLabel": "VCA Animal Hospitals"
+  },
+  {
+    "id": "young-hippo-calf",
+    "domain": "baby",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is a baby hippopotamus called?",
+    "answer": "Calf",
+    "distractors": [
+      "Cub",
+      "Foal",
+      "Kid"
+    ],
+    "explanation": "A baby hippopotamus is called a calf, as are the young of several other large mammals.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-young",
+    "topic": "Animal Young Names",
+    "sourceId": "san-diego-zoo-baby-talk",
+    "sourceRecordId": "young-hippo-calf",
+    "sourceLabel": "San Diego Zoo Wildlife Explorers"
+  },
+  {
+    "id": "young-rhino-calf",
+    "domain": "baby",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is a baby rhinoceros called?",
+    "answer": "Calf",
+    "distractors": [
+      "Fawn",
+      "Cub",
+      "Foal"
+    ],
+    "explanation": "A young rhinoceros is called a calf. Calf is not a term limited to cattle.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-young",
+    "topic": "Animal Young Names",
+    "sourceId": "san-diego-zoo-baby-talk",
+    "sourceRecordId": "young-rhino-calf",
+    "sourceLabel": "San Diego Zoo Wildlife Explorers"
+  },
+  {
+    "id": "young-elephant-calf",
+    "domain": "baby",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is a baby elephant called?",
+    "answer": "Calf",
+    "distractors": [
+      "Cub",
+      "Kid",
+      "Lamb"
+    ],
+    "explanation": "A baby elephant is called a calf. Elephant calves depend on their herd for protection and learning.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-young",
+    "topic": "Animal Young Names",
+    "sourceId": "fort-wayne-zoo-education",
+    "sourceRecordId": "young-elephant-calf",
+    "sourceLabel": "Fort Wayne Children's Zoo Education"
+  },
+  {
+    "id": "young-tiger-cub",
+    "domain": "baby",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is a young tiger called?",
+    "answer": "Cub",
+    "distractors": [
+      "Calf",
+      "Pup",
+      "Foal"
+    ],
+    "explanation": "A young tiger is called a cub. The same term is commonly used for young lions and bears.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-young",
+    "topic": "Animal Young Names",
+    "sourceId": "san-diego-zoo-baby-talk",
+    "sourceRecordId": "young-tiger-cub",
+    "sourceLabel": "San Diego Zoo Wildlife Explorers"
+  },
+  {
+    "id": "young-horse-foal",
+    "domain": "baby",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is a young horse called before it is fully grown?",
+    "answer": "Foal",
+    "distractors": [
+      "Lamb",
+      "Calf",
+      "Kid"
+    ],
+    "explanation": "A young horse is a foal. Colt and filly are more specific terms for a young male and young female horse.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-young",
+    "topic": "Animal Young Names",
+    "sourceId": "fort-wayne-zoo-education",
+    "sourceRecordId": "young-horse-foal",
+    "sourceLabel": "Fort Wayne Children's Zoo Education"
+  },
+  {
+    "id": "young-sheep-lamb",
+    "domain": "baby",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is a young sheep called?",
+    "answer": "Lamb",
+    "distractors": [
+      "Kid",
+      "Calf",
+      "Fawn"
+    ],
+    "explanation": "A young sheep is called a lamb.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-young",
+    "topic": "Animal Young Names",
+    "sourceId": "fort-wayne-zoo-education",
+    "sourceRecordId": "young-sheep-lamb",
+    "sourceLabel": "Fort Wayne Children's Zoo Education"
+  },
+  {
+    "id": "young-goose-gosling",
+    "domain": "baby",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is a young goose called?",
+    "answer": "Gosling",
+    "distractors": [
+      "Duckling",
+      "Cygnet",
+      "Chick"
+    ],
+    "explanation": "A young goose is called a gosling. A young swan is called a cygnet.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-young",
+    "topic": "Animal Young Names",
+    "sourceId": "fort-wayne-zoo-education",
+    "sourceRecordId": "young-goose-gosling",
+    "sourceLabel": "Fort Wayne Children's Zoo Education"
+  },
+  {
+    "id": "young-duck-duckling",
+    "domain": "baby",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is a young duck called?",
+    "answer": "Duckling",
+    "distractors": [
+      "Gosling",
+      "Owlet",
+      "Cygnet"
+    ],
+    "explanation": "A young duck is called a duckling. Gosling refers to a young goose.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-young",
+    "topic": "Animal Young Names",
+    "sourceId": "fort-wayne-zoo-education",
+    "sourceRecordId": "young-duck-duckling",
+    "sourceLabel": "Fort Wayne Children's Zoo Education"
+  },
+  {
+    "id": "young-frog-tadpole",
+    "domain": "baby",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is the aquatic larval stage of a frog commonly called?",
+    "answer": "Tadpole",
+    "distractors": [
+      "Caterpillar",
+      "Nymph",
+      "Hatchling"
+    ],
+    "explanation": "A frog begins life as a tadpole, usually with a tail and gills, before metamorphosis.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-young",
+    "topic": "Animal Young Names",
+    "sourceId": "animal-diversity-web",
+    "sourceRecordId": "young-frog-tadpole",
+    "sourceLabel": "Animal Diversity Web"
+  },
+  {
+    "id": "young-butterfly-caterpillar",
+    "domain": "baby",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is the larval stage of a butterfly commonly called?",
+    "answer": "Caterpillar",
+    "distractors": [
+      "Tadpole",
+      "Nymph",
+      "Gosling"
+    ],
+    "explanation": "A butterfly's larva is a caterpillar. It later forms a pupa before emerging as an adult.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-young",
+    "topic": "Animal Young Names",
+    "sourceId": "animal-diversity-web",
+    "sourceRecordId": "young-butterfly-caterpillar",
+    "sourceLabel": "Animal Diversity Web"
+  },
+  {
+    "id": "young-bat-pup",
+    "domain": "baby",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is a baby bat commonly called?",
+    "answer": "Pup",
+    "distractors": [
+      "Cub",
+      "Kit",
+      "Chick"
+    ],
+    "explanation": "A young bat is commonly called a pup. Bats are mammals and mothers feed their young with milk.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-young",
+    "topic": "Animal Young Names",
+    "sourceId": "fort-wayne-zoo-education",
+    "sourceRecordId": "young-bat-pup",
+    "sourceLabel": "Fort Wayne Children's Zoo Education"
+  },
+  {
+    "id": "young-seal-pup",
+    "domain": "baby",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is a baby seal commonly called?",
+    "answer": "Pup",
+    "distractors": [
+      "Calf",
+      "Cub",
+      "Foal"
+    ],
+    "explanation": "A baby seal is commonly called a pup. Seals are marine mammals, not fish.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-young",
+    "topic": "Animal Young Names",
+    "sourceId": "fort-wayne-zoo-education",
+    "sourceRecordId": "young-seal-pup",
+    "sourceLabel": "Fort Wayne Children's Zoo Education"
+  },
+  {
+    "id": "young-zebra-foal",
+    "domain": "baby",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is a young zebra called?",
+    "answer": "Foal",
+    "distractors": [
+      "Calf",
+      "Fawn",
+      "Lamb"
+    ],
+    "explanation": "A young zebra is called a foal, the same general term used for a young horse or donkey.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-young",
+    "topic": "Animal Young Names",
+    "sourceId": "fort-wayne-zoo-education",
+    "sourceRecordId": "young-zebra-foal",
+    "sourceLabel": "Fort Wayne Children's Zoo Education"
+  },
+  {
+    "id": "young-camel-calf",
+    "domain": "baby",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is a baby camel called?",
+    "answer": "Calf",
+    "distractors": [
+      "Kid",
+      "Foal",
+      "Cub"
+    ],
+    "explanation": "A young camel is called a calf. Camels are mammals adapted to arid environments.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-young",
+    "topic": "Animal Young Names",
+    "sourceId": "fort-wayne-zoo-education",
+    "sourceRecordId": "young-camel-calf",
+    "sourceLabel": "Fort Wayne Children's Zoo Education"
+  },
+  {
+    "id": "young-giraffe-calf",
+    "domain": "baby",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is a baby giraffe called?",
+    "answer": "Calf",
+    "distractors": [
+      "Fawn",
+      "Foal",
+      "Cub"
+    ],
+    "explanation": "A baby giraffe is called a calf. Newborn giraffes are able to stand soon after birth.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-young",
+    "topic": "Animal Young Names",
+    "sourceId": "fort-wayne-zoo-education",
+    "sourceRecordId": "young-giraffe-calf",
+    "sourceLabel": "Fort Wayne Children's Zoo Education"
+  },
+  {
+    "id": "young-pig-piglet",
+    "domain": "baby",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is a young pig called?",
+    "answer": "Piglet",
+    "distractors": [
+      "Lamb",
+      "Kid",
+      "Calf"
+    ],
+    "explanation": "A young pig is called a piglet. A litter is the group of piglets born to one sow at a time.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-young",
+    "topic": "Animal Young Names",
+    "sourceId": "fort-wayne-zoo-education",
+    "sourceRecordId": "young-pig-piglet",
+    "sourceLabel": "Fort Wayne Children's Zoo Education"
+  },
+  {
+    "id": "young-chicken-chick",
+    "domain": "baby",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is a newly hatched chicken called?",
+    "answer": "Chick",
+    "distractors": [
+      "Gosling",
+      "Duckling",
+      "Cygnet"
+    ],
+    "explanation": "A newly hatched chicken is called a chick. The word is also used more broadly for young birds.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-young",
+    "topic": "Animal Young Names",
+    "sourceId": "fort-wayne-zoo-education",
+    "sourceRecordId": "young-chicken-chick",
+    "sourceLabel": "Fort Wayne Children's Zoo Education"
+  },
+  {
+    "id": "young-fish-fry",
+    "domain": "baby",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is a very young fish commonly called after it begins feeding independently?",
+    "answer": "Fry",
+    "distractors": [
+      "Tadpole",
+      "Caterpillar",
+      "Gosling"
+    ],
+    "explanation": "Fry is a common term for young fish after they have used up the yolk sac and begin feeding.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-young",
+    "topic": "Animal Young Names",
+    "sourceId": "animal-diversity-web",
+    "sourceRecordId": "young-fish-fry",
+    "sourceLabel": "Animal Diversity Web"
+  },
+  {
+    "id": "young-turtle-hatchling",
+    "domain": "baby",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is a baby turtle that has just emerged from its egg called?",
+    "answer": "Hatchling",
+    "distractors": [
+      "Tadpole",
+      "Fledgling",
+      "Cygnet"
+    ],
+    "explanation": "A young turtle that has just emerged from its egg is a hatchling.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-young",
+    "topic": "Animal Young Names",
+    "sourceId": "animal-diversity-web",
+    "sourceRecordId": "young-turtle-hatchling",
+    "sourceLabel": "Animal Diversity Web"
+  },
+  {
+    "id": "young-rabbit-kit",
+    "domain": "baby",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is a young rabbit commonly called?",
+    "answer": "Kit",
+    "distractors": [
+      "Pup",
+      "Fawn",
+      "Chick"
+    ],
+    "explanation": "A young rabbit is commonly called a kit or kitten. Kit is also used for the young of some other mammals.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-young",
+    "topic": "Animal Young Names",
+    "sourceId": "fort-wayne-zoo-education",
+    "sourceRecordId": "young-rabbit-kit",
+    "sourceLabel": "Fort Wayne Children's Zoo Education"
+  },
+  {
+    "id": "young-alligator-hatchling",
+    "domain": "baby",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is a newly emerged young alligator called?",
+    "answer": "Hatchling",
+    "distractors": [
+      "Tadpole",
+      "Cygnet",
+      "Cub"
+    ],
+    "explanation": "A young alligator that has emerged from its egg is called a hatchling; it is a reptile, not an amphibian.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-young",
+    "topic": "Animal Young Names",
+    "sourceId": "animal-diversity-web",
+    "sourceRecordId": "young-alligator-hatchling",
+    "sourceLabel": "Animal Diversity Web"
+  },
+  {
+    "id": "group-elephants-herd",
+    "domain": "group",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is a commonly used English collective noun for a group of elephants?",
+    "answer": "Herd",
+    "distractors": [
+      "Pride",
+      "Pack",
+      "Pod"
+    ],
+    "explanation": "A group of elephants is commonly called a herd. Herds are usually organised around related females and their young.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-groups",
+    "topic": "Animal Collective Nouns",
+    "sourceId": "animal-collective-nouns",
+    "sourceRecordId": "group-elephants-herd",
+    "sourceLabel": "The Handy Science Answer Book — Animal Groups"
+  },
+  {
+    "id": "group-lions-pride",
+    "domain": "group",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is a commonly used English collective noun for a group of lions?",
+    "answer": "Pride",
+    "distractors": [
+      "Herd",
+      "Pack",
+      "Colony"
+    ],
+    "explanation": "A group of lions is commonly called a pride. A pride often includes related females, cubs and resident males.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-groups",
+    "topic": "Animal Collective Nouns",
+    "sourceId": "animal-collective-nouns",
+    "sourceRecordId": "group-lions-pride",
+    "sourceLabel": "The Handy Science Answer Book — Animal Groups"
+  },
+  {
+    "id": "group-wolves-pack",
+    "domain": "group",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is a commonly used English collective noun for a group of wolves?",
+    "answer": "Pack",
+    "distractors": [
+      "Pride",
+      "Pod",
+      "Herd"
+    ],
+    "explanation": "A group of wolves is commonly called a pack. Pack members cooperate in territory defence and often hunting.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-groups",
+    "topic": "Animal Collective Nouns",
+    "sourceId": "animal-collective-nouns",
+    "sourceRecordId": "group-wolves-pack",
+    "sourceLabel": "The Handy Science Answer Book — Animal Groups"
+  },
+  {
+    "id": "group-dolphins-pod",
+    "domain": "group",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is a commonly used English collective noun for a group of dolphins?",
+    "answer": "Pod",
+    "distractors": [
+      "Herd",
+      "Pride",
+      "Colony"
+    ],
+    "explanation": "A group of dolphins is commonly called a pod. Pods can cooperate while travelling, feeding and protecting one another.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-groups",
+    "topic": "Animal Collective Nouns",
+    "sourceId": "animal-collective-nouns",
+    "sourceRecordId": "group-dolphins-pod",
+    "sourceLabel": "The Handy Science Answer Book — Animal Groups"
+  },
+  {
+    "id": "group-geese-gaggle",
+    "domain": "group",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which traditional collective noun is often used for geese gathered on the ground?",
+    "answer": "Gaggle",
+    "distractors": [
+      "Pride",
+      "Pod",
+      "Troop"
+    ],
+    "explanation": "Gaggle is a traditional term for geese on the ground; a group in flight may be described with other terms.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-groups",
+    "topic": "Animal Collective Nouns",
+    "sourceId": "animal-collective-nouns",
+    "sourceRecordId": "group-geese-gaggle",
+    "sourceLabel": "The Handy Science Answer Book — Animal Groups"
+  },
+  {
+    "id": "group-ants-colony",
+    "domain": "group",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is the organised social group in which many ants live called?",
+    "answer": "Colony",
+    "distractors": [
+      "Herd",
+      "Pack",
+      "Pride"
+    ],
+    "explanation": "Many ants live in colonies with specialised roles. A colony may contain queens, workers and, at certain times, males.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-groups",
+    "topic": "Animal Collective Nouns",
+    "sourceId": "animal-collective-nouns",
+    "sourceRecordId": "group-ants-colony",
+    "sourceLabel": "The Handy Science Answer Book — Animal Groups"
+  },
+  {
+    "id": "group-bees-swarm",
+    "domain": "group",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is a large moving group of honeybees leaving a hive to establish a new home commonly called?",
+    "answer": "Swarm",
+    "distractors": [
+      "Herd",
+      "Pride",
+      "Pod"
+    ],
+    "explanation": "A swarm is a group of honeybees moving together, often when part of a colony leaves to establish a new nest.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-groups",
+    "topic": "Animal Collective Nouns",
+    "sourceId": "animal-collective-nouns",
+    "sourceRecordId": "group-bees-swarm",
+    "sourceLabel": "The Handy Science Answer Book — Animal Groups"
+  },
+  {
+    "id": "group-fish-school",
+    "domain": "group",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is a coordinated group of fish swimming together commonly called?",
+    "answer": "School",
+    "distractors": [
+      "Pack",
+      "Troop",
+      "Pride"
+    ],
+    "explanation": "A coordinated group of fish swimming together is commonly called a school. Shoal is another accepted term for a group of fish.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-groups",
+    "topic": "Animal Collective Nouns",
+    "sourceId": "animal-collective-nouns",
+    "sourceRecordId": "group-fish-school",
+    "sourceLabel": "The Handy Science Answer Book — Animal Groups"
+  },
+  {
+    "id": "group-baboons-troop",
+    "domain": "group",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is a commonly used collective noun for a group of baboons?",
+    "answer": "Troop",
+    "distractors": [
+      "Herd",
+      "Pod",
+      "Pride"
+    ],
+    "explanation": "A group of baboons is commonly called a troop. Baboons live in complex social groups with established relationships.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-groups",
+    "topic": "Animal Collective Nouns",
+    "sourceId": "animal-collective-nouns",
+    "sourceRecordId": "group-baboons-troop",
+    "sourceLabel": "The Handy Science Answer Book — Animal Groups"
+  },
+  {
+    "id": "group-gorillas-band",
+    "domain": "group",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "What is one commonly used collective noun for a social group of gorillas?",
+    "answer": "Band",
+    "distractors": [
+      "Pod",
+      "Pride",
+      "School"
+    ],
+    "explanation": "A social group of gorillas is often called a band or troop. Groups are generally organised around a dominant silverback.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-groups",
+    "topic": "Animal Collective Nouns",
+    "sourceId": "animal-collective-nouns",
+    "sourceRecordId": "group-gorillas-band",
+    "sourceLabel": "The Handy Science Answer Book — Animal Groups"
+  },
+  {
+    "id": "group-kangaroos-mob",
+    "domain": "group",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is a commonly used Australian English collective noun for a group of kangaroos?",
+    "answer": "Mob",
+    "distractors": [
+      "Pride",
+      "Colony",
+      "Pod"
+    ],
+    "explanation": "Mob is a common Australian English term for a group of kangaroos. Other group terms also appear in English references.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-groups",
+    "topic": "Animal Collective Nouns",
+    "sourceId": "animal-collective-nouns",
+    "sourceRecordId": "group-kangaroos-mob",
+    "sourceLabel": "The Handy Science Answer Book — Animal Groups"
+  },
+  {
+    "id": "group-zebras-herd",
+    "domain": "group",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What is a commonly used collective noun for a group of zebras?",
+    "answer": "Herd",
+    "distractors": [
+      "Pack",
+      "Pride",
+      "Pod"
+    ],
+    "explanation": "A group of zebras is commonly called a herd. Herd living helps zebras detect predators and maintain social bonds.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-groups",
+    "topic": "Animal Collective Nouns",
+    "sourceId": "animal-collective-nouns",
+    "sourceRecordId": "group-zebras-herd",
+    "sourceLabel": "The Handy Science Answer Book — Animal Groups"
+  },
+  {
+    "id": "biology-kangaroo-marsupial",
+    "domain": "biology",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Kangaroos, koalas and wombats belong to which major group of mammals?",
+    "answer": "Marsupials",
+    "distractors": [
+      "Primates",
+      "Rodents",
+      "Monotremes"
+    ],
+    "explanation": "These animals are marsupials. Their young are born at an early stage of development and continue growing while attached to a teat, usually in a pouch.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-biology",
+    "topic": "Animal Biology & Ecology",
+    "sourceRecordId": "biology-kangaroo-marsupial"
+  },
+  {
+    "id": "biology-bat-mammal",
+    "domain": "biology",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "A bat flies like a bird. Which animal class does it actually belong to?",
+    "answer": "Mammals",
+    "distractors": [
+      "Birds",
+      "Reptiles",
+      "Insects"
+    ],
+    "explanation": "Bats are mammals: they have hair or fur and mothers nourish their young with milk. Flight alone does not make an animal a bird.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-biology",
+    "topic": "Animal Biology & Ecology",
+    "sourceRecordId": "biology-bat-mammal"
+  },
+  {
+    "id": "biology-whale-breathing",
+    "domain": "biology",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Whales live in water, but what do they use to breathe?",
+    "answer": "Lungs",
+    "distractors": [
+      "Gills",
+      "Skin alone",
+      "Tracheal tubes"
+    ],
+    "explanation": "Whales are mammals and breathe air with lungs. They must surface to breathe through their blowholes.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-biology",
+    "topic": "Animal Biology & Ecology",
+    "sourceRecordId": "biology-whale-breathing"
+  },
+  {
+    "id": "biology-insect-legs",
+    "domain": "biology",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "How many legs do adult insects normally have?",
+    "answer": "Six",
+    "distractors": [
+      "Four",
+      "Eight",
+      "Ten"
+    ],
+    "explanation": "Adult insects have six legs, arranged as three pairs attached to the thorax.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-biology",
+    "topic": "Animal Biology & Ecology",
+    "sourceRecordId": "biology-insect-legs"
+  },
+  {
+    "id": "biology-spider-arachnid",
+    "domain": "biology",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Spiders are not insects. To which invertebrate group do they belong?",
+    "answer": "Arachnids",
+    "distractors": [
+      "Crustaceans",
+      "Molluscs",
+      "Annelids"
+    ],
+    "explanation": "Spiders are arachnids, a group that also includes scorpions, ticks and mites. Adult spiders have eight legs.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-biology",
+    "topic": "Animal Biology & Ecology",
+    "sourceRecordId": "biology-spider-arachnid"
+  },
+  {
+    "id": "biology-shark-skeleton",
+    "domain": "biology",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What material makes up most of a shark's internal skeleton?",
+    "answer": "Cartilage",
+    "distractors": [
+      "Bone",
+      "Chitin",
+      "Calcium shell"
+    ],
+    "explanation": "A shark's skeleton is made mainly of cartilage, the flexible tissue also found in parts of the human nose and ears.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-biology",
+    "topic": "Animal Biology & Ecology",
+    "sourceRecordId": "biology-shark-skeleton"
+  },
+  {
+    "id": "biology-frog-class",
+    "domain": "biology",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Frogs and toads belong to which class of vertebrates?",
+    "answer": "Amphibians",
+    "distractors": [
+      "Reptiles",
+      "Mammals",
+      "Birds"
+    ],
+    "explanation": "Frogs and toads are amphibians. Many begin life in water and undergo metamorphosis as they develop.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-biology",
+    "topic": "Animal Biology & Ecology",
+    "sourceRecordId": "biology-frog-class"
+  },
+  {
+    "id": "biology-octopus-phylum",
+    "domain": "biology",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "An octopus belongs to which major animal group?",
+    "answer": "Molluscs",
+    "distractors": [
+      "Arthropods",
+      "Echinoderms",
+      "Cnidarians"
+    ],
+    "explanation": "Octopuses are molluscs, related to squid, cuttlefish, snails and clams. They are invertebrates with no internal backbone.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-biology",
+    "topic": "Animal Biology & Ecology",
+    "sourceRecordId": "biology-octopus-phylum"
+  },
+  {
+    "id": "biology-nocturnal",
+    "domain": "biology",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "What word describes an animal that is mainly active at night?",
+    "answer": "Nocturnal",
+    "distractors": [
+      "Diurnal",
+      "Aquatic",
+      "Arboreal"
+    ],
+    "explanation": "Nocturnal animals are mainly active at night. This pattern can help them avoid daytime heat or reduce competition.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-biology",
+    "topic": "Animal Biology & Ecology",
+    "sourceRecordId": "biology-nocturnal"
+  },
+  {
+    "id": "biology-migration",
+    "domain": "biology",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "What is the seasonal movement of animals from one region to another called?",
+    "answer": "Migration",
+    "distractors": [
+      "Hibernation",
+      "Camouflage",
+      "Metamorphosis"
+    ],
+    "explanation": "Migration is the regular movement of animals between areas, often linked to breeding, food availability or seasonal conditions.",
+    "packIds": [
+      "general_knowledge",
+      "science_biology"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "animal_life",
+      "science_biology": "animal_life"
+    },
+    "arenaCategory": "world-knowledge",
+    "arenaSubcategory": "animal-biology",
+    "topic": "Animal Biology & Ecology",
+    "sourceRecordId": "biology-migration"
+  },
+  {
+    "id": "geo-largest-continent-asia",
+    "domain": "geography",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Which continent has the greatest land area?",
+    "answer": "Asia",
+    "distractors": [
+      "Africa",
+      "North America",
+      "Europe"
+    ],
+    "explanation": "Asia is the world's largest continent by land area and contains a wide range of climates, landscapes and cultures.",
+    "packIds": [
+      "general_knowledge",
+      "world_geography"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "continents_geography",
+      "world_geography": "continents_regions"
+    },
+    "arenaCategory": "countries",
+    "arenaSubcategory": "continents-regions",
+    "topic": "Continents & World Geography",
+    "sourceId": "usgs-hydro-geo",
+    "sourceRecordId": "geo-largest-continent-asia",
+    "sourceLabel": "USGS Global Physical Geography Reference"
+  },
+  {
+    "id": "geo-smallest-continent-australia",
+    "domain": "geography",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "In the commonly taught seven-continent model, which is the smallest continent by land area?",
+    "answer": "Australia",
+    "distractors": [
+      "Europe",
+      "Antarctica",
+      "South America"
+    ],
+    "explanation": "Australia is the smallest continent in the seven-continent model. Oceania is a broader regional term that includes many Pacific islands.",
+    "packIds": [
+      "general_knowledge",
+      "world_geography"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "continents_geography",
+      "world_geography": "continents_regions"
+    },
+    "arenaCategory": "countries",
+    "arenaSubcategory": "continents-regions",
+    "topic": "Continents & World Geography",
+    "sourceId": "usgs-hydro-geo",
+    "sourceRecordId": "geo-smallest-continent-australia",
+    "sourceLabel": "USGS Global Physical Geography Reference"
+  },
+  {
+    "id": "geo-sahara-north-africa",
+    "domain": "geography",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "In which part of Africa is the Sahara Desert located?",
+    "answer": "North Africa",
+    "distractors": [
+      "Southern Africa",
+      "Central Africa",
+      "East Africa"
+    ],
+    "explanation": "The Sahara stretches across much of North Africa, from the Atlantic region toward the Red Sea.",
+    "packIds": [
+      "general_knowledge",
+      "world_geography"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "continents_geography",
+      "world_geography": "continents_regions"
+    },
+    "arenaCategory": "countries",
+    "arenaSubcategory": "continents-regions",
+    "topic": "Continents & World Geography",
+    "sourceId": "usgs-hydro-geo",
+    "sourceRecordId": "geo-sahara-north-africa",
+    "sourceLabel": "USGS Global Physical Geography Reference"
+  },
+  {
+    "id": "geo-amazon-atlantic",
+    "domain": "geography",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Into which ocean does the Amazon River discharge?",
+    "answer": "Atlantic Ocean",
+    "distractors": [
+      "Pacific Ocean",
+      "Indian Ocean",
+      "Arctic Ocean"
+    ],
+    "explanation": "The Amazon River flows eastward across northern South America and empties into the Atlantic Ocean.",
+    "packIds": [
+      "general_knowledge",
+      "world_geography"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "continents_geography",
+      "world_geography": "continents_regions"
+    },
+    "arenaCategory": "countries",
+    "arenaSubcategory": "continents-regions",
+    "topic": "Continents & World Geography",
+    "sourceId": "usgs-hydro-geo",
+    "sourceRecordId": "geo-amazon-atlantic",
+    "sourceLabel": "USGS Global Physical Geography Reference"
+  },
+  {
+    "id": "geo-andes-south-america",
+    "domain": "geography",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "On which continent is the Andes mountain range located?",
+    "answer": "South America",
+    "distractors": [
+      "North America",
+      "Asia",
+      "Africa"
+    ],
+    "explanation": "The Andes run along the western edge of South America and form the longest continental mountain range.",
+    "packIds": [
+      "general_knowledge",
+      "world_geography"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "continents_geography",
+      "world_geography": "continents_regions"
+    },
+    "arenaCategory": "countries",
+    "arenaSubcategory": "mountains-volcanoes",
+    "topic": "Continents & World Geography",
+    "sourceId": "usgs-hydro-geo",
+    "sourceRecordId": "geo-andes-south-america",
+    "sourceLabel": "USGS Global Physical Geography Reference"
+  },
+  {
+    "id": "geo-nile-mediterranean",
+    "domain": "geography",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Into which sea does the Nile River flow?",
+    "answer": "Mediterranean Sea",
+    "distractors": [
+      "Red Sea",
+      "Black Sea",
+      "Arabian Sea"
+    ],
+    "explanation": "The Nile flows north through northeastern Africa and reaches the Mediterranean Sea in Egypt.",
+    "packIds": [
+      "general_knowledge",
+      "world_geography"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "continents_geography",
+      "world_geography": "continents_regions"
+    },
+    "arenaCategory": "countries",
+    "arenaSubcategory": "continents-regions",
+    "topic": "Continents & World Geography",
+    "sourceId": "usgs-hydro-geo",
+    "sourceRecordId": "geo-nile-mediterranean",
+    "sourceLabel": "USGS Global Physical Geography Reference"
+  },
+  {
+    "id": "geo-gibraltar-strait",
+    "domain": "geography",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "Which narrow waterway links the Atlantic Ocean with the Mediterranean Sea?",
+    "answer": "Strait of Gibraltar",
+    "distractors": [
+      "Strait of Hormuz",
+      "Bering Strait",
+      "Bosporus Strait"
+    ],
+    "explanation": "The Strait of Gibraltar connects the Atlantic Ocean and Mediterranean Sea, separating southern Spain from northwestern Africa.",
+    "packIds": [
+      "general_knowledge",
+      "world_geography"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "continents_geography",
+      "world_geography": "continents_regions"
+    },
+    "arenaCategory": "countries",
+    "arenaSubcategory": "oceans-rivers-lakes",
+    "topic": "Continents & World Geography",
+    "sourceId": "usgs-hydro-geo",
+    "sourceRecordId": "geo-gibraltar-strait",
+    "sourceLabel": "USGS Global Physical Geography Reference"
+  },
+  {
+    "id": "geo-great-barrier-reef",
+    "domain": "geography",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Off the coast of which Australian state is the Great Barrier Reef located?",
+    "answer": "Queensland",
+    "distractors": [
+      "Victoria",
+      "Western Australia",
+      "Tasmania"
+    ],
+    "explanation": "The Great Barrier Reef lies off Queensland on Australia's northeast coast and is the world's largest coral reef ecosystem.",
+    "packIds": [
+      "general_knowledge",
+      "world_geography"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "continents_geography",
+      "world_geography": "continents_regions"
+    },
+    "arenaCategory": "countries",
+    "arenaSubcategory": "oceans-rivers-lakes",
+    "topic": "Continents & World Geography",
+    "sourceId": "usgs-hydro-geo",
+    "sourceRecordId": "geo-great-barrier-reef",
+    "sourceLabel": "USGS Global Physical Geography Reference"
+  },
+  {
+    "id": "geo-madagascar-indian-ocean",
+    "domain": "geography",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "In which ocean is Madagascar located, off the southeastern coast of Africa?",
+    "answer": "Indian Ocean",
+    "distractors": [
+      "Atlantic Ocean",
+      "Pacific Ocean",
+      "Southern Ocean"
+    ],
+    "explanation": "Madagascar is a large island nation in the Indian Ocean, separated from mainland southeastern Africa by the Mozambique Channel.",
+    "packIds": [
+      "general_knowledge",
+      "world_geography"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "continents_geography",
+      "world_geography": "continents_regions"
+    },
+    "arenaCategory": "countries",
+    "arenaSubcategory": "oceans-rivers-lakes",
+    "topic": "Continents & World Geography",
+    "sourceId": "usgs-hydro-geo",
+    "sourceRecordId": "geo-madagascar-indian-ocean",
+    "sourceLabel": "USGS Global Physical Geography Reference"
+  },
+  {
+    "id": "geo-kilimanjaro-tanzania",
+    "domain": "geography",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Mount Kilimanjaro, Africa's highest mountain, is in which country?",
+    "answer": "Tanzania",
+    "distractors": [
+      "Kenya",
+      "Uganda",
+      "Ethiopia"
+    ],
+    "explanation": "Mount Kilimanjaro is in northeastern Tanzania, close to the Kenyan border.",
+    "packIds": [
+      "general_knowledge",
+      "world_geography"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "continents_geography",
+      "world_geography": "continents_regions"
+    },
+    "arenaCategory": "countries",
+    "arenaSubcategory": "mountains-volcanoes",
+    "topic": "Continents & World Geography",
+    "sourceId": "usgs-hydro-geo",
+    "sourceRecordId": "geo-kilimanjaro-tanzania",
+    "sourceLabel": "USGS Global Physical Geography Reference"
+  },
+  {
+    "id": "geo-antarctica-south-pole",
+    "domain": "geography",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Which continent contains the geographic South Pole?",
+    "answer": "Antarctica",
+    "distractors": [
+      "Australia",
+      "South America",
+      "Africa"
+    ],
+    "explanation": "The geographic South Pole is located on the Antarctic continent, near the centre of the Antarctic ice sheet.",
+    "packIds": [
+      "general_knowledge",
+      "world_geography"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "continents_geography",
+      "world_geography": "continents_regions"
+    },
+    "arenaCategory": "countries",
+    "arenaSubcategory": "continents-regions",
+    "topic": "Continents & World Geography",
+    "sourceId": "usgs-hydro-geo",
+    "sourceRecordId": "geo-antarctica-south-pole",
+    "sourceLabel": "USGS Global Physical Geography Reference"
+  },
+  {
+    "id": "geo-largest-ocean-pacific",
+    "domain": "geography",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Which of Earth's oceans is the largest by surface area?",
+    "answer": "Pacific Ocean",
+    "distractors": [
+      "Atlantic Ocean",
+      "Indian Ocean",
+      "Arctic Ocean"
+    ],
+    "explanation": "The Pacific is the largest ocean, covering more area than all of Earth's land combined.",
+    "packIds": [
+      "general_knowledge",
+      "world_geography"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "continents_geography",
+      "world_geography": "continents_regions"
+    },
+    "arenaCategory": "countries",
+    "arenaSubcategory": "oceans-rivers-lakes",
+    "topic": "Continents & World Geography",
+    "sourceId": "usgs-hydro-geo",
+    "sourceRecordId": "geo-largest-ocean-pacific",
+    "sourceLabel": "USGS Global Physical Geography Reference"
+  },
+  {
+    "id": "geo-danube-black-sea",
+    "domain": "geography",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Into which sea does the Danube River empty?",
+    "answer": "Black Sea",
+    "distractors": [
+      "Baltic Sea",
+      "North Sea",
+      "Mediterranean Sea"
+    ],
+    "explanation": "The Danube flows through or along ten European countries before reaching the Black Sea through its delta.",
+    "packIds": [
+      "general_knowledge",
+      "world_geography"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "continents_geography",
+      "world_geography": "continents_regions"
+    },
+    "arenaCategory": "countries",
+    "arenaSubcategory": "oceans-rivers-lakes",
+    "topic": "Continents & World Geography",
+    "sourceId": "usgs-hydro-geo",
+    "sourceRecordId": "geo-danube-black-sea",
+    "sourceLabel": "USGS Global Physical Geography Reference"
+  },
+  {
+    "id": "geo-baikal-russia",
+    "domain": "geography",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "Lake Baikal, the world's deepest freshwater lake by maximum depth, is in which country?",
+    "answer": "Russia",
+    "distractors": [
+      "Mongolia",
+      "Kazakhstan",
+      "China"
+    ],
+    "explanation": "Lake Baikal lies in southern Siberia, Russia. It is the world's deepest lake and holds a major share of Earth's unfrozen surface freshwater.",
+    "packIds": [
+      "general_knowledge",
+      "world_geography"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "continents_geography",
+      "world_geography": "continents_regions"
+    },
+    "arenaCategory": "countries",
+    "arenaSubcategory": "continents-regions",
+    "topic": "Continents & World Geography",
+    "sourceId": "usgs-hydro-geo",
+    "sourceRecordId": "geo-baikal-russia",
+    "sourceLabel": "USGS Global Physical Geography Reference"
+  },
+  {
+    "id": "geo-greenland-continent",
+    "domain": "geography",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "On which continent is Greenland geographically located?",
+    "answer": "North America",
+    "distractors": [
+      "Europe",
+      "Asia",
+      "Australia"
+    ],
+    "explanation": "Greenland is geographically part of North America, although it is politically an autonomous territory within the Kingdom of Denmark.",
+    "packIds": [
+      "general_knowledge",
+      "world_geography"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "continents_geography",
+      "world_geography": "continents_regions"
+    },
+    "arenaCategory": "countries",
+    "arenaSubcategory": "continents-regions",
+    "topic": "Continents & World Geography",
+    "sourceId": "unsd-m49",
+    "sourceRecordId": "geo-greenland-continent",
+    "sourceLabel": "United Nations Statistics Division M49"
+  },
+  {
+    "id": "geo-japan-east-asia",
+    "domain": "geography",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "Japan is an island country in which region of Asia?",
+    "answer": "East Asia",
+    "distractors": [
+      "South Asia",
+      "Central Asia",
+      "Western Asia"
+    ],
+    "explanation": "Japan is an archipelago in East Asia, located in the northwest Pacific Ocean.",
+    "packIds": [
+      "general_knowledge",
+      "world_geography"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "continents_geography",
+      "world_geography": "continents_regions"
+    },
+    "arenaCategory": "countries",
+    "arenaSubcategory": "continents-regions",
+    "topic": "Continents & World Geography",
+    "sourceId": "unsd-m49",
+    "sourceRecordId": "geo-japan-east-asia",
+    "sourceLabel": "United Nations Statistics Division M49"
+  },
+  {
+    "id": "geo-nepal-south-asia",
+    "domain": "geography",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Nepal, a landlocked country in the Himalayas, is in which Asian subregion?",
+    "answer": "Southern Asia",
+    "distractors": [
+      "Southeastern Asia",
+      "Eastern Asia",
+      "Western Asia"
+    ],
+    "explanation": "Nepal is classified in Southern Asia and lies between India and China in the Himalayan region.",
+    "packIds": [
+      "general_knowledge",
+      "world_geography"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "continents_geography",
+      "world_geography": "continents_regions"
+    },
+    "arenaCategory": "countries",
+    "arenaSubcategory": "continents-regions",
+    "topic": "Continents & World Geography",
+    "sourceId": "unsd-m49",
+    "sourceRecordId": "geo-nepal-south-asia",
+    "sourceLabel": "United Nations Statistics Division M49"
+  },
+  {
+    "id": "geo-africa-equator-meridian",
+    "domain": "geography",
+    "difficulty": "hard",
+    "arenaDifficulty": "challenge",
+    "prompt": "Which continent is crossed by both the Equator and the Prime Meridian?",
+    "answer": "Africa",
+    "distractors": [
+      "South America",
+      "Asia",
+      "Australia"
+    ],
+    "explanation": "Both the Equator and the Prime Meridian cross Africa, making it the only continent crossed by both lines.",
+    "packIds": [
+      "general_knowledge",
+      "world_geography"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "continents_geography",
+      "world_geography": "continents_regions"
+    },
+    "arenaCategory": "countries",
+    "arenaSubcategory": "continents-regions",
+    "topic": "Continents & World Geography",
+    "sourceId": "usgs-hydro-geo",
+    "sourceRecordId": "geo-africa-equator-meridian",
+    "sourceLabel": "USGS Global Physical Geography Reference"
+  },
+  {
+    "id": "geo-amazon-rainforest-brazil",
+    "domain": "geography",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "Which country contains the largest share of the Amazon rainforest?",
+    "answer": "Brazil",
+    "distractors": [
+      "Peru",
+      "Colombia",
+      "Bolivia"
+    ],
+    "explanation": "Brazil contains the largest portion of the Amazon rainforest, although the wider ecosystem extends into several South American countries.",
+    "packIds": [
+      "general_knowledge",
+      "world_geography"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "continents_geography",
+      "world_geography": "continents_regions"
+    },
+    "arenaCategory": "countries",
+    "arenaSubcategory": "continents-regions",
+    "topic": "Continents & World Geography",
+    "sourceId": "usgs-hydro-geo",
+    "sourceRecordId": "geo-amazon-rainforest-brazil",
+    "sourceLabel": "USGS Global Physical Geography Reference"
+  },
+  {
+    "id": "geo-atlas-northwest-africa",
+    "domain": "geography",
+    "difficulty": "medium",
+    "arenaDifficulty": "standard",
+    "prompt": "The Atlas Mountains are found mainly in which part of Africa?",
+    "answer": "Northwestern Africa",
+    "distractors": [
+      "Southeastern Africa",
+      "Central Africa",
+      "Northeastern Africa"
+    ],
+    "explanation": "The Atlas Mountains stretch across Morocco, Algeria and Tunisia in northwestern Africa.",
+    "packIds": [
+      "general_knowledge",
+      "world_geography"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "continents_geography",
+      "world_geography": "continents_regions"
+    },
+    "arenaCategory": "countries",
+    "arenaSubcategory": "mountains-volcanoes",
+    "topic": "Continents & World Geography",
+    "sourceId": "usgs-hydro-geo",
+    "sourceRecordId": "geo-atlas-northwest-africa",
+    "sourceLabel": "USGS Global Physical Geography Reference"
+  },
+  {
+    "id": "geo-alps-europe",
+    "domain": "geography",
+    "difficulty": "easy",
+    "arenaDifficulty": "easy",
+    "prompt": "On which continent are the Alps mountain range located?",
+    "answer": "Europe",
+    "distractors": [
+      "Asia",
+      "South America",
+      "North America"
+    ],
+    "explanation": "The Alps form a major mountain arc across central Europe, passing through countries including France, Switzerland, Italy and Austria.",
+    "packIds": [
+      "general_knowledge",
+      "world_geography"
+    ],
+    "packSubcategoryByPack": {
+      "general_knowledge": "continents_geography",
+      "world_geography": "continents_regions"
+    },
+    "arenaCategory": "countries",
+    "arenaSubcategory": "continents-regions",
+    "topic": "Continents & World Geography",
+    "sourceId": "usgs-hydro-geo",
+    "sourceRecordId": "geo-alps-europe",
+    "sourceLabel": "USGS Global Physical Geography Reference"
+  }
+]
