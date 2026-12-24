@@ -57,7 +57,8 @@ export type QuizCategoryId =
   | 'afrobeats-music'
   | 'nollywood-entertainment'
   | 'sports'
-  | 'world-knowledge';
+  | 'world-knowledge'
+  | 'english-language';
 
 export type SpecificCategoryId = Exclude<QuizCategoryId, 'mixed'>;
 
