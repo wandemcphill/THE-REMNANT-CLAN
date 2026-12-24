@@ -162,7 +162,9 @@ export const TournamentWorkspace: React.FC<TournamentWorkspaceProps> = ({
       service.getDiscoverableTournaments(filters, viewerUserId),
       service.getMyTournaments(viewerUserId),
     ]);
-    setDiscoverList(discover);
+    setDiscoverList(
+      lockedCategory ? discover.filter((tournament) => tournament.category === lockedCategory) : discover
+    );
     setMyTournaments(mine);
   }, [filters, service, viewerUserId]);
 
