@@ -133,6 +133,9 @@ export interface QuizQuestion {
   countryCode?: string;
   difficulty: Difficulty;
   prompt: string;
+  /** Optional reading/listening stimulus shown or played before the question. */
+  stimulusMode?: 'reading' | 'listening' | 'writing' | 'speaking';
+  stimulusText?: string;
   options: [string, string, string, string];
   correctIndex: 0 | 1 | 2 | 3;
   explanation: string;
