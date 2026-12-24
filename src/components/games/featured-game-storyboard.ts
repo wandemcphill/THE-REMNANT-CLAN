@@ -55,6 +55,38 @@ export const FEATURED_GAME_STORYBOARDS: Record<
   ],
 };
 
+export interface FeaturedBoxingStoryScene {
+  readonly title: string;
+  readonly caption: string;
+  readonly attackerState:
+    | "idle"
+    | "attack_combo"
+    | "attack_uppercut_right"
+    | "victory";
+  readonly defenderState: "idle" | "hit_head" | "hit_heavy" | "knocked_down";
+}
+
+export const FEATURED_BOXING_STORYBOARD: readonly FeaturedBoxingStoryScene[] = [
+  {
+    title: "Fight night face-off",
+    caption: "Two custom TRC fighters enter the championship ring.",
+    attackerState: "idle",
+    defenderState: "idle",
+  },
+  {
+    title: "Fast combinations",
+    caption: "Real TRC punch clips, impact reactions and fight effects.",
+    attackerState: "attack_combo",
+    defenderState: "hit_head",
+  },
+  {
+    title: "Power shot and victory",
+    caption: "Land the big moment, then celebrate the result.",
+    attackerState: "attack_uppercut_right",
+    defenderState: "hit_heavy",
+  },
+];
+
 export function getFeaturedStorySceneIndex(
   gameId: FeaturedStoryGameId,
   elapsedSeconds: number,
@@ -66,5 +98,15 @@ export function getFeaturedStorySceneIndex(
   return Math.min(
     scenes.length - 1,
     Math.floor(normalized / FEATURED_STORY_SCENE_SECONDS),
+  );
+}
+
+export function getFeaturedBoxingSceneIndex(elapsedSeconds: number): number {
+  const sceneCount = FEATURED_BOXING_STORYBOARD.length;
+  if (!Number.isFinite(elapsedSeconds) || elapsedSeconds <= 0) return 0;
+  const cycle = FEATURED_STORY_SCENE_SECONDS * sceneCount;
+  return Math.min(
+    sceneCount - 1,
+    Math.floor((elapsedSeconds % cycle) / FEATURED_STORY_SCENE_SECONDS),
   );
 }

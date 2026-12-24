@@ -3,6 +3,8 @@ import {
   FEATURED_GAME_STORYBOARDS,
   FEATURED_STORY_SCENE_SECONDS,
   getFeaturedStorySceneIndex,
+  FEATURED_BOXING_STORYBOARD,
+  getFeaturedBoxingSceneIndex,
 } from "@/components/games/featured-game-storyboard";
 
 describe("homepage game storyboards", () => {
@@ -45,4 +47,25 @@ describe("homepage game storyboards", () => {
     expect(getFeaturedStorySceneIndex("danfo", -1)).toBe(0);
     expect(getFeaturedStorySceneIndex("japa", Number.NaN)).toBe(0);
   });
+  it("gives TRC Boxing three real-clip fight-night scenes", () => {
+    expect(FEATURED_BOXING_STORYBOARD).toHaveLength(3);
+    expect(FEATURED_BOXING_STORYBOARD.map((scene) => scene.title)).toEqual([
+      "Fight night face-off",
+      "Fast combinations",
+      "Power shot and victory",
+    ]);
+    expect(FEATURED_BOXING_STORYBOARD[1].attackerState).toBe("attack_combo");
+    expect(FEATURED_BOXING_STORYBOARD[1].defenderState).toBe("hit_head");
+    expect(FEATURED_BOXING_STORYBOARD[2].attackerState).toBe("attack_uppercut_right");
+    expect(FEATURED_BOXING_STORYBOARD[2].defenderState).toBe("hit_heavy");
+  });
+
+  it("cycles the Boxing preview through all three scenes", () => {
+    expect(getFeaturedBoxingSceneIndex(0)).toBe(0);
+    expect(getFeaturedBoxingSceneIndex(FEATURED_STORY_SCENE_SECONDS)).toBe(1);
+    expect(getFeaturedBoxingSceneIndex(FEATURED_STORY_SCENE_SECONDS * 2)).toBe(2);
+    expect(getFeaturedBoxingSceneIndex(FEATURED_STORY_SCENE_SECONDS * 3)).toBe(0);
+    expect(getFeaturedBoxingSceneIndex(Number.NaN)).toBe(0);
+  });
+
 });

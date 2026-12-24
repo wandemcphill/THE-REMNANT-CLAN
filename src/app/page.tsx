@@ -27,6 +27,7 @@ import {
 import { PageFrame } from "@/components/layout/PageChrome";
 import { GameArtworkPlate } from "@/components/games/GameArtworkPlate";
 import { FeaturedGamesRail } from "@/components/games/FeaturedGamesRail";
+import { AjoAdvertPreview, RaffleWinsAdvertPreview } from "@/components/home/FeaturedFinanceAdverts";
 import { DynamicAdStage } from "@/components/ads/DynamicAdStage";
 import { ActiveGiveawaysSpotlight, type HomeSponsoredGiveaway } from "@/components/giveaways/ActiveGiveawaysSpotlight";
 import { createClient, getServerAuthUserId } from "@/lib/supabase/server";
@@ -682,6 +683,7 @@ async function HomePageContent({
 
             {/* Explicitly Separated Community Giveaways Callout */}
             <div className="lg:col-span-4 rounded-2xl border border-white/10 bg-[#080F25]/90 p-5 flex flex-col justify-between gap-3">
+              <RaffleWinsAdvertPreview />
               <div className="space-y-2">
                 <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#2CEAA3]">
                   <Gift className="h-3.5 w-3.5" /> Separate Product · /giveaways
@@ -781,6 +783,7 @@ async function HomePageContent({
             </div>
 
             <div className="lg:col-span-5 rounded-2xl border border-[#2CEAA3]/25 bg-[#070D19] p-5 space-y-4">
+              <AjoAdvertPreview liveFinancialsEnabled={ajoLiveEnabled} />
               <div className="flex items-center justify-between border-b border-white/10 pb-3">
                 <span className="text-xs font-black uppercase tracking-wider text-[#F5C542]">
                   Circle Safeguards

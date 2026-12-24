@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Keyboard, ShieldAlert, Video } from "lucide-react";
 import { FeaturedGameClip } from "@/components/games/FeaturedGameClip";
 import { FeaturedGameStoryPreview } from "@/components/games/FeaturedGameStoryPreview";
+import { FeaturedBoxingStoryPreview } from "@/components/games/FeaturedBoxingStoryPreview";
 import { GameArtworkPlate } from "@/components/games/GameArtworkPlate";
 import type { TrcGameCatalogItem } from "@/lib/products/catalog";
 
@@ -46,10 +47,12 @@ export function FeaturedGamesRail({
           >
             <div className="relative aspect-video overflow-hidden bg-[#080F24] [&>div]:!h-full">
               <GameArtworkPlate gameId={game.id} compact />
-              {game.id === "japa" || game.id === "danfo" ? (
-                <FeaturedGameStoryPreview gameId={game.id} />
-              ) : game.previewVideoSrc ? (
+              {game.previewVideoSrc ? (
                 <FeaturedGameClip src={game.previewVideoSrc} />
+              ) : game.id === "boxing" ? (
+                <FeaturedBoxingStoryPreview />
+              ) : game.id === "japa" || game.id === "danfo" ? (
+                <FeaturedGameStoryPreview gameId={game.id} />
               ) : null}
               <div className="absolute inset-0 bg-gradient-to-t from-[#050A18] via-[#050A18]/10 to-transparent" />
               <div className="absolute left-3 right-3 top-3 flex flex-wrap items-start justify-between gap-2">
