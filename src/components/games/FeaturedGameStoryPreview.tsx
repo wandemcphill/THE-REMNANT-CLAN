@@ -284,6 +284,23 @@ export function FeaturedGameStoryPreview({
       frameId = 0;
     };
 
+    const disposePreviewResources = () => {
+      actorA?.instance.dispose();
+      actorA = null;
+      actorB?.instance.dispose();
+      actorB = null;
+      renderer?.domElement.remove();
+      renderer?.dispose();
+      renderer = null;
+      for (const geometry of ownedGeometries) geometry.dispose();
+      for (const material of ownedMaterials) material.dispose();
+      for (const texture of ownedTextures) texture.dispose();
+      ownedGeometries.length = 0;
+      ownedMaterials.length = 0;
+      ownedTextures.length = 0;
+      scene.clear();
+    };
+
     const applyScene = (index: number) => {
       if (!actorA || !actorB || index === activeSceneIndex) return;
       activeSceneIndex = index;
@@ -417,7 +434,7 @@ export function FeaturedGameStoryPreview({
         if (disposed) {
           first.dispose();
           second.dispose();
-          renderer?.dispose();
+          disposePreviewResources();
           return;
         }
 
@@ -433,7 +450,10 @@ export function FeaturedGameStoryPreview({
             loadModelTemplate(ASSET_URLS.japa.taxi),
             loadModelTemplate(ASSET_URLS.japa.palm),
           ]);
-          if (disposed) return;
+          if (disposed) {
+            disposePreviewResources();
+            return;
+          }
           const [building, secondary, streetlight, taxiTemplate, palm] = optionalModels;
           if (building.status === "fulfilled") {
             addFittedModel(building.value, scene, 5.4, new THREE.Vector3(-6.1, 0, -4.3));
@@ -458,7 +478,10 @@ export function FeaturedGameStoryPreview({
           }
         } else {
           const busTemplate = await loadModelTemplate(ASSET_URLS.danfo.bus);
-          if (disposed) return;
+          if (disposed) {
+            disposePreviewResources();
+            return;
+          }
           danfo = addFittedModel(busTemplate, scene, 5.4, new THREE.Vector3(0.9, 0, -1.8));
           makeBox(3.2, 2.5, 1.4, "#8B653C", [-6.0, 1.25, -4.2], scene, ownedGeometries, ownedMaterials);
           makeBox(3.4, 0.22, 1.55, "#F5C542", [-6.0, 2.55, -4.2], scene, ownedGeometries, ownedMaterials);
@@ -473,17 +496,7 @@ export function FeaturedGameStoryPreview({
       } catch {
         // Keep the artwork fallback visible and release any partially initialized preview.
         isReady = false;
-        actorA?.instance.dispose();
-        actorA = null;
-        actorB?.instance.dispose();
-        actorB = null;
-        for (const geometry of ownedGeometries) geometry.dispose();
-        for (const material of ownedMaterials) material.dispose();
-        for (const texture of ownedTextures) texture.dispose();
-        scene.clear();
-        renderer?.dispose();
-        renderer?.domElement.remove();
-        renderer = null;
+        disposePreviewResources();
       }
     };
 
@@ -527,14 +540,7 @@ export function FeaturedGameStoryPreview({
       intersectionObserver?.disconnect();
       resizeObserver?.disconnect();
       window.removeEventListener("resize", resize);
-      actorA?.instance.dispose();
-      actorB?.instance.dispose();
-      renderer?.dispose();
-      renderer?.domElement.remove();
-      for (const geometry of ownedGeometries) geometry.dispose();
-      for (const material of ownedMaterials) material.dispose();
-      for (const texture of ownedTextures) texture.dispose();
-      scene.clear();
+      disposePreviewResources();
     };
   }, [gameId]);
 
