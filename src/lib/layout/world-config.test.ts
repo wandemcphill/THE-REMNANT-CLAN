@@ -128,6 +128,22 @@ describe("resolveWorldForPath", () => {
     expect(() => new Function(PREHYDRATION_WORLD_SCRIPT)).not.toThrow();
   });
 
+  it("keeps the compact Stage rail focused on feature hubs", () => {
+    expect(STAGE_RAIL_LINKS.length).toBeLessThanOrEqual(7);
+    expect(STAGE_RAIL_LINKS.map((item) => item.label)).toEqual([
+      "Games Hub",
+      "Quiz & Trivia",
+      "LIVE Companion",
+      "TV Stage",
+      "Box Games",
+      "Rewards & Tasks",
+      "Rankings",
+    ]);
+    const quizzes = STAGE_RAIL_LINKS.find((item) => item.href === "/quizzes")!;
+    expect(isNavLinkActive("/chase", quizzes)).toBe(true);
+    expect(isNavLinkActive("/arena/drop-zone", quizzes)).toBe(true);
+  });
+
   it("enforces exact matching for /live and /wallet so sibling child routes do not double-highlight", () => {
     const liveOverview = STAGE_RAIL_LINKS.find((l) => l.href === "/live")!;
     const liveStage = STAGE_RAIL_LINKS.find((l) => l.href === "/live/stage")!;
@@ -142,7 +158,7 @@ describe("resolveWorldForPath", () => {
     expect(isNavLinkActive("/wallet/claim", dailyClaim)).toBe(true);
   });
 
-  it("activates exactly the matching product destination across all 10 TRC destinations", () => {
+  it("keeps the legacy product catalogue matcher working for all 10 TRC products", () => {
     const byId = (id: string) =>
       PRIMARY_PRODUCT_NAV.find((dest) => dest.id === id)!;
 

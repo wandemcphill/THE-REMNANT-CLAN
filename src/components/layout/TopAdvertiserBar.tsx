@@ -8,29 +8,22 @@ import {
   Search,
   Wallet,
   ShieldAlert,
+  Home,
   Gamepad2,
-  Brain,
-  HeartHandshake,
   Radio,
-  Coins,
-  Ticket,
-  Landmark,
-  ShoppingBag,
-  Megaphone,
   Users,
+  Compass,
 } from "lucide-react";
 import { TrcLogo } from "@/components/brand/TrcLogo";
 import { LiveAlertBell } from "@/components/live/LiveAlertBell";
 import { NotificationInboxBadge } from "@/components/notifications/NotificationInboxBadge";
 import { ThemeSwitcher } from "@/components/theme/ThemeProvider";
 import {
-  PRIMARY_PRODUCT_NAV,
-  isProductDestinationActive,
-} from "@/lib/layout/world-config";
-import {
-  ACCENT_STYLES,
-  type ProductDestination,
-} from "@/lib/products/catalog";
+  PRIMARY_SHELL_NAV,
+  isPrimaryShellNavActive,
+  type PrimaryShellNavId,
+} from "@/lib/layout/primary-navigation";
+import { shellMoneyNavItem } from "@/lib/layout/shell-money-nav";
 import type { ShellProfile } from "@/types/shell-profile";
 import {
   formatRegisteredCount,
@@ -38,17 +31,12 @@ import {
 } from "@/lib/registered-count";
 import { formatTrcCoin } from "@/lib/finance/money";
 
-const DEST_ICON: Record<ProductDestination["id"], typeof Gamepad2> = {
-  games: Gamepad2,
-  quiz: Brain,
-  connections: HeartHandshake,
-  host: Radio,
-  "coin-market": Coins,
-  raffle: Ticket,
-  ajo: Landmark,
-  shop: ShoppingBag,
-  advertise: Megaphone,
+const PRIMARY_NAV_ICONS: Record<PrimaryShellNavId, typeof Home> = {
+  home: Home,
+  play: Gamepad2,
+  live: Radio,
   community: Users,
+  wallet: Wallet,
 };
 
 interface TopAdvertiserBarProps {
@@ -216,86 +204,60 @@ export function TopAdvertiserBar({
             type="button"
             onClick={onOpenMenu}
             className="inline-flex lg:hidden h-9 items-center justify-center gap-1 rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface)] px-2.5 text-xs font-extrabold text-[var(--trc-ink)] hover:border-[#2E6BFF] cursor-pointer"
-            aria-label="Open all 10 TRC destinations menu"
+            aria-label="Open Explore More menu"
           >
             <Menu className="h-4 w-4" />
-            <span className="hidden xs:inline">All</span>
+            <span className="hidden xs:inline">More</span>
           </button>
         </div>
       </div>
 
-      {/* Row 2 Desktop (lg+): All 10 Customer-Facing TRC Product Destinations */}
+      {/* One consistent set of primary destinations on desktop. Mobile uses the bottom dock. */}
       <div className="hidden lg:block border-t border-[var(--trc-border)] bg-[var(--trc-surface)]/80">
         <nav
           aria-label="TRC Primary Navigation"
-          className="mx-auto flex max-w-7xl items-center justify-between gap-1 overflow-x-auto px-6 py-1.5 no-scrollbar"
+          className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-6 py-2"
         >
-          {PRIMARY_PRODUCT_NAV.map((dest) => {
-            const Icon = DEST_ICON[dest.id];
-            const active = isProductDestinationActive(pathname, dest);
-            const style = ACCENT_STYLES[dest.accent];
-            return (
-              <Link
-                key={dest.id}
-                href={dest.href}
-                aria-current={active ? "page" : undefined}
-                title={dest.tagline}
-                className={`group relative inline-flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 xl:px-3 py-1.5 text-xs font-extrabold whitespace-nowrap transition ${
-                  active
-                    ? style.pillActive
-                    : "text-[var(--trc-ink-soft)] hover:bg-[var(--trc-surface-2)] hover:text-white"
-                }`}
-              >
-                <Icon
-                  className={`h-3.5 w-3.5 shrink-0 ${
-                    active ? "" : style.text
+          <div className="flex min-w-0 flex-1 items-center justify-between gap-1">
+            {PRIMARY_SHELL_NAV.map((item) => {
+              const Icon = PRIMARY_NAV_ICONS[item.id];
+              const href =
+                item.id === "wallet"
+                  ? shellMoneyNavItem(currentUser).href
+                  : item.href;
+              const active = isPrimaryShellNavActive(pathname, item.id);
+              return (
+                <Link
+                  key={item.id}
+                  href={href}
+                  aria-current={active ? "page" : undefined}
+                  className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-xs font-extrabold transition ${
+                    active
+                      ? "bg-[var(--trc-blue)]/15 text-[var(--trc-blue)]"
+                      : "text-[var(--trc-ink-soft)] hover:bg-[var(--trc-surface-2)] hover:text-[var(--trc-ink)]"
                   }`}
-                />
-                <span>{dest.label}</span>
-                {dest.id === "host" && isLiveNow ? (
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      active ? "bg-white" : "bg-[#FF5A36]"
-                    } animate-pulse`}
-                    aria-hidden="true"
-                  />
-                ) : null}
-              </Link>
-            );
-          })}
-        </nav>
-      </div>
-
-      {/* Row 2 Mobile (<lg): Smooth Horizontally Scrollable 10-Product Discovery Strip */}
-      <div className="lg:hidden border-t border-[var(--trc-border)] bg-[var(--trc-surface)]/92">
-        <nav
-          aria-label="TRC Products Mobile Bar"
-          className="flex items-center gap-1.5 overflow-x-auto px-3 py-1.5 no-scrollbar"
-        >
-          {PRIMARY_PRODUCT_NAV.map((dest) => {
-            const active = isProductDestinationActive(pathname, dest);
-            const style = ACCENT_STYLES[dest.accent];
-            return (
-              <Link
-                key={dest.id}
-                href={dest.href}
-                aria-current={active ? "page" : undefined}
-                className={`inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-extrabold whitespace-nowrap transition ${
-                  active
-                    ? `${style.pillActive} border-transparent`
-                    : "border-[var(--trc-border)] bg-[var(--trc-surface-2)]/70 text-[var(--trc-ink-soft)] hover:text-white"
-                }`}
-              >
-                <span
-                  className={`h-1.5 w-1.5 rounded-full shrink-0 ${
-                    active ? "bg-current" : style.dot
-                  }`}
-                  aria-hidden="true"
-                />
-                <span>{dest.label}</span>
-              </Link>
-            );
-          })}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{item.label}</span>
+                  {item.id === "live" && isLiveNow ? (
+                    <span
+                      className="h-1.5 w-1.5 rounded-full bg-[#FF5A36] animate-pulse"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                </Link>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            onClick={onOpenMenu}
+            aria-haspopup="dialog"
+            className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface)] px-3 py-2 text-xs font-extrabold text-[var(--trc-ink-soft)] transition hover:border-[var(--trc-blue)] hover:text-[var(--trc-ink)] cursor-pointer"
+          >
+            <Compass className="h-4 w-4 text-[var(--trc-blue)]" />
+            Explore More
+          </button>
         </nav>
       </div>
     </header>

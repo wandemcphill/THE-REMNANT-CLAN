@@ -128,7 +128,7 @@ describe("AppShell Tri-World layout and navigation", () => {
     mockWorld = "clan";
   });
 
-  it("renders all 10 product destinations on desktop and the 5-slot mobile dock for guests with Coins tab and no Admin pill", () => {
+  it("renders five primary destinations on desktop and mobile for guests without exposing Admin", () => {
     render(
       <AppShell currentUser={null} settings={baseSettings}>
         <div>Child</div>
@@ -138,32 +138,27 @@ describe("AppShell Tri-World layout and navigation", () => {
     const primaryNav = screen.getByRole("navigation", { name: "TRC Primary Navigation" });
     const primaryLinks = within(primaryNav).getAllByRole("link");
     expect(primaryLinks.map((el) => el.textContent?.trim())).toEqual([
-      "Games",
-      "Quiz",
-      "Connections",
-      "Platform Host",
-      "Buy & Sell Coin",
-      "Raffle",
-      "Ajo / Isusu",
-      "Shop",
-      "Advertise",
+      "Home",
+      "Play",
+      "LIVE",
       "Community",
+      "Wallet",
     ]);
 
     const dock = screen.getByRole("navigation", { name: "Mobile Primary Navigation" });
     const links = within(dock).getAllByRole("link");
     expect(links.map((el) => el.textContent?.trim())).toEqual([
       "Home",
-      "Games",
+      "Play",
       "LIVE",
-      "Coins",
-      "Sign in",
+      "Community",
+      "Wallet",
     ]);
 
     expect(screen.queryByRole("link", { name: "Admin" })).toBeNull();
   });
 
-  it("shows Wallet and Me in mobile dock for regular members without exposing Admin", () => {
+  it("keeps the same five mobile destinations for signed-in members without exposing Admin", () => {
     render(
       <AppShell currentUser={makeUser("member")} settings={baseSettings}>
         <div>Member Child</div>
@@ -174,10 +169,10 @@ describe("AppShell Tri-World layout and navigation", () => {
     const links = within(dock).getAllByRole("link");
     expect(links.map((el) => el.textContent?.trim())).toEqual([
       "Home",
-      "Games",
+      "Play",
       "LIVE",
+      "Community",
       "Wallet",
-      "Me",
     ]);
     expect(screen.queryByRole("link", { name: "Admin" })).toBeNull();
   });

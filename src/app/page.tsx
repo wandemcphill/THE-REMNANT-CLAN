@@ -51,7 +51,6 @@ import {
 import {
   ACCENT_STYLES,
   TRC_GAMES_CATALOG,
-  TRC_PRIMARY_DESTINATIONS,
   TRC_QUIZ_EXPERIENCES,
 } from "@/lib/products/catalog";
 import type {
@@ -63,14 +62,7 @@ import type {
 
 export const metadata = pageMetadata("/");
 
-const FEATURED_GAME_IDS = [
-  "ludo",
-  "property-tycoon",
-  "whot",
-  "drop-zone",
-  "danfo",
-  "japa",
-] as const;
+const FEATURED_GAME_IDS = ["ludo", "whot", "penalty-clash"] as const;
 
 const WEEKDAYS = [
   "",
@@ -294,12 +286,6 @@ async function HomePageContent({
     .filter((game): game is NonNullable<typeof game> =>
       Boolean(game && ACCENT_STYLES[game.accent])
     );
-  const publicGames = TRC_GAMES_CATALOG.filter(
-    (game) => Boolean(game && ACCENT_STYLES[game.accent])
-  );
-  const primaryDestinations = TRC_PRIMARY_DESTINATIONS.filter(
-    (dest) => Boolean(dest && ACCENT_STYLES[dest.accent])
-  );
   const quizExperiences = TRC_QUIZ_EXPERIENCES.filter(
     (item) => Boolean(item && ACCENT_STYLES[item.accent])
   );
@@ -350,10 +336,8 @@ async function HomePageContent({
               </h1>
 
               <p className="max-w-2xl text-sm sm:text-base lg:text-lg leading-relaxed text-[#C9D6EE]">
-                One destination for 9 playable games, 18-field live &amp; solo quizzes,
-                adults-only Connections, rotational Ajo / Isusu circles, verified TRC Coin
-                trading, weekday raffles, live show hosting, digital sticker packs, and a
-                vibrant global community.
+                Play a game, join a live show, connect with the clan, or manage your TRC Coins.
+                Start with the area you need. Specialist features are grouped under Explore More.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -409,10 +393,10 @@ async function HomePageContent({
                 </div>
                 <div className="rounded-2xl border border-white/10 bg-[#070E24]/75 px-3.5 py-2.5">
                   <p className="font-mono text-lg sm:text-xl font-black text-[#2CEAA3] tabular-nums">
-                    10
+                    4
                   </p>
                   <p className="text-[11px] font-semibold text-[#93A7CC]">
-                    Core TRC Products
+                    Main Ways to Start
                   </p>
                 </div>
                 <div className="rounded-2xl border border-white/10 bg-[#070E24]/75 px-3.5 py-2.5">
@@ -473,7 +457,7 @@ async function HomePageContent({
               </Link>
 
               <Link
-                href="/host"
+                href="/live"
                 className="group relative overflow-hidden rounded-2xl border border-[#2CEAA3]/35 bg-[#0A132C] h-36 transition hover:border-[#2CEAA3]"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -485,51 +469,58 @@ async function HomePageContent({
                 <div className="absolute inset-0 bg-gradient-to-t from-[#060B1A] via-[#060B1A]/35 to-transparent" />
                 <div className="absolute bottom-2.5 left-3 right-3">
                   <span className="text-[10px] font-black uppercase tracking-wider text-[#2CEAA3]">
-                    Platform Host
+                    LIVE Shows
                   </span>
                   <p className="font-display text-sm font-bold text-white leading-tight">
-                    LIVE, Stage &amp; Clinic
+                    Join a LIVE show
                   </p>
                 </div>
               </Link>
             </div>
           </div>
 
-          {/* 10-Destination Platform Ecosystem Quick-Discover Bar */}
+          {/* Four next steps, not a ten-product menu on the homepage. */}
           <div
             id="discover-trc"
-            className="relative z-10 mt-8 pt-6 border-t border-white/10"
+            className="relative z-10 mt-8 border-t border-white/10 pt-6"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[#93A7CC]">
-                All 10 TRC Destinations — Explore Without Signing Up First
-              </p>
-              <span className="text-[11px] text-[#93A7CC]">
-                Sign in only when an action requires an account
-              </span>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[#93A7CC]">
+                  Choose your next step
+                </p>
+                <p className="mt-1 text-xs text-[#93A7CC]">
+                  The five main areas stay simple; specialist tools live in Explore More.
+                </p>
+              </div>
+              <a
+                href="#explore-more"
+                className="text-xs font-extrabold text-[#99BDFF] hover:underline"
+              >
+                Explore more features
+              </a>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-              {primaryDestinations.map((dest) => {
-                const style = ACCENT_STYLES[dest.accent];
-                return (
-                  <Link
-                    key={dest.id}
-                    href={dest.href}
-                    className="group flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#081026]/85 px-3 py-2.5 hover:border-white/25 hover:bg-[#101C3E] transition"
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span
-                        className={`h-2 w-2 rounded-full shrink-0 ${style.dot}`}
-                        aria-hidden="true"
-                      />
-                      <span className="truncate text-xs font-extrabold text-white">
-                        {dest.label}
-                      </span>
-                    </div>
-                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#93A7CC] group-hover:text-white group-hover:translate-x-0.5 transition" />
-                  </Link>
-                );
-              })}
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <Link href="/games" className="group rounded-2xl border border-[#2E6BFF]/35 bg-[#081026]/85 p-3 transition hover:border-[#2E6BFF] hover:bg-[#101C3E]">
+                <Gamepad2 className="h-5 w-5 text-[#6BA0FF]" />
+                <span className="mt-2 block text-sm font-extrabold text-white">Play</span>
+                <span className="mt-0.5 block text-[11px] text-[#93A7CC]">Games &amp; competition</span>
+              </Link>
+              <Link href="/live" className="group rounded-2xl border border-[#FF5A36]/35 bg-[#081026]/85 p-3 transition hover:border-[#FF5A36] hover:bg-[#101C3E]">
+                <Radio className="h-5 w-5 text-[#FF8568]" />
+                <span className="mt-2 block text-sm font-extrabold text-white">LIVE</span>
+                <span className="mt-0.5 block text-[11px] text-[#93A7CC]">Shows &amp; participation</span>
+              </Link>
+              <Link href="/community" className="group rounded-2xl border border-[#2CEAA3]/35 bg-[#081026]/85 p-3 transition hover:border-[#2CEAA3] hover:bg-[#101C3E]">
+                <Users className="h-5 w-5 text-[#2CEAA3]" />
+                <span className="mt-2 block text-sm font-extrabold text-white">Community</span>
+                <span className="mt-0.5 block text-[11px] text-[#93A7CC]">People &amp; connection</span>
+              </Link>
+              <Link href={userId ? "/wallet" : "/marketplace/buy"} className="group rounded-2xl border border-[#F5C542]/35 bg-[#081026]/85 p-3 transition hover:border-[#F5C542] hover:bg-[#101C3E]">
+                <Wallet className="h-5 w-5 text-[#F5C542]" />
+                <span className="mt-2 block text-sm font-extrabold text-white">Wallet</span>
+                <span className="mt-0.5 block text-[11px] text-[#93A7CC]">Coins &amp; savings</span>
+              </Link>
             </div>
           </div>
         </section>
@@ -547,8 +538,8 @@ async function HomePageContent({
                 Featured Games &amp; Unique TRC Experiences
               </h2>
               <p className="mt-1.5 max-w-2xl text-sm text-[var(--trc-ink-muted)]">
-                Built natively inside TRC — from 3D Nigerian tabletop favorites and Lagos
-                commercial transport to our 18+ living city world and coin-pusher arcade.
+                A small selection to help you get started. Open the Games Hub to browse
+                every title, mode and availability requirement.
               </p>
             </div>
             <Link
@@ -633,73 +624,42 @@ async function HomePageContent({
           </div>
         </section>
 
-        {/* ================================================================
-            SECTION 3: GAMES CATALOGUE (ALL 9 REAL NON-QUIZ GAMES)
-           ================================================================ */}
-        <section className="rounded-3xl border border-[var(--trc-border)] bg-[var(--trc-surface)]/90 p-5 sm:p-8 space-y-5">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
+        <section className="rounded-3xl border border-[var(--trc-border)] bg-[var(--trc-surface)]/90 p-5 sm:p-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
               <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[#6BA0FF]">
-                Complete Games Catalogue
+                Game library
               </p>
-              <h2 className="mt-1 font-display text-2xl sm:text-3xl font-black text-white">
-                All {TRC_GAMES_CATALOG.length} Playable TRC Games
+              <h2 className="font-display text-lg font-black text-white">
+                Looking for a different game?
               </h2>
-              <p className="mt-1 text-sm text-[var(--trc-ink-muted)]">
-                Every title links directly to its real in-app engine, matchmaking, rooms, and
-                server-authoritative rules.
+              <p className="text-sm text-[var(--trc-ink-muted)]">
+                Browse all {TRC_GAMES_CATALOG.length} games, compare modes and check device requirements in the Play hub.
               </p>
             </div>
             <Link
               href="/games"
-              className="trc-btn-quiet text-xs"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#2E6BFF] px-4 py-2.5 text-xs font-extrabold text-white transition hover:brightness-110"
             >
-              Filter &amp; Compare All Games →
+              Browse all games <ArrowRight className="h-3.5 w-3.5" />
             </Link>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {publicGames.map((game) => {
-              const style = ACCENT_STYLES[game.accent];
-              return (
-                <Link
-                  key={game.id}
-                  href={game.href}
-                  className="group flex flex-col justify-between gap-3 rounded-2xl border border-white/10 bg-[#081026] p-4 hover:border-[#2E6BFF]/55 hover:bg-[#0E1A3B] transition"
-                >
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-display text-base font-extrabold text-white group-hover:text-[#99BDFF] transition">
-                        {game.title}
-                      </span>
-                      <span
-                        className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${style.badge}`}
-                      >
-                        {game.categoryLabel}
-                      </span>
-                    </div>
-                    <p className="text-xs text-[var(--trc-ink-muted)] line-clamp-2">
-                      {game.subtitle} — {game.modes.slice(0, 3).join(" · ")}
-                    </p>
-                  </div>
-                  <div className="flex items-center justify-between text-[11px] pt-2 border-t border-white/10">
-                    <span className="font-semibold text-[#C9D6EE]">
-                      {game.adultOnly18Plus
-                        ? "18+ · Desktop Keyboard"
-                        : game.guestPlayable
-                          ? "Guest Practice Available"
-                          : "TRC Account Required"}
-                    </span>
-                    <span className="inline-flex items-center gap-1 font-extrabold text-[#6BA0FF]">
-                      Play <ArrowRight className="h-3 w-3" />
-                    </span>
-                  </div>
-                </Link>
-              );
-            })}
           </div>
         </section>
 
+        <details id="explore-more" className="overflow-hidden rounded-3xl border border-[var(--trc-border-strong)] bg-[var(--trc-surface)]/70">
+          <summary className="flex cursor-pointer list-none flex-col gap-2 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <span>
+              <span className="block text-[11px] font-black uppercase tracking-[0.18em] text-[#6BA0FF]">Specialist destinations</span>
+              <span className="mt-1 block font-display text-xl font-black text-white">Explore more from TRC</span>
+              <span className="mt-1 block text-xs text-[var(--trc-ink-muted)]">
+                Raffles, Ajo, quizzes, Connections, coin trading, creator tools, gifts and community programmes.
+              </span>
+            </span>
+            <span className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl border border-[var(--trc-border)] bg-[var(--trc-bg)] px-4 text-xs font-extrabold text-[#99BDFF]">
+              Open feature directory
+            </span>
+          </summary>
+          <div className="space-y-12 border-t border-[var(--trc-border)] p-5 sm:p-8">
         {/* ================================================================
             SECTION 4: RAFFLE & PRIZES
            ================================================================ */}
@@ -1436,6 +1396,9 @@ async function HomePageContent({
             </div>
           </div>
         </section>
+
+          </div>
+        </details>
 
         {/* ================================================================
             SECTION 13: REGISTRATION CALL TO ACTION (FOLLOWED BY GLOBAL FOOTER)
