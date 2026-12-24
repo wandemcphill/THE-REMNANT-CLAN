@@ -7,6 +7,7 @@ import { LudoGameProvider, useLudoSession, type LudoPlayMode } from "./LudoGameP
 import type { LudoState } from "@/lib/games/ludo/types";
 import { GameViewSwitch, useGameViewPreference } from "@/components/games/GameViewPreference";
 import { Ludo2DGame } from "./Ludo2DGame";
+import { useLiveGamePresence } from "@/components/games/LiveGamePresence";
 
 export const LUDO_BUILD_PATH = "/games/trc-ludo-3d/index.html";
 const READY_TIMEOUT_MS = 45_000;
@@ -166,6 +167,7 @@ function Stage({ backHref, backLabel }: { backHref: string; backLabel: string })
 }
 
 function PresentationStage(props: { mode: LudoPlayMode; viewerName: string; viewerPhotoUrl: string; backHref: string; backLabel: string }) {
+  useLiveGamePresence("ludo", true);
   const { mode: viewMode, choose, ready } = useGameViewPreference("ludo", "3d");
   const [practiceState, setPracticeState] = useState<LudoState | undefined>(undefined);
   const activeMode = props.mode;

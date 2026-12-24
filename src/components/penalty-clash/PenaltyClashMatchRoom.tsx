@@ -12,6 +12,7 @@ import { buildVisualData, nextUnplayed, revealDurationMs, revealForAttempt } fro
 import { pcApi } from "./api";
 import { PenaltyClashVisualLazy } from "./PenaltyClashVisualLazy";
 import { usePcDisplayPrefs } from "./use-display-prefs";
+import { useLiveGamePresence } from "@/components/games/LiveGamePresence";
 
 interface SnapshotResponse {
   snapshot?: {
@@ -90,6 +91,7 @@ export function PenaltyClashMatchRoom({ matchId, viewerUserId }: { matchId: stri
   }, [fetchSnapshot]);
 
   const live = view?.status === "live";
+  useLiveGamePresence("penalty-clash", Boolean(viewerUserId) && live && !forbidden);
   useArenaRealtime(matchId, fetchSnapshot, Boolean(live));
 
   // Short poll while live: covers opponents' locks and timeouts even if the realtime channel is unavailable.
