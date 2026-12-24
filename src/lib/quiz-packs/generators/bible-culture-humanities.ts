@@ -15,6 +15,7 @@ import {
   SPORTS_EVENTS,
 } from "@/lib/quiz-packs/data/sports-arts-finance-law-gk";
 import type { CanonicalPackQuestion } from "@/lib/quiz-packs/types";
+import { generateSharedWorldKnowledgeQuestion } from "@/lib/quiz-packs/generators/shared-world-knowledge";
 
 /**
  * Generates any of the 24,000 Bible & Scripture questions (0..23,999).
@@ -307,6 +308,7 @@ export function generateEnglishLitQuestion(index: number): CanonicalPackQuestion
  * Generates any of the 20,000 Sports & Football questions (0..19,999).
  */
 export function generateSportsQuestion(index: number): CanonicalPackQuestion {
+  if (index >= 20_000) return generateSharedWorldKnowledgeQuestion("sports_athletics", index - 20_000);
   const bucket = index % 3;
   const k = Math.floor(index / 3);
   const n = SPORTS_EVENTS.length;
