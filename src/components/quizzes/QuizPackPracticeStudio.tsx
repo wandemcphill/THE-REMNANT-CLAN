@@ -293,11 +293,10 @@ export function QuizPackPracticeStudio() {
             {QUIZ_PACK_CATALOG.length} Fields
           </h2>
           <p className="text-xs sm:text-sm text-[var(--trc-ink-muted)] leading-relaxed">
-            Train across Bible &amp; Scripture, Naija Heritage, Mathematics, Science, Biology, Space,
-            World Geography, History, Coding, English, Finance, Sports, Music, Law and Logic.
-            Curated fact families can be shared across relevant subjects, and repeated facts are
-            filtered from the same round. Counts describe generated addressable variations, not
-            separately authored records.
+            Train across Bible &amp; Scripture, Naija Heritage, Mathematics, Biology, Earth Science, Geography,
+            African History, Computing, English, Finance and Sports. Curated facts are shared across
+            related subjects, while duplicate prompt-and-answer pairs are filtered from each round.
+            Counts describe generated addressable variations, not separately authored records.
           </p>
         </div>
 
