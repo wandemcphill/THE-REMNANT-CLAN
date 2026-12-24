@@ -46,6 +46,8 @@ export interface SanitizedQuestion {
   countryCode?: string;
   flagAssetPath?: string;
   prompt: string;
+  stimulusMode?: 'reading' | 'listening' | 'writing' | 'speaking';
+  stimulusText?: string;
   options: [string, string, string, string];
   sourceRef?: {
     sourceId: string;
