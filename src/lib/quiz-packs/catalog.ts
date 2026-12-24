@@ -8,7 +8,7 @@ import type { QuizPackId, QuizPackMetadata } from "@/lib/quiz-packs/types";
  */
 export const QUIZ_PACK_COUNTS: Record<QuizPackId, number> = {
   bible_quiz: 24_010,
-  naija_culture: 26_025,
+  naija_culture: 26_038,
   clan_trivia: 4_500,
   general_knowledge: 28_247,
   mathematics: 90_012,
@@ -21,8 +21,8 @@ export const QUIZ_PACK_COUNTS: Record<QuizPackId, number> = {
   computing_tech: 44_013,
   english_literature: 32_010,
   business_finance: 28_010,
-  sports_athletics: 20_028,
-  music_film_arts: 18_038,
+  sports_athletics: 20_041,
+  music_film_arts: 18_064,
   law_civics: 15_010,
   logic_puzzles: 28_010,
 };
@@ -65,7 +65,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "nigeria_geography",
       "lagos-history-culture",
     ],
-    highlights: ["Learn Nigeria's geography, states and major heritage regions.","Explore Lagos history, Eyo traditions, landmarks and transport.","Interpret Nigerian languages, proverbs, food, festivals and living culture."],
+    highlights: ["Learn Lagos geography, waterways, boundaries and wetlands.","Understand Eyo symbols and traditions, plus Lagos transport systems.","Explore Nigerian languages, proverbs, food, festivals and living culture."],
     questionCount: QUIZ_PACK_COUNTS.naija_culture,
   },
   {
@@ -307,7 +307,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
     shortTitle: "Sports & Football",
     badge: "AFCON, World Cup & More",
     description:
-      "FIFA World Cup, AFCON, Olympics, football laws, tactics, Nigerian football milestones, athletics, basketball, tennis, volleyball, cricket and rugby.",
+      "FIFA World Cup, AFCON, current football laws, offside and restart scenarios, referee decisions, Nigerian football milestones, athletics and global competitions.",
     fieldGroup: "Business, Law & Sports",
     subcategories: [
       "football_afcon_worldcup",
@@ -317,7 +317,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "sports_fundamentals",
       "football_rules",
     ],
-    highlights: ["Understand offside, goalkeeper rules, restarts and match decisions.","Explore Nigeria's historic Olympic football triumph and Super Falcons milestones.","Learn the foundations of major sports and international competitions."],
+    highlights: ["Apply offside, deliberate-play, handball and restart laws to match situations.","Understand 2026/27 rule changes and referee decisions.","Explore Nigeria's football history alongside international competitions."],
     questionCount: QUIZ_PACK_COUNTS.sports_athletics,
   },
   {
@@ -326,7 +326,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
     shortTitle: "Music, Film & Arts",
     badge: "Afrobeats & Cinema",
     description:
-      "Music theory basics, instrument families, melody, harmony, rhythm, visual arts, opera, Afrobeats, Nollywood and world culture.",
+      "Afrobeat listening and rhythm analysis, syncopation, instrument layers, Nollywood industry history, film classification, digital distribution, visual arts and world culture.",
     fieldGroup: "Nigeria & Culture",
     subcategories: [
       "afrobeats_music",
