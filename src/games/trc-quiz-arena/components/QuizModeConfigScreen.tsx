@@ -53,6 +53,7 @@ interface QuizModeConfigScreenProps {
   onOpenCountriesExplorer: () => void;
   onEnterStudio: (skipIntro: boolean) => void;
   onBack: () => void;
+  lockedCategory?: SpecificCategoryId;
 }
 
 const CONTESTANT_COUNTS: ContestantCount[] = [2, 3, 4];
