@@ -8,7 +8,7 @@ import type { QuizPackId, QuizPackMetadata } from "@/lib/quiz-packs/types";
  */
 export const QUIZ_PACK_COUNTS: Record<QuizPackId, number> = {
   bible_quiz: 24_010,
-  naija_culture: 26_010,
+  naija_culture: 26_025,
   clan_trivia: 4_500,
   general_knowledge: 28_247,
   mathematics: 90_012,
@@ -21,8 +21,8 @@ export const QUIZ_PACK_COUNTS: Record<QuizPackId, number> = {
   computing_tech: 44_013,
   english_literature: 32_010,
   business_finance: 28_010,
-  sports_athletics: 20_010,
-  music_film_arts: 18_010,
+  sports_athletics: 20_023,
+  music_film_arts: 18_038,
   law_civics: 15_010,
   logic_puzzles: 28_010,
 };
@@ -54,7 +54,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
     shortTitle: "Naija Culture",
     badge: "36 States & Heritage",
     description:
-      "All 36 Nigerian states plus FCT, capitals, slogans, geopolitical zones, borders, plateaus, rivers, Yoruba heritage, cuisine, festivals and landmarks.",
+      "All 36 Nigerian states plus FCT, capitals, Yoruba heritage, Lagos history, Eyo traditions, landmarks, transport, cuisine and festivals.",
     fieldGroup: "Nigeria & Culture",
     subcategories: [
       "states_capitals",
@@ -63,8 +63,9 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "cuisine_festivals",
       "landmarks_heritage",
       "nigeria_geography",
+      "lagos-history-culture",
     ],
-    highlights: ["Learn Nigeria's borders, coast, plateaus, rivers and states.","Interpret Yoruba, Igbo, Hausa and Pidgin phrases and proverbs.","Explore Nigerian food, festivals, landmarks and living heritage."],
+    highlights: ["Learn Nigeria's geography, states and major heritage regions.","Explore Lagos history, Eyo traditions, landmarks and transport.","Interpret Nigerian languages, proverbs, food, festivals and living culture."],
     questionCount: QUIZ_PACK_COUNTS.naija_culture,
   },
   {
@@ -306,7 +307,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
     shortTitle: "Sports & Football",
     badge: "AFCON, World Cup & More",
     description:
-      "FIFA World Cup, AFCON, Olympics, athletics, basketball, tennis, volleyball, cricket, rugby, boxing and Nigerian sporting legends.",
+      "FIFA World Cup, AFCON, Olympics, football laws, tactics, Nigerian football milestones, athletics, basketball, tennis, volleyball, cricket and rugby.",
     fieldGroup: "Business, Law & Sports",
     subcategories: [
       "football_afcon_worldcup",
@@ -314,8 +315,9 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "basketball_tennis_boxing",
       "nigerian_legends",
       "sports_fundamentals",
+      "football_rules",
     ],
-    highlights: ["Explore the origins of basketball, volleyball and modern tennis.","Understand marathon distance, cricket wickets and rugby teams.","Test Olympic history and Nigerian and international sporting knowledge."],
+    highlights: ["Understand offside, goalkeeper rules, restarts and match decisions.","Explore Nigeria's historic Olympic football triumph and Super Falcons milestones.","Learn the foundations of major sports and international competitions."],
     questionCount: QUIZ_PACK_COUNTS.sports_athletics,
   },
   {
@@ -332,8 +334,10 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "fine_arts_architecture",
       "awards_instruments",
       "arts_music_fundamentals",
+      "afrobeat-afrobeats-history",
+      "nollywood-history-regulation",
     ],
-    highlights: ["Understand melody, harmony, rhythm and instrument families.","Explore sculpture, perspective, opera and visual art.","Recognise Afrobeats, Nollywood and world cultural traditions."],
+    highlights: ["Understand Afrobeat's roots, modern Afrobeats and West African sounds.","Explore Nollywood's video-film history, theatre roots and classification system.","Learn music theory, visual arts, cinema and creative-industry context."],
     questionCount: QUIZ_PACK_COUNTS.music_film_arts,
   },
   {
