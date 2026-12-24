@@ -163,7 +163,7 @@ export function TrcQuizArenaClientEntry({
               <span>Tournaments</span>
             </Link>
             <Link
-              href="/quizzes/trc-quiz-arena/profile"
+              href={`${arenaBasePath}/profile`}
               data-testid="qa-nav-profile"
               className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 px-2.5 py-1.5 font-semibold text-purple-200"
             >
