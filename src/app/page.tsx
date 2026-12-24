@@ -27,6 +27,7 @@ import {
 import { PageFrame } from "@/components/layout/PageChrome";
 import { GameArtworkPlate } from "@/components/games/GameArtworkPlate";
 import { FeaturedGamesRail } from "@/components/games/FeaturedGamesRail";
+import { ConnectionsStoryPreview } from "@/components/connections/ConnectionsStoryPreview";
 import { AjoAdvertPreview, RaffleWinsAdvertPreview } from "@/components/home/FeaturedFinanceAdverts";
 import { DynamicAdStage } from "@/components/ads/DynamicAdStage";
 import { ActiveGiveawaysSpotlight, type HomeSponsoredGiveaway } from "@/components/giveaways/ActiveGiveawaysSpotlight";
@@ -580,6 +581,72 @@ async function HomePageContent({
             >
               Browse all games <ArrowRight className="h-3.5 w-3.5" />
             </Link>
+          </div>
+        </section>
+
+        <section className="relative overflow-hidden rounded-3xl border border-[#A78BFA]/35 bg-gradient-to-br from-[#1B1439] via-[#101630] to-[#080E23] p-5 sm:p-7 lg:p-8">
+          <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#8B5CF6]/16 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 -left-20 h-64 w-64 rounded-full bg-[#2E6BFF]/12 blur-3xl" />
+          <div className="relative z-10 grid grid-cols-1 gap-7 lg:grid-cols-12 lg:items-center">
+            <div className="space-y-4 lg:col-span-6">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#A78BFA]/45 bg-[#8B5CF6]/15 px-3 py-1 text-[10px] font-black uppercase tracking-[0.17em] text-[#DDD6FE]">
+                  <HeartHandshake className="h-3.5 w-3.5" /> TRC Connections
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#F5C542]/40 bg-[#F5C542]/12 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-[#FDE68A]">
+                  18+ · Privacy-first
+                </span>
+              </div>
+              <div className="space-y-2">
+                <h2 className="font-display text-3xl font-black leading-[1.05] tracking-tight text-white sm:text-4xl">
+                  More than finding love.
+                  <span className="block text-[#C4B5FD]">Find your people.</span>
+                </h2>
+                <p className="max-w-xl text-sm leading-relaxed text-[#D5E0F5] sm:text-base">
+                  Connections is where adult members can build friendships, discover activities and events,
+                  make thoughtful introductions, explore relationships on their own terms, and plan for
+                  marriage with optional family support.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5" aria-label="Connections features">
+                {["Friends", "Events", "Requests", "Introductions", "Love", "Nikah", "Blueprint"].map((item) => (
+                  <span key={item} className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-[10px] font-bold text-[#E8E2FF]">
+                    {item}
+                  </span>
+                ))}
+              </div>
+
+              <div className="grid gap-2 sm:grid-cols-2">
+                <div className="flex items-start gap-2 rounded-xl border border-white/10 bg-black/15 p-3">
+                  <Users className="mt-0.5 h-4 w-4 shrink-0 text-[#C4B5FD]" />
+                  <span className="text-xs leading-relaxed text-[#D5E0F5]">Meet friends and make plans around shared interests.</span>
+                </div>
+                <div className="flex items-start gap-2 rounded-xl border border-white/10 bg-black/15 p-3">
+                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#2CEAA3]" />
+                  <span className="text-xs leading-relaxed text-[#D5E0F5]">Consent-led introductions and visibility you control.</span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <Link
+                  href="/connections"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#8B5CF6] px-5 py-2.5 text-xs font-extrabold text-white shadow-[0_12px_28px_-12px_rgba(139,92,246,0.9)] transition hover:brightness-110"
+                >
+                  Explore Connections <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+                <Link href="/connections/events" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/15 bg-white/[0.05] px-4 py-2.5 text-xs font-bold text-[#E8E2FF] transition hover:bg-white/10">
+                  Browse events
+                </Link>
+              </div>
+              <p className="max-w-xl text-[10px] leading-relaxed text-[#AFA8C9]">
+                Participation is for adults 18+. Public previews show only listings chosen for public discovery;
+                private profiles stay private. Exact event venues are shared only after approval.
+              </p>
+            </div>
+            <div className="lg:col-span-6">
+              <ConnectionsStoryPreview />
+            </div>
           </div>
         </section>
 
