@@ -73,7 +73,9 @@ export const EladaLadderSetupScreen: React.FC<EladaLadderSetupScreenProps> = ({
   );
 
   const host = getStudioHost(selectedHostId);
-  const specificCategories = QUIZ_CATEGORIES.filter((c) => c.id !== 'mixed');
+  const specificCategories = QUIZ_CATEGORIES.filter(
+    (category) => category.id !== 'mixed' && (!lockedCategory || category.id === lockedCategory)
+  );
 
   const toggleCategory = (catId: SpecificCategoryId) => {
     setSelectedCategories((prev) => {
