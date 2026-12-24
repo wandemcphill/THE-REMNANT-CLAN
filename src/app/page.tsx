@@ -28,6 +28,7 @@ import { PageFrame } from "@/components/layout/PageChrome";
 import { GameArtworkPlate } from "@/components/games/GameArtworkPlate";
 import { FeaturedGamesRail } from "@/components/games/FeaturedGamesRail";
 import { ConnectionsStoryPreview } from "@/components/connections/ConnectionsStoryPreview";
+import { QuizExperienceStickerCover } from "@/components/quizzes/QuizExperienceStickerCover";
 import { AjoAdvertPreview, RaffleWinsAdvertPreview } from "@/components/home/FeaturedFinanceAdverts";
 import { DynamicAdStage } from "@/components/ads/DynamicAdStage";
 import { ActiveGiveawaysSpotlight, type HomeSponsoredGiveaway } from "@/components/giveaways/ActiveGiveawaysSpotlight";
@@ -915,39 +916,32 @@ async function HomePageContent({
                   href={item.href}
                   className="trc-product-card group relative overflow-hidden rounded-3xl flex flex-col justify-between"
                 >
-                  {item.image ? (
-                    <div className="relative h-36 w-full overflow-hidden">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={item.image}
-                        alt={item.title}
-                        loading="lazy"
-                        className="h-full w-full object-cover group-hover:scale-105 transition duration-500"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#0A1229] via-[#0A1229]/30 to-transparent" />
+                  <QuizExperienceStickerCover experience={item} />
+
+                  <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                    <div className="space-y-2">
                       <span
-                        className={`absolute top-3 left-3 rounded-full border px-2.5 py-0.5 text-[10px] font-black uppercase backdrop-blur-md ${style.badge}`}
+                        className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-black uppercase ${style.badge}`}
                       >
                         {item.badge}
                       </span>
-                    </div>
-                  ) : null}
-
-                  <div className="p-5 flex-1 flex flex-col justify-between gap-4">
-                    <div className="space-y-1.5">
-                      {!item.image ? (
-                        <span
-                          className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-black uppercase ${style.badge}`}
-                        >
-                          {item.badge}
-                        </span>
-                      ) : null}
                       <h3 className="font-display text-lg font-black text-white">
                         {item.title}
                       </h3>
                       <p className="text-xs leading-relaxed text-[var(--trc-ink-soft)]">
                         {item.description}
                       </p>
+                      <div className="space-y-1.5 border-t border-white/10 pt-2">
+                        <p className="text-[9px] font-black uppercase tracking-[0.16em] text-[#99BDFF]">What you can do</p>
+                        <ul className="space-y-1">
+                          {item.highlights.map((highlight) => (
+                            <li key={highlight} className="flex items-start gap-2 text-[10px] leading-relaxed text-[#D5E0F5]">
+                              <span aria-hidden="true" className="mt-0.5 text-[#2CEAA3]">✦</span>
+                              <span>{highlight}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
                     </div>
                     <div className="flex items-center justify-between gap-2 pt-3 border-t border-white/10 text-xs">
                       <span className="text-[11px] font-semibold text-[var(--trc-ink-muted)]">
@@ -961,67 +955,6 @@ async function HomePageContent({
                 </Link>
               );
             })}
-          </div>
-        </section>
-
-        {/* ================================================================
-            SECTION 7: CONNECTIONS
-           ================================================================ */}
-        <section className="rounded-3xl border border-[#A78BFA]/35 bg-gradient-to-br from-[#1B123B] via-[#111536] to-[#060B1A] p-6 sm:p-8">
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
-            <div className="lg:col-span-6 space-y-4">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#A78BFA]/45 bg-[#8B5CF6]/18 px-3 py-1 text-[11px] font-black uppercase tracking-[0.16em] text-[#DDD6FE]">
-                <HeartHandshake className="h-3.5 w-3.5" /> Adults 18+ · Privacy-First
-              </span>
-              <h2 className="font-display text-2xl sm:text-3xl font-black text-white">
-                TRC Connections — Love, Friends, Nikah &amp; Events
-              </h2>
-              <p className="text-sm leading-relaxed text-[#D5E0F5]">
-                Meet real people across Love, Friendship, Marriage-minded Nikah (with optional
-                Wali involvement), local Events &amp; Hangouts, Open Requests, Trusted
-                Introductions, and Blueprint alerts.
-              </p>
-              <div className="flex flex-wrap gap-2 text-[11px] font-bold text-[#DDD6FE]">
-                <span className="inline-flex items-center gap-1 rounded-full border border-[#A78BFA]/35 bg-[#8B5CF6]/15 px-3 py-1">
-                  <Lock className="h-3 w-3" /> Text-Only Chats (No Photo/Video DMs)
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full border border-[#A78BFA]/35 bg-[#8B5CF6]/15 px-3 py-1">
-                  <ShieldCheck className="h-3 w-3" /> Server-Side Face-Blur &amp; Verification
-                </span>
-              </div>
-              <div className="pt-1">
-                <Link
-                  href="/connections"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#8B5CF6] px-5 py-2.5 text-xs font-extrabold text-white shadow-[0_10px_24px_-8px_rgba(139,92,246,0.75)] hover:brightness-110 transition"
-                >
-                  <span>Discover Connections</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-            </div>
-
-            <div className="lg:col-span-6 grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              {[
-                { name: "Love", href: "/connections/love", desc: "Intentional relationships" },
-                { name: "Friends", href: "/connections/friends", desc: "Shared hobbies & activities" },
-                { name: "Nikah", href: "/connections/nikah", desc: "Marriage + optional Wali" },
-                { name: "Events", href: "/connections/events", desc: "Hangouts, nights & travel" },
-                { name: "Requests", href: "/connections/requests", desc: "Post who you hope to meet" },
-                { name: "Introductions", href: "/connections/introductions", desc: "Mutual friend intros" },
-                { name: "Blueprint", href: "/connections/blueprint", desc: "Compatibility alerts" },
-              ].map((mode) => (
-                <Link
-                  key={mode.name}
-                  href={mode.href}
-                  className="rounded-2xl border border-white/10 bg-[#0A0F28]/90 p-3.5 hover:border-[#A78BFA]/55 transition"
-                >
-                  <p className="font-display text-sm font-bold text-white">
-                    {mode.name}
-                  </p>
-                  <p className="mt-1 text-[11px] text-[#A8B8D8]">{mode.desc}</p>
-                </Link>
-              ))}
-            </div>
           </div>
         </section>
 
