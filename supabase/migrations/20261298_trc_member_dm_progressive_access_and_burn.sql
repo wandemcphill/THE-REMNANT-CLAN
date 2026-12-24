@@ -38,6 +38,7 @@ begin
       'platform_fee',
       'promotional_allocation',
       'opening_contra',
+      'mint_contra',
       'system',
       'company',
       'ad_prize_reserve',
