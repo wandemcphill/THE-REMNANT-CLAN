@@ -42,6 +42,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "prophets_kings",
       "verses_teachings",
     ],
+    highlights: ["Recall Bible books, chapters, prophets, kings and key people.","Explore parables, miracles, teachings and major events.","Test biblical chronology across the Old and New Testaments."],
     questionCount: QUIZ_PACK_COUNTS.bible_quiz,
   },
   {
@@ -59,6 +60,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "cuisine_festivals",
       "landmarks_heritage",
     ],
+    highlights: ["Match Nigeria's 36 states and FCT with their capitals and zones.","Interpret Yoruba, Igbo, Hausa and Pidgin phrases and proverbs.","Explore Nigerian food, festivals, landmarks and heritage."],
     questionCount: QUIZ_PACK_COUNTS.naija_culture,
   },
   {
@@ -75,6 +77,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "chase_strategy",
       "creator_growth",
     ],
+    highlights: ["Test knowledge of Mumcy Imisi's LIVE shows and TRC community moments.","Practise Box Games and CHASE scoring strategy.","Explore creator growth and TikTok show best practices."],
     questionCount: QUIZ_PACK_COUNTS.clan_trivia,
   },
   {
@@ -92,6 +95,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "everyday_facts",
       "symbols_awards",
     ],
+    highlights: ["Answer questions on inventions, landmarks and world records.","Test everyday science, currencies and cultural knowledge.","Move across a broad mix of world trivia topics."],
     questionCount: QUIZ_PACK_COUNTS.general_knowledge,
   },
   {
@@ -110,6 +114,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "number_theory",
       "probability_stats",
     ],
+    highlights: ["Solve mental arithmetic, percentages, ratios and equations.","Work through sequences, primes, geometry and number theory.","Apply probability and statistics to practical problems."],
     questionCount: QUIZ_PACK_COUNTS.mathematics,
   },
   {
@@ -127,6 +132,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "waves_optics",
       "thermodynamics_units",
     ],
+    highlights: ["Test motion, forces, work, energy and power.","Explore circuits, Ohm's law, waves and optics.","Practise thermodynamics, temperature scales and SI units."],
     questionCount: QUIZ_PACK_COUNTS.science_physics,
   },
   {
@@ -144,6 +150,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "molar_mass",
       "acids_bases_ph",
     ],
+    highlights: ["Identify elements, symbols, atomic numbers and periodic groups.","Work with compounds, formulas and molar-mass calculations.","Test acids, bases and pH concepts."],
     questionCount: QUIZ_PACK_COUNTS.science_chemistry,
   },
   {
@@ -161,6 +168,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "taxonomy_ecology",
       "medicine_health",
     ],
+    highlights: ["Explore human anatomy, organ systems, hormones and vitamins.","Practise blood groups, genetics, DNA and RNA concepts.","Test taxonomy, ecology and public-health knowledge."],
     questionCount: QUIZ_PACK_COUNTS.science_biology,
   },
   {
@@ -177,6 +185,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "space_missions",
       "astrophysics",
     ],
+    highlights: ["Identify planets, moons, stars and constellations.","Explore space missions and orbital mechanics.","Test gravity and wider astrophysics concepts."],
     questionCount: QUIZ_PACK_COUNTS.astronomy_space,
   },
   {
@@ -194,6 +203,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "rivers_mountains",
       "oceans_landmarks",
     ],
+    highlights: ["Match countries with capitals, continents and regions.","Test currencies, languages and country codes.","Explore rivers, mountains, oceans and major landmarks."],
     questionCount: QUIZ_PACK_COUNTS.world_geography,
   },
   {
@@ -211,6 +221,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "chronology_centuries",
       "leaders_treaties",
     ],
+    highlights: ["Explore ancient civilisations and major African kingdoms.","Test Nigerian independence and modern world events.","Place leaders, treaties and revolutions on a timeline."],
     questionCount: QUIZ_PACK_COUNTS.world_history,
   },
   {
@@ -228,6 +239,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "databases_web_git",
       "cybersecurity_ai",
     ],
+    highlights: ["Convert binary and hexadecimal values and solve bitwise problems.","Test networking, ports, HTTP and algorithm complexity.","Practise SQL, Git, Linux, web concepts and cybersecurity."],
     questionCount: QUIZ_PACK_COUNTS.computing_tech,
   },
   {
@@ -244,6 +256,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "idioms_devices",
       "african_world_literature",
     ],
+    highlights: ["Build vocabulary with definitions, synonyms and antonyms.","Recognise idioms, literary devices and language patterns.","Explore African, Nigerian and world literature."],
     questionCount: QUIZ_PACK_COUNTS.english_literature,
   },
   {
@@ -260,6 +273,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "accounting_ratios",
       "nigerian_global_markets",
     ],
+    highlights: ["Calculate profit margins, ROI and break-even points.","Work through interest, accounting ratios and finance problems.","Test knowledge of Nigerian and global market institutions."],
     questionCount: QUIZ_PACK_COUNTS.business_finance,
   },
   {
@@ -276,6 +290,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "basketball_tennis_boxing",
       "nigerian_legends",
     ],
+    highlights: ["Test FIFA World Cup, AFCON and Champions League knowledge.","Explore Olympics, athletics, basketball, tennis and boxing.","Recognise Nigerian and international sporting legends."],
     questionCount: QUIZ_PACK_COUNTS.sports_athletics,
   },
   {
@@ -292,6 +307,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "fine_arts_architecture",
       "awards_instruments",
     ],
+    highlights: ["Explore Afrobeats, Highlife, Juju and world music.","Test Nollywood, international cinema and film history.","Recognise fine art, architecture, instruments and cultural awards."],
     questionCount: QUIZ_PACK_COUNTS.music_film_arts,
   },
   {
@@ -308,6 +324,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "international_bodies",
       "legal_terminology",
     ],
+    highlights: ["Understand Nigerian constitutional government and separation of powers.","Learn legal terms, maxims and human-rights concepts.","Test knowledge of the UN, AU, ECOWAS and other global bodies."],
     questionCount: QUIZ_PACK_COUNTS.law_civics,
   },
   {
@@ -325,6 +342,7 @@ export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
       "unit_conversions",
       "riddles_deduction",
     ],
+    highlights: ["Solve number patterns, sequences and deduction puzzles.","Work through clock, calendar and West Africa Time questions.","Apply unit conversions, work-rate and distance reasoning."],
     questionCount: QUIZ_PACK_COUNTS.logic_puzzles,
   },
 ] as const;
