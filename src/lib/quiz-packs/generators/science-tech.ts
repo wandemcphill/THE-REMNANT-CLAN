@@ -194,6 +194,7 @@ export function generateChemistryQuestion(index: number): CanonicalPackQuestion 
  * Generates any of the 36,000 Physics & Engineering questions (0..35,999).
  */
 export function generatePhysicsQuestion(index: number): CanonicalPackQuestion {
+  if (index >= 36_000) return generateSharedWorldKnowledgeQuestion("science_physics", index - 36_000);
   const bucket = index % 6;
   const k = Math.floor(index / 6);
 
@@ -606,6 +607,7 @@ export function generateAstronomyQuestion(index: number): CanonicalPackQuestion 
  * Generates any of the 44,000 Computing, Coding & Cybersecurity questions (0..43,999).
  */
 export function generateComputingQuestion(index: number): CanonicalPackQuestion {
+  if (index >= 44_000) return generateSharedWorldKnowledgeQuestion("computing_tech", index - 44_000);
   const bucket = index % 6;
   const k = Math.floor(index / 6);
 
