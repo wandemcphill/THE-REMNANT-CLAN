@@ -293,10 +293,10 @@ export function QuizPackPracticeStudio() {
             {QUIZ_PACK_CATALOG.length} Fields
           </h2>
           <p className="text-xs sm:text-sm text-[var(--trc-ink-muted)] leading-relaxed">
-            Train across Bible &amp; Scripture, Naija Heritage, Mathematics, Chemistry, Astronomy, Biology,
-            Geography, African History, Computing, Literature, Arts, Finance, Law and Sports. Shared
-            facts travel across related subjects, while repeated prompt-and-answer pairs are filtered
-            from a round. Counts describe generated variations, not separately authored records.
+            Train across Bible &amp; Scripture, Naija Heritage, Lagos history, football, Afrobeats, Nollywood,
+            Mathematics, Chemistry, Astronomy, Biology, Geography, African History, Computing, Literature,
+            Arts, Finance, Law and Sports. Shared facts travel across related subjects, while repeated
+            prompt-and-answer pairs are filtered from a round. Counts describe generated variations.
           </p>
         </div>
 
