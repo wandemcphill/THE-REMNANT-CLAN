@@ -18,6 +18,7 @@ import { BoardStatsHistoryView } from "./BoardStatsHistoryView";
 import { CreateRoomModal } from "./CreateRoomModal";
 import { MatchmakingModal } from "./MatchmakingModal";
 import { GameViewSwitch, useGameViewPreference } from "@/components/games/GameViewPreference";
+import { useLiveGamePresence } from "@/components/games/LiveGamePresence";
 
 interface ViewerContextPayload {
   signedIn: boolean;
@@ -42,6 +43,7 @@ export function BoardGamesClient({
   const router = useRouter();
   const [head, ref] = segments;
   const view = !head ? "hub" : head;
+  useLiveGamePresence(game, view === "solo" || (view === "match" && Boolean(ref)));
   const base = `/games/${game}`;
 
   const [ctx, setCtx] = useState<ViewerContextPayload>(() => ({

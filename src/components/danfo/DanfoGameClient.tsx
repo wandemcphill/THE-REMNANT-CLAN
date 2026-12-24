@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useMemo } from "react";
 import type { TRCPlayerIdentity } from "@/games/trc-danfo";
 import { createTrcProductionBridge } from "@/lib/danfo/productionBridge";
+import { useLiveGamePresence } from "@/components/games/LiveGamePresence";
 
 const TRCDanfoGame = dynamic(
   () => import("@/games/trc-danfo").then((mod) => mod.TRCDanfoGame),
@@ -28,6 +29,7 @@ export function DanfoGameClient({
   displayName: string;
   cloudCareerReady?: boolean;
 }) {
+  useLiveGamePresence("danfo", true);
   const player = useMemo<TRCPlayerIdentity>(
     () => ({
       playerId,
