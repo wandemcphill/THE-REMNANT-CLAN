@@ -12,6 +12,7 @@ import {
   Flame,
   Globe,
   Landmark,
+  Languages,
   Layers,
   MapPin,
   Music,
