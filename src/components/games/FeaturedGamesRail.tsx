@@ -31,7 +31,12 @@ export function FeaturedGamesRail({
         aria-label="Featured TRC games. Scroll horizontally to explore."
         className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain scroll-smooth pb-4 pr-1 no-scrollbar"
       >
-        {games.map((game) => (
+        {games.map((game) => {
+          const subtitle =
+            game.id === "property-tycoon"
+              ? "Monopoly-style Lagos property board"
+              : game.subtitle;
+          return (
           <Link
             key={game.id}
             href={game.href}
@@ -87,7 +92,7 @@ export function FeaturedGamesRail({
             <div className="flex min-h-[4.75rem] items-center justify-between gap-3 px-4 py-3">
               <div className="min-w-0 text-left">
                 <p className="truncate text-xs font-bold text-[#D5E0F5]">
-                  {game.subtitle}
+                  {subtitle}
                 </p>
                 <p className="mt-1 truncate text-[10px] font-semibold text-[#93A7CC]">
                   {game.players}
@@ -98,7 +103,8 @@ export function FeaturedGamesRail({
               </span>
             </div>
           </Link>
-        ))}
+          );
+        })}
       </div>
       <p className="mt-1 text-[10px] font-semibold text-[var(--trc-ink-muted)] sm:hidden">
         Swipe left or right to see more featured games.
