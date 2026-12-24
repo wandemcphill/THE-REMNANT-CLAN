@@ -28,7 +28,7 @@ describe("shared multi-subject quiz knowledge bank", () => {
     expect(countries).toHaveLength(2_741);
     expect(world.slice(0, 1_600).every((question) => !question.id.startsWith("shared-"))).toBe(true);
     expect(countries.slice(0, 2_720).every((question) => !question.id.startsWith("shared-"))).toBe(true);
-    expect(animalFacts).toHaveLength(50);
+    expect(animalFacts).toHaveLength(70);
     expect(geographyFacts).toHaveLength(21);
   });
 
