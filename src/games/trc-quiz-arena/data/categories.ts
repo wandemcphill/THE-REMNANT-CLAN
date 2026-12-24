@@ -11,7 +11,7 @@ export const QUIZ_CATEGORIES: CategoryMeta[] = [
     id: 'mixed',
     label: 'Mixed Categories',
     shortLabel: 'Mixed Show',
-    description: 'Balanced studio mix across all thirteen arena topics.',
+    description: 'Balanced studio mix across all fourteen arena topics.',
     accentHex: '#38BDF8',
   },
   {
