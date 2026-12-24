@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { ArrowRight, Keyboard, ShieldAlert } from "lucide-react";
-import { GameArtworkPlate } from "@/components/games/GameArtworkPlate";
+import { ArrowRight } from "lucide-react";
+import type { CSSProperties } from "react";
 import type { TrcGameCatalogItem } from "@/lib/products/catalog";
 
 export type FeaturedGamesRailItem = Pick<
@@ -17,31 +17,15 @@ export type FeaturedGamesRailItem = Pick<
   | "desktopKeyboardOnly"
 >;
 
-const FEATURED_POSTER_COPY: Record<string, { eyebrow: string; tagline: string }> = {
-  boxing: {
-    eyebrow: "Fight night · Main event",
-    tagline: "Power shots. Championship nights.",
-  },
-  japa: {
-    eyebrow: "18+ connected life sim",
-    tagline: "Lagos to London. Your life, your move.",
-  },
-  danfo: {
-    eyebrow: "Lagos driver career",
-    tagline: "Own the road. Build your fleet.",
-  },
-  whot: {
-    eyebrow: "The Nigerian card lounge",
-    tagline: "Match the card. Control the table.",
-  },
-  "property-tycoon": {
-    eyebrow: "Lagos property empire",
-    tagline: "Buy big. Build your city.",
-  },
-  checkers: {
-    eyebrow: "Classic strategy · New arena",
-    tagline: "Read the board. Take the crown.",
-  },
+const POSTER_SPRITE = "/images/home/game-posters/featured-games-sprite.webp";
+
+const POSTER_POSITIONS: Record<string, string> = {
+  boxing: "0% 0%",
+  japa: "50% 0%",
+  danfo: "100% 0%",
+  whot: "0% 100%",
+  "property-tycoon": "50% 100%",
+  checkers: "100% 100%",
 };
 
 export function FeaturedGamesRail({
@@ -65,7 +49,7 @@ export function FeaturedGamesRail({
             Step into the games
           </h2>
           <p className="mt-1.5 max-w-2xl text-sm text-[var(--trc-ink-muted)]">
-            Choose your next challenge. Every cover is ready instantly, so you can browse the lineup without waiting for a preview to load.
+            Pick your next challenge. Each game has its own promotional poster and a quick look at what you can do.
           </p>
         </div>
         <Link
@@ -87,9 +71,11 @@ export function FeaturedGamesRail({
             game.id === "property-tycoon"
               ? "Monopoly-style Lagos property board"
               : game.subtitle;
-          const poster = FEATURED_POSTER_COPY[game.id] ?? {
-            eyebrow: "TRC original",
-            tagline: "Choose your next challenge.",
+          const posterPosition = POSTER_POSITIONS[game.id] ?? "50% 50%";
+          const posterStyle: CSSProperties = {
+            backgroundImage: `url("${POSTER_SPRITE}")`,
+            backgroundSize: "300% 200%",
+            backgroundPosition: posterPosition,
           };
 
           return (
@@ -103,52 +89,32 @@ export function FeaturedGamesRail({
                 className="group block w-full overflow-hidden rounded-3xl border border-white/10 bg-[#0C152E] shadow-[0_18px_36px_-24px_rgba(0,0,0,0.9)] transition hover:-translate-y-1 hover:border-[#5C8EFF]/55 hover:shadow-[0_22px_44px_-24px_rgba(46,107,255,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6BA0FF]"
               >
                 <div
-                  className="relative aspect-video overflow-hidden bg-[#080F24] [&>div]:!h-full"
+                  role="img"
+                  aria-label={`TRC ${game.title} promotional poster. ${game.description}`}
+                  className="relative aspect-[4/5] overflow-hidden bg-[#080F24] bg-no-repeat"
                   data-testid={"featured-game-poster-" + game.id}
-                  data-poster-mode="static"
+                  data-poster-mode="raster"
+                  data-poster-position={posterPosition}
+                  style={posterStyle}
                 >
-                  <GameArtworkPlate gameId={game.id} />
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050A18] via-[#050A18]/10 to-transparent" />
-                  <div className="absolute left-3 right-3 top-3 z-10 flex items-start justify-between gap-2">
-                    <div className="flex min-w-0 flex-col items-start gap-1.5">
-                      <span className="rounded-full border border-white/20 bg-black/65 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-white backdrop-blur-md">
-                        {game.categoryLabel}
-                      </span>
-                      <span className="max-w-full truncate rounded-full border border-[#F5C542]/35 bg-[#10111C]/80 px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.11em] text-[#FFE39A] backdrop-blur-md">
-                        {poster.eyebrow}
-                      </span>
-                    </div>
-                    <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
-                      {game.adultOnly18Plus ? (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/40 bg-black/75 px-2 py-1 text-[10px] font-extrabold text-amber-100 backdrop-blur-md">
-                          <ShieldAlert className="h-3 w-3" />
-                          18+
-                        </span>
-                      ) : null}
-                      {game.desktopKeyboardOnly ? (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-violet-300/40 bg-black/75 px-2 py-1 text-[10px] font-extrabold text-violet-100 backdrop-blur-md">
-                          <Keyboard className="h-3 w-3" />
-                          Desktop
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-                  <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="mb-1 text-[9px] font-black uppercase tracking-[0.12em] text-[#FFE39A]">
-                        {poster.tagline}
-                      </p>
-                      <h3 className="truncate font-display text-xl font-black text-white sm:text-2xl">
-                        {game.title}
-                      </h3>
-                    </div>
-                    <span className="mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#2E6BFF] text-white shadow-lg transition group-hover:translate-x-0.5 group-hover:bg-[#5C8EFF]">
-                      <ArrowRight className="h-4 w-4" />
+                  {game.desktopKeyboardOnly ? (
+                    <span className="absolute right-3 top-3 rounded-full border border-violet-300/50 bg-[#100D25]/90 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-violet-100 shadow-lg">
+                      Desktop
                     </span>
-                  </div>
+                  ) : null}
+                  {game.adultOnly18Plus ? (
+                    <span className="absolute left-3 top-3 rounded-full border border-amber-300/55 bg-[#21170A]/90 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-amber-100 shadow-lg">
+                      18+
+                    </span>
+                  ) : null}
+                  <span className="sr-only">{game.title}</span>
                 </div>
+
                 <div className="flex flex-col gap-3 p-4">
                   <div className="space-y-1.5 text-left">
+                    <p className="text-[9px] font-black uppercase tracking-[0.15em] text-[#99BDFF]">
+                      {game.categoryLabel}
+                    </p>
                     <p className="text-xs font-bold text-[#D5E0F5]">{subtitle}</p>
                     <p className="line-clamp-3 text-[11px] leading-relaxed text-[#AFC0DF]">
                       {game.description}
