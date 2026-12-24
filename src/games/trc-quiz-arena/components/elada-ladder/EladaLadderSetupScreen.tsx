@@ -340,7 +340,7 @@ export const EladaLadderSetupScreen: React.FC<EladaLadderSetupScreenProps> = ({
                 >
                   Pick 1 or More
                 </button>
-              </div>
+              </div>}
             </div>
 
             {categoryMode === 'mixed' ? (
