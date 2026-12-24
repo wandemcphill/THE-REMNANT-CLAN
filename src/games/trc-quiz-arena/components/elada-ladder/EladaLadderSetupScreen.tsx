@@ -348,10 +348,7 @@ export const EladaLadderSetupScreen: React.FC<EladaLadderSetupScreenProps> = ({
                 <Info className="w-4 h-4 text-sky-300 shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
                   <strong className="text-white">All {SPECIFIC_CATEGORY_IDS.length} Official Categories Active</strong> — Draws
-                  fresh non-repeating questions across Countries &amp; World Geography (unified
-                  Capitals, Languages &amp; Flags), Football, Bible Quiz, Science, Pop Culture,
-                  History, Tech &amp; Gaming, Nigeria, Lagos, Afrobeats, Nollywood, Sports &amp;
-                  World Knowledge.
+                  fresh non-repeating questions across English &amp; IELTS Practice, Countries &amp; World Geography, Football, Bible Quiz, Science, Pop Culture, History, Technology, Nigeria, Lagos, Afrobeats, Nollywood, Sports &amp; World Knowledge.
                 </div>
               </div>
             ) : (
