@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { INVENTIONS } from "@/lib/quiz-packs/data/sports-arts-finance-law-gk";
 import {
   ALL_QUIZ_PACK_IDS,
   QUIZ_PACK_CATALOG,
@@ -7,6 +8,7 @@ import {
 } from "@/lib/quiz-packs/catalog";
 import {
   drawPackQuestions,
+  getCanonicalPackQuestionFamilyId,
   getPackQuestionAt,
   getPackQuestionById,
   signPracticeToken,
@@ -60,6 +62,16 @@ describe("TRC Multi-Field Quiz Question Packs Engine (559,642+ addressable varia
         expect(getPackQuestionById(q.id)).toEqual(q);
       }
     }
+  });
+
+
+  it("deduplicates generated prompt and answer variants even when distractors rotate", () => {
+    const first = getPackQuestionAt("general_knowledge", 0);
+    const rotated = getPackQuestionAt("general_knowledge", 4 * INVENTIONS.length);
+    expect(first.prompt).toBe(rotated.prompt);
+    expect(first.options[first.correctIndex]).toBe(rotated.options[rotated.correctIndex]);
+    expect(first.questionFamilyId).not.toBe(rotated.questionFamilyId);
+    expect(getCanonicalPackQuestionFamilyId(first)).toBe(getCanonicalPackQuestionFamilyId(rotated));
   });
 
   it("reuses one canonical animal fact across General Knowledge and Biology", () => {
