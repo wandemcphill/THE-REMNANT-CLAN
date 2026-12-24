@@ -48,6 +48,7 @@ interface QuizCategorySelectScreenProps {
   onUpdateConfig: (patch: Partial<GameConfig>) => void;
   onEnterStudio: (skipIntro: boolean) => void;
   onBack: () => void;
+  lockedCategory?: import('../types').SpecificCategoryId;
 }
 
 const CATEGORY_ICON_MAP: Record<
