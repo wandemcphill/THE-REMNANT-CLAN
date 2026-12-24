@@ -1,16 +1,12 @@
 import SHARED_WORLD_KNOWLEDGE from '../../../src/lib/quiz-packs/data/shared-world-knowledge.json';
 import type { PublishedQuizQuestion } from '../../../src/trc-quiz-arena/data/countrySubtopics';
 import { createVerifiedQuestion } from '../questionFactory';
+import { SOURCE_REGISTRY_MAP } from '../../../src/games/trc-quiz-arena/data/sourcesRegistry';
 
 /** Build one Arena record per canonical shared fact; no pack-specific copies. */
 export function buildSharedKnowledgeQuestions(): PublishedQuizQuestion[] {
   return SHARED_WORLD_KNOWLEDGE.flatMap((fact) => {
-    const referenceYear =
-      fact.sourceId === 'fort-wayne-zoo-education'
-        ? 2011
-        : fact.sourceId === 'usgs-hydro-geo' || fact.sourceId === 'unsd-m49'
-          ? 2024
-          : 2026;
+    const referenceYear = SOURCE_REGISTRY_MAP[fact.sourceId]?.dataYear ?? 2026;
     const common = {
       topic: fact.topic,
       difficulty: fact.arenaDifficulty,
