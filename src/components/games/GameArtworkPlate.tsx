@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { GameVisualKey } from "@/lib/products/catalog";
 
 /**
@@ -6,14 +7,42 @@ import type { GameVisualKey } from "@/lib/products/catalog";
  * and crisp domain-authentic vector compositions — never generic stock photos or
  * default engine placeholder icons.
  */
+const FEATURED_GAME_POSTERS: Partial<Record<GameVisualKey, string>> = {
+  boxing: "/images/featured-game-posters/boxing.webp",
+  japa: "/images/featured-game-posters/japa.webp",
+  danfo: "/images/featured-game-posters/danfo.webp",
+  whot: "/images/featured-game-posters/whot.webp",
+  "property-tycoon": "/images/featured-game-posters/property-tycoon.webp",
+  checkers: "/images/featured-game-posters/checkers.webp",
+};
+
 export function GameArtworkPlate({
   gameId,
   compact = false,
+  featuredPoster = false,
 }: {
   gameId: GameVisualKey;
   compact?: boolean;
+  featuredPoster?: boolean;
 }) {
   const heightClass = compact ? "h-36 sm:h-40" : "h-44 sm:h-48";
+
+  if (featuredPoster) {
+    const posterSrc = FEATURED_GAME_POSTERS[gameId];
+    if (posterSrc) {
+      return (
+        <div className="relative h-full w-full overflow-hidden bg-[#080F24]">
+          <Image
+            src={posterSrc}
+            alt=""
+            fill
+            sizes="(max-width: 640px) 82vw, 22rem"
+            className="object-cover"
+          />
+        </div>
+      );
+    }
+  }
 
   switch (gameId) {
     case "ludo":
