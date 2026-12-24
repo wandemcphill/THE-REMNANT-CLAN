@@ -563,6 +563,7 @@ export function FeaturedGameStoryPreview({
         data-testid={`${gameId}-scene-preview`}
       />
       <div
+        role="group"
         className="pointer-events-none absolute inset-x-3 top-3 z-10 flex items-start justify-between gap-2"
         aria-label={`${activeScene.firstSpeaker}: ${activeScene.firstLine}. ${activeScene.secondSpeaker}: ${activeScene.secondLine}`}
       >
