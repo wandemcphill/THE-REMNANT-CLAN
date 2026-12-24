@@ -514,7 +514,7 @@ export const QuizModeConfigScreen: React.FC<QuizModeConfigScreenProps> = ({
             <div>
               <div className="flex items-baseline justify-between gap-2 pb-3 border-b border-white/10">
                 <h2 className="trc-display text-base font-bold text-white">
-                  Trivia Category
+                  {lockedCategory ? 'IELTS Prep Quiz Practice Area' : 'Trivia Category'}
                 </h2>
                 <span className="trc-mono text-xs text-slate-400">
                   {totalBankCount.toLocaleString()} Verified Questions
