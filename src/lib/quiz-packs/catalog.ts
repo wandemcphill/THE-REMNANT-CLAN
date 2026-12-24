@@ -7,24 +7,24 @@ import type { QuizPackId, QuizPackMetadata } from "@/lib/quiz-packs/types";
  * Client-safe metadata ONLY — zero answer keys or solver tables are imported here.
  */
 export const QUIZ_PACK_COUNTS: Record<QuizPackId, number> = {
-  bible_quiz: 24_000,
+  bible_quiz: 24_010,
   naija_culture: 26_010,
   clan_trivia: 4_500,
-  general_knowledge: 28_161,
-  mathematics: 90_000,
+  general_knowledge: 28_247,
+  mathematics: 90_012,
   science_physics: 36_029,
-  science_chemistry: 40_000,
+  science_chemistry: 40_012,
   science_biology: 24_063,
-  astronomy_space: 18_000,
+  astronomy_space: 18_012,
   world_geography: 52_035,
   world_history: 32_015,
   computing_tech: 44_013,
-  english_literature: 32_000,
-  business_finance: 28_000,
+  english_literature: 32_010,
+  business_finance: 28_010,
   sports_athletics: 20_010,
-  music_film_arts: 18_000,
-  law_civics: 15_000,
-  logic_puzzles: 28_000,
+  music_film_arts: 18_010,
+  law_civics: 15_010,
+  logic_puzzles: 28_010,
 };
 
 export const QUIZ_PACK_CATALOG: readonly QuizPackMetadata[] = [
