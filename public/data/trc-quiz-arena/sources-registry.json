@@ -273,5 +273,159 @@
     "ingestedAt": "2026-12-24",
     "verificationStatus": "official-reference",
     "attribution": "The Handy Science Answer Book — common animal group terminology"
+  },
+  {
+    "sourceId": "smithsonian-plant-science",
+    "publisher": "Smithsonian Science Education Center",
+    "title": "Plant Biology and Photosynthesis Education",
+    "url": "https://ssec.si.edu/node/915",
+    "licence": "External factual reference; TRC-authored question wording",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "Smithsonian Science Education Center — photosynthesis and plant biology"
+  },
+  {
+    "sourceId": "nasa-water-cycle",
+    "publisher": "NASA Global Precipitation Measurement Mission",
+    "title": "The Water Cycle — Precipitation Education",
+    "url": "https://gpm.nasa.gov/education/water-cycle",
+    "licence": "Public Domain (NASA); TRC-authored question wording",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "NASA GPM Precipitation Education — Earth's water cycle"
+  },
+  {
+    "sourceId": "usgs-earth-science",
+    "publisher": "U.S. Geological Survey",
+    "title": "Inside the Earth and Earth Science Education",
+    "url": "https://pubs.usgs.gov/gip/dynamic/inside.html",
+    "licence": "Public Domain (U.S. Government Works)",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "U.S. Geological Survey — Earth structure and geology"
+  },
+  {
+    "sourceId": "unesco-world-heritage",
+    "publisher": "UNESCO World Heritage Centre",
+    "title": "World Heritage List — African Heritage Properties",
+    "url": "https://whc.unesco.org/en/list/",
+    "licence": "CC BY-SA 3.0 IGO; TRC-authored question wording",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "UNESCO World Heritage Centre — Aksum, Timbuktu, Great Zimbabwe, Osun-Osogbo and Sukur"
+  },
+  {
+    "sourceId": "nbs-nigeria-geography",
+    "publisher": "National Bureau of Statistics, Nigeria",
+    "title": "Annual Abstract of Statistics and Administrative Map of Nigeria",
+    "url": "https://microdata.nigerianstat.gov.ng/index.php/catalog/180/download/1354/Annual_Abstract_2023.pdf",
+    "licence": "Public Official Statistical Reference; TRC-authored question wording",
+    "dataYear": 2023,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "National Bureau of Statistics, Nigeria — topography, borders and administrative geography"
+  },
+  {
+    "sourceId": "internet-society",
+    "publisher": "Internet Society",
+    "title": "A Brief History of the Internet and Related Networks",
+    "url": "https://www.internetsociety.org/internet/history-internet/brief-history-internet-related-networks/",
+    "licence": "External factual reference; TRC-authored question wording",
+    "dataYear": 1997,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "Internet Society — Internet architecture and TCP/IP history"
+  },
+  {
+    "sourceId": "rfc-editor",
+    "publisher": "Internet Engineering Task Force",
+    "title": "RFC Standards — HTTP, DNS and Internet Protocols",
+    "url": "https://www.rfc-editor.org/",
+    "licence": "IETF open standards reference; TRC-authored question wording",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "IETF RFC Editor — domain names, HTTP semantics and Internet protocols"
+  },
+  {
+    "sourceId": "w3c-web-standards",
+    "publisher": "World Wide Web Consortium",
+    "title": "Web Standards — HTML and CSS",
+    "url": "https://www.w3.org/standards/",
+    "licence": "W3C standards reference; TRC-authored question wording",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "World Wide Web Consortium — web platform standards"
+  },
+  {
+    "sourceId": "ioc-sports-history",
+    "publisher": "International Olympic Committee",
+    "title": "Olympic and Tennis History Archives",
+    "url": "https://www.olympics.com/ioc/news/a-brief-history-of-tennis",
+    "licence": "External factual reference; TRC-authored question wording",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "International Olympic Committee — tennis and Olympic history"
+  },
+  {
+    "sourceId": "world-athletics",
+    "publisher": "World Athletics",
+    "title": "Marathon — Distance and History",
+    "url": "https://www.worldathletics.org/en/disciplines/road-running/marathon",
+    "licence": "External factual reference; TRC-authored question wording",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "World Athletics — official marathon distance and history"
+  },
+  {
+    "sourceId": "basketball-hall",
+    "publisher": "Naismith Basketball Hall of Fame",
+    "title": "James Naismith and the First Basketball Game",
+    "url": "https://www.hoophall.com/hall-of-famers/james-naismith",
+    "licence": "External factual reference; TRC-authored question wording",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "Naismith Basketball Hall of Fame — basketball history"
+  },
+  {
+    "sourceId": "fivb-history",
+    "publisher": "Fédération Internationale de Volleyball",
+    "title": "History of Volleyball",
+    "url": "https://www.fivb.com/volleyball/the-game/history/",
+    "licence": "External factual reference; TRC-authored question wording",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "FIVB — volleyball origins and history"
+  },
+  {
+    "sourceId": "icc-cricket-laws",
+    "publisher": "International Cricket Council",
+    "title": "Men's Test Match Clause 8 — The Wickets",
+    "url": "https://www.icc-cricket.com/news/mens-test-match-clause-8-the-wickets",
+    "licence": "External factual rules reference; TRC-authored question wording",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "International Cricket Council — wicket construction"
+  },
+  {
+    "sourceId": "world-rugby-laws",
+    "publisher": "World Rugby",
+    "title": "Laws of the Game — Team Numbers",
+    "url": "https://passport.world.rugby/laws-of-the-game/laws-by-number/3-team",
+    "licence": "External factual rules reference; TRC-authored question wording",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-24",
+    "verificationStatus": "official-reference",
+    "attribution": "World Rugby — team size law"
   }
 ]
