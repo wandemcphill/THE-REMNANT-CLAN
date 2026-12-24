@@ -426,11 +426,22 @@ export function FeaturedGameStoryPreview({
           game: gameId === "japa" ? "japa" : "trc-danfo",
           scene: "homepage_promo",
         };
-        const [first, second] = await Promise.all([
+        const [firstResult, secondResult] = await Promise.allSettled([
           localCharacters.createLocalCharacterInstance(specA, characterOptions),
           localCharacters.createLocalCharacterInstance(specB, characterOptions),
         ]);
 
+        if (firstResult.status === "rejected") {
+          if (secondResult.status === "fulfilled") secondResult.value.dispose();
+          throw firstResult.reason;
+        }
+        if (secondResult.status === "rejected") {
+          firstResult.value.dispose();
+          throw secondResult.reason;
+        }
+
+        const first = firstResult.value;
+        const second = secondResult.value;
         if (disposed) {
           first.dispose();
           second.dispose();
