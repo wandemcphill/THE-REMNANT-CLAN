@@ -531,7 +531,7 @@ export const QuizArenaLobby: React.FC<QuizArenaLobbyProps> = ({
               </section>}
 
               {/* Active Selected Host + Local Device Stats */}
-              <div className="lg:col-span-5 flex flex-col gap-3">
+              <div className={lockedCategory === "english-language" ? "lg:col-span-12 flex flex-col gap-3" : "lg:col-span-5 flex flex-col gap-3"}>
                 <QuizArenaHost mood="welcoming" hostId={config.selectedHostId} compact />
 
                 <section
