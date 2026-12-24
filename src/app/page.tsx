@@ -11,7 +11,6 @@ import {
   Gamepad2,
   Gift,
   HeartHandshake,
-  Keyboard,
   Landmark,
   Lock,
   Megaphone,
