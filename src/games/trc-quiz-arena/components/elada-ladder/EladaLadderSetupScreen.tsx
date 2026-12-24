@@ -63,12 +63,10 @@ export const EladaLadderSetupScreen: React.FC<EladaLadderSetupScreenProps> = ({
   onBack,
 }) => {
   const [contestantCount, setContestantCount] = useState<ContestantCount>(4);
-  const [categoryMode, setCategoryMode] = useState<'mixed' | 'custom'>('mixed');
-  const [selectedCategories, setSelectedCategories] = useState<SpecificCategoryId[]>([
-    'countries',
-    'football',
-    'science-education',
-  ]);
+  const [categoryMode, setCategoryMode] = useState<'mixed' | 'custom'>(lockedCategory ? 'custom' : 'mixed');
+  const [selectedCategories, setSelectedCategories] = useState<SpecificCategoryId[]>(
+    lockedCategory ? [lockedCategory] : ['countries', 'football', 'science-education']
+  );
   const [difficulty, setDifficulty] = useState<Difficulty>('standard');
   const [responseDeadlineSeconds, setResponseDeadlineSeconds] = useState<number>(
     TRC_QUIZ_ARENA_SCORING.responseDeadlineSeconds
