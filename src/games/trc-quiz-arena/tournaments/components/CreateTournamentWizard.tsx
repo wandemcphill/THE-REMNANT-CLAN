@@ -160,6 +160,9 @@ export const CreateTournamentWizard: React.FC<CreateTournamentWizardProps> = ({
     },
   });
 
+  const visibleCategories = lockedCategory
+    ? QUIZ_CATEGORIES.filter((category) => category.id === lockedCategory)
+    : QUIZ_CATEGORIES;
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
