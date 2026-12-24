@@ -138,9 +138,16 @@ export default async function HomePage() {
       .catch(() => [] as HomeSponsoredGiveaway[]),
   ]);
 
+  const homeFeaturedGames = FEATURED_GAME_IDS
+    .map((id) => TRC_GAMES_CATALOG.find((game) => game?.id === id))
+    .filter((game): game is NonNullable<typeof game> =>
+      Boolean(game && ACCENT_STYLES[game.accent])
+    );
+
   return (
     <PageFrame width="wide">
       <div className="space-y-12 sm:space-y-16">
+        <FeaturedGamesRail games={homeFeaturedGames} />
         <ActiveGiveawaysSpotlight
           standardGiveaways={standardGiveaways}
           sponsoredGiveaways={sponsoredGiveaways}
@@ -290,11 +297,6 @@ async function HomePageContent({
 
   // Defensive filtering protects public SSR from malformed/partially deployed
   // catalogue rows. Never dereference .accent before validating the row.
-  const featuredGames = FEATURED_GAME_IDS
-    .map((id) => TRC_GAMES_CATALOG.find((game) => game?.id === id))
-    .filter((game): game is NonNullable<typeof game> =>
-      Boolean(game && ACCENT_STYLES[game.accent])
-    );
   const quizExperiences = TRC_QUIZ_EXPERIENCES.filter(
     (item) => Boolean(item && ACCENT_STYLES[item.accent])
   );
@@ -532,34 +534,6 @@ async function HomePageContent({
               </Link>
             </div>
           </div>
-        </section>
-
-        {/* ================================================================
-            SECTION 2: SIGNATURE GAME SHOWCASE
-           ================================================================ */}
-        <section className="space-y-5">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[#6BA0FF]">
-                TRC Originals
-              </p>
-              <h2 className="mt-1 font-display text-2xl font-black text-white sm:text-3xl">
-                Step into the games
-              </h2>
-              <p className="mt-1.5 max-w-2xl text-sm text-[var(--trc-ink-muted)]">
-                Get a look at the worlds, then open the game you want to play. Swipe across to explore the full featured lineup.
-              </p>
-            </div>
-            <Link
-              href="/games"
-              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 self-start rounded-xl border border-[#2E6BFF]/40 bg-[#2E6BFF]/14 px-4 py-2.5 text-xs font-extrabold text-[#99BDFF] transition hover:bg-[#2E6BFF] hover:text-white sm:self-auto"
-            >
-              <span>All games</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-
-          <FeaturedGamesRail games={featuredGames} />
         </section>
 
         <section className="rounded-3xl border border-[var(--trc-border)] bg-[var(--trc-surface)]/90 p-5 sm:p-6">
