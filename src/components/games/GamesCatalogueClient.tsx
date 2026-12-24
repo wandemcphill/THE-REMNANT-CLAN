@@ -11,7 +11,6 @@ import {
   Monitor,
   Search,
   Sparkles,
-  Trophy,
   Users,
   UserRoundCheck,
 } from "lucide-react";
@@ -173,13 +172,9 @@ export function GamesCatalogueClient({
               Try Ludo free
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
-            <Link href="/games/private-requests" className="trc-btn-quiet text-xs">
-              <Users className="h-3.5 w-3.5 text-[#F5C542]" />
-              Private rooms
-            </Link>
-            <Link href="/leaderboards" className="trc-btn-quiet text-xs">
-              <Trophy className="h-3.5 w-3.5 text-[#F5C542]" />
-              Rankings
+            <Link href="/quizzes" className="trc-btn-quiet text-xs">
+              Quiz &amp; Trivia
+              <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
         </div>
@@ -197,13 +192,21 @@ export function GamesCatalogueClient({
                 {CATEGORY_DESCRIPTIONS[category]}
               </p>
             </div>
-            <p
-              className="text-xs font-bold text-[#C9D6EE]"
-              aria-live="polite"
-              aria-atomic="true"
-            >
-              Showing {filteredGames.length} of {TRC_GAMES_CATALOG.length}
-            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href="/games/private-requests"
+                className="text-[11px] font-bold text-[#F5C542] hover:underline"
+              >
+                Private room requests
+              </Link>
+              <p
+                className="text-xs font-bold text-[#C9D6EE]"
+                aria-live="polite"
+                aria-atomic="true"
+              >
+                Showing {filteredGames.length} of {TRC_GAMES_CATALOG.length}
+              </p>
+            </div>
           </div>
 
           <div
@@ -290,29 +293,7 @@ export function GamesCatalogueClient({
         </section>
       )}
 
-      <section className="rounded-3xl border border-[#FF5A36]/30 bg-gradient-to-r from-[#1E1328] via-[#111834] to-[#080F24] p-5 sm:p-7">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div className="max-w-2xl space-y-1.5">
-            <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[#FF8568]">
-              Looking for trivia?
-            </p>
-            <h2 className="font-display text-xl font-black text-white sm:text-2xl">
-              Quiz competitions have their own hub
-            </h2>
-            <p className="text-xs text-[#C9D6EE] sm:text-sm">
-              Find solo practice, CHASE, Naija Quiz Arena and LIVE companion rounds together
-              instead of searching through the main games catalogue.
-            </p>
-          </div>
-          <Link
-            href="/quizzes"
-            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#FF5A36] px-4 py-2.5 text-xs font-extrabold text-white transition hover:brightness-110"
-          >
-            Open Quiz Hub
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-      </section>
+
     </div>
   );
 }

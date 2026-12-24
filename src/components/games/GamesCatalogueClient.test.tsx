@@ -39,7 +39,13 @@ describe("GamesCatalogueClient", () => {
     expect(within(japaCard as HTMLElement).getByText("Sign-in required")).toBeInTheDocument();
 
     expect(screen.getByText(/9 games across three categories/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Quiz & Trivia/i })
+    ).toHaveAttribute("href", "/quizzes");
     expect(screen.queryByText(/jackpot/i)).toBeNull();
+    expect(
+      screen.queryByRole("heading", { name: "Quiz competitions have their own hub" })
+    ).toBeNull();
   });
 
   it("filters by category and access without mixing the quiz catalogue into Games", () => {
