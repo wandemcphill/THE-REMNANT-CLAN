@@ -57,6 +57,7 @@ interface EladaLadderSetupScreenProps {
 export const EladaLadderSetupScreen: React.FC<EladaLadderSetupScreenProps> = ({
   activeUser,
   selectedHostId,
+  lockedCategory,
   onLaunchMatch,
   onOpenTournaments,
   onBack,
