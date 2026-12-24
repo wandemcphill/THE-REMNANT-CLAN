@@ -11,6 +11,7 @@ import {
   type CombatStateName,
   type FighterAnimationProfile,
 } from "@/games/trc-boxing/animations/AnimationResolver";
+import { mirrorClipForSouthpaw } from "@/games/trc-boxing/animations/AnimationCatalogue";
 import { loadBoxingGlb } from "@/games/trc-boxing/characters/BoxingGlbCache";
 import {
   buildBoxerRig,
@@ -70,6 +71,8 @@ const BLUE_PROFILE: FighterAnimationProfile = {
   equippedTechniques: [],
 };
 
+const southpawClipCache = new Map<string, THREE.AnimationClip>();
+
 function playFighterState(
   rig: LoadedFighterRig,
   profile: FighterAnimationProfile,
@@ -77,13 +80,24 @@ function playFighterState(
   clips: Map<string, THREE.AnimationClip>,
 ): void {
   const cue = resolveFighterClip(profile, state);
-  const clip =
+  const sourceClip =
     clips.get(cue.descriptor.clipName) ??
     (cue.descriptor.mixamoClipName
       ? clips.get(cue.descriptor.mixamoClipName)
       : undefined);
 
-  if (!clip) return;
+  if (!sourceClip) return;
+
+  let clip = sourceClip;
+  if (cue.mirrorForSouthpaw) {
+    const cacheKey = sourceClip.name + "__southpaw";
+    let mirroredClip = southpawClipCache.get(cacheKey);
+    if (!mirroredClip) {
+      mirroredClip = mirrorClipForSouthpaw(sourceClip);
+      southpawClipCache.set(cacheKey, mirroredClip);
+    }
+    clip = mirroredClip;
+  }
 
   rig.mixer.stopAllAction();
   const action = rig.mixer.clipAction(clip);
