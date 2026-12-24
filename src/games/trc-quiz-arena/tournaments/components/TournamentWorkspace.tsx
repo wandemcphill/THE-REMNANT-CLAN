@@ -548,6 +548,7 @@ export const TournamentWorkspace: React.FC<TournamentWorkspaceProps> = ({
         <TournamentHub
           discoverable={discoverList}
           myTournaments={myTournaments}
+          lockedCategory={lockedCategory}
           filters={filters}
           onUpdateFilters={setFilters}
           onBackToLobby={() => {
