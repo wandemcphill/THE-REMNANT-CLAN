@@ -1,6 +1,6 @@
  "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import {
   CalendarDays,
   Check,
@@ -65,7 +65,7 @@ const SCENES = [
 
 const SCENE_INTERVAL_MS = 3900;
 
-function useConnectionsScene(hostRef: React.RefObject<HTMLDivElement | null>) {
+function useConnectionsScene(hostRef: RefObject<HTMLDivElement | null>) {
   const [sceneIndex, setSceneIndex] = useState(0);
 
   useEffect(() => {
