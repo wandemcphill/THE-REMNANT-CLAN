@@ -659,7 +659,7 @@ export const SOURCE_REGISTRY: readonly SourceRegistryEntry[] = [
     ingestedAt: '2026-12-24',
     verificationStatus: 'official-reference',
     attribution: 'NFVCB — Act 85 of 1993, classification mandate and film/video outlet registration',
-  }
+  },
   {
     sourceId: 'lagos-geography-profile',
     publisher: 'Lagos State Government — Ministry of Economic Planning and Budget',
