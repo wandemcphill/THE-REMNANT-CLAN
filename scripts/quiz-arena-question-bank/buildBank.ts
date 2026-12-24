@@ -23,6 +23,7 @@ import { buildNollywoodQuestions } from './builders/nollywoodBuilder';
 import { buildPopCultureQuestions } from './builders/popCultureBuilder';
 import { buildSportsQuestions } from './builders/sportsBuilder';
 import { buildWorldKnowledgeQuestions } from './builders/worldKnowledgeBuilder';
+import { buildSharedKnowledgeQuestions } from './builders/sharedKnowledgeBuilder';
 
 const SPECIFIC_CATEGORIES: readonly SpecificCategoryId[] = [
   'countries',
@@ -119,6 +120,7 @@ function main() {
     ...buildNollywoodQuestions(),
     ...buildSportsQuestions(),
     ...buildWorldKnowledgeQuestions(),
+    ...buildSharedKnowledgeQuestions(),
     ...convertLegacyCuratedQuestions(),
   ];
 
