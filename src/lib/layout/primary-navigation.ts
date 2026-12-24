@@ -36,7 +36,7 @@ const PRIMARY_ROUTE_PREFIXES: Record<
     "/leaderboards",
     "/challenge",
   ],
-  live: ["/live", "/battles", "/host", "/clinic", "/tutorials"],
+  live: ["/live", "/battles"],
   community: [
     "/community",
     "/feed",
@@ -128,6 +128,7 @@ export const EXPLORE_MORE_GROUPS = [
       { href: "/affiliates", label: "Affiliate communities" },
       { href: "/advertise", label: "Advertise with TRC" },
       { href: "/partners", label: "Partners & sponsors" },
+      { href: "/sponsors", label: "Sponsor directory" },
     ],
   },
   {

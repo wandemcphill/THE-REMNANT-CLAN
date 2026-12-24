@@ -140,8 +140,11 @@ describe("resolveWorldForPath", () => {
       "Rankings",
     ]);
     const quizzes = STAGE_RAIL_LINKS.find((item) => item.href === "/quizzes")!;
+    const gamesHub = STAGE_RAIL_LINKS.find((item) => item.href === "/games")!;
     expect(isNavLinkActive("/chase", quizzes)).toBe(true);
-    expect(isNavLinkActive("/arena/drop-zone", quizzes)).toBe(true);
+    expect(isNavLinkActive("/arena", quizzes)).toBe(true);
+    expect(isNavLinkActive("/arena/drop-zone", quizzes)).toBe(false);
+    expect(isNavLinkActive("/arena/drop-zone", gamesHub)).toBe(true);
   });
 
   it("enforces exact matching for /live and /wallet so sibling child routes do not double-highlight", () => {

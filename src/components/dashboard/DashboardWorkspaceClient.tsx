@@ -382,20 +382,20 @@ export function DashboardWorkspaceClient({
   ];
 
   const quickTools = [
-    { href: "/wallet", label: "TRC Coin Wallet", sub: "Balances, claim, convert prize", icon: Wallet, show: true },
-    { href: "/marketplace/buy", label: "Coin Marketplace", sub: "Buy and sell with verified traders", icon: Coins, show: true },
-    { href: "/raffle", label: "Weekly TRC Raffle", sub: "Enter with Ordinary or Promo TRC", icon: Ticket, show: true },
-    { href: "/quizzes", label: "Bible & Fun Quizzes", sub: "LIVE companion auto-scoring", icon: BookOpen, show: true },
-    { href: "/arena", label: "Quiz Arena", sub: "1v1 / 3-player matchmaking", icon: Gamepad2, show: true },
-    { href: "/danfo", label: "TRC Danfo", sub: "Drive a Lagos transport career", icon: Bus, show: true },
-    { href: "/trailers", label: "Movie Trailers", sub: "Watch & full films", icon: Clapperboard, show: true },
-    { href: "/directory", label: "Community & Diaspora", sub: "UK, Canada & Nigeria", icon: Compass, show: true },
-    { href: "/clinic", label: "Creator Coaching", sub: "Unlock LIVE & audits", icon: Stethoscope, show: true },
-    { href: "/live/stage", label: "Prize Wheel", sub: "Spin wheel & scoreboard", icon: Tv, show: true },
-    { href: "/battles", label: "Box Games", sub: "Apply, Q&A & 9:16 flyers", icon: Swords, show: true },
-    { href: "/passport", label: "Member ID Card", sub: profile.seal_serial_code, icon: IdCard, show: true },
-    { href: "/help", label: "Community Help", sub: "Support & requests", icon: HeartHandshake, show: true },
-    { href: "/", label: "Publish Feed Post", sub: "Photos & ≤2m clips", icon: Megaphone, show: canPublishControlledPosts(profile.role) },
+    { href: "/wallet", label: "TRC Coin Wallet", sub: "Balances, claim, convert prize", icon: Wallet, show: true, group: "wallet" },
+    { href: "/marketplace/buy", label: "Coin Marketplace", sub: "Buy and sell with verified traders", icon: Coins, show: true, group: "wallet" },
+    { href: "/raffle", label: "Weekly TRC Raffle", sub: "Enter with Ordinary or Promo TRC", icon: Ticket, show: true, group: "wallet" },
+    { href: "/quizzes", label: "Bible & Fun Quizzes", sub: "LIVE companion auto-scoring", icon: BookOpen, show: true, group: "play" },
+    { href: "/arena", label: "Quiz Arena", sub: "1v1 / 3-player matchmaking", icon: Gamepad2, show: true, group: "play" },
+    { href: "/danfo", label: "TRC Danfo", sub: "Drive a Lagos transport career", icon: Bus, show: true, group: "play" },
+    { href: "/trailers", label: "Movie Trailers", sub: "Watch & full films", icon: Clapperboard, show: true, group: "community" },
+    { href: "/directory", label: "Community & Diaspora", sub: "UK, Canada & Nigeria", icon: Compass, show: true, group: "community" },
+    { href: "/clinic", label: "Creator Coaching", sub: "Unlock LIVE & audits", icon: Stethoscope, show: true, group: "creator" },
+    { href: "/live/stage", label: "Prize Wheel", sub: "Spin wheel & scoreboard", icon: Tv, show: true, group: "play" },
+    { href: "/battles", label: "Box Games", sub: "Apply, Q&A & 9:16 flyers", icon: Swords, show: true, group: "play" },
+    { href: "/passport", label: "Member ID Card", sub: profile.seal_serial_code, icon: IdCard, show: true, group: "community" },
+    { href: "/help", label: "Community Help", sub: "Support & requests", icon: HeartHandshake, show: true, group: "community" },
+    { href: "/", label: "Publish Feed Post", sub: "Photos & ≤2m clips", icon: Megaphone, show: canPublishControlledPosts(profile.role), group: "community" },
     {
       href: "/messages",
       label: "Direct Messages",
@@ -404,10 +404,23 @@ export function DashboardWorkspaceClient({
       show:
         canDirectMessageFounder(profile.role) ||
         mySubscribedCommunities.length > 0,
+      group: "community",
     },
-    { href: "/admin/audience", label: "Audience & Messages", sub: "Demographics & blasts", icon: BellRing, show: isClanAdmin(profile.role) },
-    { href: "/admin", label: "Admin Center", sub: "Roles & approvals", icon: Crown, show: isClanAdmin(profile.role) },
+    { href: "/admin/audience", label: "Audience & Messages", sub: "Demographics & blasts", icon: BellRing, show: isClanAdmin(profile.role), group: "creator" },
+    { href: "/admin", label: "Admin Center", sub: "Roles & approvals", icon: Crown, show: isClanAdmin(profile.role), group: "creator" },
   ].filter((t) => t.show);
+
+  const quickToolGroups = [
+    { id: "play", label: "Play & LIVE", description: "Games, quizzes and show experiences." },
+    { id: "wallet", label: "Wallet & rewards", description: "TRC Coin, trading and prize draws." },
+    { id: "community", label: "Community & account", description: "People, identity, support and messages." },
+    { id: "creator", label: "Creator & leadership", description: "Specialist tools visible to your role." },
+  ]
+    .map((group) => ({
+      ...group,
+      items: quickTools.filter((tool) => tool.group === group.id),
+    }))
+    .filter((group) => group.items.length > 0);
 
   const lifetimePaidNgn = myCashouts
     .filter((c) => c.status === "paid" && c.payout_currency === "NGN")
@@ -890,38 +903,56 @@ export function DashboardWorkspaceClient({
             openAdminCounts={openAdminCounts}
           />
 
-          <section className="trc-sheet rounded-2xl p-4 sm:p-5">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 className="text-sm font-display font-bold text-[var(--trc-ink)]">
-                All Platform Tools
-              </h2>
-              <span className="text-[11px] text-[var(--trc-ink-muted)]">
-                Press <kbd className="font-mono text-[var(--trc-blue)]">Ctrl+K</kbd> anytime to search
+          <details className="trc-sheet group rounded-2xl p-4 sm:p-5">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
+              <span className="min-w-0">
+                <span className="block text-sm font-display font-bold text-[var(--trc-ink)]">
+                  More TRC tools
+                </span>
+                <span className="mt-0.5 block text-xs text-[var(--trc-ink-muted)]">
+                  Specialist shortcuts grouped by what you want to do.
+                </span>
               </span>
+              <span className="shrink-0 rounded-full border border-[var(--trc-border)] bg-[var(--trc-surface-2)] px-2.5 py-1 text-[10px] font-extrabold text-[var(--trc-ink-muted)]">
+                {quickTools.length} tools <span className="ml-1 text-sm group-open:inline-block group-open:rotate-45">+</span>
+              </span>
+            </summary>
+            <div className="mt-4 space-y-4 border-t border-[var(--trc-border)] pt-4">
+              {quickToolGroups.map((group) => (
+                <section key={group.id} className="space-y-2">
+                  <div>
+                    <h3 className="text-xs font-extrabold text-[var(--trc-ink)]">{group.label}</h3>
+                    <p className="text-[11px] text-[var(--trc-ink-muted)]">{group.description}</p>
+                  </div>
+                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                    {group.items.map((t) => {
+                      const Icon = t.icon;
+                      return (
+                        <Link
+                          key={t.href + t.label}
+                          href={t.href}
+                          className="flex min-h-12 items-center gap-3 rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-2)]/50 px-3 py-2 transition hover:border-[var(--trc-blue)] hover:text-[var(--trc-blue)]"
+                        >
+                          <Icon className="h-4 w-4 shrink-0 text-[var(--trc-blue)]" />
+                          <span className="min-w-0">
+                            <span className="block truncate text-xs font-extrabold text-[var(--trc-ink)]">
+                              {t.label}
+                            </span>
+                            <span className="block truncate text-[11px] text-[var(--trc-ink-muted)]">
+                              {t.sub}
+                            </span>
+                          </span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </section>
+              ))}
+              <p className="text-[11px] text-[var(--trc-ink-muted)]">
+                Need a specific page? Press <kbd className="font-mono text-[var(--trc-blue)]">Ctrl+K</kbd> to search TRC.
+              </p>
             </div>
-            <div className="trc-hairline-list">
-            {quickTools.map((t) => {
-              const Icon = t.icon;
-              return (
-                <Link
-                  key={t.href + t.label}
-                  href={t.href}
-                  className="trc-hairline-item flex items-center gap-3 px-1 transition hover:text-[var(--trc-blue)]"
-                >
-                  <Icon className="h-4 w-4 shrink-0 text-[var(--trc-blue)]" />
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-extrabold text-[var(--trc-ink)]">
-                      {t.label}
-                    </span>
-                    <span className="block truncate text-xs text-[var(--trc-ink-muted)]">
-                      {t.sub}
-                    </span>
-                  </span>
-                </Link>
-              );
-            })}
-            </div>
-          </section>
+          </details>
 
           <MumcyTikTokStatsBanner stats={tiktokStats} />
         </div>

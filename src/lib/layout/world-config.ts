@@ -105,6 +105,7 @@ export interface NavLinkSpec {
   label: string;
   shortLabel?: string;
   matchPrefixes?: readonly string[];
+  excludePrefixes?: readonly string[];
   exact?: boolean;
 }
 
@@ -154,6 +155,7 @@ export const STAGE_RAIL_LINKS: readonly NavLinkSpec[] = [
       "/ludo",
       "/property-tycoon",
       "/penalty-clash",
+      "/arena/drop-zone",
     ],
   },
   {
@@ -161,6 +163,7 @@ export const STAGE_RAIL_LINKS: readonly NavLinkSpec[] = [
     label: "Quiz & Trivia",
     shortLabel: "Quiz",
     matchPrefixes: ["/quizzes", "/quiz", "/chase", "/arena"],
+    excludePrefixes: ["/arena/drop-zone"],
   },
   { href: "/live", label: "LIVE Companion", shortLabel: "LIVE", exact: true },
   { href: "/live/stage", label: "TV Stage", shortLabel: "Stage", exact: true },
@@ -215,6 +218,9 @@ export function isNavLinkActive(pathname: string, item: NavLinkSpec): boolean {
   }
   if (item.href === "/" && (!item.matchPrefixes || item.matchPrefixes.length === 1)) {
     return clean === "/";
+  }
+  if (item.excludePrefixes?.some((prefix) => matchesPrefix(clean, prefix))) {
+    return false;
   }
   const prefixes = item.matchPrefixes ?? [item.href];
   return prefixes.some((p) => (p === "/" ? clean === "/" : matchesPrefix(clean, p)));
