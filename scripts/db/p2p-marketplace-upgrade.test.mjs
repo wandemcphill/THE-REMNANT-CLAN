@@ -351,9 +351,9 @@ try {
           side: "buy",
           asset_unit: "trc_coin",
           fiat_currency: "NGN",
-          rate_ngn: 1,
+          rate_ngn: 1000,
           buy_capacity: 25,
-          min_qty: 1,
+          min_qty: 0.1,
           payment_methods: ["Bank transfer", "OPay"],
           status: "active",
         }),
@@ -376,11 +376,29 @@ try {
       ],
     })]
   );
+  let belowMinimumSellError = "";
+  try {
+    await runAsAuth(coinSellerId, (c) =>
+      c.query(
+        "select * from public.trc_p2p_create_order($1::uuid, $2, $3, $4, $5, $6::jsonb)",
+        [trcBuyOffer.id, 0.5, 1000, `trc-sell-below-min-${randomUUID()}`, "Bank transfer",
+          JSON.stringify({ bank_name: "Access Bank", account_number: "1112223334", account_name: "Coin Seller", whatsapp_number: "+2348033333333" })]
+      )
+    );
+  } catch (e) {
+    belowMinimumSellError = e.message || String(e);
+  }
+  pass(
+    "trc_coin user_sells: NGN orders below ₦1,000 are rejected",
+    /Minimum TRC Coin withdrawal is ₦1,000/i.test(belowMinimumSellError),
+    `error="${belowMinimumSellError}"`
+  );
+
   const sellOrder = (
     await runAsAuth(coinSellerId, (c) =>
       c.query(
         "select * from public.trc_p2p_create_order($1::uuid, $2, $3, $4, $5, $6::jsonb)",
-        [trcBuyOffer.id, 12, 1, `trc-sell-${randomUUID()}`, "Bank transfer",
+        [trcBuyOffer.id, 12, 1000, `trc-sell-${randomUUID()}`, "Bank transfer",
           JSON.stringify({ bank_name: "Access Bank", account_number: "1112223334", account_name: "Coin Seller", whatsapp_number: "+2348033333333" })]
       )
     )
