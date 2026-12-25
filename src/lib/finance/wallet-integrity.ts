@@ -1,7 +1,7 @@
 import type { TrcMemberCoinClassification } from "@/lib/finance/types";
-import { DAILY_BONUS_CLAIM_AMOUNT, DAILY_BONUS_CLAIM_AMOUNT } from "@/lib/finance/wallet-rules";
+import { DAILY_BONUS_CLAIM_AMOUNT } from "@/lib/finance/wallet-rules";
 
-export { DAILY_BONUS_CLAIM_AMOUNT, DAILY_BONUS_CLAIM_AMOUNT };
+export { DAILY_BONUS_CLAIM_AMOUNT };
 
 /** Daily claim and campaign rewards credit this bucket — never withdrawable prize. */
 export const DAILY_CLAIM_CLASSIFICATION =
