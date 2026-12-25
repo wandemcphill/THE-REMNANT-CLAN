@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DAILY_CLAIM_CLASSIFICATION,
-  DAILY_PROMOTIONAL_CLAIM_AMOUNT,
+  DAILY_BONUS_CLAIM_AMOUNT,
   ORDINARY_AVAILABLE_LABEL,
   assertDailyClaimGrant,
   assertPrizeConvertAmountMatch,
@@ -10,23 +10,20 @@ import {
 } from "./wallet-integrity";
 
 describe("wallet integrity invariants", () => {
-  it("pins daily claim to 5 promotional TRC (not prize)", () => {
-    expect(DAILY_PROMOTIONAL_CLAIM_AMOUNT).toBe(5);
-    expect(DAILY_CLAIM_CLASSIFICATION).toBe("promotional");
-    expect(assertDailyClaimGrant({ amount: 5, classification: "promotional" })).toEqual({
-      ok: true,
-    });
-    expect(assertDailyClaimGrant({ amount: 5, classification: "withdrawable_prize" }).ok).toBe(
-      false
-    );
-    expect(assertDailyClaimGrant({ amount: 10, classification: "promotional" }).ok).toBe(false);
+  it("pins daily claim to 20 non-withdrawable Daily Bonus TRC", () => {
+    expect(DAILY_BONUS_CLAIM_AMOUNT).toBe(20);
+    expect(DAILY_CLAIM_CLASSIFICATION).toBe("daily_bonus");
+    expect(assertDailyClaimGrant({ amount: 20, classification: "daily_bonus" })).toEqual({ ok: true });
+    expect(assertDailyClaimGrant({ amount: 20, classification: "promotional" }).ok).toBe(false);
+    expect(assertDailyClaimGrant({ amount: 20, classification: "withdrawable_prize" }).ok).toBe(false);
+    expect(assertDailyClaimGrant({ amount: 5, classification: "daily_bonus" }).ok).toBe(false);
   });
 
   it("keeps ordinary hero label distinct from prize/promo buckets", () => {
     expect(ORDINARY_AVAILABLE_LABEL).toBe("Ordinary available");
   });
 
-  it("computes raffle spendable as ordinary + promotional only", () => {
+  it("computes raffle spendable as ordinary + promotional only; restricted reward balances are excluded", () => {
     expect(
       raffleSpendableTotal({ ordinary: 12.5, promotional: 5 })
     ).toBe(17.5);

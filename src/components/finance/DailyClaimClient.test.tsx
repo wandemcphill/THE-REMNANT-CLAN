@@ -58,12 +58,12 @@ describe("DailyClaimClient", () => {
     expect(screen.getByText("Claim status unavailable")).toBeInTheDocument();
   });
 
-  it("claims promotional TRC and marks the day claimed", async () => {
+  it("claims Daily Bonus TRC and marks the day claimed", async () => {
     const user = userEvent.setup();
     rpc.mockResolvedValue({
       data: {
-        amount: 5,
-        classification: "promotional",
+        amount: 20,
+        classification: "daily_bonus",
         claim_day: "2026-12-11",
       },
       error: null,
@@ -77,19 +77,19 @@ describe("DailyClaimClient", () => {
           timezone: "Africa/Lagos",
           available: true,
           claimed: false,
-          amount: 5,
+          amount: 20,
         }}
       />
     );
 
     await user.click(
-      screen.getByRole("button", { name: "Claim 5 Promotional TRC" })
+      screen.getByRole("button", { name: "Claim 20 Daily Bonus TRC" })
     );
 
     await waitFor(() => {
       expect(screen.getByText("Already claimed for today.")).toBeInTheDocument();
     });
-    expect(rpc).toHaveBeenCalledWith("trc_claim_daily_promotional");
+    expect(rpc).toHaveBeenCalledWith("trc_claim_daily_bonus");
     expect(refresh).toHaveBeenCalled();
   });
 
@@ -108,13 +108,13 @@ describe("DailyClaimClient", () => {
           timezone: "Africa/Lagos",
           available: true,
           claimed: false,
-          amount: 5,
+          amount: 20,
         }}
       />
     );
 
     await user.click(
-      screen.getByRole("button", { name: "Claim 5 Promotional TRC" })
+      screen.getByRole("button", { name: "Claim 20 Daily Bonus TRC" })
     );
 
     await waitFor(() => {
@@ -126,7 +126,7 @@ describe("DailyClaimClient", () => {
     const user = userEvent.setup();
     rpc.mockResolvedValue({
       data: null,
-      error: { message: "promotional allocation exhausted" },
+      error: { message: "daily bonus treasury exhausted" },
     });
 
     render(
@@ -137,18 +137,18 @@ describe("DailyClaimClient", () => {
           timezone: "Africa/Lagos",
           available: true,
           claimed: false,
-          amount: 5,
+          amount: 20,
         }}
       />
     );
 
     await user.click(
-      screen.getByRole("button", { name: "Claim 5 Promotional TRC" })
+      screen.getByRole("button", { name: "Claim 20 Daily Bonus TRC" })
     );
 
     await waitFor(() => {
       expect(screen.getByText("Pool empty for now")).toBeInTheDocument();
     });
-    expect(screen.queryByRole("button", { name: /Claim 5/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Claim 20/i })).toBeNull();
   });
 });
