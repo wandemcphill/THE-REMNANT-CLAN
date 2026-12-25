@@ -1072,7 +1072,7 @@ export class SupabaseQuizArenaStore implements QuizArenaStore {
 
   async insertLedgerRef(
     ref: Omit<QuizArenaLedgerRefRecord, "id" | "createdAtIso" | "updatedAtIso">
-  )
+  ) {
     const { data: existing } = await this.db
       .from("trc_quiz_arena_ledger_refs")
       .select("*")
