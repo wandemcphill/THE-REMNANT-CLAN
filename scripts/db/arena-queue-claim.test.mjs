@@ -13,8 +13,8 @@ const c = new pg.Client({ connectionString: url });
 await c.connect();
 
 const a = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1";
-const b = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2";
-const d = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3";
+const b = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2";
+const d = "dddddddd-dddd-4ddd-8ddd-ddddddddddd3";
 const matchOk = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1";
 const matchNo = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2";
 const matchAgain = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb3";
