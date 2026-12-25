@@ -1,0 +1,750 @@
+/**
+ * TRC Danfo — Oshodi–Ikeja V5 Spatial Tile Streamer & LOD Manager
+ *
+ * Streams the EPSG:32631 Oshodi–Ikeja V5 Lagos world exported from Blender:
+ * - Base corridor: `/assets/world/oshodi_v5/oshodi_core_base.glb`
+ * - 115 spatial 1km x 1km building tiles (`tile_{tx}_{ty}_lod0.glb` & `lod1.glb`)
+ * - Distance-based LOD0 / LOD1 switching, frustum culling, and GPU memory disposal on unload
+ * - Quality scaling for desktop browsers, mid-range laptops, and mobile devices
+ */
+
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import type { DistrictId } from '../../types';
+import type { MaterialLibrary, V5MaterialSet } from '../assets/proceduralMaterials';
+
+export interface StreamingTileEntry {
+  id: string;
+  tx: number;
+  ty: number;
+  district: DistrictId;
+  lod0Url: string;
+  lod1Url: string | null;
+  lod0Tris: number;
+  lod1Tris: number;
+  bboxThree: [number, number, number, number, number, number];
+}
+
+export interface StreamingManifest {
+  version: string;
+  crs: string;
+  localOriginUtm: [number, number];
+  baseUrl: string;
+  tileSizeMeters: number;
+  tiles: StreamingTileEntry[];
+}
+
+export interface V5NavStop {
+  id: string;
+  name: string;
+  district: DistrictId;
+  x: number;
+  y: number;
+  z: number;
+}
+
+export interface V5NavData {
+  version: string;
+  crs: string;
+  localOriginUtm: [number, number];
+  terminals: V5NavStop[];
+  busStops: V5NavStop[];
+}
+
+export interface QualityStreamingConfig {
+  lod0RadiusM: number;
+  lod1RadiusM: number;
+  unloadRadiusM: number;
+  maxConcurrentLoads: number;
+}
+
+export const QUALITY_STREAMING_PRESETS: Record<'low' | 'medium' | 'high', QualityStreamingConfig> = {
+  low: { lod0RadiusM: 420, lod1RadiusM: 900, unloadRadiusM: 1150, maxConcurrentLoads: 1 },
+  medium: { lod0RadiusM: 700, lod1RadiusM: 1700, unloadRadiusM: 2100, maxConcurrentLoads: 2 },
+  high: { lod0RadiusM: 1050, lod1RadiusM: 2400, unloadRadiusM: 2900, maxConcurrentLoads: 3 },
+};
+
+export const V5_DISTRICT_LABELS: Record<string, string> = {
+  oshodi_interchange: 'Oshodi Interchange',
+  ikeja: 'Ikeja',
+  agege_motor_road: 'Agege Motor Road',
+  apapa_oshodi: 'Apapa–Oshodi Exp.',
+  oshodi_surrounds: 'Oshodi / Mafoluku',
+};
+
+/**
+ * Maps Three.js world coordinates (x = East, z = -North) to the corresponding V5 Lagos district.
+ */
+export function getV5DistrictAt(x: number, z: number): DistrictId {
+  const north = -z;
+  if (north > 1500 && x < 500) return 'ikeja';
+  if (x >= -500 && x <= 500 && north >= -500 && north <= 500) return 'oshodi_interchange';
+  if (north > 500) return 'agege_motor_road';
+  if (x < -500) return 'apapa_oshodi';
+  return 'oshodi_surrounds';
+}
+
+export function distanceToBox2D(
+  px: number,
+  pz: number,
+  bbox: [number, number, number, number, number, number],
+): number {
+  const dx = Math.max(bbox[0] - px, 0, px - bbox[3]);
+  const dz = Math.max(bbox[2] - pz, 0, pz - bbox[5]);
+  return Math.hypot(dx, dz);
+}
+
+export type TileDesiredState = 'lod0' | 'lod1' | 'unload';
+
+export function selectTileState(
+  tile: StreamingTileEntry,
+  playerX: number,
+  playerZ: number,
+  cfg: QualityStreamingConfig,
+): TileDesiredState {
+  const dist = distanceToBox2D(playerX, playerZ, tile.bboxThree);
+  if (dist <= cfg.lod0RadiusM) return 'lod0';
+  if (dist <= cfg.lod1RadiusM && tile.lod1Url) return 'lod1';
+  if (dist > cfg.unloadRadiusM) return 'unload';
+  return tile.lod1Url ? 'lod1' : 'unload';
+}
+
+interface LoadedTileRecord {
+  entry: StreamingTileEntry;
+  activeLod: 'lod0' | 'lod1' | null;
+  loadingLod: 'lod0' | 'lod1' | null;
+  group: THREE.Group | null;
+  box: THREE.Box3;
+}
+
+export interface OshodiTileStreamer {
+  init: () => Promise<void>;
+  tick: (params: {
+    playerX: number;
+    playerZ: number;
+    camera: THREE.Camera;
+    quality: 'low' | 'medium' | 'high';
+  }) => void;
+  getStats: () => {
+    baseLoaded: boolean;
+    baseMeshCount: number;
+    v5Bbox: [number, number, number, number, number, number] | null;
+    activeTiles: number;
+    lod0Count: number;
+    lod1Count: number;
+    totalTriangles: number;
+  };
+  getNavData: () => V5NavData | null;
+  dispose: () => void;
+}
+
+const TEXTURE_MAP_KEYS = [
+  'map',
+  'normalMap',
+  'roughnessMap',
+  'metalnessMap',
+  'emissiveMap',
+  'aoMap',
+  'alphaMap',
+  'bumpMap',
+] as const;
+
+function disposeObject3D(root: THREE.Object3D, sharedSet?: Set<THREE.Material>): void {
+  root.traverse((obj) => {
+    if ((obj as THREE.Mesh).isMesh) {
+      const mesh = obj as THREE.Mesh;
+      mesh.geometry?.dispose();
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const m of mats) {
+        if (!m || sharedSet?.has(m)) continue;
+        const record = m as unknown as Record<string, unknown>;
+        for (const key of TEXTURE_MAP_KEYS) {
+          const tex = record[key];
+          if (tex && typeof (tex as THREE.Texture).dispose === 'function') {
+            (tex as THREE.Texture).dispose();
+          }
+        }
+        m.dispose();
+      }
+    }
+  });
+}
+
+function ensureWorldBoxUVs(geo: THREE.BufferGeometry, uvScale: number): void {
+  if (geo.getAttribute('uv')) return;
+  const pos = geo.getAttribute('position');
+  const norm = geo.getAttribute('normal');
+  if (!pos) return;
+  const uvs = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const nx = norm ? Math.abs(norm.getX(i)) : 0;
+    const ny = norm ? Math.abs(norm.getY(i)) : 1;
+    const nz = norm ? Math.abs(norm.getZ(i)) : 0;
+    if (ny >= nx && ny >= nz) {
+      uvs[i * 2] = x * uvScale;
+      uvs[i * 2 + 1] = z * uvScale;
+    } else if (nx >= nz) {
+      uvs[i * 2] = z * uvScale;
+      uvs[i * 2 + 1] = y * uvScale;
+    } else {
+      uvs[i * 2] = x * uvScale;
+      uvs[i * 2 + 1] = y * uvScale;
+    }
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+}
+
+function resolveV5Material(
+  matName: string,
+  meshName: string,
+  v5: V5MaterialSet,
+): { mat: THREE.Material; uvScale: number } | null {
+  if (matName.startsWith('TRC_Asphalt_') || matName === 'TRC_V6_Asphalt' || matName === 'TRC_V7_Asphalt_Dark' || matName === 'TRC_V7_Asphalt_Worn' || matName === 'TRC_V7_Flyover_Deck_Asphalt') return { mat: v5.asphalt, uvScale: 0.08 };
+  if (matName === 'TRC_Junction_Surface_v3' || matName === 'TRC_V6_Junction_Asphalt') return { mat: v5.junctionAsphalt, uvScale: 0.08 };
+  if (matName === 'TRC_Mat_Road_LaneMarking' || matName === 'TRC_V6_Lane_Marking') return { mat: v5.laneMarking, uvScale: 0.1 };
+  if (matName === 'TRC_Mat_Road_Sidewalk' || matName === 'TRC_V6_Sidewalk' || matName === 'TRC_V7_Sidewalk_Paver') return { mat: v5.sidewalk, uvScale: 0.12 };
+  if (matName === 'TRC_Mat_Road_Drainage' || matName === 'TRC_V6_Drainage' || matName === 'TRC_V7_Drainage_Channel') return { mat: v5.drainage, uvScale: 0.15 };
+  if (matName === 'TRC_Mat_Ground_Laterite' || matName === 'TRC_V6_Laterite' || matName === 'TRC_V7_Laterite_Earth') return { mat: v5.lateriteGround, uvScale: 0.03 };
+  if (matName === 'TRC_Mat_Landuse_Urban' || matName === 'TRC_V6_Compound_Paved' || matName === 'TRC_V7_Compound_Concrete') return { mat: v5.landuseUrban, uvScale: 0.04 };
+  if (matName === 'TRC_Mat_Landuse_Green' || matName === 'TRC_V6_Grass' || matName === 'TRC_V7_Grass_Median') return { mat: v5.landuseGreen, uvScale: 0.04 };
+  if (matName === 'TRC_Mat_Water_Lagos' || matName === 'TRC_V6_Water') return { mat: v5.water, uvScale: 0.05 };
+  if (matName === 'TRC_Mat_Provisional_Elevated' || matName === 'TRC_V6_Concrete' || matName === 'TRC_V7_Flyover_Parapet') return { mat: v5.flyoverConcrete, uvScale: 0.08 };
+  if (matName === 'TRC_Mat_Rail_Ballast') return { mat: v5.railBallast, uvScale: 0.1 };
+  if (matName === 'TRC_Mat_Rail_Platform_Prov') return { mat: v5.railPlatform, uvScale: 0.1 };
+  if (matName === 'TRC_Interchange_Massing' || matName === 'TRC_V6_Terminal_Wall') {
+    return { mat: v5.terminalFacade, uvScale: 0.045 };
+  }
+  if (meshName.startsWith('TRC_Env_Bldg_Tile_')) {
+    if (matName === 'TRC_V7_Wall_Cream' || matName === 'TRC_V7_Wall_Ochre' || matName === 'TRC_V7_Wall_Terracotta') {
+      return { mat: v5.bldgResWarm, uvScale: 0.075 };
+    }
+    if (matName === 'TRC_V7_Wall_White_Weathered' || matName === 'TRC_V7_Wall_Sage' || matName === 'TRC_V7_Wall_Commercial_Blue') {
+      return { mat: v5.bldgResCool, uvScale: 0.075 };
+    }
+    if (matName === 'TRC_V7_Wall_Concrete_Grey' || matName === 'TRC_V7_Wall_Brick_Red') {
+      return { mat: v5.bldgIndustrial, uvScale: 0.06 };
+    }
+  }
+  if (matName === 'TRC_Mat_Bldg_Res_Warm' || matName === 'TRC_V6_Stucco_Warm' || matName === 'TRC_V6_Stucco_Ochre') {
+    return { mat: v5.bldgResWarm, uvScale: 0.075 };
+  }
+  if (matName === 'TRC_Mat_Bldg_Res_Cool' || matName === 'TRC_V6_Stucco_Cool') return { mat: v5.bldgResCool, uvScale: 0.075 };
+  if (matName === 'TRC_Mat_Bldg_Industrial') return { mat: v5.bldgIndustrial, uvScale: 0.06 };
+  return null;
+}
+
+function makeTerminalSignTexture(title: string, subtitle: string): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 128;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = '#141820';
+  ctx.fillRect(0, 0, 512, 128);
+  ctx.fillStyle = '#f4b806';
+  ctx.fillRect(0, 0, 512, 14);
+  ctx.fillRect(0, 114, 512, 14);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 38px "Barlow Condensed", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(title, 256, 62);
+  ctx.fillStyle = '#f4b806';
+  ctx.font = '700 22px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(subtitle, 256, 98);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function mountOshodiTerminalArchitecture(
+  parent: THREE.Group,
+  mats: MaterialLibrary,
+): { dispose: () => void } {
+  const group = new THREE.Group();
+  group.name = 'OshodiTerminalArchitecturalDetails';
+  const geos: THREE.BufferGeometry[] = [];
+  const localMats: THREE.Material[] = [];
+  const localTexs: THREE.Texture[] = [];
+
+  const terminals = [
+    { name: 'OSHODI BRT TERMINAL 1', sub: 'IKORODU · MILE 12 · CMS', x: -19, z: 218, w: 94, rotY: 0 },
+    { name: 'OSHODI BRT TERMINAL 2', sub: 'AGEGE MOTOR RD · IKEJA · ABULE EGBA', x: -62, z: 118, w: 96, rotY: 0 },
+    { name: 'OSHODI BRT TERMINAL 3', sub: 'APAPA · CELE · FESTAC CORRIDOR', x: 144, z: 28, w: 92, rotY: 0 },
+  ];
+
+  const canopyGeo = new THREE.BoxGeometry(88, 0.45, 7.5);
+  const fasciaGeo = new THREE.BoxGeometry(88.2, 0.7, 0.4);
+  const pillarGeo = new THREE.CylinderGeometry(0.28, 0.34, 4.6, 8);
+  const roofTrussGeo = new THREE.BoxGeometry(82, 1.4, 3.2);
+  const signBoardGeo = new THREE.BoxGeometry(16, 3.4, 0.45);
+  const zebraGeo = new THREE.PlaneGeometry(1.1, 4.8);
+  geos.push(canopyGeo, fasciaGeo, pillarGeo, roofTrussGeo, signBoardGeo, zebraGeo);
+
+  const canopyMat = new THREE.MeshStandardMaterial({ color: 0x262c36, roughness: 0.55, metalness: 0.35 });
+  const fasciaMat = new THREE.MeshStandardMaterial({ color: 0xf4b806, roughness: 0.42, metalness: 0.15 });
+  const zebraMat = new THREE.MeshStandardMaterial({ color: 0xf2ede0, roughness: 0.65 });
+  localMats.push(canopyMat, fasciaMat, zebraMat);
+
+  for (const t of terminals) {
+    // Cantilevered BRT boarding canopy + yellow fascia
+    const canopy = new THREE.Mesh(canopyGeo, canopyMat);
+    canopy.position.set(t.x, 4.8, t.z - 3.6);
+    canopy.receiveShadow = true;
+    const fascia = new THREE.Mesh(fasciaGeo, fasciaMat);
+    fascia.position.set(t.x, 4.8, t.z - 7.3);
+    group.add(canopy, fascia);
+
+    // Support pillars along boarding bay
+    for (let px = -36; px <= 36; px += 18) {
+      const p = new THREE.Mesh(pillarGeo, mats.carterSteel);
+      p.position.set(t.x + px, 2.3, t.z - 6.2);
+      group.add(p);
+    }
+
+    // Rooftop skylight/truss structure (breaks flat box silhouette)
+    const truss = new THREE.Mesh(roofTrussGeo, mats.carterSteel);
+    truss.position.set(t.x, 16.7, t.z + 36);
+    group.add(truss);
+
+    // Illuminated BRT Terminal Gantry Sign
+    const signTex = makeTerminalSignTexture(t.name, t.sub);
+    localTexs.push(signTex);
+    const signMat = new THREE.MeshStandardMaterial({
+      map: signTex,
+      emissive: 0xffffff,
+      emissiveMap: signTex,
+      emissiveIntensity: 0.35,
+      roughness: 0.35,
+    });
+    localMats.push(signMat);
+    const sign = new THREE.Mesh(signBoardGeo, signMat);
+    sign.position.set(t.x, 7.6, t.z - 7.3);
+    group.add(sign);
+  }
+
+  // Pedestrian Zebra Crossings at Oshodi Interchange (0, 0, 85) & Terminal Approaches
+  const zebraCoords = [
+    { x: 0, z: 72 },
+    { x: 0, z: 102 },
+    { x: -18, z: 196 },
+  ];
+  for (const zc of zebraCoords) {
+    for (let sx = -5; sx <= 5; sx += 2.2) {
+      const stripe = new THREE.Mesh(zebraGeo, zebraMat);
+      stripe.rotation.x = -Math.PI / 2;
+      stripe.position.set(zc.x + sx, 0.045, zc.z);
+      group.add(stripe);
+    }
+  }
+
+  // Instanced Lagos Street Character (1 draw call per prop type)
+  const dummy = new THREE.Object3D();
+
+  // 1. Nigerian Concrete Electric Poles along Oshodi–Ikorodu/Agege roads
+  const polePts: [number, number][] = [];
+  for (let z = -120; z <= 280; z += 36) {
+    polePts.push([-14.5, z], [14.5, z]);
+  }
+  const elecPoleGeo = new THREE.CylinderGeometry(0.16, 0.22, 8.2, 6);
+  const crossArmGeo = new THREE.BoxGeometry(1.8, 0.14, 0.14);
+  const elecPoleMat = new THREE.MeshStandardMaterial({ color: 0x7c7b74, roughness: 0.9 });
+  geos.push(elecPoleGeo, crossArmGeo);
+  localMats.push(elecPoleMat);
+  const elecPoles = new THREE.InstancedMesh(elecPoleGeo, elecPoleMat, polePts.length);
+  const crossArms = new THREE.InstancedMesh(crossArmGeo, mats.carterSteel, polePts.length);
+  polePts.forEach(([px, pz], idx) => {
+    dummy.position.set(px, 4.1, pz);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.setScalar(1);
+    dummy.updateMatrix();
+    elecPoles.setMatrixAt(idx, dummy.matrix);
+    dummy.position.set(px, 7.7, pz);
+    dummy.updateMatrix();
+    crossArms.setMatrixAt(idx, dummy.matrix);
+  });
+  group.add(elecPoles, crossArms);
+
+  // 2. Streetlights with Warm Lamp Heads
+  const slPts: [number, number, number][] = [];
+  for (let z = -80; z <= 260; z += 28) {
+    slPts.push([-11.5, z, 0], [11.5, z, Math.PI]);
+  }
+  const slPoleGeo = new THREE.CylinderGeometry(0.1, 0.14, 6.8, 6);
+  const slLampGeo = new THREE.BoxGeometry(1.1, 0.22, 0.45);
+  geos.push(slPoleGeo, slLampGeo);
+  const slPoles = new THREE.InstancedMesh(slPoleGeo, mats.carterSteel, slPts.length);
+  const slLamps = new THREE.InstancedMesh(slLampGeo, mats.streetlightBulb, slPts.length);
+  slPts.forEach(([sx, sz, rotY], idx) => {
+    dummy.position.set(sx, 3.4, sz);
+    dummy.rotation.set(0, rotY, 0);
+    dummy.updateMatrix();
+    slPoles.setMatrixAt(idx, dummy.matrix);
+    dummy.position.set(sx + (rotY === 0 ? 0.5 : -0.5), 6.8, sz);
+    dummy.updateMatrix();
+    slLamps.setMatrixAt(idx, dummy.matrix);
+  });
+  group.add(slPoles, slLamps);
+
+  // 3. Roadside Market Trader Umbrellas & Stalls around Oshodi Terminals & Stops
+  const umbrellaPts: [number, number, number][] = [
+    [-22, 204, 0xdc2626], [-26, 208, 0xf4b806], [-30, 204, 0x16a34a], [-34, 208, 0x2563eb],
+    [-58, 108, 0xf4b806], [-62, 106, 0xdc2626], [-66, 109, 0x16a34a], [-70, 106, 0xf97316],
+    [130, 18, 0x2563eb], [135, 19, 0xf4b806], [140, 18, 0xdc2626], [145, 19, 0x16a34a],
+    [-16, 62, 0xdc2626], [-16, 67, 0xf4b806], [-16, 72, 0x2563eb], [-16, 77, 0x16a34a],
+    [16, 82, 0xf97316], [16, 87, 0xf4b806], [16, 92, 0xdc2626], [16, 97, 0x2563eb],
+    [-16, 130, 0xf4b806], [-16, 136, 0x16a34a], [16, 140, 0xdc2626], [16, 146, 0xf4b806],
+  ];
+  const umbTopGeo = new THREE.ConeGeometry(1.65, 0.75, 6);
+  const umbPoleGeo = new THREE.CylinderGeometry(0.05, 0.05, 2.3, 5);
+  const umbTopMat = new THREE.MeshStandardMaterial({ roughness: 0.75 });
+  const tableGeo = new THREE.BoxGeometry(2.1, 0.75, 1.1);
+  const tableMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.9 });
+  geos.push(umbTopGeo, umbPoleGeo, tableGeo);
+  localMats.push(umbTopMat, tableMat);
+  const umbTops = new THREE.InstancedMesh(umbTopGeo, umbTopMat, umbrellaPts.length);
+  const umbPoles = new THREE.InstancedMesh(umbPoleGeo, mats.carterSteel, umbrellaPts.length);
+  const stallTables = new THREE.InstancedMesh(tableGeo, tableMat, umbrellaPts.length);
+  const col = new THREE.Color();
+  umbrellaPts.forEach(([ux, uz, hex], idx) => {
+    dummy.position.set(ux, 2.45, uz);
+    dummy.rotation.set(0, idx * 0.4, 0);
+    dummy.updateMatrix();
+    umbTops.setMatrixAt(idx, dummy.matrix);
+    umbTops.setColorAt(idx, col.setHex(hex));
+    dummy.position.set(ux, 1.15, uz);
+    dummy.updateMatrix();
+    umbPoles.setMatrixAt(idx, dummy.matrix);
+    dummy.position.set(ux, 0.38, uz);
+    dummy.updateMatrix();
+    stallTables.setMatrixAt(idx, dummy.matrix);
+  });
+  group.add(umbTops, umbPoles, stallTables);
+
+  // 4. Danfo Bus-Stop Shelters along Oshodi Corridor
+  const shelterPts: [number, number, number][] = [
+    [-12.5, 86, Math.PI / 2],
+    [12.5, 118, -Math.PI / 2],
+    [-12.5, 165, Math.PI / 2],
+    [12.5, 42, -Math.PI / 2],
+    [-12.5, -20, Math.PI / 2],
+  ];
+  const shelterRoofGeo = new THREE.BoxGeometry(5.6, 0.2, 2.2);
+  const shelterBackGeo = new THREE.BoxGeometry(5.4, 2.4, 0.16);
+  geos.push(shelterRoofGeo, shelterBackGeo);
+  const shelterRoofs = new THREE.InstancedMesh(shelterRoofGeo, fasciaMat, shelterPts.length);
+  const shelterBacks = new THREE.InstancedMesh(shelterBackGeo, canopyMat, shelterPts.length);
+  shelterPts.forEach(([bx, bz, rotY], idx) => {
+    dummy.position.set(bx, 2.55, bz);
+    dummy.rotation.set(0, rotY, 0);
+    dummy.updateMatrix();
+    shelterRoofs.setMatrixAt(idx, dummy.matrix);
+    dummy.position.set(bx + (rotY > 0 ? -0.9 : 0.9), 1.3, bz);
+    dummy.updateMatrix();
+    shelterBacks.setMatrixAt(idx, dummy.matrix);
+  });
+  group.add(shelterRoofs, shelterBacks);
+
+  // 5. Concrete Jersey Barriers along Oshodi Interchange Median
+  const barrierPts: [number, number][] = [];
+  for (let z = 40; z <= 210; z += 10) {
+    barrierPts.push([0, z]);
+  }
+  const barrierGeo = new THREE.BoxGeometry(0.65, 0.85, 4.2);
+  geos.push(barrierGeo);
+  const barriers = new THREE.InstancedMesh(barrierGeo, mats.v5Materials.flyoverConcrete, barrierPts.length);
+  barrierPts.forEach(([bx, bz], idx) => {
+    dummy.position.set(bx - 6.8, 0.42, bz);
+    dummy.rotation.set(0, 0, 0);
+    dummy.updateMatrix();
+    barriers.setMatrixAt(idx, dummy.matrix);
+  });
+  group.add(barriers);
+
+  parent.add(group);
+  return {
+    dispose() {
+      parent.remove(group);
+      geos.forEach((g) => g.dispose());
+      localMats.forEach((m) => m.dispose());
+      localTexs.forEach((t) => t.dispose());
+    },
+  };
+}
+
+export function createOshodiTileStreamer(scene: THREE.Scene, mats?: MaterialLibrary): OshodiTileStreamer {
+  const sharedV5Mats = new Set<THREE.Material>(
+    mats ? Object.values(mats.v5Materials) : [],
+  );
+  const applyV5Materials = (root: THREE.Object3D) => {
+    if (!mats) return;
+    root.traverse((obj) => {
+      if (!(obj as THREE.Mesh).isMesh) return;
+      const mesh = obj as THREE.Mesh;
+      const origMat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+      const matName = origMat?.name || '';
+      const resolved = resolveV5Material(matName, mesh.name || '', mats.v5Materials);
+      if (resolved) {
+        ensureWorldBoxUVs(mesh.geometry, resolved.uvScale);
+        mesh.material = resolved.mat;
+      }
+    });
+  };
+  const loader = new GLTFLoader();
+  const rootGroup = new THREE.Group();
+  rootGroup.name = 'OshodiV5StreamedWorld';
+  // Keep exact Blender Y=0 elevation so V5 roads, lane markings, and terminals align cleanly
+  rootGroup.position.set(0, 0, 0);
+  scene.add(rootGroup);
+
+  let baseLoaded = false;
+  let baseMeshCount = 0;
+  let v5Bbox: [number, number, number, number, number, number] | null = null;
+  let baseObject: THREE.Object3D | null = null;
+  let terminalDetails: { dispose: () => void } | null = null;
+  let manifest: StreamingManifest | null = null;
+  let navData: V5NavData | null = null;
+  let disposed = false;
+  let activeLoads = 0;
+  let lastEvalX = Number.NaN;
+  let lastEvalZ = Number.NaN;
+  let tickCount = 0;
+  let currentQuality: 'low' | 'medium' | 'high' = 'medium';
+
+  const tileRecords = new Map<string, LoadedTileRecord>();
+  const frustum = new THREE.Frustum();
+  const projScreenMatrix = new THREE.Matrix4();
+
+  async function init(): Promise<void> {
+    try {
+      const [mRes, nRes] = await Promise.all([
+        fetch('/assets/world/oshodi_v7/oshodi_v7_streaming_manifest.json'),
+        fetch('/assets/world/oshodi_v7/oshodi_v7_nav.json'),
+      ]);
+      if (!mRes.ok || disposed) return;
+      manifest = (await mRes.json()) as StreamingManifest;
+      if (nRes.ok) {
+        navData = (await nRes.json()) as V5NavData;
+      }
+
+      for (const entry of manifest.tiles) {
+        const b = entry.bboxThree;
+        tileRecords.set(entry.id, {
+          entry,
+          activeLod: null,
+          loadingLod: null,
+          group: null,
+          box: new THREE.Box3(
+            new THREE.Vector3(b[0], b[1], b[2]),
+            new THREE.Vector3(b[3], b[4], b[5]),
+          ),
+        });
+      }
+
+      // Load base corridor GLB
+      loader.load(
+        manifest.baseUrl,
+        (gltf) => {
+          if (disposed) {
+            disposeObject3D(gltf.scene);
+            return;
+          }
+          baseObject = gltf.scene;
+          baseObject.name = 'OshodiV5CoreBase';
+          applyV5Materials(baseObject);
+          let meshes = 0;
+          baseObject.traverse((o) => {
+            if ((o as THREE.Mesh).isMesh) {
+              o.receiveShadow = true;
+              meshes += 1;
+            }
+          });
+          baseMeshCount = meshes;
+          const box = new THREE.Box3().setFromObject(baseObject);
+          v5Bbox = [
+            Number(box.min.x.toFixed(2)),
+            Number(box.min.y.toFixed(2)),
+            Number(box.min.z.toFixed(2)),
+            Number(box.max.x.toFixed(2)),
+            Number(box.max.y.toFixed(2)),
+            Number(box.max.z.toFixed(2)),
+          ];
+          rootGroup.add(baseObject);
+          if (mats && !terminalDetails) {
+            terminalDetails = mountOshodiTerminalArchitecture(rootGroup, mats);
+          }
+          baseLoaded = true;
+        },
+        undefined,
+        () => {
+          // Non-fatal: synthetic base remains active
+        },
+      );
+    } catch {
+      // Non-fatal if offline or assets missing in unit test env
+    }
+  }
+
+  function loadTileLod(rec: LoadedTileRecord, targetLod: 'lod0' | 'lod1'): void {
+    const url = targetLod === 'lod0' ? rec.entry.lod0Url : rec.entry.lod1Url;
+    if (!url || rec.loadingLod === targetLod) return;
+    rec.loadingLod = targetLod;
+    activeLoads += 1;
+
+    loader.load(
+      url,
+      (gltf) => {
+        activeLoads = Math.max(0, activeLoads - 1);
+        rec.loadingLod = null;
+        if (disposed) {
+          disposeObject3D(gltf.scene);
+          return;
+        }
+        if (rec.group) {
+          rootGroup.remove(rec.group);
+          disposeObject3D(rec.group, sharedV5Mats);
+        }
+        const grp = gltf.scene;
+        grp.name = `Tile_${rec.entry.id}_${targetLod}`;
+        applyV5Materials(grp);
+        grp.traverse((o) => {
+          if ((o as THREE.Mesh).isMesh) {
+            o.castShadow = targetLod === 'lod0' && currentQuality === 'high';
+            o.receiveShadow = currentQuality !== 'low';
+          }
+        });
+        rec.group = grp;
+        rec.activeLod = targetLod;
+        rootGroup.add(grp);
+      },
+      undefined,
+      () => {
+        activeLoads = Math.max(0, activeLoads - 1);
+        rec.loadingLod = null;
+      },
+    );
+  }
+
+  function tick({
+    playerX,
+    playerZ,
+    camera,
+    quality,
+  }: {
+    playerX: number;
+    playerZ: number;
+    camera: THREE.Camera;
+    quality: 'low' | 'medium' | 'high';
+  }): void {
+    if (disposed || tileRecords.size === 0) return;
+    currentQuality = quality;
+    const cfg = QUALITY_STREAMING_PRESETS[quality];
+    tickCount += 1;
+    const movedDist = Number.isNaN(lastEvalX)
+      ? Infinity
+      : Math.hypot(playerX - lastEvalX, playerZ - lastEvalZ);
+    const shouldReevalStreaming = movedDist >= 12 || tickCount % 15 === 0;
+
+    camera.updateMatrixWorld();
+    projScreenMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    frustum.setFromProjectionMatrix(projScreenMatrix);
+    const maxVisibleDist =
+      camera instanceof THREE.PerspectiveCamera ? camera.far + 160 : cfg.lod1RadiusM;
+
+    if (!shouldReevalStreaming) {
+      for (const rec of tileRecords.values()) {
+        if (rec.group) {
+          const dist = distanceToBox2D(playerX, playerZ, rec.entry.bboxThree);
+          rec.group.visible = dist <= maxVisibleDist && frustum.intersectsBox(rec.box);
+        }
+      }
+      return;
+    }
+
+    lastEvalX = playerX;
+    lastEvalZ = playerZ;
+
+    // Sort candidates by distance so closest tiles load first
+    const toLoad: { rec: LoadedTileRecord; lod: 'lod0' | 'lod1'; dist: number }[] = [];
+
+    for (const rec of tileRecords.values()) {
+      const desired = selectTileState(rec.entry, playerX, playerZ, cfg);
+      if (desired === 'unload') {
+        if (rec.group) {
+          rootGroup.remove(rec.group);
+          disposeObject3D(rec.group, sharedV5Mats);
+          rec.group = null;
+          rec.activeLod = null;
+        }
+        continue;
+      }
+
+      const dist = distanceToBox2D(playerX, playerZ, rec.entry.bboxThree);
+      if (rec.group) {
+        // Frustum + far-plane culling on loaded tile
+        rec.group.visible = dist <= maxVisibleDist && frustum.intersectsBox(rec.box);
+      }
+
+      if (rec.activeLod !== desired && rec.loadingLod !== desired) {
+        toLoad.push({ rec, lod: desired, dist });
+      }
+    }
+
+    if (toLoad.length > 0 && activeLoads < cfg.maxConcurrentLoads) {
+      toLoad.sort((a, b) => a.dist - b.dist);
+      for (const item of toLoad) {
+        if (activeLoads >= cfg.maxConcurrentLoads) break;
+        loadTileLod(item.rec, item.lod);
+      }
+    }
+  }
+
+  function getStats() {
+    let activeTiles = 0;
+    let lod0Count = 0;
+    let lod1Count = 0;
+    let totalTriangles = 0;
+    for (const rec of tileRecords.values()) {
+      if (rec.group && rec.activeLod) {
+        activeTiles += 1;
+        if (rec.activeLod === 'lod0') {
+          lod0Count += 1;
+          totalTriangles += rec.entry.lod0Tris;
+        } else {
+          lod1Count += 1;
+          totalTriangles += rec.entry.lod1Tris;
+        }
+      }
+    }
+    return { baseLoaded, baseMeshCount, v5Bbox, activeTiles, lod0Count, lod1Count, totalTriangles };
+  }
+
+  function dispose(): void {
+    disposed = true;
+    for (const rec of tileRecords.values()) {
+      if (rec.group) {
+        disposeObject3D(rec.group, sharedV5Mats);
+        rec.group = null;
+      }
+    }
+    tileRecords.clear();
+    if (terminalDetails) {
+      terminalDetails.dispose();
+      terminalDetails = null;
+    }
+    if (baseObject) {
+      disposeObject3D(baseObject, sharedV5Mats);
+      baseObject = null;
+    }
+    scene.remove(rootGroup);
+  }
+
+  return {
+    init,
+    tick,
+    getStats,
+    getNavData: () => navData,
+    dispose,
+  };
+}
