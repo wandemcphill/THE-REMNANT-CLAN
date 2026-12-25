@@ -168,7 +168,7 @@ EXCEPTION WHEN OTHERS THEN
     AND status = 'pending';
   RETURN jsonb_build_object('status', 'pending', 'amount', 1000, 'error', left(SQLERRM, 180));
 END;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.trc_coin_ensure_member_classifications(p_user_id uuid)
@@ -255,7 +255,7 @@ BEGIN
     'escrow_account_id', v_escrow
   );
 END;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.claim_referral_code(p_referrer_username text)
@@ -343,7 +343,7 @@ BEGIN
     'referral_coin_reward', coalesce(v_coin_award, jsonb_build_object('status', 'progress_only'))
   );
 END;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.trc_referral_claim_pending_rewards()
@@ -380,7 +380,7 @@ BEGIN
 
   RETURN jsonb_build_object('paid_milestones', v_paid, 'pending_milestones', v_pending);
 END;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.trc_referral_campaign_summary()
@@ -447,7 +447,7 @@ BEGIN
     ), '[]'::jsonb)
   );
 END;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.trc_platform_sponsored_raffle_enter(p_raffle_id uuid)
@@ -574,7 +574,7 @@ BEGIN
     'ordinary_amount', v_ordinary_amount
   );
 END;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.trc_coin_wallet_summary(p_user_id uuid DEFAULT NULL::uuid)
@@ -705,7 +705,7 @@ BEGIN
     'trader', v_trader
   );
 END;
-$function$
+$function$;
 
 
 REVOKE ALL ON FUNCTION private.trc_referral_award_milestone(uuid, integer)

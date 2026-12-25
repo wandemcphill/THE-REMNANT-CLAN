@@ -9,7 +9,7 @@ import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import {
   DAILY_CLAIM_CLASSIFICATION,
   DAILY_CLAIM_POOL_EMPTY_COPY,
-  DAILY_PROMOTIONAL_CLAIM_AMOUNT,
+  DAILY_BONUS_CLAIM_AMOUNT,
   assertDailyClaimGrant,
   isDailyClaimPoolExhausted,
 } from "@/lib/finance/wallet-integrity";
@@ -40,9 +40,9 @@ export function DailyClaimClient({
     return (
       <div>
         <PageHeader
-          eyebrow="Promotional TRC"
+          eyebrow="Daily Bonus TRC"
           title="Daily claim"
-          description="Manual claim only — logging in does not auto-credit."
+          description="Claim 20 restricted TRC each Lagos day for eligible game wagers. It cannot be withdrawn or used in Ajo or raffles."
         />
         <EmptyState
           eyebrow="Wallet"
@@ -61,7 +61,7 @@ export function DailyClaimClient({
       setPoolEmpty(false);
       try {
         const supabase = createClient();
-        const { data, error: err } = await supabase.rpc("trc_claim_daily_promotional");
+        const { data, error: err } = await supabase.rpc("trc_claim_daily_bonus");
         if (err) {
           if (isDailyClaimPoolExhausted(err.message)) {
             setPoolEmpty(true);
@@ -71,7 +71,7 @@ export function DailyClaimClient({
           setError(err.message);
           return;
         }
-        const amount = Number(data?.amount ?? DAILY_PROMOTIONAL_CLAIM_AMOUNT);
+        const amount = Number(data?.amount ?? DAILY_BONUS_CLAIM_AMOUNT);
         const classification = String(data?.classification ?? DAILY_CLAIM_CLASSIFICATION);
         const grant = assertDailyClaimGrant({ amount, classification });
         if (!grant.ok) {
@@ -97,9 +97,9 @@ export function DailyClaimClient({
   return (
     <div>
       <PageHeader
-        eyebrow="Promotional TRC"
+        eyebrow="Daily Bonus TRC"
         title="Daily claim"
-        description={`Signed in as ${currentUser.display_name}. Manual claim only — logging in does not auto-credit. One claim of 5 Promotional TRC per Africa/Lagos calendar day. Missed days do not accumulate. Raffle entries only; cannot be gifted or withdrawn.`}
+        description={`Signed in as ${currentUser.display_name}. Manual claim only — logging in does not auto-credit. One claim of 20 Daily Bonus TRC per Africa/Lagos calendar day. Missed days do not accumulate. Eligible game wagers only — no withdrawal, no raffles (including sponsored raffles), and no Ajo.`}
       />
 
       <div className="trc-sheet trc-texture-vault trc-fade-in mt-4 space-y-4 rounded-2xl p-5 sm:mt-5 sm:p-6">
@@ -124,13 +124,13 @@ export function DailyClaimClient({
             </div>
             <p className="text-sm text-[var(--trc-ink-soft)]">
               {status.available
-                ? "Today’s 5 Promotional TRC claim is available."
+                ? "Today’s 20 Daily Bonus TRC claim is available."
                 : "Already claimed for today."}
             </p>
             {!status.available ? (
               <StatusBanner
                 tone="info"
-                message="You already claimed 5 Promotional TRC for this Lagos day. Come back tomorrow."
+                message="You already claimed 20 Daily Bonus TRC for this Lagos day. Come back tomorrow."
               />
             ) : null}
             {poolEmpty ? (
@@ -149,7 +149,7 @@ export function DailyClaimClient({
                 onClick={claim}
                 className="trc-btn-primary rounded-xl px-5 text-sm disabled:opacity-40"
               >
-                {pending ? "Claiming…" : "Claim 5 Promotional TRC"}
+                {pending ? "Claiming…" : "Claim 20 Daily Bonus TRC"}
               </button>
             )}
           </>
@@ -170,7 +170,7 @@ export function DailyClaimClient({
 
       <div className="mt-4 flex flex-wrap gap-2 sm:mt-5 sm:gap-3">
         <Link href="/wallet/campaigns" className="trc-btn-quiet">
-          Promotional campaigns
+          Reward campaigns
         </Link>
         <Link href="/wallet" className="trc-btn-quiet">
           Back to wallet

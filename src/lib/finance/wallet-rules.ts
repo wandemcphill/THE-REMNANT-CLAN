@@ -1,13 +1,15 @@
 import type { TrcMemberCoinClassification } from "@/lib/finance/types";
 
-export const DAILY_PROMOTIONAL_CLAIM_AMOUNT = 5;
+export const DAILY_BONUS_CLAIM_AMOUNT = 20;
+/** @deprecated The daily grant now uses a separate restricted classification. */
+export const DAILY_PROMOTIONAL_CLAIM_AMOUNT = DAILY_BONUS_CLAIM_AMOUNT;
 
 export function canGiftFrom(classification: TrcMemberCoinClassification): boolean {
   return classification === "ordinary";
 }
 
 export function canUseForEligibleGame(classification: TrcMemberCoinClassification): boolean {
-  return classification === "ordinary" || classification === "referral";
+  return classification === "ordinary" || classification === "referral" || classification === "daily_bonus";
 }
 
 export function canUseForAjo(classification: TrcMemberCoinClassification): boolean {

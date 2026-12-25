@@ -1,11 +1,11 @@
 import type { TrcMemberCoinClassification } from "@/lib/finance/types";
-import { DAILY_PROMOTIONAL_CLAIM_AMOUNT } from "@/lib/finance/wallet-rules";
+import { DAILY_BONUS_CLAIM_AMOUNT, DAILY_BONUS_CLAIM_AMOUNT } from "@/lib/finance/wallet-rules";
 
-export { DAILY_PROMOTIONAL_CLAIM_AMOUNT };
+export { DAILY_BONUS_CLAIM_AMOUNT, DAILY_BONUS_CLAIM_AMOUNT };
 
 /** Daily claim and campaign rewards credit this bucket — never withdrawable prize. */
 export const DAILY_CLAIM_CLASSIFICATION =
-  "promotional" as const satisfies TrcMemberCoinClassification;
+  "daily_bonus" as const satisfies TrcMemberCoinClassification;
 
 /** Hero label for the ordinary ledger bucket (gifts / raffle ordinary leg). */
 export const ORDINARY_AVAILABLE_LABEL = "Ordinary available";
@@ -14,6 +14,8 @@ export type WalletClassificationBalances = {
   ordinary: number;
   promotional: number;
   withdrawable_prize: number;
+  referral?: number;
+  daily_bonus?: number;
 };
 
 /**
@@ -42,7 +44,7 @@ export function assertPrizeConvertAmountMatch(
   return { ok: true, converted: original };
 }
 
-/** Daily claim response must stay promotional and fixed at 5 TRC. */
+/** Daily claim response must stay in the dedicated 20 TRC Daily Bonus bucket. */
 export function assertDailyClaimGrant(input: {
   amount: number;
   classification: string;
@@ -53,10 +55,10 @@ export function assertDailyClaimGrant(input: {
       error: `daily claim must credit ${DAILY_CLAIM_CLASSIFICATION}, got ${input.classification}`,
     };
   }
-  if (Number(input.amount) !== DAILY_PROMOTIONAL_CLAIM_AMOUNT) {
+  if (Number(input.amount) !== DAILY_BONUS_CLAIM_AMOUNT) {
     return {
       ok: false,
-      error: `daily claim must be ${DAILY_PROMOTIONAL_CLAIM_AMOUNT} TRC, got ${input.amount}`,
+      error: `daily claim must be ${DAILY_BONUS_CLAIM_AMOUNT} TRC, got ${input.amount}`,
     };
   }
   return { ok: true };
@@ -65,11 +67,11 @@ export function assertDailyClaimGrant(input: {
 /** FUND-05: map exhausted platform pool to a member-facing empty state. */
 export function isDailyClaimPoolExhausted(message: string | null | undefined): boolean {
   if (!message) return false;
-  return /promotional allocation exhausted/i.test(message);
+  return /promotional allocation exhausted|daily bonus treasury exhausted/i.test(message);
 }
 
 export const DAILY_CLAIM_POOL_EMPTY_COPY =
-  "Today’s promotional pool is empty. Come back later — no TRC was credited.";
+  "Today’s Daily Bonus allocation is temporarily unavailable. Come back later — no TRC was credited.";
 
 /**
  * Raffle buy idempotency treats promotional_amount as material.
