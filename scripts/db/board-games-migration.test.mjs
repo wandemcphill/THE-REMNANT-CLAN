@@ -288,7 +288,7 @@ try {
           { account_code: w(A), amount: "100" },
         ],
       }),
-    /ordinary wallet is only used for holds and refunds/,
+    /ordinary wallet is only used for board entry holds and refunds/,
   );
   await rejects(
     () =>
