@@ -660,11 +660,13 @@ try {
   const traderFinalBal = await getBalance(`trader:${traderId}:trc_coin`);
   const traderEscrowFinal = await getBalance(`trader:${traderId}:trc_coin:escrow`);
   const buyerFinalBal = await getBalance(`user:${buyerId}:trc_coin`);
+  const sellerFinalPrize = await getBalance(`user:${coinSellerId}:trc_coin:withdrawable_prize`);
   const conservedCirculating =
     Number(recon?.circulating_plus_treasury) === Number(reconBefore?.circulating_plus_treasury) &&
     Number(recon?.opening_contra) === Number(reconBefore?.opening_contra);
   const conservedParticipants =
-    traderFinalBal + traderEscrowFinal + buyerFinalBal === 112 && traderEscrowFinal === 0;
+    traderFinalBal + traderEscrowFinal + buyerFinalBal + sellerFinalPrize === 1300 &&
+    sellerFinalPrize === 200 && traderEscrowFinal === 0;
   const traderCards = (
     await admin.query("select * from public.trc_list_marketplace_traders(array[$1::uuid])", [
       profileRow.id,
