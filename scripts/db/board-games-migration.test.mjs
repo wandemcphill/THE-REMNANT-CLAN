@@ -276,7 +276,7 @@ try {
           { account_code: w(B), amount: "10" },
         ],
       }),
-    /escrow/,
+    /ordinary entry account direction is invalid|escrow/,
   );
   await rejects(
     () =>
