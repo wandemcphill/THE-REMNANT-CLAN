@@ -351,8 +351,8 @@ try {
           side: "buy",
           asset_unit: "trc_coin",
           fiat_currency: "NGN",
-          rate_ngn: 1000,
-          buy_capacity: 25,
+          rate_ngn: 1,
+          buy_capacity: 2000,
           min_qty: 0.1,
           payment_methods: ["Bank transfer", "OPay"],
           status: "active",
@@ -371,8 +371,8 @@ try {
       reason: "sponsored_giveaway_prize",
       source_tag: "marketplace_test_seed",
       postings: [
-        { account_code: "platform:trc_coin:treasury", amount: -12 },
-        { account_code: `user:${coinSellerId}:trc_coin:withdrawable_prize`, amount: 12 },
+        { account_code: "platform:trc_coin:treasury", amount: -1200 },
+        { account_code: `user:${coinSellerId}:trc_coin:withdrawable_prize`, amount: 1200 },
       ],
     })]
   );
@@ -381,7 +381,7 @@ try {
     await runAsAuth(coinSellerId, (c) =>
       c.query(
         "select * from public.trc_p2p_create_order($1::uuid, $2, $3, $4, $5, $6::jsonb)",
-        [trcBuyOffer.id, 0.5, 1000, `trc-sell-below-min-${randomUUID()}`, "Bank transfer",
+        [trcBuyOffer.id, 0.5, 1, `trc-sell-below-min-${randomUUID()}`, "Bank transfer",
           JSON.stringify({ bank_name: "Access Bank", account_number: "1112223334", account_name: "Coin Seller", whatsapp_number: "+2348033333333" })]
       )
     );
@@ -398,7 +398,7 @@ try {
     await runAsAuth(coinSellerId, (c) =>
       c.query(
         "select * from public.trc_p2p_create_order($1::uuid, $2, $3, $4, $5, $6::jsonb)",
-        [trcBuyOffer.id, 12, 1000, `trc-sell-${randomUUID()}`, "Bank transfer",
+        [trcBuyOffer.id, 1000, 1, `trc-sell-${randomUUID()}`, "Bank transfer",
           JSON.stringify({ bank_name: "Access Bank", account_number: "1112223334", account_name: "Coin Seller", whatsapp_number: "+2348033333333" })]
       )
     )
@@ -432,14 +432,14 @@ try {
   pass(
     "trc_coin user_sells: member cannot confirm trader transfer; trader receives coins after dispute window",
     sellerPrizeAfterLock === 0 &&
-      sellEscrowAfterLock === 12 &&
+      sellEscrowAfterLock === 1000 &&
       traderFiatConfirm.status === "payment_confirming" &&
       sellerBeforeConfirm === 0 &&
       sellerConfirmDenied &&
       traderBalanceBeforeRelease === 85 &&
       sellReleaseWorkerResult.auto_released >= 1 &&
       releasedSellOrder.status === "released" &&
-      traderBalanceAfterSell === 97 &&
+      traderBalanceAfterSell === 1085 &&
       releasedSellOrder.delivery_details?.customer_settlement?.account_number === "1112223334",
     `sellerAfterLock=${sellerPrizeAfterLock}, sellerEscrow=${sellEscrowAfterLock}, afterTraderConfirm=${traderFiatConfirm.status}, memberConfirmDenied=${sellerConfirmDenied}, beforeReleaseTraderBalance=${traderBalanceBeforeRelease}, worker=${JSON.stringify(sellReleaseWorkerResult)}, finalStatus=${releasedSellOrder.status}, traderBalance=${traderBalanceAfterSell}`
   );
