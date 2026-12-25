@@ -146,6 +146,9 @@ export interface EntryRow {
   sourceType: "room" | "queue";
   sourceId: string;
   stake: number;
+  /** Funding split is fixed when the stake is escrowed. */
+  dailyBonusStake?: number;
+  referralStake?: number;
   status: EntryStatus;
   matchId: string | null;
   createdAt: number;
