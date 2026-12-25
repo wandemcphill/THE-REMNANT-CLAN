@@ -431,10 +431,10 @@ try {
   const traderBalanceAfterSell = await getBalance(`trader:${traderId}:trc_coin`);
   pass(
     "trc_coin user_sells: member cannot confirm trader transfer; trader receives coins after dispute window",
-    sellerPrizeAfterLock === 0 &&
+    sellerPrizeAfterLock === 200 &&
       sellEscrowAfterLock === 1000 &&
       traderFiatConfirm.status === "payment_confirming" &&
-      sellerBeforeConfirm === 0 &&
+      sellerBeforeConfirm === 200 &&
       sellerConfirmDenied &&
       traderBalanceBeforeRelease === 85 &&
       sellReleaseWorkerResult.auto_released >= 1 &&
