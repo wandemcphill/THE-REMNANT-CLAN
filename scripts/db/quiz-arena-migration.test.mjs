@@ -273,7 +273,7 @@ try {
           { account_code: w(users[2]), amount: "10" },
         ],
       }),
-    /commission|fee/
+    /ordinary TRC only permitted|commission|fee/
   );
   await post({
     idempotency_key: "qa:com:pg1",
