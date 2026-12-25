@@ -138,6 +138,12 @@ export class MemoryLedger implements CoinPoster {
   fund(userId: string, amount: number): void {
     this.balances.set(`user:${userId}:trc_coin`, (this.balances.get(`user:${userId}:trc_coin`) ?? 0) + amount);
   }
+  fundDailyBonus(userId: string, amount: number): void {
+    this.balances.set(`user:${userId}:trc_coin:daily_bonus`, (this.balances.get(`user:${userId}:trc_coin:daily_bonus`) ?? 0) + amount);
+  }
+  fundReferral(userId: string, amount: number): void {
+    this.balances.set(`user:${userId}:trc_coin:referral`, (this.balances.get(`user:${userId}:trc_coin:referral`) ?? 0) + amount);
+  }
   balance(code: string): number {
     return this.balances.get(code) ?? 0;
   }
@@ -159,9 +165,11 @@ export class MemoryLedger implements CoinPoster {
     const prior = this.byKey.get(input.idempotency_key);
     if (prior) return { ok: true, transaction_id: prior, replayed: true };
     const postings = input.postings.map((p) => ({ account_code: p.account_code, amount: Number(p.amount) }));
-    if (postings.length !== 2) throw new Error("exactly two postings required");
+    if (postings.length < 2 || postings.length > 4) throw new Error("two to four postings required");
     let escrow = 0;
     let user = 0;
+    let dailyBonus = 0;
+    let referral = 0;
     let fee = false;
     for (const p of postings) {
       if (p.account_code === ESCROW_ACCOUNT) escrow += p.amount;
@@ -169,13 +177,17 @@ export class MemoryLedger implements CoinPoster {
         fee = true;
         if (p.amount <= 0 || input.reason !== "whot_commission") throw new Error("platform fee only permitted for commission");
       } else if (/^user:[0-9a-f-]{36}:trc_coin$/.test(p.account_code)) user += p.amount;
+      else if (/^user:[0-9a-f-]{36}:trc_coin:daily_bonus$/.test(p.account_code)) dailyBonus += p.amount;
+      else if (/^user:[0-9a-f-]{36}:trc_coin:referral$/.test(p.account_code)) referral += p.amount;
       else throw new Error(`account ${p.account_code} not permitted for whot posting`);
     }
-    const hasUser = postings.some((p) => p.account_code.startsWith("user:"));
+    const hasUser = postings.some((p) => /^user:[0-9a-f-]{36}:trc_coin$/.test(p.account_code));
+    const hasDailyBonus = postings.some((p) => p.account_code.endsWith(":trc_coin:daily_bonus"));
+    const hasReferral = postings.some((p) => p.account_code.endsWith(":trc_coin:referral"));
     const hasEscrow = postings.some((p) => p.account_code === ESCROW_ACCOUNT);
-    if (input.reason === "whot_entry_hold" && !(hasEscrow && hasUser && user < 0 && escrow > 0)) throw new Error("entry hold must debit one user wallet and credit escrow");
-    if ((input.reason === "whot_entry_refund" || input.reason === "whot_prize_payout") && !(hasEscrow && hasUser && user > 0 && escrow < 0)) throw new Error(`${input.reason} must debit escrow and credit one user wallet`);
-    if (input.reason === "whot_commission" && !(hasEscrow && fee && !hasUser && escrow < 0)) throw new Error("commission must debit escrow and credit the platform fee account only");
+    if (input.reason === "whot_entry_hold" && !(hasEscrow && (hasUser || hasDailyBonus || hasReferral) && user <= 0 && dailyBonus <= 0 && referral <= 0 && user + dailyBonus + referral < 0 && escrow > 0)) throw new Error("entry hold must debit member wallets and credit escrow");
+    if ((input.reason === "whot_entry_refund" || input.reason === "whot_prize_payout") && !(hasEscrow && (hasUser || hasDailyBonus || hasReferral) && user >= 0 && dailyBonus >= 0 && referral >= 0 && user + dailyBonus + referral > 0 && escrow < 0)) throw new Error(`${input.reason} must debit escrow and credit member wallets`);
+    if (input.reason === "whot_commission" && !(hasEscrow && fee && !hasUser && !hasDailyBonus && !hasReferral && escrow < 0)) throw new Error("commission must debit escrow and credit the platform fee account only");
     if (Math.abs(postings.reduce((a, p) => a + p.amount, 0)) > 1e-9) throw new Error("postings must balance");
     for (const p of postings) {
       if (p.amount < 0 && this.balance(p.account_code) + p.amount < -1e-9) throw new Error("insufficient balance");
@@ -202,6 +214,13 @@ export class InMemoryWhotStore implements WhotStore {
   private waitSeq = 0;
   /** Injectable clock for deterministic tests. */
   now: () => number = () => Date.now();
+
+  async dailyBonusWalletBalance(userId: string): Promise<number> {
+    return Math.max(0, this.ledger.balance(`user:${userId}:trc_coin:daily_bonus`));
+  }
+  async referralWalletBalance(userId: string): Promise<number> {
+    return Math.max(0, this.ledger.balance(`user:${userId}:trc_coin:referral`));
+  }
 
   constructor(ledger = new MemoryLedger(), opts: { withLedger?: boolean } = {}) {
     this.ledger = ledger;

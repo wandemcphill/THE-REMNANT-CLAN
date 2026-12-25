@@ -278,6 +278,8 @@ export interface EntryRow {
   sourceType: "queue" | "room" | "tournament";
   sourceId: string;
   stakeTrc: number;
+  dailyBonusStakeTrc?: number;
+  referralStakeTrc?: number;
   status: EntryStatus;
   holdKey: string | null;
   matchId: string | null;
@@ -514,6 +516,8 @@ export interface CoinPoster {
 }
 
 export interface WhotStore {
+  dailyBonusWalletBalance(userId: string): Promise<number>;
+  referralWalletBalance(userId: string): Promise<number>;
   select<T extends TableName>(table: T, where?: Where<T>, opts?: SelectOptions<T>): Promise<TableRows[T][]>;
   one<T extends TableName>(table: T, where: Where<T>): Promise<TableRows[T] | null>;
   count<T extends TableName>(table: T, where?: Where<T>): Promise<number>;

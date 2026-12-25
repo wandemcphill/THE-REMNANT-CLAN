@@ -49,7 +49,7 @@ const DB_TABLE: Record<TableName, string> = {
 };
 
 /** Numeric columns PostgREST may return as strings. */
-const NUMERIC = new Set(["stakeTrc", "amountTrc", "prizeTrc", "minStakeTrc", "maxStakeTrc"]);
+const NUMERIC = new Set(["stakeTrc", "dailyBonusStakeTrc", "referralStakeTrc", "amountTrc", "prizeTrc", "minStakeTrc", "maxStakeTrc"]);
 
 const toSnake = (k: string) => k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 const toCamel = (k: string) => k.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase());
@@ -123,6 +123,23 @@ export const supabaseWhotPoster: CoinPoster = {
 
 export const supabaseWhotStore: WhotStore = {
   poster: supabaseWhotPoster,
+
+  async dailyBonusWalletBalance(userId: string): Promise<number> {
+    const { data: account } = await client().from("trc_coin_accounts").select("id").eq("code", `user:${userId}:trc_coin:daily_bonus`).maybeSingle();
+    const accountId = (account as { id?: string } | null)?.id;
+    if (!accountId) return 0;
+    const { data: projection } = await client().from("trc_coin_balance_projections").select("balance").eq("account_id", accountId).maybeSingle();
+    const amount = Number((projection as { balance?: number | string } | null)?.balance ?? 0);
+    return Number.isFinite(amount) ? Math.max(0, amount) : 0;
+  },
+  async referralWalletBalance(userId: string): Promise<number> {
+    const { data: account } = await client().from("trc_coin_accounts").select("id").eq("code", `user:${userId}:trc_coin:referral`).maybeSingle();
+    const accountId = (account as { id?: string } | null)?.id;
+    if (!accountId) return 0;
+    const { data: projection } = await client().from("trc_coin_balance_projections").select("balance").eq("account_id", accountId).maybeSingle();
+    const amount = Number((projection as { balance?: number | string } | null)?.balance ?? 0);
+    return Number.isFinite(amount) ? Math.max(0, amount) : 0;
+  },
 
   async select(table, where, opts) {
     let q: Q = client().from(DB_TABLE[table]).select("*");
