@@ -21,7 +21,7 @@ if (!["localhost", "127.0.0.1", "::1"].includes(new URL(url).hostname)) {
 const c = new pg.Client({ connectionString: url });
 await c.connect();
 
-const U = (n) => `aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaa${String(n).padStart(4, "0")}`;
+const U = (n) => { const h = Number(n).toString(16).padStart(8, "0"); return `${h}-${h.slice(0, 4)}-4${h.slice(1, 4)}-8${h.slice(2, 5)}-${h}${h.slice(0, 4)}`; };
 const M = (n) => `bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbb${String(n).padStart(4, "0")}`;
 const users = Array.from({ length: 5 }, (_, i) => U(i + 1));
 

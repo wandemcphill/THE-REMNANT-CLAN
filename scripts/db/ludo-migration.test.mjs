@@ -11,7 +11,7 @@ if (!["localhost", "127.0.0.1", "::1"].includes(new URL(url).hostname)) throw ne
 const c = new pg.Client({ connectionString: url });
 await c.connect();
 
-const U = (n) => `dddddddd-dddd-4ddd-8ddd-ddddddddd${String(n).padStart(3, "0")}`;
+const U = (n) => { const h = Number(n).toString(16).padStart(8, "0"); return `${h}-${h.slice(0, 4)}-4${h.slice(1, 4)}-8${h.slice(2, 5)}-${h}${h.slice(0, 4)}`; };
 const users = [1, 2, 3, 4, 5].map(U);
 
 async function service() {
