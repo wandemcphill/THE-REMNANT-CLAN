@@ -213,7 +213,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path to 'public'
-as $
+as $$
 declare
   v_uid uuid := auth.uid();
   v_day date := public.trc_lagos_today();
@@ -334,7 +334,7 @@ exception
     end if;
     raise exception 'daily promotional claim already taken for Africa/Lagos day';
 end;
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION public.trc_daily_claim_status()
  RETURNS jsonb
