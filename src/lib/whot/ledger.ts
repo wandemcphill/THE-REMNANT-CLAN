@@ -12,6 +12,7 @@
  * escrow debits for a pot always equals the sum of its holds (checked before any settlement posting).
  */
 import { createHash, randomUUID } from "node:crypto";
+import { allocateProportionally } from "@/lib/finance/restricted-source-allocation";
 import { MANDATORY_HOUSE_COMMISSION_BPS, type PrizePoolBreakdown } from "@/lib/games/whot/marketplace/finance";
 import {
   ESCROW_ACCOUNT,
@@ -288,19 +289,30 @@ export async function settlePot(deps: LedgerDeps, input: SettleInput): Promise<S
   }
   const dailyBonusHeld = input.entries.reduce((sum, entry) => sum + Math.max(0, Math.min(entry.stakeTrc, entry.dailyBonusStakeTrc ?? 0)), 0);
   const referralHeld = input.entries.reduce((sum, entry) => sum + Math.max(0, Math.min(entry.stakeTrc - Number(entry.dailyBonusStakeTrc ?? 0), entry.referralStakeTrc ?? 0)), 0);
-  const dailyBonusCommission = held > 0 ? Math.floor((commission * dailyBonusHeld) / held) : 0;
-  const referralCommission = held > 0 ? Math.floor((commission * referralHeld) / held) : 0;
+  const ordinaryHeld = Math.max(0, held - dailyBonusHeld - referralHeld);
+  const [dailyBonusCommission, referralCommission] = allocateProportionally(
+    commission,
+    [dailyBonusHeld, referralHeld, ordinaryHeld],
+    10_000
+  );
   const dailyBonusPrizePool = Math.max(0, dailyBonusHeld - dailyBonusCommission);
   const referralPrizePool = Math.max(0, referralHeld - referralCommission);
   const payoutRows = [...payouts.entries()].filter(([, amount]) => amount > 0);
-  let dailyBonusAllocated = 0;
-  let referralAllocated = 0;
+  const restrictedByWinner = allocateProportionally(
+    dailyBonusPrizePool + referralPrizePool,
+    payoutRows.map(([, amount]) => amount),
+    10_000
+  );
+  const dailyBonusByWinner = allocateProportionally(
+    dailyBonusPrizePool,
+    restrictedByWinner,
+    10_000
+  );
   for (const [index, [userId, amount]] of payoutRows.entries()) {
-    const dailyBonusPayout = index === payoutRows.length - 1 ? Math.max(0, dailyBonusPrizePool - dailyBonusAllocated) : paid > 0 ? Math.floor((dailyBonusPrizePool * amount) / paid) : 0;
-    dailyBonusAllocated += dailyBonusPayout;
-    const referralPayout = index === payoutRows.length - 1 ? Math.max(0, referralPrizePool - referralAllocated) : paid > 0 ? Math.floor((referralPrizePool * amount) / paid) : 0;
-    referralAllocated += referralPayout;
-    const ordinaryPayout = amount - dailyBonusPayout - referralPayout;
+    const restrictedPayout = restrictedByWinner[index] ?? 0;
+    const dailyBonusPayout = dailyBonusByWinner[index] ?? 0;
+    const referralPayout = restrictedPayout - dailyBonusPayout;
+    const ordinaryPayout = Math.round((amount - restrictedPayout) * 10_000) / 10_000;
     const key = payoutKey(input.scope, input.scopeId, userId);
     const out = await postAndRecord(
       deps,

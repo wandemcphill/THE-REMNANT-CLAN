@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { allocateProportionally } from "@/lib/finance/restricted-source-allocation";
 import type { TrcCoinPostTransactionInput } from "@/lib/finance/types";
 import { allocatePayouts, calculatePrizePool, type PrizePool } from "./finance";
 import type { BoardStore, CoinPoster } from "./memory-store";
@@ -209,20 +210,24 @@ export async function settleMatch(
   if (!enabled(deps)) return fail(403, "REAL_VALUE_DISABLED", "Ledger unavailable; settlement will be retried");
   const dailyBonusHeld = input.entries.reduce((sum, entry) => sum + Math.max(0, Math.min(entry.stake, entry.dailyBonusStake ?? 0)), 0);
   const referralHeld = input.entries.reduce((sum, entry) => sum + Math.max(0, Math.min(entry.stake - Number(entry.dailyBonusStake ?? 0), entry.referralStake ?? 0)), 0);
-  const dailyBonusCommission = held > 0 ? Math.floor((commission * dailyBonusHeld) / held) : 0;
-  const referralCommission = held > 0 ? Math.floor((commission * referralHeld) / held) : 0;
+  const ordinaryHeld = Math.max(0, held - dailyBonusHeld - referralHeld);
+  const [dailyBonusCommission, referralCommission] = allocateProportionally(
+    commission,
+    [dailyBonusHeld, referralHeld, ordinaryHeld]
+  );
   const dailyBonusPrizePool = dailyBonusHeld - dailyBonusCommission;
   const referralPrizePool = referralHeld - referralCommission;
   const payoutRows = [...payouts.entries()].filter(([, amount]) => amount > 0);
-  const totalPayout = payoutRows.reduce((sum, [, amount]) => sum + amount, 0);
-  let dailyBonusAllocated = 0;
-  let referralAllocated = 0;
+  const restrictedByWinner = allocateProportionally(
+    dailyBonusPrizePool + referralPrizePool,
+    payoutRows.map(([, amount]) => amount)
+  );
+  const dailyBonusByWinner = allocateProportionally(dailyBonusPrizePool, restrictedByWinner);
   for (const [index, [userId, amount]] of payoutRows.entries()) {
-    const dailyBonusPayout = index === payoutRows.length - 1 ? dailyBonusPrizePool - dailyBonusAllocated : totalPayout > 0 ? Math.floor((dailyBonusPrizePool * amount) / totalPayout) : 0;
-    dailyBonusAllocated += dailyBonusPayout;
-    const referralPayout = index === payoutRows.length - 1 ? referralPrizePool - referralAllocated : totalPayout > 0 ? Math.floor((referralPrizePool * amount) / totalPayout) : 0;
-    referralAllocated += referralPayout;
-    const withdrawablePrizePayout = amount - dailyBonusPayout - referralPayout;
+    const restrictedPayout = restrictedByWinner[index] ?? 0;
+    const dailyBonusPayout = dailyBonusByWinner[index] ?? 0;
+    const referralPayout = restrictedPayout - dailyBonusPayout;
+    const withdrawablePrizePayout = amount - restrictedPayout;
     const key = `board:match:${input.matchId}:payout:${userId}`;
     const posted = await postOnce(
       deps,

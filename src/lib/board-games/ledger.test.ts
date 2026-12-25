@@ -35,6 +35,39 @@ describe("board game restricted reward wallet source tracking", () => {
     expect(poster.balance(`user:${A}:trc_coin`)).toBe(10);
   });
 
+  it("keeps restricted prize shares within the winning payout when commission rounding is material", async () => {
+    const { poster, store, deps } = ledgerHarness();
+    poster.setBalance(`user:${A}:trc_coin:daily_bonus`, 5);
+    poster.setBalance(`user:${A}:trc_coin:referral`, 0);
+    poster.setBalance(`user:${A}:trc_coin`, 0);
+    poster.setBalance(`user:${B}:trc_coin:daily_bonus`, 0);
+    poster.setBalance(`user:${B}:trc_coin:referral`, 5);
+    poster.setBalance(`user:${B}:trc_coin`, 0);
+    const a = await openEntry(deps, { userId: A, sourceType: "queue", sourceId: "round-a", stake: 5 });
+    const b = await openEntry(deps, { userId: B, sourceType: "queue", sourceId: "round-b", stake: 5 });
+    expect(a.ok && b.ok).toBe(true);
+    if (!a.ok || !b.ok) return;
+    a.entry.status = "in_match";
+    b.entry.status = "in_match";
+    await store.saveEntry(a.entry);
+    await store.saveEntry(b.entry);
+    const prize = calculatePrizePool({ buyInPerPlayer: 5, participantCount: 2, formula: WINNER_TAKES_ALL, commissionBps: 1000 });
+    const result = await settleMatch(deps, {
+      matchId: "board-rounded-restricted-split",
+      game: "checkers",
+      prize,
+      ranking: [{ userId: A, position: 1 }, { userId: B, position: 2 }],
+      entries: [a.entry, b.entry],
+      explicitPayouts: new Map([[A, prize.netPrizePool]]),
+    });
+    expect(result.ok).toBe(true);
+    expect(poster.balance(`user:${A}:trc_coin:daily_bonus`)).toBe(4);
+    expect(poster.balance(`user:${A}:trc_coin:referral`)).toBe(5);
+    expect(poster.balance(`user:${A}:trc_coin:withdrawable_prize`)).toBe(0);
+    expect(poster.balance(BOARD_ESCROW)).toBe(0);
+    expect(poster.balance(BOARD_FEE)).toBe(1);
+  });
+
   it("pays the restricted portions back to restricted buckets after a win", async () => {
     const { poster, store, deps } = ledgerHarness();
     const a = await openEntry(deps, { userId: A, sourceType: "queue", sourceId: "settle-a", stake: 10 });
