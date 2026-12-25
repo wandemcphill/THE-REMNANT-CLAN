@@ -102,6 +102,8 @@ describe("TRC Quiz Arena Production Backend & Compliance", () => {
     store.seedUser("u3", "ContenderThree");
     mockLedger.seedBalance("u1", 1000);
     mockLedger.seedBalance("u2", 1000);
+    mockLedger.seedDailyBonusBalance("u2", 25);
+    mockLedger.seedReferralBalance("u2", 15);
     mockLedger.seedBalance("u3", 1000);
     store.paidEligibilities.set("u2", {
       userId: "u2",
@@ -307,7 +309,9 @@ describe("TRC Quiz Arena Production Backend & Compliance", () => {
     // Replaying identical entry hold is idempotent & does NOT double-debit!
     const replayHold = await ledger.holdEntryFee({ tournament: tRec, userId: "u2", entryId: e2.id });
     expect(replayHold.ok).toBe(true);
-    expect(mockLedger.getBalance("user:u2:trc_coin")).toBe(900);
+    expect(mockLedger.getBalance("user:u2:trc_coin")).toBe(940);
+    expect(mockLedger.getBalance("user:u2:trc_coin:daily_bonus")).toBe(0);
+    expect(mockLedger.getBalance("user:u2:trc_coin:referral")).toBe(0);
     expect(mockLedger.getBalance("platform:trc_coin:quiz_arena_escrow")).toBe(200);
 
     // Unresolved dispute blocks settlement!
@@ -332,12 +336,14 @@ describe("TRC Quiz Arena Production Backend & Compliance", () => {
     expect(settled.ok).toBe(true);
     expect(mockLedger.getBalance("platform:trc_coin:quiz_arena_escrow")).toBe(0);
     expect(mockLedger.getBalance("platform:trc_coin:fee")).toBe(20);
-    expect(mockLedger.getBalance("user:u2:trc_coin")).toBe(1080);
+    expect(mockLedger.getBalance("user:u2:trc_coin")).toBe(1084);
+    expect(mockLedger.getBalance("user:u2:trc_coin:daily_bonus")).toBe(22);
+    expect(mockLedger.getBalance("user:u2:trc_coin:referral")).toBe(14);
 
     // Re-running settlement is strictly idempotent (no duplicate payout!)
     const settledAgain = await ledger.settleCompletedTournament(tRec);
     expect(settledAgain.ok).toBe(true);
-    expect(mockLedger.getBalance("user:u2:trc_coin")).toBe(1080);
+    expect(mockLedger.getBalance("user:u2:trc_coin")).toBe(1084);
   });
 
   it("secures 6-digit codes with leading zeros, scrypt hash, rate limits, rotation & spectator separation", async () => {
