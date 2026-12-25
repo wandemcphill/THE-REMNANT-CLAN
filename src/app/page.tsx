@@ -119,6 +119,46 @@ export default async function HomePage() {
   return (
     <PageFrame width="wide">
       <div className="space-y-12 sm:space-y-16">
+        {!userId ? (
+          <section
+            aria-labelledby="homepage-new-member-heading"
+            className="relative isolate overflow-hidden rounded-3xl border border-[#2E6BFF]/40 bg-gradient-to-br from-[#101B3C] via-[#10162E] to-[#080E23] p-5 shadow-[0_20px_55px_-34px_rgba(46,107,255,0.6)] sm:p-7"
+          >
+            <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[#2E6BFF]/15 blur-3xl" />
+            <div className="relative grid gap-5 lg:grid-cols-[1fr_auto] lg:items-center">
+              <div className="space-y-2">
+                <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#91B8FF]">
+                  New to The Remnant Clan?
+                </p>
+                <h2 id="homepage-new-member-heading" className="font-display text-2xl font-black leading-tight text-white sm:text-3xl">
+                  Join TRC for free.
+                </h2>
+                <p className="max-w-2xl text-sm leading-relaxed text-[#D5E0F5]">
+                  Create your account with just a username and password. No email or phone number. Play, meet the community and save your progress; you can complete your profile later.
+                </p>
+              </div>
+              <div className="flex flex-col gap-2 sm:flex-row lg:min-w-[15rem] lg:flex-col">
+                <Link
+                  href="/auth?mode=register"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#2E6BFF] px-5 py-3 text-sm font-extrabold text-white shadow-[0_12px_28px_-12px_rgba(46,107,255,0.85)] transition hover:brightness-110"
+                >
+                  Create free account <ArrowRight className="h-4 w-4" />
+                </Link>
+                <Link
+                  href="/auth?mode=login"
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/15 bg-white/[0.05] px-4 py-2.5 text-xs font-bold text-[#D5E0F5] transition hover:bg-white/10"
+                >
+                  Already a member? Sign in
+                </Link>
+              </div>
+            </div>
+            <div className="relative mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t border-white/10 pt-3 text-[10px] font-bold text-[#B9C9E8]">
+              <span>1. Choose a username</span>
+              <span>2. Create a password</span>
+              <span>3. Add profile details later</span>
+            </div>
+          </section>
+        ) : null}
         <FeaturedGamesRail games={homeFeaturedGames} />
         <section
           aria-labelledby="homepage-trc-quiz-arena-heading"

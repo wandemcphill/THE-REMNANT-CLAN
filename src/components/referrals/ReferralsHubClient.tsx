@@ -20,8 +20,20 @@ import type { Profile } from "@/types/database";
 import { ROLE_META } from "@/lib/clan-config";
 import { isDemoAccount } from "@/lib/presentation";
 
+interface ReferralCampaignSummary {
+  referral_code?: string;
+  registered_count?: number | string;
+  all_time_referrals?: number | string;
+  earned_referral_trc?: number | string;
+  pending_referral_trc?: number | string;
+  referral_wallet_balance?: number | string;
+  next_milestone_count?: number | string;
+  progress_to_next?: number | string;
+}
+
 interface ReferralsHubClientProps {
   currentUser: Profile | null;
+  campaignSummary: ReferralCampaignSummary | null;
   topRecruiters: Pick<
     Profile,
     | "id"
@@ -42,6 +54,7 @@ export function ReferralsHubClient({
   currentUser,
   topRecruiters,
   myInvites,
+  campaignSummary,
 }: ReferralsHubClientProps) {
   const [origin, setOrigin] = useState("http://localhost:3000");
   const [copied, setCopied] = useState(false);
@@ -52,14 +65,21 @@ export function ReferralsHubClient({
     }
   }, []);
 
+  const referralCode = campaignSummary?.referral_code || currentUser?.username?.toUpperCase() || "";
   const inviteUrl = currentUser
-    ? `${origin}/auth?ref=${encodeURIComponent(currentUser.username)}`
+    ? `${origin}/auth?ref=${encodeURIComponent(referralCode)}`
     : `${origin}/auth`;
 
-  const myCount = currentUser?.referrals_count ?? myInvites.length;
+  const myCount = Math.max(0, Number(campaignSummary?.registered_count ?? 0) || 0);
+  const allTimeCount = Math.max(0, Number(campaignSummary?.all_time_referrals ?? currentUser?.referrals_count ?? myInvites.length) || 0);
+  const earnedReferralTrc = Number(campaignSummary?.earned_referral_trc ?? 0) || 0;
+  const pendingReferralTrc = Number(campaignSummary?.pending_referral_trc ?? 0) || 0;
+  const referralBalance = Number(campaignSummary?.referral_wallet_balance ?? 0) || 0;
+  const nextMilestone = Number(campaignSummary?.next_milestone_count ?? ((Math.floor(myCount / 10) + 1) * 10)) || 10;
+  const progressToNext = Math.max(0, Math.min(9, Number(campaignSummary?.progress_to_next ?? (myCount % 10)) || 0));
 
   const whatsappShareUrl = `https://wa.me/?text=${encodeURIComponent(
-    `Join me inside The Remnant Clan (TRC) — Official Digital HQ of Mumcy Imisi (@mumcyimisiioluwa)! Register free in 10 seconds to get +25 Welcome Bonus Points, play CHASE & Quiz Packs, Vote in Box Games & trade TRC Coins on P2P Market:\n\n${inviteUrl}`
+    `Join me inside The Remnant Clan (TRC)! Use my referral code ${referralCode} when you register. I earn 1,000 Referral TRC for every 10 people who complete signup — 100 signups earns 10,000 TRC. You also receive +25 Welcome Clan Points. Join free here:\n\n${inviteUrl}`
   )}`;
 
   async function handleCopy() {
@@ -77,7 +97,7 @@ export function ReferralsHubClient({
       try {
         await navigator.share({
           title: "Join The Remnant Clan (TRC)",
-          text: "Register free via my TRC Clan invite link and get +25 Welcome Bonus Points!",
+          text: `Use my TRC referral code ${referralCode}. I earn 1,000 Referral TRC for every 10 successful signups; 100 signups earns 10,000 TRC.`,
           url: inviteUrl,
         });
         return;
@@ -104,14 +124,12 @@ export function ReferralsHubClient({
               <UserPlus className="h-3.5 w-3.5" /> Viral Clan Growth Engine
             </div>
             <h1 className="trc-editorial-title text-2xl font-bold leading-tight text-[var(--trc-ink)] sm:text-3xl">
-              Invite Friends to TRC &amp; Earn{" "}
-              <span className="text-[var(--trc-blue)]">+50 Points + 1 loyalty ticket</span>{" "}
-              Per Member
+              Invite Friends. Earn <span className="text-[var(--trc-blue)]">1,000 TRC for Every 10 Signups.</span>
             </h1>
             <p className="text-sm text-[var(--trc-ink-soft)] leading-relaxed">
               {currentUser
-                ? "Send the link below on WhatsApp. A friend who joins from it gets 25 welcome points. You get 50 points and a loyalty ticket."
-                : "Sign in to get a link you can send on WhatsApp. A friend who joins from it gets 25 welcome points. You get 50 points and a loyalty ticket."}
+                ? "Share your personal code or link. Every 10 new people who register through you earns 1,000 Referral TRC. Refer 100 successful signups and earn 10,000 TRC. Your existing points and loyalty-ticket rewards continue too."
+                : "Sign in to generate your personal referral code and link. Earn 1,000 Referral TRC for every 10 people who register through you — 10,000 TRC at 100 successful signups."}
             </p>
 
             {currentUser ? (
@@ -137,6 +155,10 @@ export function ReferralsHubClient({
                       </>
                     )}
                   </button>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--trc-blue)]/20 bg-[var(--trc-blue-soft)]/40 px-3 py-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--trc-ink-muted)]">Your referral code</span>
+                  <span className="font-mono text-sm font-black tracking-widest text-[var(--trc-blue)]">{referralCode}</span>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -180,16 +202,16 @@ export function ReferralsHubClient({
                 {myCount}
               </div>
               <div className="text-[11px] font-semibold text-[var(--trc-ink-muted)]">
-                Members You Recruited
+                New campaign signups
               </div>
             </div>
             <div className="rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface)] p-4">
               <Ticket className="h-4 w-4 text-[var(--trc-mint)]" />
               <div className="mt-2 text-3xl font-black text-[var(--trc-mint)] tabular-nums">
-                +{myCount}
+                +{allTimeCount}
               </div>
               <div className="text-[11px] font-semibold text-[var(--trc-ink-muted)]">
-                Bonus loyalty tickets earned
+                Lifetime loyalty tickets earned
               </div>
             </div>
             <div className="col-span-2 flex items-center justify-between rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface)] p-4">
@@ -202,11 +224,51 @@ export function ReferralsHubClient({
                 </div>
               </div>
               <div className="text-xl font-black text-[var(--trc-blue)] tabular-nums whitespace-nowrap shrink-0">
-                +{(myCount * 50).toLocaleString()} pts
+                +{(allTimeCount * 50).toLocaleString()} pts
               </div>
             </div>
           </div>
         </div>
+      </section>
+
+      <section className="trc-sheet trc-fade-in rounded-2xl p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="trc-eyebrow">Referral TRC campaign</p>
+            <h2 className="font-display text-xl font-black text-[var(--trc-ink)]">Every 10 signups unlock 1,000 TRC</h2>
+            <p className="mt-1 text-xs text-[var(--trc-ink-muted)]">100 successful registrations = 10,000 Referral TRC.</p>
+          </div>
+          <span className="rounded-full border border-[var(--trc-mint)]/35 bg-[var(--trc-mint-soft)] px-3 py-1.5 text-xs font-black text-[var(--trc-mint)]">
+            {myCount} registered
+          </span>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface)] p-3">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--trc-ink-muted)]">Referral TRC earned</p>
+            <p className="mt-1 text-2xl font-black tabular-nums text-[var(--trc-blue)]">{earnedReferralTrc.toLocaleString()}</p>
+          </div>
+          <div className="rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface)] p-3">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--trc-ink-muted)]">Available to spend</p>
+            <p className="mt-1 text-2xl font-black tabular-nums text-[var(--trc-mint)]">{referralBalance.toLocaleString()}</p>
+          </div>
+          <div className="col-span-2 rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface)] p-3 sm:col-span-1">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--trc-ink-muted)]">Awaiting treasury funding</p>
+            <p className="mt-1 text-2xl font-black tabular-nums text-[var(--trc-ink)]">{pendingReferralTrc.toLocaleString()}</p>
+          </div>
+        </div>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="font-bold text-[var(--trc-ink)]">Next reward: {nextMilestone.toLocaleString()} signups</span>
+            <span className="font-black tabular-nums text-[var(--trc-blue)]">{progressToNext}/10</span>
+          </div>
+          <div className="h-2.5 overflow-hidden rounded-full bg-[var(--trc-surface-2)]">
+            <div className="h-full rounded-full bg-gradient-to-r from-[var(--trc-blue)] to-[var(--trc-mint)] transition-all" style={{ width: `${progressToNext * 10}%` }} />
+          </div>
+          <p className="text-xs text-[var(--trc-ink-muted)]">{10 - progressToNext} more {10 - progressToNext === 1 ? "signup" : "signups"} to unlock another 1,000 Referral TRC.</p>
+        </div>
+        <p className="rounded-xl bg-[var(--trc-surface-2)] px-3 py-2.5 text-[11px] leading-relaxed text-[var(--trc-ink-muted)]">
+          Referral TRC is a restricted in-app reward: it cannot be withdrawn, sold or used in Ajo or standard raffles. It can be used on eligible game play, room hosting and game-shop purchases. Coin-entry platform-sponsored raffles are the raffle exception.
+        </p>
       </section>
 
       {/* Milestone Progress */}
@@ -214,8 +276,8 @@ export function ReferralsHubClient({
         <p className="trc-eyebrow mb-3">Milestones</p>
         <div className="trc-hairline-list">
           {milestones.map((m) => {
-            const achieved = myCount >= m.target;
-            const pct = Math.min(100, Math.round((myCount / m.target) * 100));
+            const achieved = allTimeCount >= m.target;
+            const pct = Math.min(100, Math.round((allTimeCount / m.target) * 100));
             return (
               <div
                 key={m.title}
@@ -228,7 +290,7 @@ export function ReferralsHubClient({
                     <Gift className="h-4 w-4 text-[var(--trc-blue)] shrink-0" /> {m.title}
                   </span>
                   <span className="text-xs font-extrabold text-[var(--trc-blue)] tabular-nums shrink-0">
-                    {Math.min(myCount, m.target)}/{m.target}
+                    {Math.min(allTimeCount, m.target)}/{m.target}
                   </span>
                 </div>
                 <div className="text-xs text-[var(--trc-ink-muted)]">{m.reward}</div>

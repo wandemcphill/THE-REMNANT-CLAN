@@ -13,6 +13,12 @@ describe("auth credentials", () => {
     expect(
       validateAuthCredentials({ username: "ok_user", password: "12345" })
     ).toMatchObject({ ok: false, code: "password_too_short" });
+    expect(validateAuthCredentials({ username: "ok_user", password: "banana" }).ok).toBe(true);
+    expect(validateAuthCredentials({ username: "ok_user", password: "sun moon" }).ok).toBe(true);
+    expect(validateAuthCredentials({ username: "ok_user", password: "a1!xyz" }).ok).toBe(true);
+    expect(validateAuthCredentials({ username: "ok_user", password: "banana" }).ok).toBe(true);
+    expect(validateAuthCredentials({ username: "ok_user", password: "sun moon" }).ok).toBe(true);
+    expect(validateAuthCredentials({ username: "ok_user", password: "a1!xyz" }).ok).toBe(true);
   });
 
   it("accepts a valid username and password pair", () => {

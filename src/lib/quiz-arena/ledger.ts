@@ -21,6 +21,25 @@ export const qaPayoutKey = (tournamentId: string, userId: string) =>
 export const qaCommissionKey = (tournamentId: string) =>
   `quiz_arena:tournament:${tournamentId}:commission`;
 
+function allocateIntegerAmount(totalAmount: number, weights: number[]): number[] {
+  const safeTotal = Math.max(0, Math.floor(totalAmount));
+  const safeWeights = weights.map((weight) => Math.max(0, Math.floor(weight)));
+  const weightTotal = safeWeights.reduce((sum, weight) => sum + weight, 0);
+  if (safeTotal === 0 || weightTotal === 0) return safeWeights.map(() => 0);
+  const rows = safeWeights.map((weight, index) => {
+    const exact = (safeTotal * weight) / weightTotal;
+    const base = Math.floor(exact);
+    return { index, base, remainder: exact - base };
+  });
+  let left = safeTotal - rows.reduce((sum, row) => sum + row.base, 0);
+  const order = rows.slice().sort((a, b) => b.remainder - a.remainder || a.index - b.index);
+  for (let i = 0; left > 0 && order.length > 0; i = (i + 1) % order.length) {
+    rows[order[i].index].base += 1;
+    left -= 1;
+  }
+  return rows.map((row) => row.base);
+}
+
 function makeRef(key: string, kind: string): string {
   return `QA-${kind}-${createHash("sha1").update(key).digest("hex").slice(0, 20).toUpperCase()}`;
 }
@@ -110,6 +129,26 @@ export class QuizArenaLedgerService {
     }
 
     const amount = params.tournament.entryFeeCoins;
+    const existingEntry = (await this.store.listEntries(params.tournament.id)).find((entry) => entry.id === params.entryId);
+    if (!existingEntry) {
+      return { ok: false as const, code: "ENTRY_NOT_FOUND", reason: "Paid tournament entry was not found." };
+    }
+    const splitLocked = Boolean(existingEntry.walletSplitLocked);
+    const dailyBonusAmount = splitLocked
+      ? Math.max(0, Math.min(amount, Number(existingEntry.dailyBonusEntryFeeCoins ?? 0)))
+      : Math.min(amount, await this.store.getDailyBonusBalance(params.userId));
+    const afterDailyBonus = amount - dailyBonusAmount;
+    const referralAmount = splitLocked
+      ? Math.max(0, Math.min(afterDailyBonus, Number(existingEntry.referralEntryFeeCoins ?? 0)))
+      : Math.min(afterDailyBonus, await this.store.getReferralBalance(params.userId));
+    const ordinaryAmount = afterDailyBonus - referralAmount;
+    if (!splitLocked) {
+      await this.store.updateEntry(existingEntry.id, {
+        dailyBonusEntryFeeCoins: dailyBonusAmount,
+        referralEntryFeeCoins: referralAmount,
+        walletSplitLocked: true,
+      });
+    }
     const key = qaHoldKey(params.entryId);
     return this.postIdempotent({
       tournamentId: params.tournament.id,
@@ -123,9 +162,17 @@ export class QuizArenaLedgerService {
         reason: "quiz_arena_entry_hold",
         source_tag: "quiz_arena",
         actor_user_id: params.userId,
-        metadata: { tournament_id: params.tournament.id, entry_id: params.entryId },
+        metadata: {
+          tournament_id: params.tournament.id,
+          entry_id: params.entryId,
+          daily_bonus_amount: dailyBonusAmount,
+          referral_amount: referralAmount,
+          ordinary_amount: ordinaryAmount,
+        },
         postings: [
-          { account_code: `user:${params.userId}:trc_coin`, amount: `-${amount}` },
+          ...(dailyBonusAmount > 0 ? [{ account_code: `user:${params.userId}:trc_coin:daily_bonus`, amount: String(-dailyBonusAmount) }] : []),
+          ...(referralAmount > 0 ? [{ account_code: `user:${params.userId}:trc_coin:referral`, amount: String(-referralAmount) }] : []),
+          ...(ordinaryAmount > 0 ? [{ account_code: `user:${params.userId}:trc_coin`, amount: String(-ordinaryAmount) }] : []),
           { account_code: ESCROW_ACCOUNT, amount: `${amount}` },
         ],
       }),
@@ -160,10 +207,17 @@ export class QuizArenaLedgerService {
           reason: "quiz_arena_entry_refund",
           source_tag: "quiz_arena",
           counterparty_user_id: entry.userId,
-          metadata: { tournament_id: tournament.id, entry_id: entry.id },
+          metadata: {
+            tournament_id: tournament.id,
+            entry_id: entry.id,
+            daily_bonus_amount: Number(entry.dailyBonusEntryFeeCoins ?? 0),
+            referral_amount: Number(entry.referralEntryFeeCoins ?? 0),
+          },
           postings: [
             { account_code: ESCROW_ACCOUNT, amount: `-${entry.entryFeeCoins}` },
-            { account_code: `user:${entry.userId}:trc_coin`, amount: `${entry.entryFeeCoins}` },
+            ...(Number(entry.dailyBonusEntryFeeCoins ?? 0) > 0 ? [{ account_code: `user:${entry.userId}:trc_coin:daily_bonus`, amount: String(entry.dailyBonusEntryFeeCoins) }] : []),
+            ...(Number(entry.referralEntryFeeCoins ?? 0) > 0 ? [{ account_code: `user:${entry.userId}:trc_coin:referral`, amount: String(entry.referralEntryFeeCoins) }] : []),
+            ...(entry.entryFeeCoins - Number(entry.dailyBonusEntryFeeCoins ?? 0) - Number(entry.referralEntryFeeCoins ?? 0) > 0 ? [{ account_code: `user:${entry.userId}:trc_coin`, amount: String(entry.entryFeeCoins - Number(entry.dailyBonusEntryFeeCoins ?? 0) - Number(entry.referralEntryFeeCoins ?? 0)) }] : []),
           ],
         }),
       });
@@ -247,13 +301,41 @@ export class QuizArenaLedgerService {
       }
     }
 
+    // Split the net winnings by the funding sources recorded on each paid entry.
+    const totalEntryFees = tournament.entryFeeCoins * confirmed.length;
+    const dailyBonusHeld = confirmed.reduce((sum, entry) => sum + Math.max(0, Number(entry.dailyBonusEntryFeeCoins ?? 0)), 0);
+    const referralHeld = confirmed.reduce((sum, entry) => sum + Math.max(0, Number(entry.referralEntryFeeCoins ?? 0)), 0);
+    const ordinaryHeld = Math.max(0, totalEntryFees - dailyBonusHeld - referralHeld);
+    const [dailyBonusCommission, referralCommission] = allocateIntegerAmount(
+      pool.platformFeeCoins,
+      [dailyBonusHeld, referralHeld, ordinaryHeld]
+    );
+    const dailyBonusPrizePool = dailyBonusHeld - dailyBonusCommission;
+    const referralPrizePool = referralHeld - referralCommission;
+    const winnerRows = pool.payoutsByRank
+      .filter((payout) => payout.coins > 0)
+      .map((payout) => ({
+        payout,
+        standing: tournament.resultState!.standings.find((s: TournamentStandingRow) => s.rank === payout.rank),
+      }))
+      .filter((row): row is { payout: typeof pool.payoutsByRank[number]; standing: TournamentStandingRow } => Boolean(row.standing));
+    const restrictedPrizePool = dailyBonusPrizePool + referralPrizePool;
+    const restrictedByWinner = allocateIntegerAmount(
+      restrictedPrizePool,
+      winnerRows.map((row) => row.payout.coins)
+    );
+    const dailyBonusByWinner = allocateIntegerAmount(
+      dailyBonusPrizePool,
+      restrictedByWinner
+    );
+
     // 2. Winner prize disbursements (idempotent per tournament + user)
-    for (const payout of pool.payoutsByRank) {
-      if (payout.coins <= 0) continue;
-      const standing = tournament.resultState.standings.find(
-        (s: TournamentStandingRow) => s.rank === payout.rank
-      );
-      if (!standing) continue;
+    for (const [index, row] of winnerRows.entries()) {
+      const { payout, standing } = row;
+      const restrictedPayout = restrictedByWinner[index] ?? 0;
+      const dailyBonusPayout = dailyBonusByWinner[index] ?? 0;
+      const referralPayout = restrictedPayout - dailyBonusPayout;
+      const ordinaryPayout = payout.coins - restrictedPayout;
       const payoutKey = qaPayoutKey(tournament.id, standing.contestantId);
       const payoutRes = await this.postIdempotent({
         tournamentId: tournament.id,
@@ -267,10 +349,18 @@ export class QuizArenaLedgerService {
           reason: "quiz_arena_prize_payout",
           source_tag: "quiz_arena",
           counterparty_user_id: standing.contestantId,
-          metadata: { tournament_id: tournament.id, rank: payout.rank },
+          metadata: {
+            tournament_id: tournament.id,
+            rank: payout.rank,
+            daily_bonus_payout: dailyBonusPayout,
+            referral_payout: referralPayout,
+            ordinary_payout: ordinaryPayout,
+          },
           postings: [
             { account_code: ESCROW_ACCOUNT, amount: `-${payout.coins}` },
-            { account_code: `user:${standing.contestantId}:trc_coin`, amount: `${payout.coins}` },
+            ...(dailyBonusPayout > 0 ? [{ account_code: `user:${standing.contestantId}:trc_coin:daily_bonus`, amount: String(dailyBonusPayout) }] : []),
+            ...(referralPayout > 0 ? [{ account_code: `user:${standing.contestantId}:trc_coin:referral`, amount: String(referralPayout) }] : []),
+            ...(ordinaryPayout > 0 ? [{ account_code: `user:${standing.contestantId}:trc_coin`, amount: String(ordinaryPayout) }] : []),
           ],
         }),
       });

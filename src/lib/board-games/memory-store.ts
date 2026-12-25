@@ -92,6 +92,8 @@ export interface CommitResult {
 export interface BoardStore {
   poster: CoinPoster | null;
   walletBalance(userId: string): Promise<number>;
+  dailyBonusWalletBalance(userId: string): Promise<number>;
+  referralWalletBalance(userId: string): Promise<number>;
   profile(userId: string): Promise<ProfileCard>;
   findUserByHandle(handleOrId: string): Promise<ProfileCard | null>;
   friendIds(userId: string): Promise<string[]>;
@@ -194,9 +196,17 @@ export class MemoryBoardStore implements BoardStore {
   }
 
   async walletBalance(userId: string): Promise<number> {
-    if (this.poster instanceof MemoryCoinPoster) {
-      return this.poster.balance(`user:${userId}:trc_coin`);
-    }
+    if (this.poster instanceof MemoryCoinPoster) return this.poster.balance(`user:${userId}:trc_coin`);
+    return 0;
+  }
+
+  async dailyBonusWalletBalance(userId: string): Promise<number> {
+    if (this.poster instanceof MemoryCoinPoster) return Math.max(0, this.poster.balance(`user:${userId}:trc_coin:daily_bonus`));
+    return 0;
+  }
+
+  async referralWalletBalance(userId: string): Promise<number> {
+    if (this.poster instanceof MemoryCoinPoster) return Math.max(0, this.poster.balance(`user:${userId}:trc_coin:referral`));
     return 0;
   }
 

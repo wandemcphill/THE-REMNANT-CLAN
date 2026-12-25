@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Gamepad2, Radio, Users, Wallet } from "lucide-react";
+import { Home, Gamepad2, Radio, Wallet, HeartHandshake, PiggyBank, Ticket } from "lucide-react";
 import { shellMoneyNavItem } from "@/lib/layout/shell-money-nav";
 import {
   isPrimaryShellNavActive,
@@ -11,7 +11,7 @@ import {
 import type { ShellProfile } from "@/types/shell-profile";
 
 /**
- * Five predictable destinations: Home, Play, LIVE, Community and Wallet.
+ * Seven first-class destinations: Home, Play, LIVE, Connections, Ajo, Raffle and Wallet.
  * Account actions remain in the always-visible profile control in the header.
  */
 export function MobilePillDock({
@@ -33,7 +33,9 @@ export function MobilePillDock({
     { id: "home", href: "/", label: "Home", icon: Home },
     { id: "play", href: "/games", label: "Play", icon: Gamepad2 },
     { id: "live", href: "/live", label: "LIVE", icon: Radio, center: true },
-    { id: "community", href: "/community", label: "Community", icon: Users },
+    { id: "connections", href: "/connections", label: "Connections", icon: HeartHandshake },
+    { id: "ajo", href: "/ajo", label: "Ajo", icon: PiggyBank },
+    { id: "raffle", href: "/raffle", label: "Raffle", icon: Ticket },
     { id: "wallet", href: moneyHref, label: "Wallet", icon: Wallet },
   ];
 
@@ -75,6 +77,8 @@ export function MobilePillDock({
               key={slot.id}
               href={slot.href}
               aria-current={active ? "page" : undefined}
+              aria-label={slot.label}
+              title={slot.label}
               className={`flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 sm:px-2 py-1 text-[10px] sm:text-[11px] font-bold transition ${
                 active
                   ? "text-[#5C8EFF]"
@@ -82,7 +86,7 @@ export function MobilePillDock({
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" />
-              <span className="truncate max-w-full">{slot.label}</span>
+              <span className="truncate max-w-full text-[9px] sm:text-[11px]">{slot.label}</span>
             </Link>
           );
         })}

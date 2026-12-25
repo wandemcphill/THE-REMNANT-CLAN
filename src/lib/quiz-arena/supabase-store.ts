@@ -251,6 +251,44 @@ export class SupabaseQuizArenaStore implements QuizArenaStore {
     return { userId: row.id, displayName };
   }
 
+  async getDailyBonusBalance(userId: string): Promise<number> {
+    const { data: account, error: accountError } = await this.db
+      .from("trc_coin_accounts")
+      .select("id")
+      .eq("code", `user:${userId}:trc_coin:daily_bonus`)
+      .maybeSingle();
+    if (accountError) throw new Error(accountError.message);
+    const accountId = (account as { id?: string } | null)?.id;
+    if (!accountId) return 0;
+    const { data: projection, error } = await this.db
+      .from("trc_coin_balance_projections")
+      .select("balance")
+      .eq("account_id", accountId)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    const amount = Number((projection as { balance?: number | string } | null)?.balance ?? 0);
+    return Number.isFinite(amount) ? Math.max(0, amount) : 0;
+  }
+
+  async getReferralBalance(userId: string): Promise<number> {
+    const { data: account, error: accountError } = await this.db
+      .from("trc_coin_accounts")
+      .select("id")
+      .eq("code", `user:${userId}:trc_coin:referral`)
+      .maybeSingle();
+    if (accountError) throw new Error(accountError.message);
+    const accountId = (account as { id?: string } | null)?.id;
+    if (!accountId) return 0;
+    const { data: projection, error } = await this.db
+      .from("trc_coin_balance_projections")
+      .select("balance")
+      .eq("account_id", accountId)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    const amount = Number((projection as { balance?: number | string } | null)?.balance ?? 0);
+    return Number.isFinite(amount) ? Math.max(0, amount) : 0;
+  }
+
   async getPaidEligibility(userId: string): Promise<PaidEligibilityRecord | null> {
     const { data } = await this.db
       .from("trc_quiz_arena_paid_eligibility")
@@ -977,6 +1015,9 @@ export class SupabaseQuizArenaStore implements QuizArenaStore {
         tournament_id: entry.tournamentId,
         user_id: entry.userId,
         entry_fee_coins: entry.entryFeeCoins,
+        daily_bonus_entry_fee_coins: entry.dailyBonusEntryFeeCoins ?? 0,
+        referral_entry_fee_coins: entry.referralEntryFeeCoins ?? 0,
+        wallet_split_locked: entry.walletSplitLocked ?? false,
         status: entry.status,
         idempotency_key: entry.idempotencyKey,
       })
@@ -1001,11 +1042,32 @@ export class SupabaseQuizArenaStore implements QuizArenaStore {
       tournamentId: String(r.tournament_id),
       userId: String(r.user_id),
       entryFeeCoins: Number(r.entry_fee_coins),
+      dailyBonusEntryFeeCoins: Number(r.daily_bonus_entry_fee_coins ?? 0),
+      referralEntryFeeCoins: Number(r.referral_entry_fee_coins ?? 0),
+      walletSplitLocked: Boolean(r.wallet_split_locked),
       status: String(r.status) as QuizArenaEntryRecord["status"],
       idempotencyKey: (r.idempotency_key as string | null) ?? null,
       createdAtIso: String(r.created_at),
       updatedAtIso: String(r.updated_at),
     }));
+  }
+
+  async updateEntry(entryId: string, patch: Partial<QuizArenaEntryRecord>): Promise<void> {
+    const body: Record<string, unknown> = {};
+    if (patch.dailyBonusEntryFeeCoins != null) body.daily_bonus_entry_fee_coins = patch.dailyBonusEntryFeeCoins;
+    if (patch.referralEntryFeeCoins != null) body.referral_entry_fee_coins = patch.referralEntryFeeCoins;
+    if (patch.walletSplitLocked != null) body.wallet_split_locked = patch.walletSplitLocked;
+    if (patch.status != null) body.status = patch.status;
+    if (patch.idempotencyKey !== undefined) body.idempotency_key = patch.idempotencyKey;
+    if (Object.keys(body).length === 0) return;
+    const { data, error } = await this.db
+      .from("trc_quiz_arena_entries")
+      .update(body)
+      .eq("id", entryId)
+      .select("id")
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) throw new Error("Quiz Arena entry disappeared while saving its wallet source split.");
   }
 
   async insertLedgerRef(

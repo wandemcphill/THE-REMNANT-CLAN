@@ -108,6 +108,30 @@ export class SupabaseBoardStore implements BoardStore {
     return Number.isFinite(raw) ? Math.max(0, Math.floor(raw)) : 0;
   }
 
+  async dailyBonusWalletBalance(userId: string): Promise<number> {
+    if (!isUuid(userId)) return 0;
+    const { data: account } = await db().from("trc_coin_accounts").select("id")
+      .eq("code", `user:${userId}:trc_coin:daily_bonus`).maybeSingle();
+    const accountId = (account as { id?: string } | null)?.id;
+    if (!accountId) return 0;
+    const { data: projection } = await db().from("trc_coin_balance_projections").select("balance")
+      .eq("account_id", accountId).maybeSingle();
+    const balance = Number((projection as { balance?: number | string } | null)?.balance ?? 0);
+    return Number.isFinite(balance) ? Math.max(0, Math.floor(balance)) : 0;
+  }
+
+  async referralWalletBalance(userId: string): Promise<number> {
+    if (!isUuid(userId)) return 0;
+    const { data: account } = await db().from("trc_coin_accounts").select("id")
+      .eq("code", `user:${userId}:trc_coin:referral`).maybeSingle();
+    const accountId = (account as { id?: string } | null)?.id;
+    if (!accountId) return 0;
+    const { data: projection } = await db().from("trc_coin_balance_projections").select("balance")
+      .eq("account_id", accountId).maybeSingle();
+    const balance = Number((projection as { balance?: number | string } | null)?.balance ?? 0);
+    return Number.isFinite(balance) ? Math.max(0, Math.floor(balance)) : 0;
+  }
+
   async profile(userId: string): Promise<ProfileCard> {
     if (!isUuid(userId)) {
       return { userId, username: "guest", displayName: "Guest", avatarUrl: null, rating: 1500 };

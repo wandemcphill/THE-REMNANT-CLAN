@@ -26,7 +26,7 @@ const MIGRATION_SQL = fs.readFileSync(
 const c = new pg.Client({ connectionString: url });
 await c.connect();
 
-const U = (n) => `dddddddd-dddd-4ddd-8ddd-dddd${String(n).padStart(8, "0")}`;
+const U = (n) => { const h = Number(n).toString(16).padStart(8, "0"); return `${h}-${h.slice(0, 4)}-4${h.slice(1, 4)}-8${h.slice(2, 5)}-${h}${h.slice(0, 4)}`; };
 const [U_CONN_ONLY, U_JAPA_MINOR, U_MATCHED, U_CONFLICT, U_STAFF, U_ACT_HOST, U_ADULT_CLICK] = [1, 2, 3, 4, 5, 6, 7].map(U);
 
 const service = () => c.query("select set_config('request.jwt.claim.role', 'service_role', false)");

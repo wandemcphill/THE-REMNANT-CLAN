@@ -245,7 +245,7 @@ export function WalletClient({
       <PageHeader
         eyebrow="TRC Coin Wallet"
         title={currentUser.display_name}
-        description="Ordinary, promotional, and prize balances stay separate on the ledger. Cash out Withdrawable Prize via marketplace sell to a verified trader (or convert 1:1 to Ordinary below)."
+        description="Ordinary, promotional, Referral TRC, and withdrawable-prize balances stay separate. Referral TRC is restricted to eligible in-app use — never cash-out, Ajo or standard raffles."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Link
@@ -322,10 +322,14 @@ export function WalletClient({
           const ord = Number(classifications?.ordinary ?? summary.available) || 0;
           const promo = Number(classifications?.promotional ?? 0) || 0;
           const prize = Number(classifications?.withdrawable_prize ?? 0) || 0;
-          const sum = Math.max(0.0001, ord + promo + prize);
-          const ordPct = ord > 0 ? Math.max(4, Math.round((ord / sum) * 100)) : 0;
-          const promoPct = promo > 0 ? Math.max(4, Math.round((promo / sum) * 100)) : 0;
-          const prizePct = prize > 0 ? Math.max(4, 100 - ordPct - promoPct) : 0;
+          const referral = Number(classifications?.referral ?? 0) || 0;
+          const dailyBonus = Number(classifications?.daily_bonus ?? 0) || 0;
+          const sum = Math.max(0.0001, ord + promo + prize + referral + dailyBonus);
+          const ordPct = (ord / sum) * 100;
+          const promoPct = (promo / sum) * 100;
+          const prizePct = (prize / sum) * 100;
+          const referralPct = (referral / sum) * 100;
+          const dailyBonusPct = (dailyBonus / sum) * 100;
           return (
           <div>
             <div className="flex flex-wrap items-end justify-between gap-3">
@@ -336,11 +340,11 @@ export function WalletClient({
                 </div>
               </div>
               <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--trc-border)] bg-[var(--trc-surface)] px-2.5 py-1 text-[11px] font-bold text-[var(--trc-ink-muted)] tabular-nums">
-                Total ledger: {formatTrcCoin(ord + promo + prize)} TRC
+                Total ledger: {formatTrcCoin(ord + promo + prize + referral + dailyBonus)} TRC
               </span>
             </div>
 
-            {/* Proportional 3-Bucket Liquidity Allocation Bar */}
+            {/* Proportional five-bucket liquidity allocation */}
             <div className="mt-4 space-y-1.5">
               <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--trc-surface-2)] flex gap-0.5" aria-hidden>
                 {ordPct > 0 ? (
@@ -352,15 +356,21 @@ export function WalletClient({
                 {prizePct > 0 ? (
                   <span style={{ width: `${prizePct}%` }} className="h-full bg-[var(--trc-mint)] transition-all" />
                 ) : null}
+                {referralPct > 0 ? (
+                  <span style={{ width: `${referralPct}%` }} className="h-full bg-[#A78BFA] transition-all" />
+                ) : null}
+                {dailyBonusPct > 0 ? (
+                  <span style={{ width: `${dailyBonusPct}%` }} className="h-full bg-[#F59E0B] transition-all" />
+                ) : null}
               </div>
-              {ord + promo + prize === 0 ? (
+              {ord + promo + prize + referral + dailyBonus === 0 ? (
                 <p className="text-[11px] font-medium text-[var(--trc-ink-muted)]">
-                  No TRC Coins held yet — claim 5 free Promotional TRC daily or buy verified coins below.
+                  No TRC Coins held yet — claim 20 free Daily Bonus TRC each Lagos day for qualifying game wagers, or buy verified coins below.
                 </p>
               ) : null}
             </div>
 
-            <div className="mt-4 grid gap-4 sm:mt-5 sm:grid-cols-3 border-t border-[var(--trc-border)] pt-4 sm:gap-0 sm:divide-x sm:divide-[var(--trc-border)]">
+            <div className="mt-4 grid gap-4 sm:mt-5 sm:grid-cols-2 xl:grid-cols-5 border-t border-[var(--trc-border)] pt-4 sm:gap-0 sm:divide-x sm:divide-[var(--trc-border)]">
               <div className="space-y-1 sm:pr-4">
                 <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--trc-ink-muted)]">
                   <span className="h-2 w-2 rounded-full bg-[var(--trc-blue)]" />
@@ -391,8 +401,29 @@ export function WalletClient({
                   value={formatTrcCoin(classifications?.withdrawable_prize ?? 0)}
                 />
               </div>
+              <div className="space-y-1 border-t border-[var(--trc-border)] pt-3 sm:border-t-0 sm:pt-0 sm:pl-4">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--trc-ink-muted)]">
+                  <span className="h-2 w-2 rounded-full bg-[#A78BFA]" />
+                  <span>Bucket 4</span>
+                </div>
+                <Metric label="Referral TRC · restricted" value={formatTrcCoin(classifications?.referral ?? 0)} />
+                <p className="text-[10px] leading-relaxed text-[var(--trc-ink-muted)]">Eligible games, rooms and shops; coin-entry sponsored raffle exception only. Never withdrawable or usable in Ajo/standard raffles.</p>
+              </div>
+              <div className="space-y-1 border-t border-[var(--trc-border)] pt-3 sm:border-t-0 sm:pt-0 sm:pl-4">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--trc-ink-muted)]">
+                  <span className="h-2 w-2 rounded-full bg-[#F59E0B]" />
+                  <span>Bucket 5</span>
+                </div>
+                <Metric label="Daily Bonus TRC · wagers only" value={formatTrcCoin(classifications?.daily_bonus ?? 0)} />
+                <p className="text-[10px] leading-relaxed text-[var(--trc-ink-muted)]">Qualifying game wagers only. Not withdrawable or usable in any raffle (including sponsored raffles) or Ajo.</p>
+              </div>
             </div>
             <p className="mt-3 text-xs sm:text-sm text-[var(--trc-ink-muted)]">
+              Ordinary: eligible for gifts, Ajo and raffles. Promotional: standard raffles only.
+              Referral TRC: eligible in-app uses, with coin-entry sponsored raffle exception.
+              Daily Bonus TRC: qualifying game wagers only; never Ajo, any raffle or withdrawal.
+              Withdrawable Prize TRC: verified trader sale or 1:1 conversion to Ordinary. Referral TRC remains restricted to permitted in-app spending.
+
               Ordinary: gifts &amp; raffles. Promotional: raffles only (includes the daily 5 TRC
               claim). Withdrawable Prize: marketplace sale or free 1:1 convert to Ordinary —
               never mixed with promotional claims.

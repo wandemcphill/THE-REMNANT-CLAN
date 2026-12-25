@@ -162,7 +162,7 @@ describe("AppShell Tri-World layout and navigation", () => {
     mockDatabaseProfile = null;
   });
 
-  it("renders five primary destinations on desktop and mobile for guests without exposing Admin", () => {
+  it("renders seven primary destinations on desktop and mobile for guests without exposing Admin", () => {
     render(
       <AppShell currentUser={null} settings={baseSettings}>
         <div>Child</div>
@@ -175,7 +175,9 @@ describe("AppShell Tri-World layout and navigation", () => {
       "Home",
       "Play",
       "LIVE",
-      "Community",
+      "Connections",
+      "Ajo",
+      "Raffle",
       "Wallet",
     ]);
 
@@ -185,14 +187,20 @@ describe("AppShell Tri-World layout and navigation", () => {
       "Home",
       "Play",
       "LIVE",
-      "Community",
+      "Connections",
+      "Ajo",
+      "Raffle",
       "Wallet",
     ]);
 
     expect(screen.queryByRole("link", { name: "Admin" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Go back" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Refer friends and earn TRC" })).toHaveAttribute("href", "/referrals");
+    expect(screen.getByRole("link", { name: "Create a free TRC account" })).toHaveAttribute("href", "/auth?mode=register");
+    expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
   });
 
-  it("keeps the same five mobile destinations for signed-in members without exposing Admin", () => {
+  it("keeps the same seven mobile destinations for signed-in members without exposing Admin", () => {
     const member = makeUser("member");
     mockSessionId = member.id;
     mockDatabaseProfile = member;
@@ -208,10 +216,14 @@ describe("AppShell Tri-World layout and navigation", () => {
       "Home",
       "Play",
       "LIVE",
-      "Community",
+      "Connections",
+      "Ajo",
+      "Raffle",
       "Wallet",
     ]);
     expect(screen.queryByRole("link", { name: "Admin" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Refer friends and earn TRC" })).toHaveAttribute("href", "/referrals");
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
   });
 
   it("shows the Admin world switcher pill for chief moderators and renders LivePipBar when live outside stage", () => {

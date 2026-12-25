@@ -12,6 +12,7 @@
  * escrow debits for a pot always equals the sum of its holds (checked before any settlement posting).
  */
 import { createHash, randomUUID } from "node:crypto";
+import { allocateProportionally } from "@/lib/finance/restricted-source-allocation";
 import { MANDATORY_HOUSE_COMMISSION_BPS, type PrizePoolBreakdown } from "@/lib/games/whot/marketplace/finance";
 import {
   ESCROW_ACCOUNT,
@@ -92,6 +93,9 @@ async function postAndRecord(
 async function driveHold(deps: LedgerDeps, entry: EntryRow): Promise<ServiceResult<{ entry: EntryRow }>> {
   const key = entry.holdKey ?? holdKey(entry.id);
   const amount = String(entry.stakeTrc);
+  const dailyBonusAmount = Math.max(0, Math.min(entry.stakeTrc, entry.dailyBonusStakeTrc ?? 0));
+  const referralAmount = Math.max(0, Math.min(entry.stakeTrc - dailyBonusAmount, entry.referralStakeTrc ?? 0));
+  const ordinaryAmount = entry.stakeTrc - dailyBonusAmount - referralAmount;
   const out = await postAndRecord(
     deps,
     { scopeType: "entry", scopeId: entry.id, userId: entry.userId, kind: "entry_hold", amountTrc: entry.stakeTrc, idempotencyKey: key },
@@ -102,9 +106,11 @@ async function driveHold(deps: LedgerDeps, entry: EntryRow): Promise<ServiceResu
       source_tag: "whot_entry_hold",
       actor_user_id: entry.userId,
       external_reference: entry.id,
-      metadata: { entry_id: entry.id, source_type: entry.sourceType, source_id: entry.sourceId },
+      metadata: { entry_id: entry.id, source_type: entry.sourceType, source_id: entry.sourceId, daily_bonus_amount: dailyBonusAmount, referral_amount: referralAmount, ordinary_amount: ordinaryAmount },
       postings: [
-        { account_code: `user:${entry.userId}:trc_coin`, amount: `-${amount}`, reason: "whot_entry_debit" },
+        ...(dailyBonusAmount > 0 ? [{ account_code: `user:${entry.userId}:trc_coin:daily_bonus`, amount: String(-dailyBonusAmount), reason: "whot_daily_bonus_entry_debit" }] : []),
+        ...(referralAmount > 0 ? [{ account_code: `user:${entry.userId}:trc_coin:referral`, amount: String(-referralAmount), reason: "whot_referral_entry_debit" }] : []),
+        ...(ordinaryAmount > 0 ? [{ account_code: `user:${entry.userId}:trc_coin`, amount: String(-ordinaryAmount), reason: "whot_entry_debit" }] : []),
         { account_code: ESCROW_ACCOUNT, amount, reason: "whot_entry_escrow" },
       ],
     })
@@ -135,6 +141,9 @@ export async function openEntry(
   }
   const id = randomUUID();
   const free = input.stakeTrc === 0;
+  const dailyBonusStakeTrc = free ? 0 : Math.min(input.stakeTrc, await store.dailyBonusWalletBalance(input.userId));
+  const afterDailyBonus = input.stakeTrc - dailyBonusStakeTrc;
+  const referralStakeTrc = free ? 0 : Math.min(afterDailyBonus, await store.referralWalletBalance(input.userId));
   let entry: EntryRow;
   try {
     entry = await store.insert("entries", {
@@ -143,6 +152,8 @@ export async function openEntry(
       sourceType: input.sourceType,
       sourceId: input.sourceId,
       stakeTrc: input.stakeTrc,
+      dailyBonusStakeTrc,
+      referralStakeTrc,
       status: free ? "free" : "pending",
       holdKey: free ? null : holdKey(id),
       matchId: null,
@@ -196,6 +207,9 @@ export async function refundEntry(deps: LedgerDeps, entryId: string): Promise<Se
   }
   const key = refundKey(entry.id);
   const amount = String(entry.stakeTrc);
+  const dailyBonusAmount = Math.max(0, Math.min(entry.stakeTrc, entry.dailyBonusStakeTrc ?? 0));
+  const referralAmount = Math.max(0, Math.min(entry.stakeTrc - dailyBonusAmount, entry.referralStakeTrc ?? 0));
+  const ordinaryAmount = entry.stakeTrc - dailyBonusAmount - referralAmount;
   const userId = entry.userId;
   const out = await postAndRecord(
     deps,
@@ -207,10 +221,12 @@ export async function refundEntry(deps: LedgerDeps, entryId: string): Promise<Se
       source_tag: "whot_entry_refund",
       actor_user_id: userId,
       external_reference: entry!.id,
-      metadata: { entry_id: entry!.id },
+      metadata: { entry_id: entry!.id, daily_bonus_amount: dailyBonusAmount, referral_amount: referralAmount, ordinary_amount: ordinaryAmount },
       postings: [
         { account_code: ESCROW_ACCOUNT, amount: `-${amount}`, reason: "whot_escrow_release" },
-        { account_code: `user:${userId}:trc_coin`, amount, reason: "whot_entry_refund_credit" },
+        ...(dailyBonusAmount > 0 ? [{ account_code: `user:${userId}:trc_coin:daily_bonus`, amount: String(dailyBonusAmount), reason: "whot_daily_bonus_entry_refund" }] : []),
+        ...(referralAmount > 0 ? [{ account_code: `user:${userId}:trc_coin:referral`, amount: String(referralAmount), reason: "whot_referral_entry_refund" }] : []),
+        ...(ordinaryAmount > 0 ? [{ account_code: `user:${userId}:trc_coin`, amount: String(ordinaryAmount), reason: "whot_entry_refund_credit" }] : []),
       ],
     })
   );
@@ -271,7 +287,32 @@ export async function settlePot(deps: LedgerDeps, input: SettleInput): Promise<S
   if (input.entries.some((e) => e.status !== "in_match" && e.status !== "settled")) {
     return fail(409, "ENTRY_STATE", "Not every entry is in escrow for this pot");
   }
-  for (const [userId, amount] of payouts) {
+  const dailyBonusHeld = input.entries.reduce((sum, entry) => sum + Math.max(0, Math.min(entry.stakeTrc, entry.dailyBonusStakeTrc ?? 0)), 0);
+  const referralHeld = input.entries.reduce((sum, entry) => sum + Math.max(0, Math.min(entry.stakeTrc - Number(entry.dailyBonusStakeTrc ?? 0), entry.referralStakeTrc ?? 0)), 0);
+  const ordinaryHeld = Math.max(0, held - dailyBonusHeld - referralHeld);
+  const [dailyBonusCommission, referralCommission] = allocateProportionally(
+    commission,
+    [dailyBonusHeld, referralHeld, ordinaryHeld],
+    10_000
+  );
+  const dailyBonusPrizePool = Math.max(0, dailyBonusHeld - dailyBonusCommission);
+  const referralPrizePool = Math.max(0, referralHeld - referralCommission);
+  const payoutRows = [...payouts.entries()].filter(([, amount]) => amount > 0);
+  const restrictedByWinner = allocateProportionally(
+    dailyBonusPrizePool + referralPrizePool,
+    payoutRows.map(([, amount]) => amount),
+    10_000
+  );
+  const dailyBonusByWinner = allocateProportionally(
+    dailyBonusPrizePool,
+    restrictedByWinner,
+    10_000
+  );
+  for (const [index, [userId, amount]] of payoutRows.entries()) {
+    const restrictedPayout = restrictedByWinner[index] ?? 0;
+    const dailyBonusPayout = dailyBonusByWinner[index] ?? 0;
+    const referralPayout = restrictedPayout - dailyBonusPayout;
+    const ordinaryPayout = Math.round((amount - restrictedPayout) * 10_000) / 10_000;
     const key = payoutKey(input.scope, input.scopeId, userId);
     const out = await postAndRecord(
       deps,
@@ -283,10 +324,12 @@ export async function settlePot(deps: LedgerDeps, input: SettleInput): Promise<S
         source_tag: "whot_prize_payout",
         actor_user_id: userId,
         external_reference: input.scopeId,
-        metadata: { scope: input.scope, scope_id: input.scopeId },
+        metadata: { scope: input.scope, scope_id: input.scopeId, daily_bonus_payout: dailyBonusPayout, referral_payout: referralPayout, ordinary_payout: ordinaryPayout },
         postings: [
           { account_code: ESCROW_ACCOUNT, amount: `-${amount}`, reason: "whot_escrow_release" },
-          { account_code: `user:${userId}:trc_coin`, amount: String(amount), reason: "whot_prize_credit" },
+          ...(dailyBonusPayout > 0 ? [{ account_code: `user:${userId}:trc_coin:daily_bonus`, amount: String(dailyBonusPayout), reason: "whot_daily_bonus_prize_credit" }] : []),
+          ...(referralPayout > 0 ? [{ account_code: `user:${userId}:trc_coin:referral`, amount: String(referralPayout), reason: "whot_referral_prize_credit" }] : []),
+          ...(ordinaryPayout > 0 ? [{ account_code: `user:${userId}:trc_coin`, amount: String(ordinaryPayout), reason: "whot_prize_credit" }] : []),
         ],
       })
     );

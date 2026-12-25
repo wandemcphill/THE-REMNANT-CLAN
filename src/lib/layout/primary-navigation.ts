@@ -2,7 +2,9 @@ export type PrimaryShellNavId =
   | "home"
   | "play"
   | "live"
-  | "community"
+  | "connections"
+  | "ajo"
+  | "raffle"
   | "wallet";
 
 export const PRIMARY_SHELL_NAV: ReadonlyArray<{
@@ -13,7 +15,9 @@ export const PRIMARY_SHELL_NAV: ReadonlyArray<{
   { id: "home", label: "Home", href: "/" },
   { id: "play", label: "Play", href: "/games" },
   { id: "live", label: "LIVE", href: "/live" },
-  { id: "community", label: "Community", href: "/community" },
+  { id: "connections", label: "Connections", href: "/connections" },
+  { id: "ajo", label: "Ajo", href: "/ajo" },
+  { id: "raffle", label: "Raffle", href: "/raffle" },
   { id: "wallet", label: "Wallet", href: "/wallet" },
 ] as const;
 
@@ -37,33 +41,14 @@ const PRIMARY_ROUTE_PREFIXES: Record<
     "/challenge",
   ],
   live: ["/live", "/battles"],
-  community: [
-    "/community",
-    "/feed",
-    "/connections",
-    "/directory",
-    "/gifters",
-    "/subscribers",
-    "/birthdays",
-    "/albums",
-    "/trailers",
-    "/affiliates",
-    "/help",
-    "/passport",
-    "/messages",
-    "/notifications",
-    "/alerts",
-    "/profile",
-  ],
+  connections: ["/connections"],
+  ajo: ["/ajo"],
+  raffle: ["/raffle", "/active-giveaways", "/giveaways"],
   wallet: [
     "/wallet",
     "/marketplace",
     "/coins",
     "/cashout",
-    "/raffle",
-    "/active-giveaways",
-    "/giveaways",
-    "/ajo",
     "/rooms",
     "/trader",
     "/traders",
@@ -78,7 +63,7 @@ function matchesPath(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }
 
-/** Returns whether a route belongs to one of the five primary destinations. */
+/** Returns whether a route belongs to one of the seven primary destinations. */
 export function isPrimaryShellNavActive(
   pathname: string,
   destinationId: PrimaryShellNavId
@@ -141,6 +126,7 @@ export const EXPLORE_MORE_GROUPS = [
     title: "Community & account",
     description: "People, media, identity, messages and account support.",
     links: [
+      { href: "/community", label: "Community" },
       { href: "/feed", label: "Community feed" },
       { href: "/directory", label: "Member directory" },
       { href: "/connections", label: "Connections · 18+" },

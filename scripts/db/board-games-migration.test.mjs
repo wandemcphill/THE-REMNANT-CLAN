@@ -18,7 +18,7 @@ if (!["localhost", "127.0.0.1", "::1"].includes(new URL(url).hostname)) {
 const c = new pg.Client({ connectionString: url });
 await c.connect();
 
-const U = (n) => `bbbbbbbb-bbbb-4bbb-8bbb-bbbb${String(n).padStart(8, "0")}`;
+const U = (n) => { const h = Number(n).toString(16).padStart(8, "0"); return `${h}-${h.slice(0, 4)}-4${h.slice(1, 4)}-8${h.slice(2, 5)}-${h}${h.slice(0, 4)}`; };
 const M = (n) => `dddddddd-dddd-4ddd-8ddd-dddd${String(n).padStart(8, "0")}`;
 const users = [1, 2, 3, 4, 5].map(U);
 
@@ -276,7 +276,7 @@ try {
           { account_code: w(B), amount: "10" },
         ],
       }),
-    /escrow/,
+    /ordinary entry account direction is invalid|escrow/,
   );
   await rejects(
     () =>
@@ -288,7 +288,7 @@ try {
           { account_code: w(A), amount: "100" },
         ],
       }),
-    /ordinary wallet is only used for holds and refunds/,
+    /ordinary wallet is only used for board entry holds and refunds/,
   );
   await rejects(
     () =>

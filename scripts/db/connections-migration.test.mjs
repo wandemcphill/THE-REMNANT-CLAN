@@ -12,8 +12,12 @@ if (!["localhost", "127.0.0.1", "::1"].includes(new URL(url).hostname)) throw ne
 const c = new pg.Client({ connectionString: url });
 await c.connect();
 
-const U = (n) => `cccccccc-cccc-4ccc-8ccc-cccc${String(n).padStart(8, "0")}`;
-const users = [1, 2, 3, 4].map(U);
+const users = [
+  "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+  "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2",
+  "cccccccc-cccc-4ccc-8ccc-ccccccccccc3",
+  "dddddddd-dddd-4ddd-8ddd-ddddddddddd4",
+];
 
 const service = () => c.query("select set_config('request.jwt.claim.role', 'service_role', false)");
 async function seedUser(id, name) {

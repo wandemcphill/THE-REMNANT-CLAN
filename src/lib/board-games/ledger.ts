@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { allocateProportionally } from "@/lib/finance/restricted-source-allocation";
 import type { TrcCoinPostTransactionInput } from "@/lib/finance/types";
 import { allocatePayouts, calculatePrizePool, type PrizePool } from "./finance";
 import type { BoardStore, CoinPoster } from "./memory-store";
@@ -77,12 +78,22 @@ export async function openEntry(
     return fail(403, "REAL_VALUE_DISABLED", "Paid play is not enabled on this deployment. No TRC Coin was moved.");
   }
   const now = deps.now();
+  const dailyBonusStake = input.stake > 0
+    ? Math.min(input.stake, Math.max(0, await deps.store.dailyBonusWalletBalance(input.userId)))
+    : 0;
+  const afterDailyBonus = input.stake - dailyBonusStake;
+  const referralStake = afterDailyBonus > 0
+    ? Math.min(afterDailyBonus, Math.max(0, await deps.store.referralWalletBalance(input.userId)))
+    : 0;
+  const ordinaryStake = input.stake - dailyBonusStake - referralStake;
   const row: EntryRow = {
     id: randomUUID(),
     userId: input.userId,
     sourceType: input.sourceType,
     sourceId: input.sourceId,
     stake: input.stake,
+    dailyBonusStake,
+    referralStake,
     status: input.stake === 0 ? "free" : "pending",
     matchId: null,
     createdAt: now,
@@ -107,9 +118,11 @@ export async function openEntry(
       source_tag: "board_entry_hold",
       actor_user_id: row.userId,
       external_reference: row.id,
-      metadata: { entry_id: row.id, game_scope: input.sourceType },
+      metadata: { entry_id: row.id, game_scope: input.sourceType, daily_bonus_amount: dailyBonusStake, referral_amount: referralStake, ordinary_amount: ordinaryStake },
       postings: [
-        { account_code: `user:${row.userId}:trc_coin`, amount: `-${amount}`, reason: "board_entry_debit" },
+        ...(dailyBonusStake > 0 ? [{ account_code: `user:${row.userId}:trc_coin:daily_bonus`, amount: String(-dailyBonusStake), reason: "board_daily_bonus_entry_debit" }] : []),
+        ...(referralStake > 0 ? [{ account_code: `user:${row.userId}:trc_coin:referral`, amount: String(-referralStake), reason: "board_referral_entry_debit" }] : []),
+        ...(ordinaryStake > 0 ? [{ account_code: `user:${row.userId}:trc_coin`, amount: String(-ordinaryStake), reason: "board_entry_debit" }] : []),
         { account_code: BOARD_ESCROW, amount, reason: "board_entry_escrow" },
       ],
     },
@@ -144,6 +157,9 @@ export async function refundEntry(deps: LedgerDeps, entryId: string): Promise<St
   if (!enabled(deps)) return fail(403, "REAL_VALUE_DISABLED", "Ledger unavailable; the refund will be retried");
   const key = `board:entry:${entry.id}:refund`;
   const amount = String(entry.stake);
+  const dailyBonusAmount = Math.max(0, Math.min(entry.stake, entry.dailyBonusStake ?? 0));
+  const referralAmount = Math.max(0, Math.min(entry.stake - dailyBonusAmount, entry.referralStake ?? 0));
+  const ordinaryAmount = entry.stake - dailyBonusAmount - referralAmount;
   const posted = await postOnce(
     deps,
     {
@@ -153,9 +169,12 @@ export async function refundEntry(deps: LedgerDeps, entryId: string): Promise<St
       source_tag: "board_entry_refund",
       actor_user_id: entry.userId,
       external_reference: entry.id,
+      metadata: { daily_bonus_amount: dailyBonusAmount, referral_amount: referralAmount, ordinary_amount: ordinaryAmount },
       postings: [
         { account_code: BOARD_ESCROW, amount: `-${amount}`, reason: "board_escrow_release" },
-        { account_code: `user:${entry.userId}:trc_coin`, amount, reason: "board_entry_refund_credit" },
+        ...(dailyBonusAmount > 0 ? [{ account_code: `user:${entry.userId}:trc_coin:daily_bonus`, amount: String(dailyBonusAmount), reason: "board_daily_bonus_refund_credit" }] : []),
+        ...(referralAmount > 0 ? [{ account_code: `user:${entry.userId}:trc_coin:referral`, amount: String(referralAmount), reason: "board_referral_refund_credit" }] : []),
+        ...(ordinaryAmount > 0 ? [{ account_code: `user:${entry.userId}:trc_coin`, amount: String(ordinaryAmount), reason: "board_entry_refund_credit" }] : []),
       ],
     },
     { scopeType: "entry", scopeId: entry.id, userId: entry.userId, kind: "entry_refund", amount: entry.stake },
@@ -189,8 +208,26 @@ export async function settleMatch(
     return fail(409, "ENTRY_STATE", "Not every entry is in escrow for this match");
   }
   if (!enabled(deps)) return fail(403, "REAL_VALUE_DISABLED", "Ledger unavailable; settlement will be retried");
-  for (const [userId, amount] of payouts) {
-    if (amount <= 0) continue;
+  const dailyBonusHeld = input.entries.reduce((sum, entry) => sum + Math.max(0, Math.min(entry.stake, entry.dailyBonusStake ?? 0)), 0);
+  const referralHeld = input.entries.reduce((sum, entry) => sum + Math.max(0, Math.min(entry.stake - Number(entry.dailyBonusStake ?? 0), entry.referralStake ?? 0)), 0);
+  const ordinaryHeld = Math.max(0, held - dailyBonusHeld - referralHeld);
+  const [dailyBonusCommission, referralCommission] = allocateProportionally(
+    commission,
+    [dailyBonusHeld, referralHeld, ordinaryHeld]
+  );
+  const dailyBonusPrizePool = dailyBonusHeld - dailyBonusCommission;
+  const referralPrizePool = referralHeld - referralCommission;
+  const payoutRows = [...payouts.entries()].filter(([, amount]) => amount > 0);
+  const restrictedByWinner = allocateProportionally(
+    dailyBonusPrizePool + referralPrizePool,
+    payoutRows.map(([, amount]) => amount)
+  );
+  const dailyBonusByWinner = allocateProportionally(dailyBonusPrizePool, restrictedByWinner);
+  for (const [index, [userId, amount]] of payoutRows.entries()) {
+    const restrictedPayout = restrictedByWinner[index] ?? 0;
+    const dailyBonusPayout = dailyBonusByWinner[index] ?? 0;
+    const referralPayout = restrictedPayout - dailyBonusPayout;
+    const withdrawablePrizePayout = amount - restrictedPayout;
     const key = `board:match:${input.matchId}:payout:${userId}`;
     const posted = await postOnce(
       deps,
@@ -201,10 +238,12 @@ export async function settleMatch(
         source_tag: "board_prize_payout",
         actor_user_id: userId,
         external_reference: input.matchId,
-        metadata: { game: input.game, match_id: input.matchId },
+        metadata: { game: input.game, match_id: input.matchId, daily_bonus_payout: dailyBonusPayout, referral_payout: referralPayout, withdrawable_prize_payout: withdrawablePrizePayout },
         postings: [
           { account_code: BOARD_ESCROW, amount: `-${amount}`, reason: "board_escrow_release" },
-          { account_code: `user:${userId}:trc_coin:withdrawable_prize`, amount: String(amount), reason: "board_prize_credit" },
+          ...(dailyBonusPayout > 0 ? [{ account_code: `user:${userId}:trc_coin:daily_bonus`, amount: String(dailyBonusPayout), reason: "board_daily_bonus_prize_credit" }] : []),
+          ...(referralPayout > 0 ? [{ account_code: `user:${userId}:trc_coin:referral`, amount: String(referralPayout), reason: "board_referral_prize_credit" }] : []),
+          ...(withdrawablePrizePayout > 0 ? [{ account_code: `user:${userId}:trc_coin:withdrawable_prize`, amount: String(withdrawablePrizePayout), reason: "board_prize_credit" }] : []),
         ],
       },
       { scopeType: "match", scopeId: input.matchId, userId, kind: "prize_payout", amount },

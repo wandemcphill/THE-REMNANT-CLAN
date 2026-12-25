@@ -44,7 +44,7 @@ const rejects = async (fn, rx) => {
 const c = new pg.Client({ connectionString: url });
 await c.connect();
 
-const u = (n) => `aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa${String(n).padStart(3, "0")}`;
+const u = (n) => { const h = Number(n).toString(16).padStart(8, "0"); return `${h}-${h.slice(0, 4)}-4${h.slice(1, 4)}-8${h.slice(2, 5)}-${h}${h.slice(0, 4)}`; };
 const users = [1, 2, 3, 4].map(u);
 const w = (uid) => `user:${uid}:trc_coin`;
 const ESC = "platform:trc_coin:ajo_escrow";

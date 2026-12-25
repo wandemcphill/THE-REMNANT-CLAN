@@ -6,12 +6,14 @@ import {
 } from "@/lib/layout/primary-navigation";
 
 describe("primary TRC navigation", () => {
-  it("exposes exactly five predictable starting destinations", () => {
+  it("exposes seven predictable starting destinations", () => {
     expect(PRIMARY_SHELL_NAV.map((item) => item.label)).toEqual([
       "Home",
       "Play",
       "LIVE",
-      "Community",
+      "Connections",
+      "Ajo",
+      "Raffle",
       "Wallet",
     ]);
   });
@@ -23,10 +25,14 @@ describe("primary TRC navigation", () => {
     expect(isPrimaryShellNavActive("/arena/drop-zone", "play")).toBe(true);
     expect(isPrimaryShellNavActive("/live/stage", "live")).toBe(true);
     expect(isPrimaryShellNavActive("/battles/contestant/one", "live")).toBe(true);
-    expect(isPrimaryShellNavActive("/connections/love", "community")).toBe(true);
-    expect(isPrimaryShellNavActive("/directory", "community")).toBe(true);
+    expect(isPrimaryShellNavActive("/connections/love", "connections")).toBe(true);
+    expect(isPrimaryShellNavActive("/ajo/room/one", "ajo")).toBe(true);
+    expect(isPrimaryShellNavActive("/raffle/draw/one", "raffle")).toBe(true);
+    expect(isPrimaryShellNavActive("/giveaways", "raffle")).toBe(true);
+    expect(isPrimaryShellNavActive("/community", "wallet")).toBe(false);
     expect(isPrimaryShellNavActive("/marketplace/buy", "wallet")).toBe(true);
-    expect(isPrimaryShellNavActive("/ajo/room/one", "wallet")).toBe(true);
+    expect(isPrimaryShellNavActive("/ajo/room/one", "wallet")).toBe(false);
+    expect(isPrimaryShellNavActive("/raffle", "wallet")).toBe(false);
     expect(isPrimaryShellNavActive("/walletish", "wallet")).toBe(false);
     expect(isPrimaryShellNavActive("/live-nowhere", "live")).toBe(false);
   });

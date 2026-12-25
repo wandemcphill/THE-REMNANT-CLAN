@@ -11,6 +11,8 @@ import {
   Lock,
   User,
   ImagePlus,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { MONTH_NAMES, usernameToInternalAuthEmail } from "@/lib/clan-config";
@@ -26,6 +28,7 @@ import { destinationName, safeNextPath } from "@/lib/presentation";
 import { StaffResetPanel } from "@/components/auth/StaffResetPanel";
 import { LoadingSkeleton, StatusBanner } from "@/components/ui/StatePrimitives";
 import { validateAuthCredentials } from "@/lib/auth/auth-credentials";
+import { friendlyAuthError } from "@/lib/auth/auth-messages";
 
 export default function AuthPage() {
   return (
@@ -51,6 +54,7 @@ function AuthCard() {
   );
   const [showOptional, setShowOptional] = useState(false);
   const [showReset, setShowReset] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -200,7 +204,7 @@ function AuthCard() {
       router.push(nextPath || "/");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Authentication failed");
+      setError(friendlyAuthError(err, mode));
     } finally {
       setLoading(false);
     }
@@ -279,7 +283,7 @@ function AuthCard() {
               </div>
               <h1 className="trc-editorial-title text-2xl font-bold text-[var(--trc-ink)] sm:text-3xl">
                 {mode === "register"
-                  ? "Join The Remnant Clan (TRC)"
+                  ? "Create your free TRC account"
                   : "Welcome Back to TRC HQ"}
               </h1>
               <p className="mt-1.5 text-sm text-[var(--trc-ink-muted)]">
@@ -289,7 +293,7 @@ function AuthCard() {
                     : "Sign in with your TRC username and password."
                   : nextPath && destinationName(nextPath)
                     ? `Create a username and password to continue to ${destinationName(nextPath)}.`
-                    : "Username and password only. No email or phone number."}
+                    : "Start with just a username and password. Add your profile details later."}
               </p>
             </div>
 
@@ -306,7 +310,7 @@ function AuthCard() {
                     : "text-[var(--trc-ink-muted)] hover:text-[var(--trc-ink)]"
                 }`}
               >
-                Minimal Registration
+                Join Free
               </button>
               <button
                 type="button"
@@ -320,7 +324,7 @@ function AuthCard() {
                     : "text-[var(--trc-ink-muted)] hover:text-[var(--trc-ink)]"
                 }`}
               >
-                Member Sign In
+                Sign In
               </button>
             </div>
 
@@ -337,7 +341,7 @@ function AuthCard() {
               <StatusBanner
                 tone="success"
                 title={`Invited by @${referralCode.replace(/^@/, "")}`}
-                message="+25 Bonus Clan Points will be added when you create your account."
+                message="You receive +25 Welcome Clan Points. Your referrer progresses toward 1,000 Referral TRC for every 10 successful signups."
                 className="mb-4"
               />
             ) : null}
@@ -345,52 +349,61 @@ function AuthCard() {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-[var(--trc-ink-soft)] mb-1.5">
-                  Clan / TikTok Username *
+                  {mode === "register" ? "Choose a TRC username *" : "TRC username *"}
                 </label>
                 <div className="relative">
                   <User className="absolute left-3.5 top-3.5 h-4 w-4 text-[var(--trc-ink-muted)]" />
                   <input
                     type="text"
+                    name="username"
                     required
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    autoComplete="username"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     placeholder="e.g. adewale_lagos"
                     className="trc-field pl-10"
                   />
                 </div>
+                <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--trc-ink-muted)]">
+                  Use 3–32 letters, numbers, dots, underscores or hyphens. No email or phone number needed.
+                </p>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-[var(--trc-ink-soft)] mb-1.5">
-                  Password *
+                  {mode === "register" ? "Create a password *" : "Password *"}
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-[var(--trc-ink-muted)]" />
                   <input
-                    type="password"
+                    type={showPassword ? "text" : "password"}
+                    name="password"
                     required
+                    autoComplete={mode === "register" ? "new-password" : "current-password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Minimum 6 characters"
-                    className="trc-field pl-10"
+                    placeholder="At least 6 characters"
+                    className="trc-field pl-10 pr-12"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((visible) => !visible)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-pressed={showPassword}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--trc-ink-muted)] hover:bg-[var(--trc-surface-2)] hover:text-[var(--trc-ink)] cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
                 </div>
+                {mode === "register" ? (
+                  <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--trc-ink-muted)]">
+                    Any password with at least 6 characters is accepted by TRC — use letters, words, numbers or a mix. No uppercase, number or symbol rule.
+                  </p>
+                ) : null}
               </div>
-
-              {mode === "register" && (
-                <div>
-                  <label className="block text-xs font-bold text-[var(--trc-ink-soft)] mb-1.5">
-                    Invited By (Optional Referral Username)
-                  </label>
-                  <input
-                    type="text"
-                    value={referralCode}
-                    onChange={(e) => setReferralCode(e.target.value)}
-                    placeholder="Referrer username (+25 Bonus Points)"
-                    className="trc-field"
-                  />
-                </div>
-              )}
 
               {mode === "register" && (
                 <div className="pt-1">
@@ -399,7 +412,7 @@ function AuthCard() {
                     onClick={() => setShowOptional(!showOptional)}
                     className="trc-btn-quiet w-full justify-between cursor-pointer"
                   >
-                    <span>Optional Profile Details (Birthday, City, Bio, Links)</span>
+                    <span>Add profile details later (optional)</span>
                     {showOptional ? (
                       <ChevronUp className="h-4 w-4" />
                     ) : (
@@ -409,6 +422,18 @@ function AuthCard() {
 
                   {showOptional && (
                     <div className="mt-3 space-y-3.5 rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-2)]/70 p-4 sm:p-5">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[var(--trc-ink-muted)] mb-1">
+                          Referral username (optional)
+                        </label>
+                        <input
+                          type="text"
+                          value={referralCode}
+                          onChange={(e) => setReferralCode(e.target.value)}
+                          placeholder="Enter the username of the person who invited you"
+                          className="trc-field"
+                        />
+                      </div>
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div>
                           <label className="block text-[11px] font-semibold text-[var(--trc-ink-muted)] mb-1">
@@ -579,7 +604,7 @@ function AuthCard() {
                 {loading
                   ? "Please wait..."
                   : mode === "register"
-                  ? "Create account"
+                  ? "Create my free account"
                   : "Sign in"}
               </button>
             </form>
@@ -587,7 +612,7 @@ function AuthCard() {
             {mode === "register" && (
               <div className="mt-5 flex items-center justify-center gap-2 text-xs text-[var(--trc-ink-muted)]">
                 <ShieldCheck className="h-4 w-4 text-[var(--trc-mint)] shrink-0" />
-                <span>No email or phone number is collected.</span>
+                <span>Only two things to start: a username and password. No email or phone needed.</span>
               </div>
             )}
           </div>

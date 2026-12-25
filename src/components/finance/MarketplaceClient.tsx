@@ -330,7 +330,12 @@ export function MarketplaceClient({
       fail("Enter a positive coin quantity.");
       return;
     }
-    if (mode === "sell" && offer.asset_unit === "trc_coin") {
+    if (mode === "sell" && offer.asset_unit === "trc_coin" && (offer.fiat_currency ?? "NGN").toUpperCase() === "NGN") {
+      const estimatedNgn = Math.round(numericQty * Number(offer.rate_ngn) * 100) / 100;
+      if (!Number.isFinite(estimatedNgn) || estimatedNgn < 1000) {
+        fail(`Minimum TRC Coin cash-out per order is ₦1,000. This quantity is approximately ${formatCurrencyAmount(estimatedNgn, "NGN")}.`);
+        return;
+      }
       const withdrawable = Number(userWithdrawablePrize ?? 0);
       if (!Number.isFinite(withdrawable) || numericQty > withdrawable) {
         fail(
@@ -465,7 +470,7 @@ export function MarketplaceClient({
             <p className="text-xs leading-relaxed text-[var(--trc-ink-muted)]">
               {mode === "buy"
                 ? "Compare verified trader rates, completion scores, and payment rails. TRC Coins lock in escrow; open WhatsApp to coordinate, then both parties confirm payment inside TRC. TikTok Coin orders use verified @handle delivery and their separate proof flow."
-                : "Lock your Withdrawable Prize TRC into escrow and message the trader on WhatsApp. Confirm receipt inside TRC; coins release after both sides confirm. TikTok Coin sells use their separate delivery flow."}
+                : "Each TRC Coin sell must be at least ₦1,000 and use Withdrawable Prize TRC only. Coins lock in escrow; message the trader on WhatsApp and confirm receipt inside TRC. TikTok Coin sells use their separate flow."}
             </p>
             {mode === "sell" && userWithdrawablePrize != null ? (
               <div className="inline-flex items-center gap-2 rounded-xl border border-[var(--trc-gold)]/40 bg-[var(--trc-gold-soft)] px-3 py-1.5 text-xs font-bold text-[var(--trc-ink)]">

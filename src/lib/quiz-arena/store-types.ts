@@ -255,6 +255,9 @@ export interface QuizArenaEntryRecord {
   tournamentId: string;
   userId: string;
   entryFeeCoins: number;
+  dailyBonusEntryFeeCoins?: number;
+  referralEntryFeeCoins?: number;
+  walletSplitLocked?: boolean;
   status: "pending" | "held" | "free" | "in_tournament" | "settled" | "refunded" | "failed";
   idempotencyKey: string | null;
   createdAtIso: string;
@@ -339,6 +342,8 @@ export interface QuizArenaStore {
     displayName: string;
   } | null>;
   getPaidEligibility(userId: string): Promise<PaidEligibilityRecord | null>;
+  getDailyBonusBalance(userId: string): Promise<number>;
+  getReferralBalance(userId: string): Promise<number>;
 
   getOrCreateProfile(userId: string): Promise<QuizArenaProfileRecord>;
   updateProfile(
@@ -462,6 +467,7 @@ export interface QuizArenaStore {
   // Ledger, entries & disputes
   createEntry(entry: Omit<QuizArenaEntryRecord, "createdAtIso" | "updatedAtIso">): Promise<QuizArenaEntryRecord>;
   listEntries(tournamentId: string): Promise<QuizArenaEntryRecord[]>;
+  updateEntry(entryId: string, patch: Partial<QuizArenaEntryRecord>): Promise<void>;
   insertLedgerRef(ref: Omit<QuizArenaLedgerRefRecord, "id" | "createdAtIso" | "updatedAtIso">): Promise<{ ok: true; row: QuizArenaLedgerRefRecord } | { ok: false; existing: QuizArenaLedgerRefRecord }>;
   updateLedgerRef(idempotencyKey: string, patch: Partial<QuizArenaLedgerRefRecord>): Promise<void>;
   listLedgerRefs(tournamentId?: string): Promise<QuizArenaLedgerRefRecord[]>;

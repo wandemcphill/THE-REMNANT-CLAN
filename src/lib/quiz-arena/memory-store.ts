@@ -36,6 +36,14 @@ export class MockQuizArenaCoinLedger implements CoinPoster {
     this.balances.set(`user:${userId}:trc_coin`, coins);
   }
 
+  seedDailyBonusBalance(userId: string, coins: number): void {
+    this.balances.set(`user:${userId}:trc_coin:daily_bonus`, coins);
+  }
+
+  seedReferralBalance(userId: string, coins: number): void {
+    this.balances.set(`user:${userId}:trc_coin:referral`, coins);
+  }
+
   getBalance(accountCode: string): number {
     return this.balances.get(accountCode) ?? 0;
   }
@@ -46,8 +54,8 @@ export class MockQuizArenaCoinLedger implements CoinPoster {
       return { ok: true, transaction_id: existing.id, replayed: true };
     }
 
-    if (payload.postings.length !== 2) {
-      throw new Error("Exactly two balanced postings required");
+    if (payload.postings.length < 2 || payload.postings.length > 4) {
+      throw new Error("Two to four balanced postings required");
     }
 
     let sum = 0;
@@ -58,6 +66,14 @@ export class MockQuizArenaCoinLedger implements CoinPoster {
         throw new Error("Invalid ledger amount");
       }
       sum += delta;
+      const restricted = p.account_code.endsWith(":trc_coin:daily_bonus") || p.account_code.endsWith(":trc_coin:referral");
+      if (restricted) {
+        const allowed = ["quiz_arena_entry_hold", "quiz_arena_entry_refund", "quiz_arena_prize_payout"].includes(payload.reason);
+        const shouldDebit = payload.reason === "quiz_arena_entry_hold";
+        if (!allowed || (shouldDebit ? delta >= 0 : delta <= 0)) {
+          throw new Error("Restricted reward TRC is only allowed for Quiz Arena wager holds, refunds and prize credits");
+        }
+      }
       const cur = nextBalances.get(p.account_code) ?? 0;
       const updated = cur + delta;
       if (updated < 0) {
@@ -131,6 +147,18 @@ export class InMemoryQuizArenaStore implements QuizArenaStore {
 
   async getPaidEligibility(userId: string) {
     return this.paidEligibilities.get(userId) ?? null;
+  }
+
+  async getDailyBonusBalance(userId: string): Promise<number> {
+    return this.coinPoster instanceof MockQuizArenaCoinLedger
+      ? Math.max(0, this.coinPoster.getBalance(`user:${userId}:trc_coin:daily_bonus`))
+      : 0;
+  }
+
+  async getReferralBalance(userId: string): Promise<number> {
+    return this.coinPoster instanceof MockQuizArenaCoinLedger
+      ? Math.max(0, this.coinPoster.getBalance(`user:${userId}:trc_coin:referral`))
+      : 0;
   }
 
   async getOrCreateProfile(userId: string) {
@@ -602,6 +630,12 @@ export class InMemoryQuizArenaStore implements QuizArenaStore {
 
   async listEntries(tournamentId: string) {
     return Array.from(this.entries.values()).filter((e) => e.tournamentId === tournamentId);
+  }
+
+  async updateEntry(entryId: string, patch: Partial<QuizArenaEntryRecord>): Promise<void> {
+    const existing = this.entries.get(entryId);
+    if (!existing) return;
+    this.entries.set(entryId, { ...existing, ...patch, updatedAtIso: new Date().toISOString() });
   }
 
   async insertLedgerRef(

@@ -352,8 +352,8 @@ try {
           asset_unit: "trc_coin",
           fiat_currency: "NGN",
           rate_ngn: 1,
-          buy_capacity: 25,
-          min_qty: 1,
+          buy_capacity: 2000,
+          min_qty: 0.1,
           payment_methods: ["Bank transfer", "OPay"],
           status: "active",
         }),
@@ -371,16 +371,34 @@ try {
       reason: "sponsored_giveaway_prize",
       source_tag: "marketplace_test_seed",
       postings: [
-        { account_code: "platform:trc_coin:treasury", amount: -12 },
-        { account_code: `user:${coinSellerId}:trc_coin:withdrawable_prize`, amount: 12 },
+        { account_code: "platform:trc_coin:treasury", amount: -1200 },
+        { account_code: `user:${coinSellerId}:trc_coin:withdrawable_prize`, amount: 1200 },
       ],
     })]
   );
+  let belowMinimumSellError = "";
+  try {
+    await runAsAuth(coinSellerId, (c) =>
+      c.query(
+        "select * from public.trc_p2p_create_order($1::uuid, $2, $3, $4, $5, $6::jsonb)",
+        [trcBuyOffer.id, 0.5, 1, `trc-sell-below-min-${randomUUID()}`, "Bank transfer",
+          JSON.stringify({ bank_name: "Access Bank", account_number: "1112223334", account_name: "Coin Seller", whatsapp_number: "+2348033333333" })]
+      )
+    );
+  } catch (e) {
+    belowMinimumSellError = e.message || String(e);
+  }
+  pass(
+    "trc_coin user_sells: NGN orders below ₦1,000 are rejected",
+    /Minimum TRC Coin withdrawal is ₦1,000/i.test(belowMinimumSellError),
+    `error="${belowMinimumSellError}"`
+  );
+
   const sellOrder = (
     await runAsAuth(coinSellerId, (c) =>
       c.query(
         "select * from public.trc_p2p_create_order($1::uuid, $2, $3, $4, $5, $6::jsonb)",
-        [trcBuyOffer.id, 12, 1, `trc-sell-${randomUUID()}`, "Bank transfer",
+        [trcBuyOffer.id, 1000, 1, `trc-sell-${randomUUID()}`, "Bank transfer",
           JSON.stringify({ bank_name: "Access Bank", account_number: "1112223334", account_name: "Coin Seller", whatsapp_number: "+2348033333333" })]
       )
     )
@@ -413,15 +431,15 @@ try {
   const traderBalanceAfterSell = await getBalance(`trader:${traderId}:trc_coin`);
   pass(
     "trc_coin user_sells: member cannot confirm trader transfer; trader receives coins after dispute window",
-    sellerPrizeAfterLock === 0 &&
-      sellEscrowAfterLock === 12 &&
+    sellerPrizeAfterLock === 200 &&
+      sellEscrowAfterLock === 1000 &&
       traderFiatConfirm.status === "payment_confirming" &&
-      sellerBeforeConfirm === 0 &&
+      sellerBeforeConfirm === 200 &&
       sellerConfirmDenied &&
       traderBalanceBeforeRelease === 85 &&
       sellReleaseWorkerResult.auto_released >= 1 &&
       releasedSellOrder.status === "released" &&
-      traderBalanceAfterSell === 97 &&
+      traderBalanceAfterSell === 1085 &&
       releasedSellOrder.delivery_details?.customer_settlement?.account_number === "1112223334",
     `sellerAfterLock=${sellerPrizeAfterLock}, sellerEscrow=${sellEscrowAfterLock}, afterTraderConfirm=${traderFiatConfirm.status}, memberConfirmDenied=${sellerConfirmDenied}, beforeReleaseTraderBalance=${traderBalanceBeforeRelease}, worker=${JSON.stringify(sellReleaseWorkerResult)}, finalStatus=${releasedSellOrder.status}, traderBalance=${traderBalanceAfterSell}`
   );
@@ -642,11 +660,13 @@ try {
   const traderFinalBal = await getBalance(`trader:${traderId}:trc_coin`);
   const traderEscrowFinal = await getBalance(`trader:${traderId}:trc_coin:escrow`);
   const buyerFinalBal = await getBalance(`user:${buyerId}:trc_coin`);
+  const sellerFinalPrize = await getBalance(`user:${coinSellerId}:trc_coin:withdrawable_prize`);
   const conservedCirculating =
     Number(recon?.circulating_plus_treasury) === Number(reconBefore?.circulating_plus_treasury) &&
     Number(recon?.opening_contra) === Number(reconBefore?.opening_contra);
   const conservedParticipants =
-    traderFinalBal + traderEscrowFinal + buyerFinalBal === 112 && traderEscrowFinal === 0;
+    traderFinalBal + traderEscrowFinal + buyerFinalBal + sellerFinalPrize === 1300 &&
+    sellerFinalPrize === 200 && traderEscrowFinal === 0;
   const traderCards = (
     await admin.query("select * from public.trc_list_marketplace_traders(array[$1::uuid])", [
       profileRow.id,
