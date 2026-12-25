@@ -11,7 +11,7 @@ import { formatTrcCoin } from "@/lib/finance/money";
 import {
   DAILY_CLAIM_CLASSIFICATION,
   DAILY_CLAIM_POOL_EMPTY_COPY,
-  DAILY_PROMOTIONAL_CLAIM_AMOUNT,
+  DAILY_BONUS_CLAIM_AMOUNT,
   assertDailyClaimGrant,
   isDailyClaimPoolExhausted,
 } from "@/lib/finance/wallet-integrity";
@@ -19,6 +19,8 @@ import {
 export interface WalletDrawerSnapshot {
   ordinary: number;
   promotional: number;
+  referral?: number;
+  dailyBonus?: number;
   withdrawablePrize: number;
 }
 
@@ -41,7 +43,7 @@ export function QuickWalletDrawer({
     tone: "success" | "warning" | "error";
     message: string;
   } | null>(null);
-  const [promoDelta, setPromoDelta] = useState(0);
+  const [dailyBonusDelta, setDailyBonusDelta] = useState(0);
   const [loadedWallet, setLoadedWallet] = useState<{
     userId: string;
     snapshot: WalletDrawerSnapshot;
@@ -50,11 +52,13 @@ export function QuickWalletDrawer({
   const [walletLoadError, setWalletLoadError] = useState(false);
 
   const activeSnapshot =
-    snapshot ??
-    (loadedWallet?.userId === userId ? loadedWallet.snapshot : null);
+    loadedWallet?.userId === userId ? loadedWallet.snapshot : snapshot;
 
   useEffect(() => {
-    if (!open || !isAuthenticated || !userId || snapshot) return;
+    const snapshotHasRestrictedBuckets =
+      typeof snapshot?.referral === "number" &&
+      typeof snapshot?.dailyBonus === "number";
+    if (!open || !isAuthenticated || !userId || snapshotHasRestrictedBuckets) return;
     if (loadedWallet?.userId === userId) return;
 
     let active = true;
@@ -85,6 +89,8 @@ export function QuickWalletDrawer({
               payload.classifications?.ordinary ?? payload.available
             ),
             promotional: numberOrZero(payload.classifications?.promotional),
+            referral: numberOrZero(payload.classifications?.referral),
+            dailyBonus: numberOrZero(payload.classifications?.daily_bonus),
             withdrawablePrize: numberOrZero(
               payload.classifications?.withdrawable_prize
             ),
@@ -101,16 +107,26 @@ export function QuickWalletDrawer({
     return () => {
       active = false;
     };
-  }, [open, isAuthenticated, userId, snapshot, loadedWallet?.userId]);
+  }, [
+    open,
+    isAuthenticated,
+    userId,
+    snapshot?.referral,
+    snapshot?.dailyBonus,
+    loadedWallet?.userId,
+  ]);
 
   useEffect(() => {
-    setPromoDelta(0);
-  }, [activeSnapshot?.promotional, userId]);
+    setDailyBonusDelta(0);
+  }, [activeSnapshot?.dailyBonus, userId]);
 
   const ordinary = activeSnapshot?.ordinary ?? 0;
-  const promotional = (activeSnapshot?.promotional ?? 0) + promoDelta;
+  const promotional = activeSnapshot?.promotional ?? 0;
+  const referral = activeSnapshot?.referral ?? 0;
+  const dailyBonus = (activeSnapshot?.dailyBonus ?? 0) + dailyBonusDelta;
   const withdrawablePrize = activeSnapshot?.withdrawablePrize ?? 0;
-  const totalDisplay = ordinary + promotional + withdrawablePrize;
+  const totalDisplay =
+    ordinary + promotional + referral + dailyBonus + withdrawablePrize;
 
   function handleDailyClaim() {
     if (!isAuthenticated) {
@@ -122,7 +138,7 @@ export function QuickWalletDrawer({
       setClaimNote(null);
       try {
         const supabase = createClient();
-        const { data, error } = await supabase.rpc("trc_claim_daily_promotional");
+        const { data, error } = await supabase.rpc("trc_claim_daily_bonus");
         if (error) {
           if (isDailyClaimPoolExhausted(error.message)) {
             setClaimNote({ tone: "warning", message: DAILY_CLAIM_POOL_EMPTY_COPY });
@@ -131,7 +147,7 @@ export function QuickWalletDrawer({
           setClaimNote({ tone: "error", message: error.message });
           return;
         }
-        const amount = Number(data?.amount ?? DAILY_PROMOTIONAL_CLAIM_AMOUNT);
+        const amount = Number(data?.amount ?? DAILY_BONUS_CLAIM_AMOUNT);
         const classification = String(
           data?.classification ?? DAILY_CLAIM_CLASSIFICATION
         );
@@ -140,10 +156,10 @@ export function QuickWalletDrawer({
           setClaimNote({ tone: "error", message: grant.error });
           return;
         }
-        setPromoDelta((prev) => prev + amount);
+        setDailyBonusDelta((prev) => prev + amount);
         setClaimNote({
           tone: "success",
-          message: `Claimed +${amount} Promotional TRC for today (Africa/Lagos).`,
+          message: `Claimed +${amount} Daily Bonus TRC for today (Africa/Lagos).`,
         });
         router.refresh();
       } catch (err) {
@@ -164,7 +180,7 @@ export function QuickWalletDrawer({
       onClose={onClose}
       eyebrow="TRC Coin Ledger"
       title="Quick Wallet & Daily Claim"
-      subtitle="Ordinary, promotional, and prize balances stay separated on the ledger."
+      subtitle="Ordinary, promotional, Referral, Daily Bonus, and withdrawable-prize balances stay separate on the ledger."
       footer={
         <div className="grid grid-cols-2 gap-2">
           <Link
@@ -192,7 +208,7 @@ export function QuickWalletDrawer({
             Sign in to view your TRC Coin balances
           </p>
           <p className="text-xs text-[var(--trc-ink-muted)]">
-            Guests can browse live coin offers anytime. Sign in with your TRC username to claim 5 Promotional TRC daily or hold prizes.
+            Guests can browse live coin offers anytime. Sign in with your TRC username to claim 20 non-withdrawable Daily Bonus TRC each day.
           </p>
           <Link
             href="/auth?mode=login&next=/wallet"
@@ -214,7 +230,7 @@ export function QuickWalletDrawer({
               </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               <div className="rounded-xl border border-blue-500/25 bg-blue-500/10 p-2.5">
                 <p className="text-[11px] font-extrabold text-[var(--trc-blue)]">
                   Ordinary
@@ -231,6 +247,22 @@ export function QuickWalletDrawer({
                   {activeSnapshot ? formatTrcCoin(promotional) : "—"}
                 </p>
               </div>
+              <div className="rounded-xl border border-violet-500/25 bg-violet-500/10 p-2.5">
+                <p className="text-[11px] font-extrabold text-violet-300">
+                  Referral
+                </p>
+                <p className="mt-0.5 font-mono text-sm font-black tabular-nums text-[var(--trc-ink)]">
+                  {activeSnapshot ? formatTrcCoin(referral) : "—"}
+                </p>
+              </div>
+              <div className="rounded-xl border border-amber-500/25 bg-amber-500/10 p-2.5">
+                <p className="text-[11px] font-extrabold text-amber-300">
+                  Daily Bonus
+                </p>
+                <p className="mt-0.5 font-mono text-sm font-black tabular-nums text-[var(--trc-ink)]">
+                  {activeSnapshot ? formatTrcCoin(dailyBonus) : "—"}
+                </p>
+              </div>
               <div className="rounded-xl border border-rose-500/25 bg-rose-500/10 p-2.5">
                 <p className="text-[11px] font-extrabold text-[var(--trc-flame)]">
                   Prize
@@ -242,7 +274,7 @@ export function QuickWalletDrawer({
             </div>
 
             <p className="text-xs text-[var(--trc-ink-muted)] leading-relaxed">
-              Ordinary: gifts &amp; raffles · Promotional: raffles only · Withdrawable Prize: sell to verified traders or 1:1 convert to Ordinary.
+              Ordinary: standard uses · Promotional: eligible raffle entries · Referral: eligible games, hosting, shops and qualifying sponsored raffles only · Daily Bonus: eligible game wagers only · Withdrawable Prize: sell to verified traders or 1:1 convert to Ordinary. Referral and Daily Bonus cannot be used for Ajo.
             </p>
             {walletLoading && !activeSnapshot ? (
               <p className="text-xs text-[var(--trc-ink-muted)]">Loading your current balances…</p>
@@ -258,7 +290,7 @@ export function QuickWalletDrawer({
                 Africa/Lagos Daily Bonus
               </p>
               <p className="text-sm font-bold text-[var(--trc-ink)]">
-                Manual Claim +5 Promo TRC
+                Manual Claim +20 Daily Bonus TRC
               </p>
             </div>
             <button
@@ -268,7 +300,7 @@ export function QuickWalletDrawer({
               className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[var(--trc-mint)] px-3.5 py-2 text-xs font-extrabold text-[var(--trc-mint-ink)] transition hover:brightness-110 disabled:opacity-50 cursor-pointer"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              <span>{pending ? "Claiming…" : "Claim +5"}</span>
+              <span>{pending ? "Claiming…" : "Claim +20"}</span>
             </button>
           </div>
 

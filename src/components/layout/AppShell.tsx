@@ -116,6 +116,8 @@ export function AppShell({
   const walletTotal = walletSnapshot
     ? walletSnapshot.ordinary +
       walletSnapshot.promotional +
+      (walletSnapshot.referral ?? 0) +
+      (walletSnapshot.dailyBonus ?? 0) +
       walletSnapshot.withdrawablePrize
     : null;
 

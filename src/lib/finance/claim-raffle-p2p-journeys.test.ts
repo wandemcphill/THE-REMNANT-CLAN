@@ -12,7 +12,7 @@ import {
 import {
   assertDailyClaimGrant,
   DAILY_CLAIM_CLASSIFICATION,
-  DAILY_PROMOTIONAL_CLAIM_AMOUNT,
+  DAILY_BONUS_CLAIM_AMOUNT,
   raffleSpendableTotal,
 } from "@/lib/finance/wallet-integrity";
 import { canEnterRaffle } from "@/lib/finance/wallet-rules";
@@ -22,26 +22,26 @@ import { canEnterRaffle } from "@/lib/finance/wallet-rules";
  * RPC happy+denial paths live in scripts/db/claim-raffle-p2p-journeys.test.mjs.
  */
 describe("TQ-10 claim journey contracts", () => {
-  it("pins the promotional grant to 5 TRC", () => {
-    expect(DAILY_PROMOTIONAL_CLAIM_AMOUNT).toBe(5);
-    expect(DAILY_CLAIM_CLASSIFICATION).toBe("promotional");
+  it("pins the daily grant to 20 non-withdrawable Daily Bonus TRC", () => {
+    expect(DAILY_BONUS_CLAIM_AMOUNT).toBe(20);
+    expect(DAILY_CLAIM_CLASSIFICATION).toBe("daily_bonus");
     expect(
-      assertDailyClaimGrant({ amount: 5, classification: "promotional" })
+      assertDailyClaimGrant({ amount: 20, classification: "daily_bonus" })
     ).toEqual({ ok: true });
   });
 
   it("rejects a claim response that would credit prize or a different amount", () => {
     expect(
-      assertDailyClaimGrant({ amount: 5, classification: "withdrawable_prize" }).ok
+      assertDailyClaimGrant({ amount: 20, classification: "withdrawable_prize" }).ok
     ).toBe(false);
-    expect(assertDailyClaimGrant({ amount: 10, classification: "promotional" }).ok).toBe(
+    expect(assertDailyClaimGrant({ amount: 10, classification: "daily_bonus" }).ok).toBe(
       false
     );
   });
 
-  it("treats an idempotent same-day replay as the same 5 TRC grant (no double credit)", () => {
-    const first = { amount: 5, classification: "promotional", idempotent: false };
-    const replay = { amount: 5, classification: "promotional", idempotent: true };
+  it("treats an idempotent same-day replay as the same 20 TRC Daily Bonus grant (no double credit)", () => {
+    const first = { amount: 20, classification: "daily_bonus", idempotent: false };
+    const replay = { amount: 20, classification: "daily_bonus", idempotent: true };
     expect(assertDailyClaimGrant(first).ok).toBe(true);
     expect(assertDailyClaimGrant(replay).ok).toBe(true);
     expect(replay.amount).toBe(first.amount);
@@ -81,6 +81,8 @@ describe("TQ-10 raffle member listing hygiene", () => {
     expect(canEnterRaffle("ordinary")).toBe(true);
     expect(canEnterRaffle("promotional")).toBe(true);
     expect(canEnterRaffle("withdrawable_prize")).toBe(false);
+    expect(canEnterRaffle("referral")).toBe(false);
+    expect(canEnterRaffle("daily_bonus")).toBe(false);
     expect(raffleSpendableTotal({ ordinary: 0, promotional: 0 })).toBe(0);
     expect(raffleSpendableTotal({ ordinary: 40, promotional: 5 })).toBe(45);
   });
