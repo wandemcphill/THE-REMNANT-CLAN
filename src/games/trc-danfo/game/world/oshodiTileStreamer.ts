@@ -59,9 +59,9 @@ export interface QualityStreamingConfig {
 }
 
 export const QUALITY_STREAMING_PRESETS: Record<'low' | 'medium' | 'high', QualityStreamingConfig> = {
-  low: { lod0RadiusM: 420, lod1RadiusM: 900, unloadRadiusM: 1150, maxConcurrentLoads: 1 },
-  medium: { lod0RadiusM: 700, lod1RadiusM: 1700, unloadRadiusM: 2100, maxConcurrentLoads: 2 },
-  high: { lod0RadiusM: 1050, lod1RadiusM: 2400, unloadRadiusM: 2900, maxConcurrentLoads: 3 },
+  low: { lod0RadiusM: 320, lod1RadiusM: 760, unloadRadiusM: 960, maxConcurrentLoads: 1 },
+  medium: { lod0RadiusM: 520, lod1RadiusM: 1250, unloadRadiusM: 1550, maxConcurrentLoads: 2 },
+  high: { lod0RadiusM: 880, lod1RadiusM: 2100, unloadRadiusM: 2550, maxConcurrentLoads: 3 },
 };
 
 export const V5_DISTRICT_LABELS: Record<string, string> = {
@@ -202,6 +202,53 @@ function resolveV5Material(
   meshName: string,
   v5: V5MaterialSet,
 ): { mat: THREE.Material; uvScale: number } | null {
+  // V9 Canonical Shared PBR Palette (zero flat untextured surfaces)
+  switch (matName) {
+    case 'TRC_V9_Asphalt': return { mat: v5.asphalt, uvScale: 0.08 };
+    case 'TRC_V9_Junction_Asphalt': return { mat: v5.junctionAsphalt, uvScale: 0.08 };
+    case 'TRC_V9_Lane_Marking': return { mat: v5.laneMarking, uvScale: 0.1 };
+    case 'TRC_V9_Sidewalk': return { mat: v5.sidewalk, uvScale: 0.12 };
+    case 'TRC_V9_Drainage': return { mat: v5.drainage, uvScale: 0.15 };
+    case 'TRC_V9_Laterite': return { mat: v5.lateriteGround, uvScale: 0.03 };
+    case 'TRC_V9_Compound_Concrete': return { mat: v5.landuseUrban, uvScale: 0.05 };
+    case 'TRC_V9_Grass': return { mat: v5.landuseGreen, uvScale: 0.04 };
+    case 'TRC_V9_Water': return { mat: v5.water, uvScale: 0.05 };
+    case 'TRC_V9_Concrete': return { mat: v5.flyoverConcrete, uvScale: 0.08 };
+    case 'TRC_V9_Wall_Cream': return { mat: v5.bldgResWarm, uvScale: 0.075 };
+    case 'TRC_V9_Wall_Ochre': return { mat: v5.wallOchre, uvScale: 0.075 };
+    case 'TRC_V9_Wall_Terracotta': return { mat: v5.wallTerracotta, uvScale: 0.075 };
+    case 'TRC_V9_Wall_Cool': return { mat: v5.bldgResCool, uvScale: 0.075 };
+    case 'TRC_V9_Wall_Mint': return { mat: v5.wallMint, uvScale: 0.075 };
+    case 'TRC_V9_Wall_Block': return { mat: v5.wallBlock, uvScale: 0.08 };
+    case 'TRC_V9_Roof_Zinc': return { mat: v5.roofZinc, uvScale: 0.12 };
+    case 'TRC_V9_Roof_Rust': return { mat: v5.roofRust, uvScale: 0.12 };
+    case 'TRC_V9_Roof_Red': return { mat: v5.roofRed, uvScale: 0.12 };
+    case 'TRC_V9_Roof_Blue': return { mat: v5.roofBlue, uvScale: 0.12 };
+    case 'TRC_V9_Roof_Green': return { mat: v5.roofGreen, uvScale: 0.12 };
+    case 'TRC_V9_Steel_Dark': return { mat: v5.steelDark, uvScale: 0.15 };
+    case 'TRC_V9_Glass_Tinted': return { mat: v5.glassTinted, uvScale: 0.12 };
+    case 'TRC_V9_Shop_Shutter': return { mat: v5.shopShutter, uvScale: 0.15 };
+    case 'TRC_V9_BRT_Yellow': return { mat: v5.brtYellow, uvScale: 0.1 };
+    case 'TRC_V9_BRT_Blue': return { mat: v5.brtBlue, uvScale: 0.1 };
+    case 'TRC_V9_Danfo_Orange': return { mat: v5.danfoOrange, uvScale: 0.1 };
+    case 'TRC_V9_Tarp_Red': return { mat: v5.tarpRed, uvScale: 0.12 };
+    case 'TRC_V9_Tarp_Blue': return { mat: v5.tarpBlue, uvScale: 0.12 };
+    case 'TRC_V9_Tarp_Green': return { mat: v5.tarpGreen, uvScale: 0.12 };
+    case 'TRC_V9_Tarp_Yellow': return { mat: v5.tarpYellow, uvScale: 0.12 };
+    case 'TRC_V9_Wood': return { mat: v5.wood, uvScale: 0.12 };
+    case 'TRC_V9_Foliage': return { mat: v5.foliage, uvScale: 0.15 };
+    case 'TRC_V9_Foliage_Deep': return { mat: v5.foliageDeep, uvScale: 0.15 };
+    case 'TRC_V9_Lamp_Glow': return { mat: v5.lampGlow, uvScale: 0.1 };
+    case 'TRC_V9_Tyre': return { mat: v5.tyre, uvScale: 0.2 };
+    case 'TRC_V9_Vehicle_Silver': return { mat: v5.vehicleSilver, uvScale: 0.15 };
+    case 'TRC_V9_Vehicle_White': return { mat: v5.vehicleWhite, uvScale: 0.15 };
+    case 'TRC_V9_Vehicle_Dark': return { mat: v5.vehicleDark, uvScale: 0.15 };
+    case 'TRC_V9_Sign_Dark': return { mat: v5.signDark, uvScale: 0.1 };
+    case 'TRC_V9_Skin': return { mat: v5.skin, uvScale: 0.2 };
+    case 'TRC_V9_Produce': return { mat: v5.produce, uvScale: 0.2 };
+    case 'TRC_V9_Tank_Blue': return { mat: v5.tankBlue, uvScale: 0.15 };
+    case 'TRC_V9_Term_Teal': return { mat: v5.termTeal, uvScale: 0.1 };
+  }
   if (matName.startsWith('TRC_Asphalt_') || matName === 'TRC_V6_Asphalt' || matName === 'TRC_V7_Asphalt_Dark' || matName === 'TRC_V7_Asphalt_Worn' || matName === 'TRC_V7_Flyover_Deck_Asphalt') return { mat: v5.asphalt, uvScale: 0.08 };
   if (matName === 'TRC_Junction_Surface_v3' || matName === 'TRC_V6_Junction_Asphalt') return { mat: v5.junctionAsphalt, uvScale: 0.08 };
   if (matName === 'TRC_Mat_Road_LaneMarking' || matName === 'TRC_V6_Lane_Marking') return { mat: v5.laneMarking, uvScale: 0.1 };
@@ -278,18 +325,14 @@ function mountOshodiTerminalArchitecture(
   const localTexs: THREE.Texture[] = [];
 
   const terminals = [
-    { name: 'OSHODI BRT TERMINAL 1', sub: 'IKORODU · MILE 12 · CMS', x: -19, z: 218, w: 94, rotY: 0 },
-    { name: 'OSHODI BRT TERMINAL 2', sub: 'AGEGE MOTOR RD · IKEJA · ABULE EGBA', x: -62, z: 118, w: 96, rotY: 0 },
-    { name: 'OSHODI BRT TERMINAL 3', sub: 'APAPA · CELE · FESTAC CORRIDOR', x: 144, z: 28, w: 92, rotY: 0 },
+    { name: 'OSHODI BRT TERMINAL 1', sub: 'IKORODU · MILE 12 · CMS', x: -18.7, z: 214.5, y: 8.6 },
+    { name: 'OSHODI BRT TERMINAL 2', sub: 'AGEGE MOTOR RD · IKEJA · ABULE EGBA', x: -62.9, z: 114.8, y: 8.2 },
+    { name: 'OSHODI BRT TERMINAL 3', sub: 'APAPA · CELE · FESTAC CORRIDOR', x: 144.4, z: 23.6, y: 8.4 },
   ];
 
-  const canopyGeo = new THREE.BoxGeometry(88, 0.45, 7.5);
-  const fasciaGeo = new THREE.BoxGeometry(88.2, 0.7, 0.4);
-  const pillarGeo = new THREE.CylinderGeometry(0.28, 0.34, 4.6, 8);
-  const roofTrussGeo = new THREE.BoxGeometry(82, 1.4, 3.2);
-  const signBoardGeo = new THREE.BoxGeometry(16, 3.4, 0.45);
+  const signBoardGeo = new THREE.BoxGeometry(8.6, 1.85, 0.32);
   const zebraGeo = new THREE.PlaneGeometry(1.1, 4.8);
-  geos.push(canopyGeo, fasciaGeo, pillarGeo, roofTrussGeo, signBoardGeo, zebraGeo);
+  geos.push(signBoardGeo, zebraGeo);
 
   const canopyMat = new THREE.MeshStandardMaterial({ color: 0x262c36, roughness: 0.55, metalness: 0.35 });
   const fasciaMat = new THREE.MeshStandardMaterial({ color: 0xf4b806, roughness: 0.42, metalness: 0.15 });
@@ -297,20 +340,19 @@ function mountOshodiTerminalArchitecture(
   localMats.push(canopyMat, fasciaMat, zebraMat);
 
   for (const t of terminals) {
-    // Illuminated BRT Terminal Gantry Sign (V8 Blender terminals provide their own articulated canopies, bays, and roofs;
-    // the legacy V5 floating truss bar at y=16.7 and duplicate canopy are removed to prevent visual obstruction.)
+    // Proportional BRT Terminal Fascia Sign mounted cleanly above loading bays (never blocking cameras)
     const signTex = makeTerminalSignTexture(t.name, t.sub);
     localTexs.push(signTex);
     const signMat = new THREE.MeshStandardMaterial({
       map: signTex,
       emissive: 0xffffff,
       emissiveMap: signTex,
-      emissiveIntensity: 0.35,
-      roughness: 0.35,
+      emissiveIntensity: 0.28,
+      roughness: 0.38,
     });
     localMats.push(signMat);
     const sign = new THREE.Mesh(signBoardGeo, signMat);
-    sign.position.set(t.x, 7.2, t.z - 6.8);
+    sign.position.set(t.x, t.y, t.z);
     group.add(sign);
   }
 
@@ -509,8 +551,8 @@ export function createOshodiTileStreamer(scene: THREE.Scene, mats?: MaterialLibr
   async function init(): Promise<void> {
     try {
       const [mRes, nRes] = await Promise.all([
-        fetch('/assets/world/oshodi_v8/oshodi_v8_streaming_manifest.json'),
-        fetch('/assets/world/oshodi_v8/oshodi_v8_nav.json'),
+        fetch('/assets/world/oshodi_v9/oshodi_v9_streaming_manifest.json'),
+        fetch('/assets/world/oshodi_v9/oshodi_v9_nav.json'),
       ]);
       if (!mRes.ok || disposed) return;
       manifest = (await mRes.json()) as StreamingManifest;

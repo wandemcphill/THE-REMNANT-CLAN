@@ -1,0 +1,428 @@
+{
+  "version": "v9",
+  "crs": "EPSG:32631",
+  "localOriginUtm": [
+    538848.912,
+    724818.808
+  ],
+  "terminals": [
+    {
+      "id": "oshodi_t1",
+      "name": "Oshodi Interchange Terminal 1",
+      "district": "oshodi_interchange",
+      "x": -39.03,
+      "y": 0.0,
+      "z": 264.32
+    },
+    {
+      "id": "oshodi_t2",
+      "name": "Oshodi Interchange Terminal 2",
+      "district": "oshodi_interchange",
+      "x": -69.94,
+      "y": 0.0,
+      "z": 166.73
+    },
+    {
+      "id": "oshodi_t3",
+      "name": "Oshodi Interchange Terminal 3",
+      "district": "oshodi_interchange",
+      "x": 155.55,
+      "y": 0.0,
+      "z": 63.69
+    }
+  ],
+  "busStops": [
+    {
+      "id": "stop_1",
+      "name": "BRT Palmgrove",
+      "district": "oshodi_surrounds",
+      "x": 1770.96,
+      "y": 0.0,
+      "z": 1709.4
+    },
+    {
+      "id": "stop_2",
+      "name": "BRT Obanikoro",
+      "district": "oshodi_surrounds",
+      "x": 1788.66,
+      "y": 0.0,
+      "z": 1181.56
+    },
+    {
+      "id": "stop_3",
+      "name": "BRT Ketu",
+      "district": "agege_motor_road",
+      "x": 3868.36,
+      "y": 0.0,
+      "z": -4548.85
+    },
+    {
+      "id": "stop_4",
+      "name": "Mile 12 Bus Stop",
+      "district": "agege_motor_road",
+      "x": 5346.58,
+      "y": 0.0,
+      "z": -5363.15
+    },
+    {
+      "id": "stop_5",
+      "name": "Stop over bus stop",
+      "district": "apapa_oshodi",
+      "x": -2899.11,
+      "y": 0.0,
+      "z": 382.32
+    },
+    {
+      "id": "stop_6",
+      "name": "Ajao Estate main entrance",
+      "district": "apapa_oshodi",
+      "x": -2496.4,
+      "y": 0.0,
+      "z": 560.5
+    },
+    {
+      "id": "stop_7",
+      "name": "Junction bus stop",
+      "district": "apapa_oshodi",
+      "x": -2458.97,
+      "y": 0.0,
+      "z": 576.23
+    },
+    {
+      "id": "stop_8",
+      "name": "Ikeja City Mall",
+      "district": "agege_motor_road",
+      "x": 643.22,
+      "y": 0.0,
+      "z": -6428.99
+    },
+    {
+      "id": "stop_9",
+      "name": "Ikeja City Mall",
+      "district": "agege_motor_road",
+      "x": 603.02,
+      "y": 0.0,
+      "z": -6426.2
+    },
+    {
+      "id": "stop_10",
+      "name": "Mile 12 Bus Stop",
+      "district": "agege_motor_road",
+      "x": 5582.12,
+      "y": 0.0,
+      "z": -5226.55
+    },
+    {
+      "id": "stop_11",
+      "name": "Oshodi Corridor Stop 11",
+      "district": "agege_motor_road",
+      "x": 3783.51,
+      "y": 0.0,
+      "z": -4382.49
+    },
+    {
+      "id": "stop_12",
+      "name": "Oshodi Corridor Stop 12",
+      "district": "agege_motor_road",
+      "x": 3020.59,
+      "y": 0.0,
+      "z": -3335.6
+    },
+    {
+      "id": "stop_13",
+      "name": "Oshodi Corridor Stop 13",
+      "district": "agege_motor_road",
+      "x": 2990.64,
+      "y": 0.0,
+      "z": -3333.22
+    },
+    {
+      "id": "stop_14",
+      "name": "Oshodi Corridor Stop 14",
+      "district": "agege_motor_road",
+      "x": 3747.87,
+      "y": 0.0,
+      "z": -4370.32
+    },
+    {
+      "id": "stop_15",
+      "name": "Oshodi Corridor Stop 15",
+      "district": "agege_motor_road",
+      "x": -634.41,
+      "y": 0.0,
+      "z": -1482.65
+    },
+    {
+      "id": "stop_16",
+      "name": "Oshodi Corridor Stop 16",
+      "district": "ikeja",
+      "x": -858.21,
+      "y": 0.0,
+      "z": -2037.33
+    },
+    {
+      "id": "stop_17",
+      "name": "Oshodi Corridor Stop 17",
+      "district": "ikeja",
+      "x": -1037.02,
+      "y": 0.0,
+      "z": -2469.65
+    },
+    {
+      "id": "stop_18",
+      "name": "Oshodi Corridor Stop 18",
+      "district": "ikeja",
+      "x": -1381.25,
+      "y": 0.0,
+      "z": -3322.26
+    },
+    {
+      "id": "stop_19",
+      "name": "BRT Ketu",
+      "district": "agege_motor_road",
+      "x": 3907.65,
+      "y": 0.0,
+      "z": -4513.18
+    },
+    {
+      "id": "stop_20",
+      "name": "Oshodi Corridor Stop 20",
+      "district": "agege_motor_road",
+      "x": 1447.81,
+      "y": 0.0,
+      "z": -6714.79
+    },
+    {
+      "id": "stop_21",
+      "name": "Oshodi Corridor Stop 21",
+      "district": "agege_motor_road",
+      "x": 1481.48,
+      "y": 0.0,
+      "z": -6721.01
+    },
+    {
+      "id": "stop_22",
+      "name": "Oshodi Corridor Stop 22",
+      "district": "agege_motor_road",
+      "x": 1538.86,
+      "y": 0.0,
+      "z": -6594.68
+    },
+    {
+      "id": "stop_23",
+      "name": "Oshodi Corridor Stop 23",
+      "district": "agege_motor_road",
+      "x": 1583.44,
+      "y": 0.0,
+      "z": -6607.98
+    },
+    {
+      "id": "stop_24",
+      "name": "Oshodi Corridor Stop 24",
+      "district": "oshodi_surrounds",
+      "x": 1736.75,
+      "y": 0.0,
+      "z": -131.04
+    },
+    {
+      "id": "stop_25",
+      "name": "Anthony Bus Stop",
+      "district": "oshodi_surrounds",
+      "x": 1719.63,
+      "y": 0.0,
+      "z": -191.33
+    },
+    {
+      "id": "stop_26",
+      "name": "Anthony Bus Stop",
+      "district": "oshodi_surrounds",
+      "x": 1696.07,
+      "y": 0.0,
+      "z": 21.08
+    },
+    {
+      "id": "stop_27",
+      "name": "Maryland Bus Stop",
+      "district": "agege_motor_road",
+      "x": 2033.1,
+      "y": 0.0,
+      "z": -1964.28
+    },
+    {
+      "id": "stop_28",
+      "name": "Maryland Bus Stop",
+      "district": "agege_motor_road",
+      "x": 1940.35,
+      "y": 0.0,
+      "z": -1883.0
+    },
+    {
+      "id": "stop_29",
+      "name": "Barracks",
+      "district": "agege_motor_road",
+      "x": 1020.91,
+      "y": 0.0,
+      "z": -6718.89
+    },
+    {
+      "id": "stop_30",
+      "name": "Agege",
+      "district": "ikeja",
+      "x": -2801.78,
+      "y": 0.0,
+      "z": -6875.09
+    },
+    {
+      "id": "stop_31",
+      "name": "Agege",
+      "district": "ikeja",
+      "x": -2788.79,
+      "y": 0.0,
+      "z": -6879.57
+    },
+    {
+      "id": "stop_32",
+      "name": "Oshodi Corridor Stop 32",
+      "district": "oshodi_interchange",
+      "x": 100.12,
+      "y": 0.0,
+      "z": 102.7
+    },
+    {
+      "id": "stop_33",
+      "name": "Oshodi Corridor Stop 33",
+      "district": "oshodi_interchange",
+      "x": -16.48,
+      "y": 0.0,
+      "z": 153.96
+    },
+    {
+      "id": "stop_34",
+      "name": "Oshodi Corridor Stop 34",
+      "district": "oshodi_interchange",
+      "x": -22.84,
+      "y": 0.0,
+      "z": 176.22
+    },
+    {
+      "id": "stop_35",
+      "name": "Oshodi Corridor Stop 35",
+      "district": "oshodi_interchange",
+      "x": -2.01,
+      "y": 0.0,
+      "z": 224.38
+    },
+    {
+      "id": "stop_36",
+      "name": "Oshodi Corridor Stop 36",
+      "district": "oshodi_interchange",
+      "x": 96.73,
+      "y": 0.0,
+      "z": 78.65
+    },
+    {
+      "id": "stop_37",
+      "name": "Oshodi Corridor Stop 37",
+      "district": "oshodi_interchange",
+      "x": -25.31,
+      "y": 0.0,
+      "z": 135.01
+    },
+    {
+      "id": "stop_38",
+      "name": "Oshodi Corridor Stop 38",
+      "district": "oshodi_interchange",
+      "x": 12.68,
+      "y": 0.0,
+      "z": 223.2
+    },
+    {
+      "id": "stop_39",
+      "name": "Ikeja Along",
+      "district": "ikeja",
+      "x": -1868.23,
+      "y": 0.0,
+      "z": -4578.58
+    },
+    {
+      "id": "stop_40",
+      "name": "Oshodi Corridor Stop 40",
+      "district": "oshodi_interchange",
+      "x": -164.26,
+      "y": 0.0,
+      "z": -322.43
+    },
+    {
+      "id": "stop_41",
+      "name": "Oshodi Corridor Stop 41",
+      "district": "oshodi_interchange",
+      "x": -191.04,
+      "y": 0.0,
+      "z": -411.28
+    },
+    {
+      "id": "stop_42",
+      "name": "Oshodi Corridor Stop 42",
+      "district": "oshodi_interchange",
+      "x": -155.15,
+      "y": 0.0,
+      "z": -314.73
+    },
+    {
+      "id": "stop_43",
+      "name": "Agege",
+      "district": "ikeja",
+      "x": -2794.01,
+      "y": 0.0,
+      "z": -6874.73
+    },
+    {
+      "id": "stop_44",
+      "name": "Oshodi",
+      "district": "oshodi_interchange",
+      "x": -3.15,
+      "y": 0.0,
+      "z": 1.25
+    },
+    {
+      "id": "stop_45",
+      "name": "Oshodi",
+      "district": "oshodi_interchange",
+      "x": 2.47,
+      "y": 0.0,
+      "z": -0.62
+    },
+    {
+      "id": "stop_46",
+      "name": "Oshodi",
+      "district": "oshodi_interchange",
+      "x": 0.0,
+      "y": 0.0,
+      "z": -0.0
+    },
+    {
+      "id": "stop_47",
+      "name": "Ikeja",
+      "district": "ikeja",
+      "x": -1557.11,
+      "y": 0.0,
+      "z": -3830.02
+    },
+    {
+      "id": "stop_48",
+      "name": "Ikeja",
+      "district": "ikeja",
+      "x": -1554.67,
+      "y": 0.0,
+      "z": -3831.01
+    },
+    {
+      "id": "stop_49",
+      "name": "Ikeja",
+      "district": "ikeja",
+      "x": -1559.77,
+      "y": 0.0,
+      "z": -3828.98
+    }
+  ]
+}

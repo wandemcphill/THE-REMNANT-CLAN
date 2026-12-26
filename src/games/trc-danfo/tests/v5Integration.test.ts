@@ -107,6 +107,40 @@ describe('TRC Danfo V5 Lagos World Integration', () => {
     expect(nav.busStops.length).toBe(49);
   });
 
+  it('ships valid Oshodi V9 manifest, matching nav version, decimated LOD1 tiles, and GLB assets on disk', () => {
+    const v9Dir = path.resolve(process.cwd(), 'public/assets/world/oshodi_v9');
+    const manifestPath = path.join(v9Dir, 'oshodi_v9_streaming_manifest.json');
+    const navPath = path.join(v9Dir, 'oshodi_v9_nav.json');
+    const basePath = path.join(v9Dir, 'oshodi_core_base_v9.glb');
+
+    expect(fs.existsSync(manifestPath)).toBe(true);
+    expect(fs.existsSync(navPath)).toBe(true);
+    expect(fs.existsSync(basePath)).toBe(true);
+
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as StreamingManifest;
+    const nav = JSON.parse(fs.readFileSync(navPath, 'utf8')) as V5NavData & { version?: string };
+
+    expect(manifest.version).toBe('v9');
+    expect(nav.version).toBe('v9');
+    expect(manifest.crs).toBe('EPSG:32631');
+    expect(manifest.localOriginUtm).toEqual([538848.912, 724818.808]);
+    expect(manifest.tiles.length).toBe(115);
+    expect(nav.terminals.length).toBe(3);
+    expect(nav.busStops.length).toBe(49);
+
+    let lod0Total = 0;
+    let lod1Total = 0;
+    for (const tile of manifest.tiles) {
+      lod0Total += tile.lod0Tris;
+      lod1Total += tile.lod1Tris;
+      const lod0Disk = path.join(process.cwd(), 'public', tile.lod0Url);
+      const lod1Disk = path.join(process.cwd(), 'public', tile.lod1Url ?? '');
+      expect(fs.existsSync(lod0Disk)).toBe(true);
+      expect(fs.existsSync(lod1Disk)).toBe(true);
+    }
+    expect(lod1Total).toBeLessThan(lod0Total * 0.55);
+  });
+
   it('selects LOD0, LOD1, and unload states by distance and quality preset', () => {
     const tile = {
       id: '0_0',
@@ -121,9 +155,9 @@ describe('TRC Danfo V5 Lagos World Integration', () => {
     };
 
     expect(selectTileState(tile, 200, -200, QUALITY_STREAMING_PRESETS.medium)).toBe('lod0');
-    expect(selectTileState(tile, 2600, -500, QUALITY_STREAMING_PRESETS.medium)).toBe('lod1');
-    expect(selectTileState(tile, 4500, -500, QUALITY_STREAMING_PRESETS.medium)).toBe('unload');
-    expect(selectTileState(tile, 2800, -500, QUALITY_STREAMING_PRESETS.low)).toBe('unload');
+    expect(selectTileState(tile, 2000, -500, QUALITY_STREAMING_PRESETS.medium)).toBe('lod1');
+    expect(selectTileState(tile, 2800, -500, QUALITY_STREAMING_PRESETS.medium)).toBe('unload');
+    expect(selectTileState(tile, 2000, -500, QUALITY_STREAMING_PRESETS.low)).toBe('unload');
   });
 
   it('classifies V5 Lagos districts accurately in Three.js coordinates', () => {

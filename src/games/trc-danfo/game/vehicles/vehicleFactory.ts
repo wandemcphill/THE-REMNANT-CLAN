@@ -447,12 +447,35 @@ function buildMinibusChassis(
   bodyGroup.add(roof);
 
   if (isDanfo) {
-    // Classic Lagos Danfo roof ventilation scoop & black rail
+    // Classic Lagos Danfo roof ventilation scoop, black rail & readable destination route board
     const railL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, length * 0.75), mats.darkChassis);
     railL.position.set(-width * 0.4, roofY + 0.11, -0.1);
     const railR = railL.clone();
     railR.position.x = width * 0.4;
-    bodyGroup.add(railL, railR);
+    const routeBoardCanvas = document.createElement('canvas');
+    routeBoardCanvas.width = 512;
+    routeBoardCanvas.height = 96;
+    const rbCtx = routeBoardCanvas.getContext('2d');
+    if (rbCtx) {
+      rbCtx.fillStyle = '#141820';
+      rbCtx.fillRect(0, 0, 512, 96);
+      rbCtx.fillStyle = '#f4b806';
+      rbCtx.fillRect(0, 0, 512, 10);
+      rbCtx.fillRect(0, 86, 512, 10);
+      rbCtx.fillStyle = '#f8fafc';
+      rbCtx.font = '800 36px "Barlow Condensed", sans-serif';
+      rbCtx.textAlign = 'center';
+      rbCtx.fillText('OSHODI · IKEJA · AGEGE', 256, 60);
+    }
+    const rbTex = new THREE.CanvasTexture(routeBoardCanvas);
+    rbTex.colorSpace = THREE.SRGBColorSpace;
+    const rbMat = new THREE.MeshStandardMaterial({ map: rbTex, roughness: 0.4 });
+    const frontRouteBoard = new THREE.Mesh(new THREE.BoxGeometry(width * 0.72, 0.24, 0.08), rbMat);
+    frontRouteBoard.position.set(0, roofY + 0.02, length * 0.48 + 0.02);
+    const rearRouteBoard = frontRouteBoard.clone();
+    rearRouteBoard.position.z = -length * 0.48 - 0.02;
+    rearRouteBoard.rotation.y = Math.PI;
+    bodyGroup.add(railL, railR, frontRouteBoard, rearRouteBoard);
   } else if (isTransit) {
     const acPod = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.24, 2.8), mats.koropeWhite);
     acPod.position.set(0, roofY + 0.18, 0.4);
