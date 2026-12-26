@@ -85,6 +85,37 @@ export interface TrafficAgent {
   laneDirection?: 1 | -1;
   laneOffsetM?: number;
   laneSpeedMps?: number;
+  laneIndex?: number;
+  targetLaneOffsetM?: number;
+  isOvertaking?: boolean;
+  turningSignal?: 'left' | 'right' | 'hazard' | 'none';
+  hazardActive?: boolean;
+}
+
+/**
+ * Pure helper: determines whether a pedestrian preparing to cross a mapped zebra
+ * crossing should wait on the kerb because an active vehicle is approaching too close.
+ */
+export function shouldPedestrianWaitAtCrossing(
+  pedX: number,
+  pedZ: number,
+  traffic: readonly Pick<TrafficAgent, 'x' | 'z' | 'heading' | 'speedMps'>[],
+  safeStopDistanceM = 11.5,
+): boolean {
+  for (let i = 0; i < traffic.length; i++) {
+    const v = traffic[i];
+    if (Math.abs(v.speedMps) < 1.5) continue;
+    const dx = pedX - v.x;
+    const dz = pedZ - v.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist > safeStopDistanceM) continue;
+    const fwdX = Math.sin(v.heading);
+    const fwdZ = Math.cos(v.heading);
+    const ahead = fwdX * dx + fwdZ * dz;
+    const lat = Math.abs(-fwdZ * dx + fwdX * dz);
+    if (ahead > -1.0 && lat < 3.6) return true;
+  }
+  return false;
 }
 
 export interface MappedLaneAssignmentResult {
@@ -133,7 +164,7 @@ export function assignAgentToMappedLane(params: {
   const baseSegments = segments.filter((s) => s.points.length >= 2 && !s.isUnderpass);
   if (baseSegments.length === 0) return null;
 
-  const disallowMotorway = kind === 'keke' || kind === 'bicycle';
+  const disallowMotorway = kind === 'keke' || kind === 'bicycle' || kind === 'okada';
   const eligible = baseSegments.filter((s) => !(disallowMotorway && s.roadClass === 'motorway'));
   const pool = eligible.length > 0 ? eligible : baseSegments;
 
@@ -251,10 +282,23 @@ export function stepMappedLaneTrafficAgent(params: {
 
   let seg = laneSegmentsById.get(agent.laneSegId)!;
   let laneDirection: 1 | -1 = seg.oneWay ? 1 : (agent.laneDirection ?? 1);
+  let laneIndex = agent.laneIndex ?? 0;
   let laneOffsetM =
-    agent.laneOffsetM ?? getRightHandLaneOffset(seg, laneDirection, 0);
+    agent.laneOffsetM ?? getRightHandLaneOffset(seg, laneDirection, laneIndex);
   let ptIdx = Math.max(0, Math.min(seg.points.length - 2, agent.lanePointIdx ?? 0));
   let ptT = Math.max(0, Math.min(1, agent.laneT ?? 0));
+
+  // Breakdown hazard state: pull slowly to outer right-hand kerb and activate hazards
+  if (agent.isBrokenDown) {
+    agent.hazardActive = true;
+    agent.turningSignal = 'hazard';
+    const kerbTarget = (seg.oneWay ? 1 : laneDirection) * Math.max(1.2, seg.widthM * 0.5 - 1.35);
+    agent.targetLaneOffsetM = kerbTarget;
+    laneOffsetM += (kerbTarget - laneOffsetM) * Math.min(1, 1.4 * dt);
+    agent.laneOffsetM = laneOffsetM;
+  } else {
+    agent.hazardActive = false;
+  }
 
   const currPose = evaluateMappedLanePose(seg, ptIdx, ptT, laneDirection, laneOffsetM);
   const sLen = currPose.subSegmentLengthM;
@@ -291,12 +335,14 @@ export function stepMappedLaneTrafficAgent(params: {
     }
   }
 
-  // 3. AI-to-AI safe following distance (same lane corridor only; never deadlock on opposite-lane traffic)
+  // 3. AI-to-AI safe following distance + smooth multi-lane overtaking on wide carriageways
   const aFwdX = Math.sin(agent.heading);
   const aFwdZ = Math.cos(agent.heading);
   const aRightX = -aFwdZ;
   const aRightZ = aFwdX;
   let emergencyStop = false;
+  const sameDirLaneCount = seg.oneWay ? seg.laneCount : Math.max(1, Math.floor(seg.laneCount / 2));
+  let blockedBySlowLead = false;
   if (targetSpeed > 0) {
     for (let j = 0; j < allTraffic.length; j++) {
       const other = allTraffic[j];
@@ -304,16 +350,61 @@ export function stepMappedLaneTrafficAgent(params: {
       const odx = other.x - agent.x;
       const odz = other.z - agent.z;
       const od = Math.hypot(odx, odz);
-      if (od < 9.5) {
+      if (od < 11.5) {
         const oFwd = aFwdX * odx + aFwdZ * odz;
         const oLat = Math.abs(aRightX * odx + aRightZ * odz);
         if (oFwd > 0 && oLat < 2.2) {
           const otherSpeed = other.laneSpeedMps ?? other.speedMps;
-          targetSpeed = Math.min(targetSpeed, otherSpeed * 0.85);
-          if (od < 6.2) targetSpeed = 0;
-          if (oFwd < 4.5) emergencyStop = true;
+          blockedBySlowLead = Boolean(other.isBrokenDown) || otherSpeed < agent.maxSpeedMps * 0.65;
+          if (blockedBySlowLead && sameDirLaneCount >= 2 && !agent.isBrokenDown && !agent.isOvertaking) {
+            const altLane = laneIndex === 0 ? 1 : 0;
+            const altOffset = getRightHandLaneOffset(seg, laneDirection, altLane);
+            const deltaLat = altOffset - laneOffsetM;
+            // Verify adjacent lane is safely clear before smoothly changing lanes
+            let laneClear = true;
+            for (let k = 0; k < allTraffic.length; k++) {
+              const cand = allTraffic[k];
+              if (cand.id === agent.id || cand.id === other.id) continue;
+              const cdx = cand.x - agent.x;
+              const cdz = cand.z - agent.z;
+              const cFwd = aFwdX * cdx + aFwdZ * cdz;
+              const cLat = aRightX * cdx + aRightZ * cdz;
+              if (Math.abs(cFwd) < 9.5 && Math.abs(cLat - deltaLat) < 2.2) {
+                laneClear = false;
+                break;
+              }
+            }
+            if (laneClear) {
+              laneIndex = altLane;
+              agent.targetLaneOffsetM = altOffset;
+              agent.isOvertaking = true;
+              agent.turningSignal = deltaLat > 0 ? 'right' : 'left';
+            }
+          }
+          if (!agent.isOvertaking || od < 6.8) {
+            targetSpeed = Math.min(targetSpeed, otherSpeed * 0.85);
+            if (od < 6.2) targetSpeed = 0;
+            if (oFwd < 4.5) emergencyStop = true;
+          }
           break;
         }
+      }
+    }
+  }
+
+  // Smooth lateral lane-offset blend (zero teleportation!)
+  const desiredOffset =
+    agent.targetLaneOffsetM ?? getRightHandLaneOffset(seg, laneDirection, laneIndex);
+  if (!agent.isBrokenDown) {
+    const offDiff = desiredOffset - laneOffsetM;
+    if (Math.abs(offDiff) > 0.04) {
+      laneOffsetM += Math.sign(offDiff) * Math.min(Math.abs(offDiff), 2.4 * dt);
+    } else {
+      laneOffsetM = desiredOffset;
+      if (!blockedBySlowLead) {
+        agent.isOvertaking = false;
+        agent.turningSignal =
+          ptIdx >= seg.points.length - 2 && ptT > 0.72 ? 'right' : 'none';
       }
     }
   }
@@ -345,7 +436,7 @@ export function stepMappedLaneTrafficAgent(params: {
   agent.speedMps = nextSpeed;
 
   const deltaT = (nextSpeed * dt) / sLen;
-  const disallowMotorway = agent.kind === 'keke' || agent.kind === 'bicycle';
+  const disallowMotorway = agent.kind === 'keke' || agent.kind === 'bicycle' || agent.kind === 'okada';
 
   if (laneDirection === 1) {
     ptT += deltaT;
@@ -401,6 +492,7 @@ export function stepMappedLaneTrafficAgent(params: {
   }
 
   agent.laneDirection = laneDirection;
+  agent.laneIndex = laneIndex;
   agent.laneOffsetM = laneOffsetM;
   agent.lanePointIdx = ptIdx;
   agent.laneT = ptT;
