@@ -92,6 +92,16 @@ import {
   turnInstructionForStep,
 } from '../roads/roadGraph';
 import {
+  clampVehicleToRoadBoundary,
+  type RealLaneNetworkData,
+  type RealRoadLaneSegment,
+} from '../roads/laneNetwork';
+import {
+  evaluatePedestrianHazard,
+  resolveSweptVehicleCollision,
+  type DynamicCircleObstacle,
+} from '../vehicles/collisionSystem';
+import {
   createTrafficAndPedestrianSystem,
   type CharterWalkerSpec,
   type TrafficAndPedestrianSystem,
@@ -288,6 +298,11 @@ export class LagosEngineController {
   private lastKekeBridgeSec = -99;
   private lastAgberoAlertSec = -99;
   private lastLowFuelBeepSec = -99;
+  private laneSegments: RealRoadLaneSegment[] = [];
+  private lastBoundaryAlertSec = -99;
+  private lastPedHazardAlertSec = -99;
+  private pedestrianHazardActive = false;
+  private onDrivableRoad = true;
 
   // Input state
   private heldKeys = new Set<string>();
@@ -392,6 +407,7 @@ export class LagosEngineController {
     this.world = buildLagosWorld(this.scene, this.mats, this.isSoftwareGl);
     this.oshodiStreamer = createOshodiTileStreamer(this.scene, this.mats);
     void this.oshodiStreamer.init();
+    void this.initRealLaneNetwork();
     this.trafficSys = createTrafficAndPedestrianSystem(this.scene, this.mats, this.isSoftwareGl);
     this.billboards = createBillboardSystem(
       this.scene,
@@ -906,6 +922,22 @@ export class LagosEngineController {
    * Loads the verified bundled Mixamo FBX character & 16 animations once and upgrades
    * Player Driver, Conductor, Seated Passengers, Bus-Stop Commuters, Mechanics & Traders live.
    */
+  /**
+   * Loads the exported real V9 Oshodi road-and-lane network (EPSG:32631 local coords).
+   * Non-fatal if missing during isolated unit tests.
+   */
+  private async initRealLaneNetwork() {
+    try {
+      const resp = await fetch('/assets/world/oshodi_v9/oshodi_v9_lanes.json');
+      if (!resp.ok) return;
+      const data = (await resp.json()) as RealLaneNetworkData;
+      if (this.disposed || !Array.isArray(data?.segments)) return;
+      this.laneSegments = data.segments;
+    } catch {
+      // Non-fatal fallback to existing roadGraph
+    }
+  }
+
   private async initBundledMixamoAssets() {
     const lib = await loadBundledMixamoLibrary();
     if (!lib || this.disposed) return;
@@ -1825,6 +1857,26 @@ export class LagosEngineController {
         }
 
         const edgeDefect = getEdgeConditionImpact(loc.nearestEdge.id, this.roadDefects);
+        const classDims = VEHICLE_SPECS[veh.classId].dimensions;
+        // Gather nearby pedestrians (non-seated) for forward safety corridor scan
+        const nearbyPeds: { id: string; x: number; z: number }[] = [];
+        for (const p of this.trafficSys.worldPassengers) {
+          if (p.state === 'seated') continue;
+          if (Math.abs(p.x - this.physics.x) < 28 && Math.abs(p.z - this.physics.z) < 28) {
+            nearbyPeds.push({ id: p.id, x: p.x, z: p.z });
+          }
+        }
+        const pedHazard = evaluatePedestrianHazard({
+          x: this.physics.x,
+          z: this.physics.z,
+          heading: this.physics.heading,
+          speedMps: this.physics.speedMps,
+          vehicleWidthM: classDims.width,
+          vehicleLengthM: classDims.length,
+          pedestrians: nearbyPeds,
+        });
+        this.pedestrianHazardActive = pedHazard.mustSlow || pedHazard.mustStop;
+
         let effThrottle = throttleKey;
         let effBrake = brakeKey;
         let effSteer = steerVal;
@@ -1843,6 +1895,10 @@ export class LagosEngineController {
             effBrake = 1;
             effSteer = 0;
             this.autoDriveStoppedReason = 'Flood closure ahead — replan route';
+          } else if (pedHazard.mustStop) {
+            effThrottle = 0;
+            effBrake = 1;
+            this.autoDriveStoppedReason = `Yielding — pedestrian ${pedHazard.nearestDistanceM}m ahead`;
           } else {
             // Check traffic lights & lead traffic ahead
             const nearNode = loc.nearestNode;
@@ -1894,11 +1950,21 @@ export class LagosEngineController {
               while (diff > Math.PI) diff -= Math.PI * 2;
               while (diff < -Math.PI) diff += Math.PI * 2;
               effSteer = Math.max(-1, Math.min(1, diff * 1.8));
-              const speedCapKmh = this.autoDriveTargetSpeedKmh * Math.max(0.35, edgeDefect.speedMultiplier);
+              const pedSlowFactor = pedHazard.mustSlow ? 0.52 : 1;
+              const speedCapKmh =
+                this.autoDriveTargetSpeedKmh * Math.max(0.35, edgeDefect.speedMultiplier) * pedSlowFactor;
               const currKmh = Math.abs(this.physics.speedMps) * 3.6;
               effThrottle = currKmh < speedCapKmh - 2 ? 0.72 : 0;
               effBrake = currKmh > speedCapKmh + 3 ? 0.55 : 0;
             }
+          }
+        } else if (pedHazard.mustStop && Math.abs(this.physics.speedMps) > 5.5) {
+          // Self-Drive pedestrian safety assist: warn & gently scrub excessive speed
+          effThrottle = 0;
+          effBrake = Math.max(effBrake, 0.55);
+          if (this.elapsedSec - this.lastPedHazardAlertSec > 6) {
+            this.lastPedHazardAlertSec = this.elapsedSec;
+            this.sayConductor(`Watch out! Pedestrian crossing ${pedHazard.nearestDistanceM}m ahead!`);
           }
         }
 
@@ -1913,6 +1979,8 @@ export class LagosEngineController {
           });
         }
 
+        const prevX = this.physics.x;
+        const prevZ = this.physics.z;
         this.physics = stepVehiclePhysics({
           state: this.physics,
           input: { throttle: effThrottle, brake: effBrake, steer: effSteer, handbrake: effHandbrake },
@@ -1929,6 +1997,75 @@ export class LagosEngineController {
           dt: simDt,
           installedUpgrades: veh.installedUpgrades,
         });
+
+        // Continuous swept collision check against static boxes + dynamic traffic + pedestrians
+        const dynamicObs: DynamicCircleObstacle[] = [];
+        for (const ai of this.trafficSys.traffic) {
+          if (Math.abs(ai.x - this.physics.x) < 22 && Math.abs(ai.z - this.physics.z) < 22) {
+            dynamicObs.push({
+              id: ai.id,
+              x: ai.x,
+              z: ai.z,
+              radius: ai.kind === 'bus' ? 2.15 : ai.kind === 'keke' ? 1.15 : 1.55,
+              kind: 'vehicle',
+            });
+          }
+        }
+        for (const p of nearbyPeds) {
+          dynamicObs.push({
+            id: p.id,
+            x: p.x,
+            z: p.z,
+            radius: 0.42,
+            kind: 'pedestrian',
+          });
+        }
+        const swept = resolveSweptVehicleCollision({
+          fromX: prevX,
+          fromZ: prevZ,
+          toX: this.physics.x,
+          toZ: this.physics.z,
+          heading: this.physics.heading,
+          speedMps: this.physics.speedMps,
+          halfWidth: classDims.width * 0.5,
+          halfLength: classDims.length * 0.5,
+          staticBoxes: this.world.obstacles,
+          dynamicObs,
+        });
+        if (swept.collided) {
+          this.physics.x = swept.x;
+          this.physics.z = swept.z;
+          this.physics.speedMps *= -0.18;
+          this.physics.collidedThisStep = true;
+          this.physics.collisionImpact = Math.max(this.physics.collisionImpact, swept.impactSpeedMps);
+          this.physics.wearDelta += swept.hitKind === 'pedestrian' ? 0.5 : Math.min(3.5, swept.impactSpeedMps * 0.25);
+        }
+
+        // Enforce real V9 drivable carriageway bounds inside Oshodi playable extract
+        if (
+          this.laneSegments.length > 0 &&
+          Math.abs(this.physics.x) <= 360 &&
+          Math.abs(this.physics.z) <= 360
+        ) {
+          const clampRes = clampVehicleToRoadBoundary(
+            this.physics.x,
+            this.physics.z,
+            classDims.width * 0.5,
+            this.laneSegments,
+          );
+          this.onDrivableRoad = clampRes.onRoad;
+          if (clampRes.clamped) {
+            this.physics.x = clampRes.x;
+            this.physics.z = clampRes.z;
+            this.physics.speedMps *= clampRes.speedFactor;
+            if (this.elapsedSec - this.lastBoundaryAlertSec > 7) {
+              this.lastBoundaryAlertSec = this.elapsedSec;
+              this.sayConductor('Keep inside the carriageway — no driving on pavement or market aisles!');
+            }
+          }
+        } else {
+          this.onDrivableRoad = true;
+        }
 
         const kekeEscape =
           veh.classId === 'keke_napep'
