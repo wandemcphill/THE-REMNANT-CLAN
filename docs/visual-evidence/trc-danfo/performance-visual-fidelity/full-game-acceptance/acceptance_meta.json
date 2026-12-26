@@ -1,0 +1,62 @@
+{
+  "timestamp": "2026-12-26T11:25:38.415Z",
+  "qaUserId": "1a95d4b4-36dd-4a52-b747-b6750b4e4c94",
+  "loadTimeMs": 26679,
+  "v9ManifestOk": true,
+  "v9BaseOk": true,
+  "v9RequestCount": 19,
+  "danfoGlbOk": true,
+  "clickedPlay": "Continue Career",
+  "clickedSetup": "No Vehicle Owned — Open Automobile Shop to Buy Keke Napep (₦450,000)",
+  "boughtDanfo": "Clicked: Buy Yellow Danfo · ₦1,850,000",
+  "drivingTest": {
+    "posBefore": [
+      0,
+      0,
+      148
+    ],
+    "posAfterAccel": [
+      -2.01,
+      0,
+      162.38
+    ],
+    "posAfterBrake": [
+      -3.89,
+      0,
+      165.69
+    ]
+  },
+  "consoleErrorCount": 0,
+  "consoleErrors": [],
+  "summary720": {
+    "avgFps": 3.1,
+    "low1Fps": 2.1,
+    "avgFrameMs": 321.98,
+    "p50Ms": 100.4,
+    "p95Ms": 167.2,
+    "p99Ms": 466.8,
+    "avgDrawCalls": 1335,
+    "avgTriangles": 1578444,
+    "maxGeometries": 1136,
+    "maxTextures": 541,
+    "avgVisibleMeshes": 1646
+  },
+  "summary1080": {
+    "avgFps": 9.3,
+    "low1Fps": 6,
+    "avgFrameMs": 108.02,
+    "p50Ms": 100.1,
+    "p95Ms": 150,
+    "p99Ms": 166.8,
+    "avgDrawCalls": 1328,
+    "avgTriangles": 1557157,
+    "maxGeometries": 1143,
+    "maxTextures": 550,
+    "avgVisibleMeshes": 1653
+  },
+  "gpuInfo": {
+    "renderer": "ANGLE (Intel, Intel(R) HD Graphics 620 (0x00005916) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "vendor": "Google Inc. (Intel)",
+    "dpr": 1
+  }
+}
