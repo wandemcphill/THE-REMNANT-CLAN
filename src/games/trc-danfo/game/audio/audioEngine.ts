@@ -16,6 +16,9 @@ export class LagosAudioEngine {
   private engineGain: GainNode | null = null;
   private rainNoiseNode: AudioBufferSourceNode | null = null;
   private rainGain: GainNode | null = null;
+  private roadNoiseNode: AudioBufferSourceNode | null = null;
+  private roadGain: GainNode | null = null;
+  private roadFilter: BiquadFilterNode | null = null;
   private settings: GameSettings;
   private unlocked = false;
 
@@ -80,6 +83,20 @@ export class LagosAudioEngine {
       this.rainGain.connect(this.masterGain);
       this.rainNoiseNode.start();
 
+      // Speed-scaled tyre / tarmac road roll noise (louder hiss on wet asphalt)
+      this.roadNoiseNode = this.ctx.createBufferSource();
+      this.roadNoiseNode.buffer = noiseBuffer;
+      this.roadNoiseNode.loop = true;
+      this.roadFilter = this.ctx.createBiquadFilter();
+      this.roadFilter.type = 'lowpass';
+      this.roadFilter.frequency.value = 340;
+      this.roadGain = this.ctx.createGain();
+      this.roadGain.gain.value = 0;
+      this.roadNoiseNode.connect(this.roadFilter);
+      this.roadFilter.connect(this.roadGain);
+      this.roadGain.connect(this.masterGain);
+      this.roadNoiseNode.start();
+
       this.unlocked = true;
     } catch {
       // Headless or restricted audio environment
@@ -141,6 +158,48 @@ export class LagosAudioEngine {
           ? 0.06 * this.settings.ambientVolume
           : 0;
     this.rainGain.gain.setTargetAtTime(targetRainVol, now, 0.2);
+
+    if (this.roadGain && this.roadFilter) {
+      const wetRoad = params.weather === 'heavy_rain' || params.weather === 'light_rain';
+      const rollRatio = Math.min(1, Math.max(0, params.rpmRatio));
+      this.roadFilter.frequency.setTargetAtTime(wetRoad ? 920 : 360, now, 0.15);
+      this.roadGain.gain.setTargetAtTime(
+        params.engineRunning ? rollRatio * (wetRoad ? 0.07 : 0.035) * this.settings.ambientVolume : 0,
+        now,
+        0.12,
+      );
+    }
+  }
+
+  public playIndicatorTick(on: boolean) {
+    if (!this.ctx || !this.masterGain || this.settings.muted) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(on ? 920 : 680, now);
+    gain.gain.setValueAtTime(0.03 * this.settings.ambientVolume, now);
+    gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.035);
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.04);
+  }
+
+  public playDistantHorn() {
+    if (!this.ctx || !this.masterGain || this.settings.muted) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(340, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.025 * this.settings.ambientVolume, now + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.28);
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.3);
   }
 
   public playHorn(vehicleClass: VehicleClassId) {
@@ -632,6 +691,7 @@ export class LagosAudioEngine {
       this.engineOsc?.stop();
       this.engineSubOsc?.stop();
       this.rainNoiseNode?.stop();
+      this.roadNoiseNode?.stop();
       this.ctx?.close();
     } catch {
       // Already closed

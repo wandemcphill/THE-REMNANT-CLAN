@@ -622,7 +622,7 @@ export class LagosEngineController {
   }
 
   public cycleCameraMode(): CameraMode {
-    const order: CameraMode[] = ['chase', 'cockpit', 'passenger', 'inspect'];
+    const order: CameraMode[] = ['chase', 'cockpit', 'passenger', 'cinematic', 'inspect'];
     const next = order[(order.indexOf(this.cameraMode) + 1) % order.length];
     this.cameraMode = next;
     return next;
@@ -3114,6 +3114,18 @@ export class LagosEngineController {
         _camTargetPos.z + c * 14,
       );
       this.camera.position.copy(_camTargetPos);
+      this.camera.lookAt(_camLookAt);
+    } else if (this.cameraMode === 'cinematic') {
+      // Sweeping low-angle tracking camera highlighting Lagos road environment & moving vehicle
+      const orbit = this.physics.heading + Math.sin(this.elapsedSec * 0.25) * 0.48 + 0.35;
+      const r = this.vehicleRig.chaseCameraDistance * 1.45 + 3.2;
+      _camTargetPos.set(
+        this.physics.x - Math.sin(orbit) * r,
+        this.physics.y + 4.4 + Math.sin(this.elapsedSec * 0.4) * 0.8,
+        this.physics.z - Math.cos(orbit) * r,
+      );
+      _camLookAt.set(this.physics.x + s * 4.5, this.physics.y + 1.4, this.physics.z + c * 4.5);
+      this.camera.position.lerp(_camTargetPos, Math.min(1, dampAlpha * 0.7));
       this.camera.lookAt(_camLookAt);
     } else if (this.cameraMode === 'inspect') {
       const r = this.vehicleRig.chaseCameraDistance * 0.95;

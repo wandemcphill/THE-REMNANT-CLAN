@@ -5,7 +5,7 @@
 
 export type GamePhase = 'title' | 'character_setup' | 'playing' | 'paused' | 'spectating';
 
-export type CameraMode = 'chase' | 'cockpit' | 'passenger' | 'inspect';
+export type CameraMode = 'chase' | 'cockpit' | 'passenger' | 'cinematic' | 'inspect';
 
 export type VehicleClassId = 'keke_napep' | 'white_korope' | 'yellow_danfo' | 'lagos_transit';
 
