@@ -372,6 +372,7 @@ export function buildLagosUrbanEnvironment(
   let powerCableSpanCount = 0;
 
   const isInRadius = (x: number, z: number) => x * x + z * z <= maxRadiusSq;
+  const isInDetailRadius = (x: number, z: number) => x * x + z * z <= Math.min(maxRadiusM, 560) ** 2;
 
   // Oshodi Market core zones (keep lively stalls concentrated around real market & terminals)
   const marketCenters = [
@@ -474,7 +475,7 @@ export function buildLagosUrbanEnvironment(
         const roll = rand();
         const wx = p.x + p.rx * side * shopOff;
         const wz = p.z + p.rz * side * shopOff;
-        if (!isInRadius(wx, wz)) continue;
+        if (!isInDetailRadius(wx, wz)) continue;
         // Require strict road clearance >= 3.2m outside ANY mapped carriageway
         if (!roadIndex.isClear(wx, wz, 3.2)) continue;
         const faceRoadYaw = Math.atan2(-p.rx * side, -p.rz * side);
@@ -525,9 +526,9 @@ export function buildLagosUrbanEnvironment(
             sz: (kd + 0.5) / 3.7,
           });
           kioskAwnings.push({
-            x: wx + (-p.rx * side) * (kd * 0.5 + 0.45),
-            y: kh * 0.72,
-            z: wz + (-p.rz * side) * (kd * 0.5 + 0.45),
+            x: wx + (-p.rx * side) * (kd * 0.5 + 0.35),
+            y: kh - 0.18,
+            z: wz + (-p.rz * side) * (kd * 0.5 + 0.35),
             yaw: faceRoadYaw,
             sx: kw / 4.2,
             colorHex: stallColors[Math.floor(rand() * stallColors.length)],
@@ -718,7 +719,7 @@ export function buildLagosUrbanEnvironment(
   });
   const roofGeo = new THREE.BoxGeometry(4.7, 0.28, 3.7);
   const roofMat = new THREE.MeshStandardMaterial({ color: 0x5c6470, roughness: 0.62, metalness: 0.42 });
-  const awningGeo = new THREE.BoxGeometry(4.2, 0.12, 1.3);
+  const awningGeo = new THREE.BoxGeometry(4.2, 0.62, 0.85);
   const awningMat = new THREE.MeshStandardMaterial({
     ...(fasciaTex ? { map: fasciaTex } : {}),
     color: 0xffffff,
@@ -740,9 +741,9 @@ export function buildLagosUrbanEnvironment(
   const coneGeo = new THREE.ConeGeometry(0.24, 0.72, 6);
   const coneMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5, metalness: 0.05 });
 
-  const trunkGeo = new THREE.CylinderGeometry(0.18, 0.3, 6.5, 6);
+  const trunkGeo = new THREE.CylinderGeometry(0.18, 0.3, 6.5, 5);
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4f3a, roughness: 0.92, metalness: 0.0 });
-  const treeCanopyGeo = new THREE.DodecahedronGeometry(2.6, 0);
+  const treeCanopyGeo = new THREE.OctahedronGeometry(2.6, 0);
   const treeCanopyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, metalness: 0.0 });
 
   disposables.push(

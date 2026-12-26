@@ -1,0 +1,139 @@
+{
+  "timestamp": "2026-12-26T22:47:54.630Z",
+  "authenticatedAccount": "danfo_qa_v9@members.theremnantclan.local",
+  "walletBefore": 0,
+  "walletAfter": 0,
+  "walletMutated": false,
+  "expandedLanesStatus": 200,
+  "consoleErrorCount": 0,
+  "consoleErrors": [],
+  "conditionsApi": {
+    "weatherSource": "SIMULATED",
+    "trafficSource": "SIMULATED",
+    "dayPeriod": "Afternoon",
+    "season": "Rainy Season",
+    "visibilityM": 95,
+    "defectsCount": 8
+  },
+  "raceApiCheck": {
+    "status": 200,
+    "roomCode": "AH7T8Z",
+    "persistenceMode": "server_memory",
+    "participantCount": 2,
+    "hasSimulatedAiFlag": true
+  },
+  "perfMoving": {
+    "frames": 24,
+    "avgFps": 9.4,
+    "p50Ms": 116.6,
+    "p95Ms": 133.4,
+    "usedJsHeapMb": 99
+  },
+  "audit": {
+    "laneNetworkVersion": "v10_expanded_r1",
+    "laneSegmentCount": 482,
+    "laneEnforcementBoundaryM": 980,
+    "measuredRoadKm": 67.38,
+    "mappedBusStopCount": 13,
+    "roadNetworkAudit": {
+      "segmentCount": 482,
+      "expresswaySegments": 31,
+      "urbanSegments": 79,
+      "residentialSegments": 372,
+      "junctionApronCount": 181,
+      "zebraCrossingCount": 69,
+      "flyoverSegmentCount": 4,
+      "rampSegmentCount": 8,
+      "medianSegmentCount": 2,
+      "potholeAndPatchCount": 2608,
+      "drawCallCount": 17,
+      "totalTriangles": 251214,
+      "totalRoadSurfaceAreaM2": 465533,
+      "boundsMinX": -986.4,
+      "boundsMaxX": 999.8,
+      "boundsMinZ": -997.9,
+      "boundsMaxZ": 999.6
+    },
+    "urbanEnvAudit": {
+      "streetlightCount": 379,
+      "powerPoleCount": 1284,
+      "powerCableSpanCount": 896,
+      "trafficLightCount": 84,
+      "gantrySignCount": 6,
+      "kioskCount": 271,
+      "marketStallCount": 47,
+      "compoundWallCount": 398,
+      "checkpointBoothCount": 2,
+      "treeCount": 336,
+      "roadClearanceViolations": 0,
+      "obstacleBoxCount": 718,
+      "drawCallCount": 26,
+      "totalTriangles": 93400
+    }
+  },
+  "shots": {
+    "urban_street_moving": {
+      "pos": [
+        -234.31,
+        0,
+        84.28
+      ],
+      "speedKmh": 18.6,
+      "vehicleClass": "yellow_danfo",
+      "drawCalls": 783,
+      "triangles": 861489,
+      "weather": "clear"
+    },
+    "korope_expressway": {
+      "pos": [
+        -83.14,
+        0,
+        -113.91
+      ],
+      "speedKmh": 0.4,
+      "vehicleClass": "white_korope",
+      "drawCalls": 656,
+      "triangles": 693269,
+      "weather": "clear"
+    },
+    "keke_rainy": {
+      "pos": [
+        -71.42,
+        0,
+        -86.56
+      ],
+      "speedKmh": 9.8,
+      "vehicleClass": "keke_napep",
+      "drawCalls": 733,
+      "triangles": 866211,
+      "weather": "heavy_rain"
+    },
+    "osm_map_modal": {
+      "opened": true
+    },
+    "market_environment": {
+      "pos": [
+        -13.09,
+        0,
+        91.52
+      ],
+      "speedKmh": 23.9,
+      "vehicleClass": "yellow_danfo",
+      "drawCalls": 379,
+      "triangles": 519307,
+      "weather": "clear"
+    },
+    "aerial_expanded": {
+      "pos": [
+        -11.11,
+        0,
+        91.43
+      ],
+      "speedKmh": 0,
+      "vehicleClass": "yellow_danfo",
+      "drawCalls": 503,
+      "triangles": 599941,
+      "weather": "clear"
+    }
+  }
+}

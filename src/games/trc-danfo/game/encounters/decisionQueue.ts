@@ -58,6 +58,9 @@ const DEFAULT_PRIORITY: Record<ExtendedEncounterKind, number> = {
   group_offer: 50,
   roadside_seller: 35,
   fuel_station: 25,
+  mechanic: 22,
+  auto_shop: 20,
+  parts_shop: 20,
 };
 
 export function createDecisionQueue(): DecisionQueueState {

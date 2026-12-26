@@ -267,10 +267,7 @@ export function rerouteFromPosition(params: {
     vehicleClass: params.vehicleClass,
     weather: params.weather,
     rushHourMultiplier: params.rushHourMultiplier,
-    preference: params.preference ?? 'fastest',
     avoidCongestion: params.preference === 'low_traffic',
-    trafficSegments: params.trafficSegments,
-    roadConditions: params.defects,
   });
 }
 

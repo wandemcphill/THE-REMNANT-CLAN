@@ -141,9 +141,13 @@ export const InteractiveLagosMapModal: React.FC<InteractiveLagosMapModalProps> =
     <div
       role="dialog"
       aria-label="Interactive Lagos Map"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      style={{ backgroundColor: 'rgba(6, 9, 15, 0.9)' }}
     >
-      <div className="w-full max-w-5xl rounded-xl border border-amber-500/35 bg-[#10151f] text-slate-100 shadow-2xl overflow-hidden">
+      <div
+        className="w-full max-w-5xl rounded-xl border border-amber-500/40 text-slate-100 shadow-2xl overflow-hidden"
+        style={{ backgroundColor: '#10151f' }}
+      >
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-5 py-3">
           <div className="flex items-center gap-3">
