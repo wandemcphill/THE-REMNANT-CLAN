@@ -374,10 +374,10 @@ function mountOshodiTerminalArchitecture(
   // Instanced Lagos Street Character (1 draw call per prop type)
   const dummy = new THREE.Object3D();
 
-  // 1. Nigerian Concrete Electric Poles along Oshodi–Ikorodu/Agege roads
+  // 1. Nigerian Concrete Electric Poles along road shoulders (pushed clear of Oshodi driving lanes!)
   const polePts: [number, number][] = [];
-  for (let z = -120; z <= 280; z += 36) {
-    polePts.push([-14.5, z], [14.5, z]);
+  for (let z = -120; z <= 280; z += 40) {
+    polePts.push([-18.5, z], [18.5, z]);
   }
   const elecPoleGeo = new THREE.CylinderGeometry(0.16, 0.22, 8.2, 6);
   const crossArmGeo = new THREE.BoxGeometry(1.8, 0.14, 0.14);
@@ -478,16 +478,16 @@ function mountOshodiTerminalArchitecture(
   });
   group.add(shelterRoofs, shelterBacks);
 
-  // 5. Concrete Jersey Barriers along Oshodi Interchange Median
+  // 5. Concrete Jersey Barriers along Oshodi median shoulder (leaving Terminal 1 approach lane clear!)
   const barrierPts: [number, number][] = [];
-  for (let z = 40; z <= 210; z += 10) {
+  for (let z = 40; z <= 145; z += 14) {
     barrierPts.push([0, z]);
   }
   const barrierGeo = new THREE.BoxGeometry(0.65, 0.85, 4.2);
   geos.push(barrierGeo);
   const barriers = new THREE.InstancedMesh(barrierGeo, mats.v5Materials.flyoverConcrete, barrierPts.length);
   barrierPts.forEach(([bx, bz], idx) => {
-    dummy.position.set(bx - 6.8, 0.42, bz);
+    dummy.position.set(bx - 12.2, 0.42, bz);
     dummy.rotation.set(0, 0, 0);
     dummy.updateMatrix();
     barriers.setMatrixAt(idx, dummy.matrix);

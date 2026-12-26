@@ -135,7 +135,15 @@ export function buildLagosWorld(
   const canoes: LagosWorldRuntime['canoes'] = [];
   const trafficLightHeads: LagosWorldRuntime['trafficLightHeads'] = [];
   const extraDisposables: (THREE.BufferGeometry | THREE.Material | THREE.Texture)[] = [];
-  let v5BaseActive = true; // Default true so suppliedWorldProps never downloads 45 overlapping GLBs during Oshodi V9 startup
+  let v5BaseActive = true; // Default true so synthetic Lagos world & suppliedWorldProps stay suppressed behind Oshodi V9
+  // Group ALL synthetic Lagos meshes so toggling V9 hides 100% of overlapping bridges, signs, poles, shops & stations in 1 flag!
+  const syntheticGroup = new THREE.Group();
+  syntheticGroup.name = 'SyntheticLagosFallbackWorld';
+  syntheticGroup.visible = !v5BaseActive;
+  scene.add(syntheticGroup);
+  const addSynthetic = (...objs: THREE.Object3D[]) => {
+    for (const o of objs) syntheticGroup.add(o);
+  };
 
   const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => {
     extraDisposables.push(g);
@@ -155,19 +163,19 @@ export function buildLagosWorld(
   mainlandGround.rotation.x = -Math.PI / 2;
   mainlandGround.position.set(0, -0.06, -45); // Covers z from -305 to +215
   mainlandGround.receiveShadow = true;
-  scene.add(mainlandGround);
+  addSynthetic(mainlandGround);
 
   const islandGround = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(760, 320)), mats.grassGround);
   islandGround.rotation.x = -Math.PI / 2;
   islandGround.position.set(10, -0.06, 495); // Covers z from +335 to +655
   islandGround.receiveShadow = true;
-  scene.add(islandGround);
+  addSynthetic(islandGround);
 
   // Lagos Lagoon water plane spanning between mainland waterfront (z=205) and Island shoreline (z=342)
   const lagoonPlane = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(1100, 260)), mats.lagoonWater);
   lagoonPlane.rotation.x = -Math.PI / 2;
   lagoonPlane.position.set(20, -1.25, 272);
-  scene.add(lagoonPlane);
+  addSynthetic(lagoonPlane);
 
   // Concrete waterfront seawalls on mainland and island edges
   const seawallMainland = new THREE.Mesh(
@@ -177,7 +185,7 @@ export function buildLagosWorld(
   seawallMainland.position.set(15, -0.7, 212);
   const seawallIsland = seawallMainland.clone();
   seawallIsland.position.z = 336;
-  scene.add(seawallMainland, seawallIsland);
+  addSynthetic(seawallMainland, seawallIsland);
 
   // 2. CONNECTED ROAD NETWORK + THIRD MAINLAND BRIDGE + CARTER BRIDGE
   for (const edge of LAGOS_ROAD_EDGES) {
@@ -249,7 +257,7 @@ export function buildLagosWorld(
             pierL.position.set(mx - edge.width * 0.34, my - pierH * 0.5 - 0.3, mz);
             const pierR = new THREE.Mesh(pierGeo, mats.concreteBridge);
             pierR.position.set(mx + edge.width * 0.34, my - pierH * 0.5 - 0.3, mz);
-            scene.add(pierL, pierR);
+            addSynthetic(pierL, pierR);
 
             // Center twin streetlight pole
             const pole = new THREE.Mesh(
@@ -306,11 +314,11 @@ export function buildLagosWorld(
               mats.concreteBridge,
             );
             caisson.position.set(mx, my - pierH * 0.5 - 0.3, mz);
-            scene.add(caisson);
+            addSynthetic(caisson);
           }
         }
 
-        scene.add(deckGroup);
+        addSynthetic(deckGroup);
       }
     } else {
       // Ground-level asphalt road segment + sidewalks + drainage gutters
@@ -320,7 +328,7 @@ export function buildLagosWorld(
       roadMesh.rotation.z = -angle;
       roadMesh.position.set((a.x + b.x) * 0.5, 0.02, (a.z + b.z) * 0.5);
       roadMesh.receiveShadow = true;
-      scene.add(roadMesh);
+      addSynthetic(roadMesh);
       roadMeshes.push(roadMesh);
 
       // Raised concrete curbs/sidewalks on both sides
@@ -333,7 +341,7 @@ export function buildLagosWorld(
       const swR = new THREE.Mesh(curbGeo, mats.sidewalk);
       swR.position.x = edge.width * 0.5 + 1.3;
       swGroup.add(swL, swR);
-      scene.add(swGroup);
+      addSynthetic(swGroup);
 
       // Flood puddle overlays on flood-prone mainland corridors (hidden when dry, rise in heavy rain)
       if (edge.floodProne) {
@@ -345,7 +353,7 @@ export function buildLagosWorld(
         puddle.rotation.z = -angle;
         puddle.position.set((a.x + b.x) * 0.5, -0.15, (a.z + b.z) * 0.5);
         puddle.visible = false;
-        scene.add(puddle);
+        addSynthetic(puddle);
         floodPuddles.push(puddle);
       }
     }
@@ -359,7 +367,7 @@ export function buildLagosWorld(
       pad.rotation.x = -Math.PI / 2;
       pad.position.set(node.x, 0.025, node.z);
       pad.receiveShadow = true;
-      scene.add(pad);
+      addSynthetic(pad);
       roadMeshes.push(pad);
     }
 
@@ -407,7 +415,7 @@ export function buildLagosWorld(
       signMesh.position.set(offsetX > 0 ? -1.4 : 1.4, 3.2, 0);
       stopGroup.add(signMesh);
 
-      scene.add(stopGroup);
+      addSynthetic(stopGroup);
     }
 
     // Functioning 3-aspect Traffic Lights
@@ -434,7 +442,7 @@ export function buildLagosWorld(
       gMesh.position.set(3.6, 4.4, 0.22);
 
       tlGroup.add(pole, arm, box, rMesh, aMesh, gMesh);
-      scene.add(tlGroup);
+      addSynthetic(tlGroup);
       trafficLightHeads.push({ redMat, amberMat, greenMat, phaseOffset: idx * 7 });
     }
 
@@ -462,7 +470,7 @@ export function buildLagosWorld(
       );
       board.position.set(0, 5.9, 0);
       arch.add(legL, legR, board);
-      scene.add(arch);
+      addSynthetic(arch);
     }
   }
 
@@ -533,7 +541,7 @@ export function buildLagosWorld(
     totem.position.set(0, 4.65, 4.25);
     group.add(totem);
 
-    scene.add(group);
+    addSynthetic(group);
     // Register collision only for the back mart building so players can drive cleanly under the canopy to refuel!
     const cos = Math.cos(st.rotationY);
     const sin = Math.sin(st.rotationY);
@@ -641,7 +649,7 @@ export function buildLagosWorld(
     beaconBar.position.set(0, 5.45, -0.8);
 
     g.add(bayPad, shed, shedRoof, sign, beaconBar);
-    scene.add(g);
+    addSynthetic(g);
   }
 
   // 4b. PHYSICAL 3D AUTOMOBILE DEALERSHIP SHOPS (2 Commercial Showrooms)
@@ -717,7 +725,7 @@ export function buildLagosWorld(
     sign.position.set(0, 5.6, -0.1);
 
     g.add(apron, hallBack, glassFront, fascia, sign);
-    scene.add(g);
+    addSynthetic(g);
 
     // Collide only against rear showroom hall so forecourt is drivable
     const cos = Math.cos(dealer.rotationY);
@@ -792,7 +800,7 @@ export function buildLagosWorld(
     sign.position.set(0, 4.45, -0.35);
 
     g.add(pad, building, awning, shelf, sign);
-    scene.add(g);
+    addSynthetic(g);
   }
 
   // 5. DIVERSE LAGOS BUILDINGS (Bundled 3D GLB Houses + Mainland Commercial + Island Towers)
@@ -859,7 +867,7 @@ export function buildLagosWorld(
     );
     body.position.y = 3.8;
     placeholder.add(body);
-    scene.add(placeholder);
+    addSynthetic(placeholder);
 
     glbHousePlots.push({ ...p, placeholder });
     obstacles.push({
@@ -953,7 +961,7 @@ export function buildLagosWorld(
     litStrip.position.y = Math.min(h - 2, 4.6);
     bGroup.add(litStrip);
 
-    scene.add(bGroup);
+    addSynthetic(bGroup);
     buildingGroups.push(bGroup);
     obstacles.push({
       minX: b.x - w * 0.5,
@@ -980,7 +988,7 @@ export function buildLagosWorld(
       mesh.castShadow = !isSoftwareGl;
       mesh.receiveShadow = true;
       mesh.frustumCulled = true;
-      scene.add(mesh);
+      addSynthetic(mesh);
       houseMeshes.push(mesh);
       plot.placeholder.visible = false;
     }
@@ -1038,7 +1046,7 @@ export function buildLagosWorld(
     });
     trunks.computeBoundingSphere();
     fronds.computeBoundingSphere();
-    scene.add(trunks, fronds);
+    addSynthetic(trunks, fronds);
   }
 
   // 7. LAGOS LAGOON WOODEN CANOES & FERRY BOATS
@@ -1048,7 +1056,7 @@ export function buildLagosWorld(
     const baseZ = 242 + (i % 3) * 26;
     canoe.position.set(baseX, -1.25, baseZ);
     canoe.rotation.y = Math.PI / 2;
-    scene.add(canoe);
+    addSynthetic(canoe);
     canoes.push({
       mesh: canoe,
       baseX,
@@ -1114,6 +1122,7 @@ export function buildLagosWorld(
       const bldgCullM = v5BaseActive ? 0 : quality === 'low' ? 200 : quality === 'medium' ? 280 : 460;
       const bldgCullSq = bldgCullM * bldgCullM;
       suppliedProps.updateVisibility(playerX, playerZ, propCullM);
+      syntheticGroup.visible = !v5BaseActive;
       mainlandGround.visible = !v5BaseActive;
       islandGround.visible = !v5BaseActive;
       lagoonPlane.visible = !v5BaseActive;
@@ -1190,6 +1199,7 @@ export function buildLagosWorld(
     },
     setV5BaseActive(active: boolean) {
       v5BaseActive = active;
+      syntheticGroup.visible = !active;
       mainlandGround.visible = !active;
       islandGround.visible = !active;
       lagoonPlane.visible = !active;

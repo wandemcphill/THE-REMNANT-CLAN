@@ -214,31 +214,13 @@ export function createUalCharacter(
   modelPivot.position.y = -tpl.rawMinY * normScale;
 
   const createdMaterials: THREE.Material[] = [];
-  const shirtTint = new THREE.Color(style.shirt);
   cloned.traverse((child) => {
     const mesh = child as THREE.Mesh;
     if (!mesh.isMesh) return;
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    mesh.frustumCulled = false;
-
-    const src = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    const next = src.map((mat) => {
-      if (!mat) return mat;
-      const clonedMat = mat.clone();
-      createdMaterials.push(clonedMat);
-      const std = clonedMat as THREE.MeshStandardMaterial;
-      if (std.color) {
-        const label = `${mesh.name} ${std.name}`.toLowerCase();
-        const isOrganic = /skin|body|head|face|eye|brow|lash|teeth|tongue|hair|beard|scalp|hand|foot|nail/.test(label);
-        if (!isOrganic) {
-          // Gentle garment tint preserves real PBR Ankara/Agbada/streetwear textures while giving crowd variety
-          std.color.lerp(shirtTint, 0.18);
-        }
-      }
-      return clonedMat;
-    });
-    mesh.material = Array.isArray(mesh.material) ? next : next[0];
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
+    mesh.frustumCulled = true;
+    // Reuse shared template materials directly (zero per-character material/shader duplication!)
   });
 
   const root = new THREE.Group();

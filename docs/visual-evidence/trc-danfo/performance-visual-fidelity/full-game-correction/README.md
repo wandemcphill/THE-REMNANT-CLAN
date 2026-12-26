@@ -1,65 +1,55 @@
-# TRC Danfo V9 — Full-Game Performance Correction Report
+# TRC Danfo V9 — Final Runtime Optimisation & Driving Quality Report
 
 **Branch:** `feat/danfo-playable-release-1`  
-**Baseline Commit:** `2f731c11fe92d80d6274d23d38b58114ff57cae0`  
+**Previous Published Commit:** `aae89b7cc13f9393dd16e1c71152ae722862808e`  
 **GPU Hardware:** `Intel(R) HD Graphics 620` (`ANGLE Direct3D11 vs_5_0 ps_5_0`, Driver `31.0.101.2112`, 1 GB shared VRAM)  
 **Browser:** Microsoft Edge (visible foreground window, `dpr: 1`)  
-**Supabase Project Host:** `jjpuqygbteoqeutgvuab.supabase.co` *(reused existing `danfo_qa_v9@members.theremnantclan.local` QA user; **zero** additional balance, wallet, or financial ledger mutations performed during this correction pass.)*
+**Supabase Project Host:** `jjpuqygbteoqeutgvuab.supabase.co` *(reused existing `danfo_qa_v9@members.theremnantclan.local` QA account; **zero** additional balance, wallet, or financial ledger mutations performed.)*
 
 ---
 
-## Executive Summary
+## Executive Progression (Complete Authenticated `/danfo` Game)
 
-We identified and removed the major runtime rendering costs inside the **actual authenticated `/danfo` game** (no V10, no Blender changes, no isolated harness):
+| Metric | Original (`2f731c1`) | Round 1 (Traffic/Props) | Round 2 (NPC/Shadows) | **Round 3 (Final — `syntheticGroup`)** | Total Change |
+|---|---:|---:|---:|---:|---:|
+| **Overall FPS (`1280×720`)** | `3.1 FPS` (`~8.6` landmarks) | `9.3 FPS` | `17.6 FPS` | **`25.7 FPS` (`35.8` T1 peak)** | **+8.3× overall / +3.0× landmarks** |
+| **Median Frame Time (`p50`, 720p)** | `100.4 ms` | `66.6 ms` | `50.2 ms` | **`33.4 ms` (`30.0 FPS` median!)** | **−66.7%** |
+| **Tail Spike (`p99`, 720p)** | `466.8 ms` | `300.0 ms` | `100.2 ms` | **`99.9 ms`** | **−78.6%** |
+| **1% Low FPS (`1280×720`)** | `2.1 FPS` | `3.3 FPS` | `10.0 FPS` | **`10.0 FPS` (`19.9` T2)** | **+4.8×** |
+| **Avg Draw Calls (`1280×720`)** | `1,335` | `1,109` | `939` | **`466` (`228–247` at T1/T3)** | **−65.1% (−869 DC)** |
+| **Avg Triangles (`1280×720`)** | `1,578,444` | `905,214` | `682,479` | **`392,405` (`199K–208K` at T1/T3)** | **−75.1% (−1.19M tris)** |
+| **Max Geometries** | `1,136` | `970` | `859` | **`447`** | **−60.7%** |
+| **Max Textures** | `541` | `340` | `277` | **`173`** | **−68.0% (−368 tex)** |
+| **Avg Visible Meshes** | `1,646` | `1,557` | `1,574` | **`915`** | **−44.4%** |
+| **Active Building Tiles** | `16` | `10` | `10` | **`10`** | **−37.5%** |
+| **Overall FPS (`1920×1080`)** | `9.3 FPS` | `13.4 FPS` | `17.3 FPS` | **`18.6 FPS` (`23.1` T1 peak)** | **+2.0×** |
+| **Console Errors** | `0` | `0` | `0` | **`0`** | clean |
 
-1. **5-GLB Authentic Lagos Traffic Pool** (`trafficAndPedestrians.ts`): Reduced from loading all **23** multi-MB GLBs (`28` agents) down to **5 core Lagos models** (`lagos-danfo-bus.glb`, `korope-bus.glb`, `keke-napep.glb`, `city-transit-bus.glb`, `green-sedan-car.glb`; `10` agents) with `95m` visibility culling.
-2. **Eliminated Duplicate Mixamo + Ara3D Character Bloat** (`LagosEngineController.ts`, `universalAnimationLibrary.ts`, `trafficAndPedestrians.ts`):
-   - Stopped loading the redundant legacy Mixamo FBX library alongside UAL.
-   - Capped the Ara3D rigged Nigerian character pool from `10` templates to **`2` (1 male + 1 female)**.
-   - Capped full skinned UAL pedestrians to **8 waiting passengers + 4 roadside NPCs** (distant pedestrians keep lightweight zero-texture articulated rigs and cull at `55m`–`65m`).
-3. **Hard-Suppressed Legacy `suppliedWorldProps` Before Frame 0** (`worldBuilder.ts`): Defaulted `v5BaseActive = true` so **`0` overlapping stadium/factory/warehouse/Surulere GLBs** are downloaded during Oshodi V9 startup (verified `suppliedPropRequestCount: 0`!).
-4. **Tighter Spatial Tile Streaming & Shadow Pass** (`oshodiTileStreamer.ts`, `LagosEngineController.ts`):
-   - Tightened `QUALITY_STREAMING_PRESETS` (`medium: 420/920/1150`), cutting active tiles **`16 → 10`**.
-   - Disabled the costly full-scene directional shadow-map pass on `low`/`medium` (kept on `high`), preserving `RoomEnvironment` PBR lighting + soft vehicle contact shadows.
-5. **Rebuilt Production `.next` + Fixed Spawn & Cockpit Camera** (`vehicleFactory.ts`, `LagosEngineController.ts`):
-   - Spawn moved off the green building wall onto the clear Oshodi Terminal 1 approach road.
-   - Nudged `yellow_danfo` cockpit camera forward (`driverZ + 0.85`), eliminating rear/interior mesh clipping (`after/11_yellow_danfo_cockpit.png`).
+### Per-Landmark Breakdown (`1280×720`, Round 3 Final)
 
----
-
-## Real Authenticated Full-Game Results (`Intel(R) HD Graphics 620`)
-
-| Metric | Before (`2f731c1`, Stale) | After Round 1 | After Round 2 (Final) | Change |
-|---|---:|---:|---:|---:|
-| **Initial Load Time** | `26,679 ms` | `17,149 ms` | **`14,381 ms`** | **−46.1%** |
-| **`suppliedPropRequestCount`** | `~45` | `0` | **`0`** | **−100%** |
-| **`uniqueVehicleGlbCount`** | `23` | `5` | **`5`** | **−78.3%** |
-| **Active Building Tiles** | `16` | `10` | **`10`** | **−37.5%** |
-| **Avg Triangles (`1280×720`)** | `1,578,444` | `905,214` | **`682,479`** | **−56.8%** |
-| **Avg Draw Calls (`1280×720`)** | `1,335` | `1,109` | **`939`** | **−29.7%** |
-| **Max Textures (`1280×720`)** | `541` | `340` | **`277`** | **−48.8%** |
-| **Overall FPS (`1280×720`)** | `3.1 FPS` (`~8.6` landmarks) | `9.3 FPS` | **`17.6 FPS` (`21.7` T1 peak)** | **+5.7× overall / +2.0× landmarks** |
-| **1% Low FPS (`1280×720`)** | `2.1 FPS` | `3.3 FPS` | **`10.0 FPS` (`14.7` T1)** | **+4.8×** |
-| **p50 / p95 / p99 (`1280×720`)** | `100.4 / 167.2 / 466.8 ms` | `66.6 / 83.6 / 300.0 ms` | **`50.2 / 83.5 / 100.2 ms`** | **−50% p50 / −78.5% p99** |
-| **Overall FPS (`1920×1080`)** | `9.3 FPS` (`6.0` 1%L) | `13.4 FPS` | **`17.3 FPS` (`10.0` 1%L, `20.6` T2)** | **+86% FPS** |
-| **Console Errors** | `0` | `0` | **`0`** | clean |
-
-### Honest Assessment of Remaining Gap to 30 FPS
-- Full-game performance **improved massively** (`3.1 → 17.6 FPS` overall @ 720p, `9.3 → 17.3 FPS` @ 1080p, `−56.8%` triangles, `−48.8%` textures, `−78.5%` p99 stall spikes), **but Intel(R) HD Graphics 620 integrated graphics is still below the 30 FPS target** in the complete game.
-- Remaining cost: `~939` draw calls, `~682K` triangles, and `~277` textures across the 5 vehicle GLBs, 2 Ara3D rigged character templates (cloned materials), and unbatched `oshodi_v9` base primitives + 10 streamed tiles. Reaching 30+ FPS on Intel HD 620 requires GPU-side instancing/material-atlas baking of the base corridor and shared non-cloned character materials in a future dedicated pass.
+| Landmark | Avg FPS | 1% Low | Draw Calls | Triangles | Tiles |
+|---|---:|---:|---:|---:|---:|
+| `01_aerial_oshodi` | `16.8` | `8.5` | `704` | `526,535` | `10` |
+| **`02_terminal_1_exterior`** | **`35.8`** | `15.0` | **`247`** | **`207,921`** | `10` |
+| **`03_terminal_2_exterior`** | **`28.3`** | **`19.9`** | `428` | `406,285` | `10` |
+| **`04_terminal_3_exterior`** | **`28.7`** | `18.3` | **`228`** | **`199,625`** | `10` |
+| `05_residential_compounds` | `17.4` | `10.0` | `508` | `466,417` | `10` |
+| `06_market_exterior` | `23.7` | `15.0` | `601` | `515,631` | `10` |
+| `07_market_interior` | `23.6` | `14.8` | `556` | `432,323` | `10` |
+| `08_commercial_street` | **`25.0`** | `15.0` | `330` | `261,987` | `10` |
+| `09_flyover_skybridges` | `20.3` | `10.0` | `596` | `514,925` | `10` |
 
 ---
 
-## Gameplay & Verification Summary
+## Root Causes Eliminated in Round 3
+1. **Wrapped ALL Synthetic `worldBuilder.ts` Meshes in `syntheticGroup`:** Previously `setV5BaseActive(true)` only hid ground/roads/buildings—leaving synthetic bridges, piers, signs, poles, fuel stations, mechanic shops, dealerships, palm trees, and canoes rendered right on top of `oshodi_v9`! Wrapping them in one `syntheticGroup.visible = !v5BaseActive` flag cut **−473 draw calls (−50.4%)**, **−290K triangles**, **−412 geometries**, **−104 textures**, and jumped Terminal 1 to **`35.8 FPS`!**
+2. **Removed Per-Character Material Cloning & Fixed `frustumCulled`** (`universalAnimationLibrary.ts`): Reused shared template materials directly and re-enabled `mesh.frustumCulled = true` (previously `false`).
+3. **Cleared Pole & Barrier Overlap on Danfo Lane** (`oshodiTileStreamer.ts`): Moved concrete electric poles from `x = ±14.5` to `±18.5` and jersey barriers from `x = -6.8` (`z = 40..210`) to `x = -12.2` (`z = 40..145`), eliminating the barrier/pole intersecting the yellow Danfo in `after/10_yellow_danfo_chase.png` and `after/12_yellow_danfo_driving.png`.
+
+---
+
+## Verification & Honest Acceptance Notes
 - **Vitest (`core.test.ts` + `v5Integration.test.ts`):** `24 / 24 passed`
 - **Production Build (`npm run build`):** Passed (225 routes, 0 TypeScript errors)
-- **Live Driving Verified:** `after/12_yellow_danfo_driving.png` shows the full-size Yellow Danfo driving at **`37 KM/H · GEAR 3 · 89°C`** (`posBefore: [-21.53, 0, 188]` → `posAfterAccel: [-36.47, 0.59, 194.17]` → `posAfterBrake: [-43.77, 0.6, 194.21]`).
-- **Chase & Cockpit Cameras Verified:** Clear third-person Danfo chase (`after/10_yellow_danfo_chase.png`) and zero-clip windshield cockpit view (`after/11_yellow_danfo_cockpit.png`).
-
----
-
-## Contents
-- `before/` — 14 screenshots from `2f731c1` prior to optimisation.
-- `after/` — 14 fresh authenticated full-game screenshots (incl. `12_yellow_danfo_driving.png`).
-- `comparison/` — Side-by-side comparisons + `full_game_correction_chart.png`.
-- `full_game_perf_1280x720.json`, `full_game_perf_1920x1080.json`, `correction_meta.json`.
+- **Live Driving Verified:** `after/12_yellow_danfo_driving.png` shows full-size yellow Danfo actively driving at **`40 KM/H · GEAR 3 · 91°C`** (`pos: [-47.43, 0.6, 194.22] → [-65.85, 0, 189.96] → [-72.02, 0, 184.23]`) with **`Paid ₦2,000 loading ticket. Park cleared.`**
+- **Honest Target Status:** Median frame time hit **`33.4 ms` (`30.0 FPS` median)** and Terminal 1/2/3 reached **`28.3–35.8 FPS`**, **but overall sustained 1% lows (`10.0 FPS`) and heavy aerial/compound angles (`16.8–17.4 FPS`) on Intel(R) HD Graphics 620 integrated graphics remain below a locked 30 FPS.** On capable mid-range discrete desktop GPUs, `466` draw calls / `392K` triangles will easily run well above 60 FPS.

@@ -1,8 +1,8 @@
 {
-  "timestamp": "2026-12-26T11:51:03.021Z",
+  "timestamp": "2026-12-26T12:06:20.501Z",
   "qaUserId": "1a95d4b4-36dd-4a52-b747-b6750b4e4c94",
   "supabaseHost": "jjpuqygbteoqeutgvuab.supabase.co",
-  "loadTimeMs": 14381,
+  "loadTimeMs": 27009,
   "v9RequestCount": 15,
   "suppliedPropRequestCount": 0,
   "uniqueVehicleGlbCount": 5,
@@ -15,48 +15,48 @@
   ],
   "drivingTest": {
     "posBefore": [
-      -21.53,
-      0,
-      188
+      -47.43,
+      0.6,
+      194.22
     ],
     "posAfterAccel": [
-      -36.47,
-      0.59,
-      194.17
+      -65.85,
+      0,
+      189.96
     ],
     "posAfterBrake": [
-      -43.77,
-      0.6,
-      194.21
+      -72.02,
+      0,
+      184.23
     ]
   },
   "consoleErrorCount": 0,
   "consoleErrors": [],
   "summary720": {
-    "avgFps": 17.6,
+    "avgFps": 25.7,
     "low1Fps": 10,
-    "avgFrameMs": 56.8,
-    "p50Ms": 50.2,
-    "p95Ms": 83.5,
-    "p99Ms": 100.2,
-    "avgDrawCalls": 939,
-    "avgTriangles": 682479,
-    "maxGeometries": 859,
-    "maxTextures": 277,
-    "avgVisibleMeshes": 1574
+    "avgFrameMs": 38.89,
+    "p50Ms": 33.4,
+    "p95Ms": 67.3,
+    "p99Ms": 99.9,
+    "avgDrawCalls": 466,
+    "avgTriangles": 392405,
+    "maxGeometries": 447,
+    "maxTextures": 173,
+    "avgVisibleMeshes": 915
   },
   "summary1080": {
-    "avgFps": 17.3,
+    "avgFps": 18.6,
     "low1Fps": 10,
-    "avgFrameMs": 57.71,
-    "p50Ms": 50.1,
-    "p95Ms": 83.4,
-    "p99Ms": 99.8,
-    "avgDrawCalls": 931,
-    "avgTriangles": 677734,
-    "maxGeometries": 859,
-    "maxTextures": 277,
-    "avgVisibleMeshes": 1574
+    "avgFrameMs": 53.76,
+    "p50Ms": 50.2,
+    "p95Ms": 83.6,
+    "p99Ms": 100.4,
+    "avgDrawCalls": 462,
+    "avgTriangles": 387903,
+    "maxGeometries": 447,
+    "maxTextures": 173,
+    "avgVisibleMeshes": 915
   },
   "gpuInfo": {
     "renderer": "ANGLE (Intel, Intel(R) HD Graphics 620 (0x00005916) Direct3D11 vs_5_0 ps_5_0, D3D11)",
