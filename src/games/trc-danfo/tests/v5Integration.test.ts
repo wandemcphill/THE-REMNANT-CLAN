@@ -86,6 +86,27 @@ describe('TRC Danfo V5 Lagos World Integration', () => {
     expect(nav.busStops.length).toBe(49);
   });
 
+  it('ships valid Oshodi V8 streaming manifest, matching nav version, and GLB assets on disk', () => {
+    const v8Dir = path.resolve(process.cwd(), 'public/assets/world/oshodi_v8');
+    const manifestPath = path.join(v8Dir, 'oshodi_v8_streaming_manifest.json');
+    const navPath = path.join(v8Dir, 'oshodi_v8_nav.json');
+    const basePath = path.join(v8Dir, 'oshodi_core_base_v8.glb');
+
+    expect(fs.existsSync(manifestPath)).toBe(true);
+    expect(fs.existsSync(navPath)).toBe(true);
+    expect(fs.existsSync(basePath)).toBe(true);
+
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as StreamingManifest;
+    const nav = JSON.parse(fs.readFileSync(navPath, 'utf8')) as V5NavData & { version?: string };
+
+    expect(manifest.version).toBe('v8');
+    expect(nav.version).toBe('v8');
+    expect(manifest.crs).toBe('EPSG:32631');
+    expect(manifest.tiles.length).toBe(115);
+    expect(nav.terminals.length).toBe(3);
+    expect(nav.busStops.length).toBe(49);
+  });
+
   it('selects LOD0, LOD1, and unload states by distance and quality preset', () => {
     const tile = {
       id: '0_0',

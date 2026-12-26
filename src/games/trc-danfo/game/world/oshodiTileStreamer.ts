@@ -218,13 +218,22 @@ function resolveV5Material(
     return { mat: v5.terminalFacade, uvScale: 0.045 };
   }
   if (meshName.startsWith('TRC_Env_Bldg_Tile_')) {
-    if (matName === 'TRC_V7_Wall_Cream' || matName === 'TRC_V7_Wall_Ochre' || matName === 'TRC_V7_Wall_Terracotta') {
+    if (
+      matName === 'TRC_V7_Wall_Cream' || matName === 'TRC_V7_Wall_Ochre' || matName === 'TRC_V7_Wall_Terracotta' ||
+      matName === 'TRC_V8_Wall_Cream' || matName === 'TRC_V8_Wall_Ochre' || matName === 'TRC_V8_Wall_Terracotta' || matName === 'TRC_V8_Wall_Peach'
+    ) {
       return { mat: v5.bldgResWarm, uvScale: 0.075 };
     }
-    if (matName === 'TRC_V7_Wall_White_Weathered' || matName === 'TRC_V7_Wall_Sage' || matName === 'TRC_V7_Wall_Commercial_Blue') {
+    if (
+      matName === 'TRC_V7_Wall_White_Weathered' || matName === 'TRC_V7_Wall_Sage' || matName === 'TRC_V7_Wall_Commercial_Blue' ||
+      matName === 'TRC_V8_Wall_Whitewash' || matName === 'TRC_V8_Wall_Mint' || matName === 'TRC_V8_Wall_DustyBlue'
+    ) {
       return { mat: v5.bldgResCool, uvScale: 0.075 };
     }
-    if (matName === 'TRC_V7_Wall_Concrete_Grey' || matName === 'TRC_V7_Wall_Brick_Red') {
+    if (
+      matName === 'TRC_V7_Wall_Concrete_Grey' || matName === 'TRC_V7_Wall_Brick_Red' ||
+      matName === 'TRC_V8_Wall_Block_Grey' || matName === 'TRC_V8_Wall_Brick_Dark'
+    ) {
       return { mat: v5.bldgIndustrial, uvScale: 0.06 };
     }
   }
@@ -288,27 +297,8 @@ function mountOshodiTerminalArchitecture(
   localMats.push(canopyMat, fasciaMat, zebraMat);
 
   for (const t of terminals) {
-    // Cantilevered BRT boarding canopy + yellow fascia
-    const canopy = new THREE.Mesh(canopyGeo, canopyMat);
-    canopy.position.set(t.x, 4.8, t.z - 3.6);
-    canopy.receiveShadow = true;
-    const fascia = new THREE.Mesh(fasciaGeo, fasciaMat);
-    fascia.position.set(t.x, 4.8, t.z - 7.3);
-    group.add(canopy, fascia);
-
-    // Support pillars along boarding bay
-    for (let px = -36; px <= 36; px += 18) {
-      const p = new THREE.Mesh(pillarGeo, mats.carterSteel);
-      p.position.set(t.x + px, 2.3, t.z - 6.2);
-      group.add(p);
-    }
-
-    // Rooftop skylight/truss structure (breaks flat box silhouette)
-    const truss = new THREE.Mesh(roofTrussGeo, mats.carterSteel);
-    truss.position.set(t.x, 16.7, t.z + 36);
-    group.add(truss);
-
-    // Illuminated BRT Terminal Gantry Sign
+    // Illuminated BRT Terminal Gantry Sign (V8 Blender terminals provide their own articulated canopies, bays, and roofs;
+    // the legacy V5 floating truss bar at y=16.7 and duplicate canopy are removed to prevent visual obstruction.)
     const signTex = makeTerminalSignTexture(t.name, t.sub);
     localTexs.push(signTex);
     const signMat = new THREE.MeshStandardMaterial({
@@ -320,7 +310,7 @@ function mountOshodiTerminalArchitecture(
     });
     localMats.push(signMat);
     const sign = new THREE.Mesh(signBoardGeo, signMat);
-    sign.position.set(t.x, 7.6, t.z - 7.3);
+    sign.position.set(t.x, 7.2, t.z - 6.8);
     group.add(sign);
   }
 
@@ -519,8 +509,8 @@ export function createOshodiTileStreamer(scene: THREE.Scene, mats?: MaterialLibr
   async function init(): Promise<void> {
     try {
       const [mRes, nRes] = await Promise.all([
-        fetch('/assets/world/oshodi_v7/oshodi_v7_streaming_manifest.json'),
-        fetch('/assets/world/oshodi_v7/oshodi_v7_nav.json'),
+        fetch('/assets/world/oshodi_v8/oshodi_v8_streaming_manifest.json'),
+        fetch('/assets/world/oshodi_v8/oshodi_v8_nav.json'),
       ]);
       if (!mRes.ok || disposed) return;
       manifest = (await mRes.json()) as StreamingManifest;

@@ -1,0 +1,2083 @@
+{
+  "version": "v8",
+  "crs": "EPSG:32631",
+  "localOriginUtm": [
+    538848.912,
+    724818.808
+  ],
+  "threeCoordinateMapping": "three(x, y, z) = blender(x, z, -y)",
+  "baseUrl": "/assets/world/oshodi_v8/oshodi_core_base_v8.glb",
+  "tileSizeMeters": 1000,
+  "tiles": [
+    {
+      "id": "-1_-1",
+      "tx": -1,
+      "ty": -1,
+      "district": "apapa_oshodi",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-1_-1_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-1_-1_lod1.glb",
+      "lod0Tris": 13696,
+      "lod1Tris": 10850,
+      "bboxThree": [
+        -1016.45,
+        0.0,
+        -16.29,
+        4.72,
+        7.3,
+        1030.93
+      ]
+    },
+    {
+      "id": "-1_-2",
+      "tx": -1,
+      "ty": -2,
+      "district": "oshodi_surrounds",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-1_-2_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-1_-2_lod1.glb",
+      "lod0Tris": 12951,
+      "lod1Tris": 10010,
+      "bboxThree": [
+        -1012.93,
+        0.0,
+        965.76,
+        39.8,
+        7.3,
+        2020.62
+      ]
+    },
+    {
+      "id": "-1_-3",
+      "tx": -1,
+      "ty": -3,
+      "district": "oshodi_surrounds",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-1_-3_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-1_-3_lod1.glb",
+      "lod0Tris": 9815,
+      "lod1Tris": 8350,
+      "bboxThree": [
+        -1008.8,
+        0.0,
+        1973.83,
+        17.26,
+        7.3,
+        2460.7
+      ]
+    },
+    {
+      "id": "-1_0",
+      "tx": -1,
+      "ty": 0,
+      "district": "oshodi_interchange",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-1_0_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-1_0_lod1.glb",
+      "lod0Tris": 18342,
+      "lod1Tris": 15280,
+      "bboxThree": [
+        -1004.54,
+        0.0,
+        -1003.25,
+        13.69,
+        7.3,
+        7.77
+      ]
+    },
+    {
+      "id": "-1_1",
+      "tx": -1,
+      "ty": 1,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-1_1_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-1_1_lod1.glb",
+      "lod0Tris": 11746,
+      "lod1Tris": 9460,
+      "bboxThree": [
+        -1016.12,
+        0.0,
+        -2007.12,
+        18.17,
+        7.3,
+        -988.12
+      ]
+    },
+    {
+      "id": "-1_2",
+      "tx": -1,
+      "ty": 2,
+      "district": "ikeja",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-1_2_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-1_2_lod1.glb",
+      "lod0Tris": 7072,
+      "lod1Tris": 6260,
+      "bboxThree": [
+        -1011.02,
+        0.0,
+        -3010.41,
+        5.42,
+        18.0,
+        -1991.35
+      ]
+    },
+    {
+      "id": "-1_3",
+      "tx": -1,
+      "ty": 3,
+      "district": "ikeja",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-1_3_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-1_3_lod1.glb",
+      "lod0Tris": 4792,
+      "lod1Tris": 3760,
+      "bboxThree": [
+        -1019.12,
+        0.0,
+        -4023.62,
+        10.91,
+        32.0,
+        -2978.13
+      ]
+    },
+    {
+      "id": "-1_4",
+      "tx": -1,
+      "ty": 4,
+      "district": "ikeja",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-1_4_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-1_4_lod1.glb",
+      "lod0Tris": 1883,
+      "lod1Tris": 1610,
+      "bboxThree": [
+        -1007.62,
+        0.0,
+        -5013.59,
+        2.65,
+        12.0,
+        -3993.46
+      ]
+    },
+    {
+      "id": "-1_5",
+      "tx": -1,
+      "ty": 5,
+      "district": "ikeja",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-1_5_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-1_5_lod1.glb",
+      "lod0Tris": 3308,
+      "lod1Tris": 2560,
+      "bboxThree": [
+        -1010.51,
+        0.0,
+        -5844.31,
+        22.43,
+        25.0,
+        -4989.9
+      ]
+    },
+    {
+      "id": "-1_6",
+      "tx": -1,
+      "ty": 6,
+      "district": "ikeja",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-1_6_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-1_6_lod1.glb",
+      "lod0Tris": 852,
+      "lod1Tris": 630,
+      "bboxThree": [
+        -1069.6,
+        0.0,
+        -7007.46,
+        19.93,
+        7.3,
+        -5991.89
+      ]
+    },
+    {
+      "id": "-1_7",
+      "tx": -1,
+      "ty": 7,
+      "district": "ikeja",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-1_7_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-1_7_lod1.glb",
+      "lod0Tris": 315,
+      "lod1Tris": 240,
+      "bboxThree": [
+        -1039.05,
+        0.0,
+        -7489.04,
+        -131.64,
+        8.5,
+        -7019.76
+      ]
+    },
+    {
+      "id": "-2_-1",
+      "tx": -2,
+      "ty": -1,
+      "district": "apapa_oshodi",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-2_-1_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-2_-1_lod1.glb",
+      "lod0Tris": 26639,
+      "lod1Tris": 22100,
+      "bboxThree": [
+        -2017.62,
+        0.0,
+        -11.39,
+        -989.8,
+        9.6,
+        1008.86
+      ]
+    },
+    {
+      "id": "-2_-2",
+      "tx": -2,
+      "ty": -2,
+      "district": "apapa_oshodi",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-2_-2_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-2_-2_lod1.glb",
+      "lod0Tris": 14367,
+      "lod1Tris": 11690,
+      "bboxThree": [
+        -2034.96,
+        0.0,
+        980.96,
+        -973.61,
+        8.5,
+        2010.47
+      ]
+    },
+    {
+      "id": "-2_-3",
+      "tx": -2,
+      "ty": -3,
+      "district": "apapa_oshodi",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-2_-3_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-2_-3_lod1.glb",
+      "lod0Tris": 6894,
+      "lod1Tris": 5830,
+      "bboxThree": [
+        -2008.84,
+        0.0,
+        1984.2,
+        -987.29,
+        7.3,
+        2461.3
+      ]
+    },
+    {
+      "id": "-2_0",
+      "tx": -2,
+      "ty": 0,
+      "district": "apapa_oshodi",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-2_0_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-2_0_lod1.glb",
+      "lod0Tris": 35360,
+      "lod1Tris": 28140,
+      "bboxThree": [
+        -2012.44,
+        0.0,
+        -1009.78,
+        -990.77,
+        7.3,
+        10.86
+      ]
+    },
+    {
+      "id": "-2_1",
+      "tx": -2,
+      "ty": 1,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-2_1_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-2_1_lod1.glb",
+      "lod0Tris": 24238,
+      "lod1Tris": 17860,
+      "bboxThree": [
+        -2008.45,
+        0.0,
+        -2008.42,
+        -985.39,
+        7.3,
+        -978.36
+      ]
+    },
+    {
+      "id": "-2_2",
+      "tx": -2,
+      "ty": 2,
+      "district": "ikeja",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-2_2_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-2_2_lod1.glb",
+      "lod0Tris": 11019,
+      "lod1Tris": 7620,
+      "bboxThree": [
+        -2002.07,
+        0.0,
+        -2998.44,
+        -978.34,
+        9.6,
+        -1992.94
+      ]
+    },
+    {
+      "id": "-2_3",
+      "tx": -2,
+      "ty": 3,
+      "district": "ikeja",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-2_3_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-2_3_lod1.glb",
+      "lod0Tris": 9286,
+      "lod1Tris": 6170,
+      "bboxThree": [
+        -2011.17,
+        0.0,
+        -4018.35,
+        -980.3,
+        19.2,
+        -2912.86
+      ]
+    },
+    {
+      "id": "-2_4",
+      "tx": -2,
+      "ty": 4,
+      "district": "ikeja",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-2_4_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-2_4_lod1.glb",
+      "lod0Tris": 7049,
+      "lod1Tris": 6630,
+      "bboxThree": [
+        -2012.41,
+        0.0,
+        -5010.3,
+        -994.09,
+        25.0,
+        -3988.11
+      ]
+    },
+    {
+      "id": "-2_5",
+      "tx": -2,
+      "ty": 5,
+      "district": "ikeja",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-2_5_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-2_5_lod1.glb",
+      "lod0Tris": 1279,
+      "lod1Tris": 860,
+      "bboxThree": [
+        -2028.17,
+        0.0,
+        -6058.82,
+        -1009.12,
+        7.3,
+        -4979.23
+      ]
+    },
+    {
+      "id": "-2_6",
+      "tx": -2,
+      "ty": 6,
+      "district": "ikeja",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-2_6_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-2_6_lod1.glb",
+      "lod0Tris": 5760,
+      "lod1Tris": 4680,
+      "bboxThree": [
+        -2065.13,
+        0.0,
+        -7012.63,
+        -995.29,
+        7.3,
+        -5985.82
+      ]
+    },
+    {
+      "id": "-2_7",
+      "tx": -2,
+      "ty": 7,
+      "district": "ikeja",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-2_7_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-2_7_lod1.glb",
+      "lod0Tris": 3949,
+      "lod1Tris": 3200,
+      "bboxThree": [
+        -2009.56,
+        0.0,
+        -7488.4,
+        -964.34,
+        7.3,
+        -6941.61
+      ]
+    },
+    {
+      "id": "-3_-1",
+      "tx": -3,
+      "ty": -1,
+      "district": "apapa_oshodi",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-3_-1_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-3_-1_lod1.glb",
+      "lod0Tris": 25246,
+      "lod1Tris": 20880,
+      "bboxThree": [
+        -3013.91,
+        0.0,
+        -14.01,
+        -1987.03,
+        32.0,
+        1012.13
+      ]
+    },
+    {
+      "id": "-3_-2",
+      "tx": -3,
+      "ty": -2,
+      "district": "apapa_oshodi",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-3_-2_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-3_-2_lod1.glb",
+      "lod0Tris": 16765,
+      "lod1Tris": 13710,
+      "bboxThree": [
+        -3011.74,
+        0.0,
+        986.23,
+        -1964.24,
+        9.6,
+        2007.74
+      ]
+    },
+    {
+      "id": "-3_-3",
+      "tx": -3,
+      "ty": -3,
+      "district": "apapa_oshodi",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-3_-3_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-3_-3_lod1.glb",
+      "lod0Tris": 9345,
+      "lod1Tris": 7460,
+      "bboxThree": [
+        -3006.83,
+        0.0,
+        1989.6,
+        -1966.59,
+        7.3,
+        2462.04
+      ]
+    },
+    {
+      "id": "-3_0",
+      "tx": -3,
+      "ty": 0,
+      "district": "apapa_oshodi",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-3_0_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-3_0_lod1.glb",
+      "lod0Tris": 25350,
+      "lod1Tris": 20290,
+      "bboxThree": [
+        -2983.78,
+        0.0,
+        -1003.26,
+        -1987.92,
+        7.3,
+        10.01
+      ]
+    },
+    {
+      "id": "-3_1",
+      "tx": -3,
+      "ty": 1,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-3_1_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-3_1_lod1.glb",
+      "lod0Tris": 3675,
+      "lod1Tris": 2860,
+      "bboxThree": [
+        -3017.79,
+        0.0,
+        -1993.62,
+        -1993.07,
+        24.0,
+        -984.18
+      ]
+    },
+    {
+      "id": "-3_2",
+      "tx": -3,
+      "ty": 2,
+      "district": "ikeja",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-3_2_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-3_2_lod1.glb",
+      "lod0Tris": 1727,
+      "lod1Tris": 1380,
+      "bboxThree": [
+        -2896.54,
+        0.0,
+        -2945.46,
+        -1988.28,
+        10.0,
+        -1991.23
+      ]
+    },
+    {
+      "id": "-3_3",
+      "tx": -3,
+      "ty": 3,
+      "district": "ikeja",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-3_3_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-3_3_lod1.glb",
+      "lod0Tris": 435,
+      "lod1Tris": 150,
+      "bboxThree": [
+        -3029.86,
+        0.0,
+        -3828.78,
+        -1996.39,
+        16.0,
+        -2918.35
+      ]
+    },
+    {
+      "id": "-3_4",
+      "tx": -3,
+      "ty": 4,
+      "district": "ikeja",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-3_4_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-3_4_lod1.glb",
+      "lod0Tris": 188,
+      "lod1Tris": 170,
+      "bboxThree": [
+        -2228.76,
+        0.0,
+        -4996.63,
+        -1971.04,
+        10.0,
+        -3968.67
+      ]
+    },
+    {
+      "id": "-3_5",
+      "tx": -3,
+      "ty": 5,
+      "district": "ikeja",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-3_5_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-3_5_lod1.glb",
+      "lod0Tris": 10841,
+      "lod1Tris": 8910,
+      "bboxThree": [
+        -3014.84,
+        0.0,
+        -6013.96,
+        -1981.49,
+        7.3,
+        -4988.49
+      ]
+    },
+    {
+      "id": "-3_6",
+      "tx": -3,
+      "ty": 6,
+      "district": "ikeja",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-3_6_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-3_6_lod1.glb",
+      "lod0Tris": 25845,
+      "lod1Tris": 21920,
+      "bboxThree": [
+        -3010.85,
+        0.0,
+        -7013.93,
+        -1990.53,
+        7.3,
+        -5993.03
+      ]
+    },
+    {
+      "id": "-3_7",
+      "tx": -3,
+      "ty": 7,
+      "district": "ikeja",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-3_7_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-3_7_lod1.glb",
+      "lod0Tris": 14364,
+      "lod1Tris": 12010,
+      "bboxThree": [
+        -3007.99,
+        0.0,
+        -7487.8,
+        -1988.47,
+        7.3,
+        -6988.12
+      ]
+    },
+    {
+      "id": "-4_-1",
+      "tx": -4,
+      "ty": -1,
+      "district": "apapa_oshodi",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-4_-1_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-4_-1_lod1.glb",
+      "lod0Tris": 10735,
+      "lod1Tris": 8760,
+      "bboxThree": [
+        -3718.56,
+        0.0,
+        -4.14,
+        -2992.46,
+        7.3,
+        1018.05
+      ]
+    },
+    {
+      "id": "-4_-2",
+      "tx": -4,
+      "ty": -2,
+      "district": "apapa_oshodi",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-4_-2_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-4_-2_lod1.glb",
+      "lod0Tris": 16099,
+      "lod1Tris": 13310,
+      "bboxThree": [
+        -4005.42,
+        0.0,
+        989.43,
+        -2991.18,
+        7.3,
+        2013.53
+      ]
+    },
+    {
+      "id": "-4_-3",
+      "tx": -4,
+      "ty": -3,
+      "district": "apapa_oshodi",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-4_-3_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-4_-3_lod1.glb",
+      "lod0Tris": 10390,
+      "lod1Tris": 7960,
+      "bboxThree": [
+        -4010.66,
+        0.0,
+        1986.44,
+        -2989.96,
+        7.3,
+        2462.68
+      ]
+    },
+    {
+      "id": "-4_0",
+      "tx": -4,
+      "ty": 0,
+      "district": "apapa_oshodi",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-4_0_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-4_0_lod1.glb",
+      "lod0Tris": 4590,
+      "lod1Tris": 3450,
+      "bboxThree": [
+        -3726.28,
+        0.0,
+        -1002.66,
+        -3000.3,
+        12.0,
+        2.85
+      ]
+    },
+    {
+      "id": "-4_1",
+      "tx": -4,
+      "ty": 1,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-4_1_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-4_1_lod1.glb",
+      "lod0Tris": 3157,
+      "lod1Tris": 2590,
+      "bboxThree": [
+        -3750.14,
+        0.0,
+        -1971.43,
+        -2977.18,
+        25.0,
+        -994.16
+      ]
+    },
+    {
+      "id": "-4_2",
+      "tx": -4,
+      "ty": 2,
+      "district": "ikeja",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-4_2_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-4_2_lod1.glb",
+      "lod0Tris": 685,
+      "lod1Tris": 190,
+      "bboxThree": [
+        -3695.52,
+        0.0,
+        -2556.13,
+        -2957.15,
+        25.0,
+        -1998.67
+      ]
+    },
+    {
+      "id": "-4_4",
+      "tx": -4,
+      "ty": 4,
+      "district": "ikeja",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-4_4_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-4_4_lod1.glb",
+      "lod0Tris": 336,
+      "lod1Tris": 330,
+      "bboxThree": [
+        -4002.18,
+        0.0,
+        -5003.32,
+        -3888.01,
+        7.3,
+        -4792.49
+      ]
+    },
+    {
+      "id": "-4_5",
+      "tx": -4,
+      "ty": 5,
+      "district": "ikeja",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-4_5_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-4_5_lod1.glb",
+      "lod0Tris": 16193,
+      "lod1Tris": 13330,
+      "bboxThree": [
+        -4012.29,
+        0.0,
+        -6007.14,
+        -2990.49,
+        7.3,
+        -4996.47
+      ]
+    },
+    {
+      "id": "-4_6",
+      "tx": -4,
+      "ty": 6,
+      "district": "ikeja",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-4_6_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-4_6_lod1.glb",
+      "lod0Tris": 29851,
+      "lod1Tris": 25270,
+      "bboxThree": [
+        -4008.36,
+        0.0,
+        -7013.68,
+        -2987.66,
+        7.3,
+        -5975.72
+      ]
+    },
+    {
+      "id": "-4_7",
+      "tx": -4,
+      "ty": 7,
+      "district": "ikeja",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-4_7_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-4_7_lod1.glb",
+      "lod0Tris": 17328,
+      "lod1Tris": 14830,
+      "bboxThree": [
+        -4012.27,
+        0.0,
+        -7487.14,
+        -2991.83,
+        7.3,
+        -6986.44
+      ]
+    },
+    {
+      "id": "-5_-2",
+      "tx": -5,
+      "ty": -2,
+      "district": "apapa_oshodi",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-5_-2_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-5_-2_lod1.glb",
+      "lod0Tris": 162,
+      "lod1Tris": 120,
+      "bboxThree": [
+        -4023.8,
+        0.0,
+        1764.32,
+        -3988.63,
+        7.3,
+        1960.85
+      ]
+    },
+    {
+      "id": "-5_-3",
+      "tx": -5,
+      "ty": -3,
+      "district": "apapa_oshodi",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-5_-3_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-5_-3_lod1.glb",
+      "lod0Tris": 288,
+      "lod1Tris": 270,
+      "bboxThree": [
+        -4023.65,
+        0.0,
+        1999.36,
+        -3986.54,
+        7.3,
+        2462.69
+      ]
+    },
+    {
+      "id": "-5_4",
+      "tx": -5,
+      "ty": 4,
+      "district": "ikeja",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-5_4_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-5_4_lod1.glb",
+      "lod0Tris": 93,
+      "lod1Tris": 90,
+      "bboxThree": [
+        -4028.04,
+        0.0,
+        -5002.99,
+        -3998.66,
+        7.3,
+        -4792.44
+      ]
+    },
+    {
+      "id": "-5_5",
+      "tx": -5,
+      "ty": 5,
+      "district": "ikeja",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-5_5_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-5_5_lod1.glb",
+      "lod0Tris": 846,
+      "lod1Tris": 780,
+      "bboxThree": [
+        -4028.67,
+        0.0,
+        -6012.43,
+        -3982.73,
+        7.3,
+        -4999.72
+      ]
+    },
+    {
+      "id": "-5_6",
+      "tx": -5,
+      "ty": 6,
+      "district": "ikeja",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-5_6_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-5_6_lod1.glb",
+      "lod0Tris": 1150,
+      "lod1Tris": 970,
+      "bboxThree": [
+        -4029.32,
+        0.0,
+        -7003.82,
+        -3990.33,
+        7.3,
+        -5992.86
+      ]
+    },
+    {
+      "id": "-5_7",
+      "tx": -5,
+      "ty": 7,
+      "district": "ikeja",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_-5_7_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_-5_7_lod1.glb",
+      "lod0Tris": 346,
+      "lod1Tris": 310,
+      "bboxThree": [
+        -4029.62,
+        0.0,
+        -7469.19,
+        -3990.76,
+        7.3,
+        -7006.55
+      ]
+    },
+    {
+      "id": "0_-1",
+      "tx": 0,
+      "ty": -1,
+      "district": "oshodi_surrounds",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_0_-1_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_0_-1_lod1.glb",
+      "lod0Tris": 12334,
+      "lod1Tris": 9560,
+      "bboxThree": [
+        -17.65,
+        0.0,
+        -36.64,
+        1008.66,
+        9.6,
+        1051.17
+      ]
+    },
+    {
+      "id": "0_-2",
+      "tx": 0,
+      "ty": -2,
+      "district": "oshodi_surrounds",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_0_-2_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_0_-2_lod1.glb",
+      "lod0Tris": 13804,
+      "lod1Tris": 11470,
+      "bboxThree": [
+        -33.93,
+        0.0,
+        982.88,
+        1013.15,
+        8.0,
+        2015.08
+      ]
+    },
+    {
+      "id": "0_-3",
+      "tx": 0,
+      "ty": -3,
+      "district": "oshodi_surrounds",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_0_-3_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_0_-3_lod1.glb",
+      "lod0Tris": 12682,
+      "lod1Tris": 10550,
+      "bboxThree": [
+        -17.1,
+        0.0,
+        1982.08,
+        1011.01,
+        7.3,
+        2460.03
+      ]
+    },
+    {
+      "id": "0_0",
+      "tx": 0,
+      "ty": 0,
+      "district": "oshodi_surrounds",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_0_0_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_0_0_lod1.glb",
+      "lod0Tris": 2736,
+      "lod1Tris": 2210,
+      "bboxThree": [
+        -16.25,
+        0.0,
+        -1000.68,
+        1046.78,
+        8.0,
+        38.54
+      ]
+    },
+    {
+      "id": "0_1",
+      "tx": 0,
+      "ty": 1,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_0_1_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_0_1_lod1.glb",
+      "lod0Tris": 8317,
+      "lod1Tris": 6770,
+      "bboxThree": [
+        -10.14,
+        0.0,
+        -2015.36,
+        1014.26,
+        9.6,
+        -993.84
+      ]
+    },
+    {
+      "id": "0_2",
+      "tx": 0,
+      "ty": 2,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_0_2_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_0_2_lod1.glb",
+      "lod0Tris": 6961,
+      "lod1Tris": 5570,
+      "bboxThree": [
+        -8.08,
+        0.0,
+        -3011.05,
+        1040.24,
+        40.0,
+        -1990.4
+      ]
+    },
+    {
+      "id": "0_3",
+      "tx": 0,
+      "ty": 3,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_0_3_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_0_3_lod1.glb",
+      "lod0Tris": 5033,
+      "lod1Tris": 3770,
+      "bboxThree": [
+        -4.97,
+        0.0,
+        -3988.83,
+        1015.87,
+        22.4,
+        -2981.76
+      ]
+    },
+    {
+      "id": "0_4",
+      "tx": 0,
+      "ty": 4,
+      "district": "ikeja",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_0_4_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_0_4_lod1.glb",
+      "lod0Tris": 1720,
+      "lod1Tris": 1180,
+      "bboxThree": [
+        -8.22,
+        0.0,
+        -5002.53,
+        912.64,
+        22.4,
+        -3987.57
+      ]
+    },
+    {
+      "id": "0_5",
+      "tx": 0,
+      "ty": 5,
+      "district": "ikeja",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_0_5_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_0_5_lod1.glb",
+      "lod0Tris": 923,
+      "lod1Tris": 520,
+      "bboxThree": [
+        -13.15,
+        0.0,
+        -6034.04,
+        1001.43,
+        11.0,
+        -5003.55
+      ]
+    },
+    {
+      "id": "0_6",
+      "tx": 0,
+      "ty": 6,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_0_6_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_0_6_lod1.glb",
+      "lod0Tris": 2250,
+      "lod1Tris": 1110,
+      "bboxThree": [
+        49.13,
+        0.0,
+        -7004.0,
+        1036.53,
+        35.0,
+        -5993.94
+      ]
+    },
+    {
+      "id": "0_7",
+      "tx": 0,
+      "ty": 7,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_0_7_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_0_7_lod1.glb",
+      "lod0Tris": 942,
+      "lod1Tris": 510,
+      "bboxThree": [
+        150.21,
+        0.0,
+        -7489.9,
+        1010.26,
+        12.0,
+        -6995.8
+      ]
+    },
+    {
+      "id": "1_-1",
+      "tx": 1,
+      "ty": -1,
+      "district": "oshodi_surrounds",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_1_-1_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_1_-1_lod1.glb",
+      "lod0Tris": 25295,
+      "lod1Tris": 17790,
+      "bboxThree": [
+        990.66,
+        0.0,
+        -15.57,
+        2007.58,
+        35.0,
+        1010.4
+      ]
+    },
+    {
+      "id": "1_-2",
+      "tx": 1,
+      "ty": -2,
+      "district": "oshodi_surrounds",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_1_-2_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_1_-2_lod1.glb",
+      "lod0Tris": 22650,
+      "lod1Tris": 16900,
+      "bboxThree": [
+        987.95,
+        0.0,
+        985.35,
+        2015.27,
+        8.0,
+        2016.85
+      ]
+    },
+    {
+      "id": "1_-3",
+      "tx": 1,
+      "ty": -3,
+      "district": "oshodi_surrounds",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_1_-3_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_1_-3_lod1.glb",
+      "lod0Tris": 11826,
+      "lod1Tris": 10090,
+      "bboxThree": [
+        990.63,
+        0.0,
+        1990.73,
+        2009.35,
+        7.3,
+        2459.28
+      ]
+    },
+    {
+      "id": "1_0",
+      "tx": 1,
+      "ty": 0,
+      "district": "oshodi_surrounds",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_1_0_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_1_0_lod1.glb",
+      "lod0Tris": 9964,
+      "lod1Tris": 7320,
+      "bboxThree": [
+        987.94,
+        0.0,
+        -1006.21,
+        2006.34,
+        9.6,
+        19.54
+      ]
+    },
+    {
+      "id": "1_1",
+      "tx": 1,
+      "ty": 1,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_1_1_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_1_1_lod1.glb",
+      "lod0Tris": 9299,
+      "lod1Tris": 7000,
+      "bboxThree": [
+        970.83,
+        0.0,
+        -2017.31,
+        2019.98,
+        12.8,
+        -992.56
+      ]
+    },
+    {
+      "id": "1_2",
+      "tx": 1,
+      "ty": 2,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_1_2_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_1_2_lod1.glb",
+      "lod0Tris": 3527,
+      "lod1Tris": 2810,
+      "bboxThree": [
+        993.98,
+        0.0,
+        -2959.27,
+        2010.42,
+        22.4,
+        -1985.38
+      ]
+    },
+    {
+      "id": "1_3",
+      "tx": 1,
+      "ty": 3,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_1_3_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_1_3_lod1.glb",
+      "lod0Tris": 1182,
+      "lod1Tris": 720,
+      "bboxThree": [
+        992.77,
+        0.0,
+        -3983.51,
+        2027.39,
+        25.6,
+        -3083.94
+      ]
+    },
+    {
+      "id": "1_4",
+      "tx": 1,
+      "ty": 4,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_1_4_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_1_4_lod1.glb",
+      "lod0Tris": 421,
+      "lod1Tris": 280,
+      "bboxThree": [
+        1191.49,
+        0.0,
+        -5020.47,
+        2061.68,
+        7.3,
+        -4242.71
+      ]
+    },
+    {
+      "id": "1_5",
+      "tx": 1,
+      "ty": 5,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_1_5_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_1_5_lod1.glb",
+      "lod0Tris": 1467,
+      "lod1Tris": 790,
+      "bboxThree": [
+        977.02,
+        0.0,
+        -6050.68,
+        2000.08,
+        7.3,
+        -4974.49
+      ]
+    },
+    {
+      "id": "1_6",
+      "tx": 1,
+      "ty": 6,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_1_6_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_1_6_lod1.glb",
+      "lod0Tris": 2075,
+      "lod1Tris": 1070,
+      "bboxThree": [
+        768.76,
+        0.0,
+        -7006.56,
+        1906.68,
+        30.0,
+        -6016.53
+      ]
+    },
+    {
+      "id": "1_7",
+      "tx": 1,
+      "ty": 7,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_1_7_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_1_7_lod1.glb",
+      "lod0Tris": 1083,
+      "lod1Tris": 630,
+      "bboxThree": [
+        1000.35,
+        0.0,
+        -7490.02,
+        1518.8,
+        7.3,
+        -6993.69
+      ]
+    },
+    {
+      "id": "2_-1",
+      "tx": 2,
+      "ty": -1,
+      "district": "oshodi_surrounds",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_2_-1_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_2_-1_lod1.glb",
+      "lod0Tris": 7091,
+      "lod1Tris": 6290,
+      "bboxThree": [
+        1993.53,
+        0.0,
+        -15.92,
+        3030.17,
+        9.6,
+        1012.11
+      ]
+    },
+    {
+      "id": "2_-2",
+      "tx": 2,
+      "ty": -2,
+      "district": "oshodi_surrounds",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_2_-2_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_2_-2_lod1.glb",
+      "lod0Tris": 15128,
+      "lod1Tris": 12580,
+      "bboxThree": [
+        1972.17,
+        0.0,
+        992.44,
+        3029.12,
+        9.0,
+        2014.49
+      ]
+    },
+    {
+      "id": "2_-3",
+      "tx": 2,
+      "ty": -3,
+      "district": "oshodi_surrounds",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_2_-3_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_2_-3_lod1.glb",
+      "lod0Tris": 9279,
+      "lod1Tris": 8250,
+      "bboxThree": [
+        1998.69,
+        0.0,
+        1988.87,
+        3013.34,
+        7.3,
+        2458.59
+      ]
+    },
+    {
+      "id": "2_0",
+      "tx": 2,
+      "ty": 0,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_2_0_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_2_0_lod1.glb",
+      "lod0Tris": 13807,
+      "lod1Tris": 11660,
+      "bboxThree": [
+        1993.86,
+        0.0,
+        -1006.66,
+        3008.46,
+        12.0,
+        6.57
+      ]
+    },
+    {
+      "id": "2_1",
+      "tx": 2,
+      "ty": 1,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_2_1_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_2_1_lod1.glb",
+      "lod0Tris": 13774,
+      "lod1Tris": 10930,
+      "bboxThree": [
+        1975.9,
+        0.0,
+        -2022.77,
+        3019.66,
+        7.3,
+        -985.47
+      ]
+    },
+    {
+      "id": "2_2",
+      "tx": 2,
+      "ty": 2,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_2_2_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_2_2_lod1.glb",
+      "lod0Tris": 655,
+      "lod1Tris": 550,
+      "bboxThree": [
+        1982.46,
+        0.0,
+        -2973.88,
+        2999.11,
+        7.3,
+        -1999.04
+      ]
+    },
+    {
+      "id": "2_3",
+      "tx": 2,
+      "ty": 3,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_2_3_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_2_3_lod1.glb",
+      "lod0Tris": 694,
+      "lod1Tris": 470,
+      "bboxThree": [
+        2079.34,
+        0.0,
+        -4013.34,
+        3005.88,
+        7.3,
+        -2980.72
+      ]
+    },
+    {
+      "id": "2_4",
+      "tx": 2,
+      "ty": 4,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_2_4_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_2_4_lod1.glb",
+      "lod0Tris": 737,
+      "lod1Tris": 440,
+      "bboxThree": [
+        1953.58,
+        0.0,
+        -5007.51,
+        2958.23,
+        12.0,
+        -3980.41
+      ]
+    },
+    {
+      "id": "2_5",
+      "tx": 2,
+      "ty": 5,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_2_5_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_2_5_lod1.glb",
+      "lod0Tris": 765,
+      "lod1Tris": 350,
+      "bboxThree": [
+        1992.58,
+        0.0,
+        -6043.91,
+        2809.2,
+        7.3,
+        -4960.38
+      ]
+    },
+    {
+      "id": "2_6",
+      "tx": 2,
+      "ty": 6,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_2_6_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_2_6_lod1.glb",
+      "lod0Tris": 2275,
+      "lod1Tris": 1630,
+      "bboxThree": [
+        2071.05,
+        0.0,
+        -6968.82,
+        3007.01,
+        11.0,
+        -6075.03
+      ]
+    },
+    {
+      "id": "2_7",
+      "tx": 2,
+      "ty": 7,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_2_7_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_2_7_lod1.glb",
+      "lod0Tris": 579,
+      "lod1Tris": 330,
+      "bboxThree": [
+        2146.69,
+        0.0,
+        -7485.77,
+        2785.49,
+        7.3,
+        -7003.08
+      ]
+    },
+    {
+      "id": "3_-1",
+      "tx": 3,
+      "ty": -1,
+      "district": "oshodi_surrounds",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_3_-1_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_3_-1_lod1.glb",
+      "lod0Tris": 11298,
+      "lod1Tris": 9030,
+      "bboxThree": [
+        2976.92,
+        0.0,
+        -13.87,
+        4020.05,
+        11.0,
+        1012.94
+      ]
+    },
+    {
+      "id": "3_-2",
+      "tx": 3,
+      "ty": -2,
+      "district": "oshodi_surrounds",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_3_-2_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_3_-2_lod1.glb",
+      "lod0Tris": 16495,
+      "lod1Tris": 13650,
+      "bboxThree": [
+        2992.62,
+        0.0,
+        992.63,
+        4011.24,
+        9.0,
+        2011.08
+      ]
+    },
+    {
+      "id": "3_-3",
+      "tx": 3,
+      "ty": -3,
+      "district": "oshodi_surrounds",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_3_-3_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_3_-3_lod1.glb",
+      "lod0Tris": 6178,
+      "lod1Tris": 5410,
+      "bboxThree": [
+        2987.45,
+        0.0,
+        1991.31,
+        4010.44,
+        10.5,
+        2457.85
+      ]
+    },
+    {
+      "id": "3_0",
+      "tx": 3,
+      "ty": 0,
+      "district": "oshodi_surrounds",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_3_0_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_3_0_lod1.glb",
+      "lod0Tris": 12326,
+      "lod1Tris": 10290,
+      "bboxThree": [
+        2985.04,
+        0.0,
+        -1010.26,
+        4011.13,
+        8.0,
+        13.2
+      ]
+    },
+    {
+      "id": "3_1",
+      "tx": 3,
+      "ty": 1,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_3_1_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_3_1_lod1.glb",
+      "lod0Tris": 6637,
+      "lod1Tris": 5850,
+      "bboxThree": [
+        2991.17,
+        0.0,
+        -1633.18,
+        4007.7,
+        7.3,
+        -986.05
+      ]
+    },
+    {
+      "id": "3_2",
+      "tx": 3,
+      "ty": 2,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_3_2_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_3_2_lod1.glb",
+      "lod0Tris": 398,
+      "lod1Tris": 320,
+      "bboxThree": [
+        3304.56,
+        0.0,
+        -2958.06,
+        3797.81,
+        7.3,
+        -2337.44
+      ]
+    },
+    {
+      "id": "3_3",
+      "tx": 3,
+      "ty": 3,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_3_3_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_3_3_lod1.glb",
+      "lod0Tris": 2048,
+      "lod1Tris": 1700,
+      "bboxThree": [
+        2960.08,
+        0.0,
+        -4008.95,
+        4014.81,
+        7.3,
+        -2991.33
+      ]
+    },
+    {
+      "id": "3_4",
+      "tx": 3,
+      "ty": 4,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_3_4_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_3_4_lod1.glb",
+      "lod0Tris": 3272,
+      "lod1Tris": 2540,
+      "bboxThree": [
+        3074.84,
+        0.0,
+        -4916.4,
+        4010.57,
+        7.3,
+        -3984.36
+      ]
+    },
+    {
+      "id": "3_5",
+      "tx": 3,
+      "ty": 5,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_3_5_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_3_5_lod1.glb",
+      "lod0Tris": 42,
+      "lod1Tris": 30,
+      "bboxThree": [
+        3943.77,
+        0.0,
+        -5698.66,
+        4007.41,
+        7.3,
+        -5566.95
+      ]
+    },
+    {
+      "id": "3_6",
+      "tx": 3,
+      "ty": 6,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_3_6_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_3_6_lod1.glb",
+      "lod0Tris": 2063,
+      "lod1Tris": 1760,
+      "bboxThree": [
+        3000.79,
+        0.0,
+        -7010.8,
+        4009.48,
+        7.3,
+        -6143.56
+      ]
+    },
+    {
+      "id": "3_7",
+      "tx": 3,
+      "ty": 7,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_3_7_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_3_7_lod1.glb",
+      "lod0Tris": 509,
+      "lod1Tris": 270,
+      "bboxThree": [
+        3110.41,
+        0.0,
+        -7169.88,
+        4010.75,
+        7.3,
+        -6991.79
+      ]
+    },
+    {
+      "id": "4_-1",
+      "tx": 4,
+      "ty": -1,
+      "district": "oshodi_surrounds",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_4_-1_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_4_-1_lod1.glb",
+      "lod0Tris": 14267,
+      "lod1Tris": 12200,
+      "bboxThree": [
+        3972.86,
+        0.0,
+        -11.82,
+        5005.14,
+        7.3,
+        1010.65
+      ]
+    },
+    {
+      "id": "4_-2",
+      "tx": 4,
+      "ty": -2,
+      "district": "oshodi_surrounds",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_4_-2_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_4_-2_lod1.glb",
+      "lod0Tris": 17220,
+      "lod1Tris": 14940,
+      "bboxThree": [
+        3985.64,
+        0.0,
+        988.74,
+        5014.78,
+        9.0,
+        2014.2
+      ]
+    },
+    {
+      "id": "4_-3",
+      "tx": 4,
+      "ty": -3,
+      "district": "oshodi_surrounds",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_4_-3_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_4_-3_lod1.glb",
+      "lod0Tris": 5038,
+      "lod1Tris": 4420,
+      "bboxThree": [
+        3994.71,
+        0.0,
+        1986.92,
+        5003.34,
+        7.3,
+        2457.08
+      ]
+    },
+    {
+      "id": "4_0",
+      "tx": 4,
+      "ty": 0,
+      "district": "oshodi_surrounds",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_4_0_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_4_0_lod1.glb",
+      "lod0Tris": 13052,
+      "lod1Tris": 11410,
+      "bboxThree": [
+        3987.33,
+        0.0,
+        -1012.39,
+        5015.23,
+        9.0,
+        23.72
+      ]
+    },
+    {
+      "id": "4_1",
+      "tx": 4,
+      "ty": 1,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_4_1_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_4_1_lod1.glb",
+      "lod0Tris": 7102,
+      "lod1Tris": 5770,
+      "bboxThree": [
+        3992.91,
+        0.0,
+        -2005.45,
+        5012.1,
+        7.5,
+        -974.3
+      ]
+    },
+    {
+      "id": "4_2",
+      "tx": 4,
+      "ty": 2,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_4_2_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_4_2_lod1.glb",
+      "lod0Tris": 3008,
+      "lod1Tris": 2510,
+      "bboxThree": [
+        4117.1,
+        0.0,
+        -3007.39,
+        5012.45,
+        7.5,
+        -1990.99
+      ]
+    },
+    {
+      "id": "4_3",
+      "tx": 4,
+      "ty": 3,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_4_3_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_4_3_lod1.glb",
+      "lod0Tris": 16365,
+      "lod1Tris": 13230,
+      "bboxThree": [
+        3987.9,
+        0.0,
+        -4014.66,
+        5011.79,
+        7.3,
+        -2982.71
+      ]
+    },
+    {
+      "id": "4_4",
+      "tx": 4,
+      "ty": 4,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_4_4_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_4_4_lod1.glb",
+      "lod0Tris": 21990,
+      "lod1Tris": 17070,
+      "bboxThree": [
+        3987.8,
+        0.0,
+        -5021.02,
+        5012.34,
+        7.3,
+        -3983.51
+      ]
+    },
+    {
+      "id": "4_5",
+      "tx": 4,
+      "ty": 5,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_4_5_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_4_5_lod1.glb",
+      "lod0Tris": 12802,
+      "lod1Tris": 10630,
+      "bboxThree": [
+        3988.24,
+        0.0,
+        -6008.28,
+        5012.57,
+        8.5,
+        -4987.17
+      ]
+    },
+    {
+      "id": "4_6",
+      "tx": 4,
+      "ty": 6,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_4_6_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_4_6_lod1.glb",
+      "lod0Tris": 8685,
+      "lod1Tris": 8310,
+      "bboxThree": [
+        3993.81,
+        0.0,
+        -7007.04,
+        5007.99,
+        7.3,
+        -5990.37
+      ]
+    },
+    {
+      "id": "4_7",
+      "tx": 4,
+      "ty": 7,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_4_7_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_4_7_lod1.glb",
+      "lod0Tris": 3449,
+      "lod1Tris": 3230,
+      "bboxThree": [
+        3992.86,
+        0.0,
+        -7492.59,
+        5010.0,
+        7.3,
+        -6993.0
+      ]
+    },
+    {
+      "id": "5_-1",
+      "tx": 5,
+      "ty": -1,
+      "district": "oshodi_surrounds",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_5_-1_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_5_-1_lod1.glb",
+      "lod0Tris": 12764,
+      "lod1Tris": 11450,
+      "bboxThree": [
+        4994.24,
+        0.0,
+        -6.36,
+        5923.77,
+        7.3,
+        1015.63
+      ]
+    },
+    {
+      "id": "5_-2",
+      "tx": 5,
+      "ty": -2,
+      "district": "oshodi_surrounds",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_5_-2_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_5_-2_lod1.glb",
+      "lod0Tris": 11087,
+      "lod1Tris": 8800,
+      "bboxThree": [
+        4988.42,
+        0.0,
+        985.54,
+        5926.56,
+        7.5,
+        2005.5
+      ]
+    },
+    {
+      "id": "5_-3",
+      "tx": 5,
+      "ty": -3,
+      "district": "oshodi_surrounds",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_5_-3_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_5_-3_lod1.glb",
+      "lod0Tris": 928,
+      "lod1Tris": 700,
+      "bboxThree": [
+        4990.84,
+        0.0,
+        1996.2,
+        5926.63,
+        7.5,
+        2456.25
+      ]
+    },
+    {
+      "id": "5_0",
+      "tx": 5,
+      "ty": 0,
+      "district": "oshodi_surrounds",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_5_0_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_5_0_lod1.glb",
+      "lod0Tris": 5479,
+      "lod1Tris": 4870,
+      "bboxThree": [
+        4987.55,
+        0.0,
+        -782.25,
+        5716.79,
+        7.3,
+        11.1
+      ]
+    },
+    {
+      "id": "5_1",
+      "tx": 5,
+      "ty": 1,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_5_1_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_5_1_lod1.glb",
+      "lod0Tris": 6883,
+      "lod1Tris": 5980,
+      "bboxThree": [
+        5019.87,
+        0.0,
+        -2009.68,
+        5923.52,
+        7.3,
+        -1082.36
+      ]
+    },
+    {
+      "id": "5_2",
+      "tx": 5,
+      "ty": 2,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_5_2_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_5_2_lod1.glb",
+      "lod0Tris": 13548,
+      "lod1Tris": 11610,
+      "bboxThree": [
+        4987.62,
+        0.0,
+        -3013.39,
+        5923.33,
+        7.3,
+        -1987.02
+      ]
+    },
+    {
+      "id": "5_3",
+      "tx": 5,
+      "ty": 3,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_5_3_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_5_3_lod1.glb",
+      "lod0Tris": 22023,
+      "lod1Tris": 19230,
+      "bboxThree": [
+        4981.8,
+        0.0,
+        -4009.82,
+        5922.53,
+        7.3,
+        -2982.39
+      ]
+    },
+    {
+      "id": "5_4",
+      "tx": 5,
+      "ty": 4,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_5_4_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_5_4_lod1.glb",
+      "lod0Tris": 16802,
+      "lod1Tris": 14240,
+      "bboxThree": [
+        4983.25,
+        0.0,
+        -5007.24,
+        5921.38,
+        7.3,
+        -3985.37
+      ]
+    },
+    {
+      "id": "5_5",
+      "tx": 5,
+      "ty": 5,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_5_5_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_5_5_lod1.glb",
+      "lod0Tris": 9641,
+      "lod1Tris": 7970,
+      "bboxThree": [
+        4988.82,
+        0.0,
+        -6008.71,
+        5920.86,
+        7.3,
+        -4994.91
+      ]
+    },
+    {
+      "id": "5_6",
+      "tx": 5,
+      "ty": 6,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_5_6_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_5_6_lod1.glb",
+      "lod0Tris": 4259,
+      "lod1Tris": 4100,
+      "bboxThree": [
+        4985.17,
+        0.0,
+        -7007.41,
+        5919.88,
+        7.3,
+        -5993.53
+      ]
+    },
+    {
+      "id": "5_7",
+      "tx": 5,
+      "ty": 7,
+      "district": "agege_motor_road",
+      "lod0Url": "/assets/world/oshodi_v8/tiles/tile_5_7_lod0.glb",
+      "lod1Url": "/assets/world/oshodi_v8/tiles/tile_5_7_lod1.glb",
+      "lod0Tris": 1022,
+      "lod1Tris": 1010,
+      "bboxThree": [
+        4997.43,
+        0.0,
+        -7493.53,
+        5919.26,
+        7.3,
+        -6991.43
+      ]
+    }
+  ]
+}
