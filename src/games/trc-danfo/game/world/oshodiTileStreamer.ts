@@ -59,9 +59,9 @@ export interface QualityStreamingConfig {
 }
 
 export const QUALITY_STREAMING_PRESETS: Record<'low' | 'medium' | 'high', QualityStreamingConfig> = {
-  low: { lod0RadiusM: 320, lod1RadiusM: 760, unloadRadiusM: 960, maxConcurrentLoads: 1 },
-  medium: { lod0RadiusM: 520, lod1RadiusM: 1250, unloadRadiusM: 1550, maxConcurrentLoads: 2 },
-  high: { lod0RadiusM: 880, lod1RadiusM: 2100, unloadRadiusM: 2550, maxConcurrentLoads: 3 },
+  low: { lod0RadiusM: 260, lod1RadiusM: 600, unloadRadiusM: 760, maxConcurrentLoads: 1 },
+  medium: { lod0RadiusM: 420, lod1RadiusM: 920, unloadRadiusM: 1150, maxConcurrentLoads: 2 },
+  high: { lod0RadiusM: 760, lod1RadiusM: 1750, unloadRadiusM: 2100, maxConcurrentLoads: 3 },
 };
 
 export const V5_DISTRICT_LABELS: Record<string, string> = {

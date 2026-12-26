@@ -135,7 +135,7 @@ export function buildLagosWorld(
   const canoes: LagosWorldRuntime['canoes'] = [];
   const trafficLightHeads: LagosWorldRuntime['trafficLightHeads'] = [];
   const extraDisposables: (THREE.BufferGeometry | THREE.Material | THREE.Texture)[] = [];
-  let v5BaseActive = false;
+  let v5BaseActive = true; // Default true so suppliedWorldProps never downloads 45 overlapping GLBs during Oshodi V9 startup
 
   const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => {
     extraDisposables.push(g);

@@ -308,7 +308,7 @@ export class LagosEngineController {
     this.renderer.setPixelRatio(
       this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, initMaxPr),
     );
-    this.renderer.shadowMap.enabled = !this.isSoftwareGl && initQuality !== 'low';
+    this.renderer.shadowMap.enabled = !this.isSoftwareGl && initQuality === 'high';
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
     const w = Math.max(container.clientWidth, 320);
@@ -341,12 +341,12 @@ export class LagosEngineController {
 
     this.sunLight = new THREE.DirectionalLight(0xfff0d4, 2.2);
     this.sunLight.position.set(80, 120, -60);
-    this.sunLight.castShadow = !this.isSoftwareGl && initQuality !== 'low';
+    this.sunLight.castShadow = !this.isSoftwareGl && initQuality === 'high';
     const initShadowSize = initQuality === 'high' ? 1024 : 512;
     this.sunLight.shadow.mapSize.set(initShadowSize, initShadowSize);
     this.sunLight.shadow.camera.near = 10;
-    this.sunLight.shadow.camera.far = 180;
-    const d = initQuality === 'high' ? 75 : 42;
+    this.sunLight.shadow.camera.far = 140;
+    const d = initQuality === 'high' ? 60 : 34;
     this.sunLight.shadow.camera.left = -d;
     this.sunLight.shadow.camera.right = d;
     this.sunLight.shadow.camera.top = d;
@@ -390,8 +390,7 @@ export class LagosEngineController {
     this.syncVehicleClass(initialState.activeVehicle?.classId || null);
     this.syncConductorRig(initialState.hiredConductor);
 
-    // Auto-load verified bundled Mixamo FBX character & 16 animation clips asynchronously
-    void this.initBundledMixamoAssets();
+    // Load ONLY the Universal Animation Library (avoid duplicating 50+ redundant Mixamo FBX skeletal rigs & textures)
     void this.initUniversalAnimations();
 
     if (!this.isSoftwareGl) {
@@ -453,8 +452,8 @@ export class LagosEngineController {
     const q = this.isSoftwareGl ? 'low' : next.settings.graphicsQuality;
     const maxPr = q === 'low' ? 1.0 : q === 'medium' ? 1.25 : 1.75;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPr));
-    this.renderer.shadowMap.enabled = q !== 'low';
-    this.sunLight.castShadow = q !== 'low';
+    this.renderer.shadowMap.enabled = q === 'high';
+    this.sunLight.castShadow = q === 'high';
     this.scene.environment = q === 'low' ? null : this.envMapTexture;
     const nextFar = q === 'low' ? 360 : q === 'medium' ? 480 : 620;
     if (this.camera.far !== nextFar) {

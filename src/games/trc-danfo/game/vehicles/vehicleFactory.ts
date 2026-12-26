@@ -606,7 +606,7 @@ function buildMinibusChassis(
     conductorAnchor: new THREE.Vector3(width * 0.42, floorY + 0.06, length * 0.06),
     passengerSeatAnchors,
     doorEntryOffset: new THREE.Vector3(width * 0.5 + 0.85, 0, length * 0.06),
-    cockpitCameraOffset: new THREE.Vector3(driverX, floorY + 1.18, driverZ + 0.1),
+    cockpitCameraOffset: new THREE.Vector3(driverX, floorY + 1.24, isDanfo ? driverZ + 0.85 : driverZ + 0.35),
     passengerCameraOffset: new THREE.Vector3(0.1, floorY + 1.15, -length * 0.16),
     chaseCameraDistance: isTransit ? 11.2 : isDanfo ? 8.2 : 7.0,
     chaseCameraHeight: isTransit ? 4.4 : isDanfo ? 3.5 : 3.1,

@@ -96,18 +96,25 @@ let instanceCounter = 0;
 export function loadUniversalAnimationLibrary(): Promise<UniversalAnimationLibrary | null> {
   if (!libraryPromise) {
     libraryPromise = (async () => {
-      const specs = TRC_LOCAL_CHARACTER_POOL.filter((s) => s.rigType === 'ara_game_lite_29');
-      const settled = await Promise.allSettled(
-        specs.map((spec) =>
-          loadLocalCharacterTemplate(spec.id, { game: 'trc-danfo', scene: 'characters' }),
-        ),
-      );
-
+      // Cap pool to 1 male + 1 female rigged Nigerian template for smooth integrated-GPU VRAM & load times
+      const allLite = TRC_LOCAL_CHARACTER_POOL.filter((s) => s.rigType === 'ara_game_lite_29');
+      const oneMale = allLite.find((s) => s.gender === 'male');
+      const oneFemale = allLite.find((s) => s.gender === 'female');
+      const specs = [oneMale, oneFemale].filter((s): s is NonNullable<typeof s> => Boolean(s));
       const templates = new Map<string, ResolvedTemplate>();
-      for (const res of settled) {
-        if (res.status === 'fulfilled') {
-          templates.set(res.value.spec.id, res.value);
+
+      // Load sequentially with a frame yield between GLBs so main-thread UI & WebGL never stall
+      for (const spec of specs) {
+        try {
+          const loaded = await loadLocalCharacterTemplate(spec.id, {
+            game: 'trc-danfo',
+            scene: 'characters',
+          });
+          templates.set(loaded.spec.id, loaded);
+        } catch {
+          // Continue loading remaining templates
         }
+        await new Promise((r) => setTimeout(r, 25));
       }
 
       if (templates.size === 0) {

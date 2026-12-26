@@ -190,18 +190,17 @@ export function createTrafficAndPedestrianSystem(
   let disposed = false;
   const settledCharters = new Set<string>();
 
-  // 1. Spawn diverse Lagos traffic fleet covering ALL 19 supplied GLB vehicle models
-  // Prioritize iconic Lagos vehicles (Danfo, Korope, Keke, Buses, Okada, LAWMA Truck, SUVs & Sedans) first
-  const orderedCatalog = [
-    ...VEHICLE_GLB_CATALOG.filter((v) =>
-      ['lagos_danfo_bus', 'korope_bus', 'keke_napep', 'city_transit_bus', 'blue_motocross_bike', 'green_garbage_truck', 'champagne_gold_suv', 'green_sedan_car', 'beige_sedan_car', 'black_city_taxi', 'cream_hatchback_car', 'family_sedan_1990s'].includes(v.id),
-    ),
-    ...VEHICLE_GLB_CATALOG.filter(
-      (v) =>
-        !['lagos_danfo_bus', 'korope_bus', 'keke_napep', 'city_transit_bus', 'blue_motocross_bike', 'green_garbage_truck', 'champagne_gold_suv', 'green_sedan_car', 'beige_sedan_car', 'black_city_taxi', 'cream_hatchback_car', 'family_sedan_1990s'].includes(v.id),
-    ),
+  // 1. Spawn authentic, memory-efficient Lagos traffic fleet using a compact 5-GLB shared pool
+  // (avoids loading all 23 multi-MB vehicles & 400+ textures simultaneously on integrated GPUs)
+  const lagosCorePoolIds = [
+    'lagos_danfo_bus',
+    'korope_bus',
+    'keke_napep',
+    'city_transit_bus',
+    'green_sedan_car',
   ];
-  const totalTraffic = isSoftwareGl ? 19 : 28;
+  const orderedCatalog = VEHICLE_GLB_CATALOG.filter((v) => lagosCorePoolIds.includes(v.id));
+  const totalTraffic = isSoftwareGl ? 6 : 10;
 
   for (let i = 0; i < totalTraffic; i++) {
     const glbSpec = orderedCatalog[i % orderedCatalog.length];
@@ -346,6 +345,9 @@ export function createTrafficAndPedestrianSystem(
 
   const dressWithUal = (actor: WorldPassengerActor) => {
     if (!ualLibrary || actor.ual) return;
+    // Cap full skinned UAL pedestrian rigs to keep draw calls & GPU texture memory smooth on Intel HD 620
+    const skinnedCount = worldPassengers.filter((p) => Boolean(p.ual)).length;
+    if (skinnedCount >= 8) return;
     const ual = createUalCharacter(ualLibrary, {
       shirt: actor.shirtColor,
       skin: actor.skinTone,
@@ -652,7 +654,7 @@ export function createTrafficAndPedestrianSystem(
       for (const pax of worldPassengers) dressWithUal(pax);
       // Upgrade Agbero & LASTMA roadside NPCs to rigged PBR Nigerian characters too (zero primitive figures left)
       roadsideNpcs.forEach((npc, idx) => {
-        if (npc.ual) return;
+        if (npc.ual || idx >= 4) return;
         const ual = createUalCharacter(library, {
           shirt: npc.isOfficial ? '#84cc16' : '#374151',
           skin: '#5a3520',
@@ -817,6 +819,7 @@ export function createTrafficAndPedestrianSystem(
 
         agent.mesh.position.set(agent.x, agent.y, agent.z);
         agent.mesh.rotation.y = agent.heading;
+        agent.mesh.visible = Math.hypot(playerX - agent.x, playerZ - agent.z) <= 95;
       }
 
       // Update waiting & boarding bus-stop passengers
@@ -829,6 +832,12 @@ export function createTrafficAndPedestrianSystem(
             pax.ual.dispose();
             pax.ual = undefined;
           }
+          continue;
+        }
+        if (pax.state === 'waiting' && Math.hypot(playerX - pax.x, playerZ - pax.z) > 55) {
+          pax.rig.root.visible = false;
+          if (pax.mixamoRig) pax.mixamoRig.root.visible = false;
+          if (pax.ual) pax.ual.root.visible = false;
           continue;
         }
         if (pax.mixamoRig) {
@@ -974,14 +983,16 @@ export function createTrafficAndPedestrianSystem(
       for (const npc of roadsideNpcs) {
         const dist = Math.hypot(playerX - npc.x, playerZ - npc.z);
         if (npc.ual) {
-          npc.ual.root.visible = true;
+          const inRange = dist < 65;
+          npc.ual.root.visible = inRange;
           npc.rig.root.visible = false;
           if (npc.mixamoRig) npc.mixamoRig.root.visible = false;
-          if (dist < 110) {
+          if (inRange) {
             npc.ual.update(dt);
           }
           continue;
         }
+        npc.rig.root.visible = dist < 65;
         if (!npc.mixamoRig) continue;
         if (dist < 85) {
           stepMixamoCharacter(npc.mixamoRig, npc.action, dt);

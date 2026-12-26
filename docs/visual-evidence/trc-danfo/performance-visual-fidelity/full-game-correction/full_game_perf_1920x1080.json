@@ -1,0 +1,229 @@
+{
+  "mode": "corrected-full-game-1920x1080",
+  "timestamp": "2026-12-26T11:51:03.020Z",
+  "resolution": "1920x1080",
+  "gpuInfo": {
+    "renderer": "ANGLE (Intel, Intel(R) HD Graphics 620 (0x00005916) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "vendor": "Google Inc. (Intel)",
+    "dpr": 1
+  },
+  "liveCamera": {
+    "avgFps": 21.5,
+    "low1Fps": 14.9,
+    "p50Ms": 49.9,
+    "p95Ms": 66.7,
+    "p99Ms": 67.3,
+    "drawCalls": 438,
+    "triangles": 649417,
+    "geometries": 859,
+    "textures": 277,
+    "visibleMeshCount": 1572,
+    "loadedTiles": 10,
+    "lod0Count": 4,
+    "lod1Count": 6,
+    "playerWorldPosition": [
+      -47.43,
+      0.6,
+      194.22
+    ],
+    "mem": {
+      "usedJSHeapMB": 82.3,
+      "totalJSHeapMB": 138.3
+    }
+  },
+  "overall": {
+    "avgFps": 17.3,
+    "low1Fps": 10,
+    "avgFrameMs": 57.71,
+    "p50Ms": 50.1,
+    "p95Ms": 83.4,
+    "p99Ms": 99.8,
+    "avgDrawCalls": 931,
+    "avgTriangles": 677734,
+    "maxGeometries": 859,
+    "maxTextures": 277,
+    "avgVisibleMeshes": 1574
+  },
+  "cameras": [
+    {
+      "id": "01_aerial_oshodi",
+      "avgFps": 12.2,
+      "low1Fps": 10,
+      "p50Ms": 83.3,
+      "p95Ms": 100.1,
+      "p99Ms": 100.1,
+      "drawCalls": 1335,
+      "triangles": 741961,
+      "geometries": 859,
+      "textures": 277,
+      "visibleMeshCount": 1576,
+      "loadedTiles": 10,
+      "lod0Count": 4,
+      "lod1Count": 6,
+      "mem": {
+        "usedJSHeapMB": 80,
+        "totalJSHeapMB": 138.3
+      }
+    },
+    {
+      "id": "02_terminal_1_exterior",
+      "avgFps": 20.3,
+      "low1Fps": 15,
+      "p50Ms": 50,
+      "p95Ms": 66.6,
+      "p99Ms": 66.7,
+      "drawCalls": 653,
+      "triangles": 589243,
+      "geometries": 859,
+      "textures": 277,
+      "visibleMeshCount": 1572,
+      "loadedTiles": 10,
+      "lod0Count": 4,
+      "lod1Count": 6,
+      "mem": {
+        "usedJSHeapMB": 75.7,
+        "totalJSHeapMB": 138.3
+      }
+    },
+    {
+      "id": "03_terminal_2_exterior",
+      "avgFps": 20.6,
+      "low1Fps": 15,
+      "p50Ms": 50,
+      "p95Ms": 66.6,
+      "p99Ms": 66.8,
+      "drawCalls": 814,
+      "triangles": 669213,
+      "geometries": 859,
+      "textures": 277,
+      "visibleMeshCount": 1572,
+      "loadedTiles": 10,
+      "lod0Count": 4,
+      "lod1Count": 6,
+      "mem": {
+        "usedJSHeapMB": 76,
+        "totalJSHeapMB": 138.3
+      }
+    },
+    {
+      "id": "04_terminal_3_exterior",
+      "avgFps": 16.8,
+      "low1Fps": 12,
+      "p50Ms": 66.6,
+      "p95Ms": 83.4,
+      "p99Ms": 83.4,
+      "drawCalls": 655,
+      "triangles": 621267,
+      "geometries": 859,
+      "textures": 277,
+      "visibleMeshCount": 1574,
+      "loadedTiles": 10,
+      "lod0Count": 4,
+      "lod1Count": 6,
+      "mem": {
+        "usedJSHeapMB": 96.7,
+        "totalJSHeapMB": 138.3
+      }
+    },
+    {
+      "id": "05_residential_compounds",
+      "avgFps": 16.9,
+      "low1Fps": 12,
+      "p50Ms": 50,
+      "p95Ms": 83.4,
+      "p99Ms": 83.4,
+      "drawCalls": 1046,
+      "triangles": 732649,
+      "geometries": 859,
+      "textures": 277,
+      "visibleMeshCount": 1574,
+      "loadedTiles": 10,
+      "lod0Count": 4,
+      "lod1Count": 6,
+      "mem": {
+        "usedJSHeapMB": 95.4,
+        "totalJSHeapMB": 138.3
+      }
+    },
+    {
+      "id": "06_market_exterior",
+      "avgFps": 18.5,
+      "low1Fps": 14.9,
+      "p50Ms": 50,
+      "p95Ms": 66.8,
+      "p99Ms": 66.9,
+      "drawCalls": 1035,
+      "triangles": 695313,
+      "geometries": 859,
+      "textures": 277,
+      "visibleMeshCount": 1576,
+      "loadedTiles": 10,
+      "lod0Count": 4,
+      "lod1Count": 6,
+      "mem": {
+        "usedJSHeapMB": 93.9,
+        "totalJSHeapMB": 138.3
+      }
+    },
+    {
+      "id": "07_market_interior",
+      "avgFps": 15.9,
+      "low1Fps": 10,
+      "p50Ms": 66.7,
+      "p95Ms": 99.9,
+      "p99Ms": 99.9,
+      "drawCalls": 1115,
+      "triangles": 718665,
+      "geometries": 859,
+      "textures": 277,
+      "visibleMeshCount": 1574,
+      "loadedTiles": 10,
+      "lod0Count": 4,
+      "lod1Count": 6,
+      "mem": {
+        "usedJSHeapMB": 92,
+        "totalJSHeapMB": 138.4
+      }
+    },
+    {
+      "id": "08_commercial_street",
+      "avgFps": 13.9,
+      "low1Fps": 11.7,
+      "p50Ms": 66.9,
+      "p95Ms": 85.6,
+      "p99Ms": 85.6,
+      "drawCalls": 865,
+      "triangles": 639005,
+      "geometries": 859,
+      "textures": 277,
+      "visibleMeshCount": 1572,
+      "loadedTiles": 10,
+      "lod0Count": 4,
+      "lod1Count": 6,
+      "mem": {
+        "usedJSHeapMB": 84.6,
+        "totalJSHeapMB": 138.5
+      }
+    },
+    {
+      "id": "09_flyover_skybridges",
+      "avgFps": 13.4,
+      "low1Fps": 11.9,
+      "p50Ms": 68.3,
+      "p95Ms": 83.9,
+      "p99Ms": 83.9,
+      "drawCalls": 864,
+      "triangles": 692289,
+      "geometries": 859,
+      "textures": 277,
+      "visibleMeshCount": 1576,
+      "loadedTiles": 10,
+      "lod0Count": 4,
+      "lod1Count": 6,
+      "mem": {
+        "usedJSHeapMB": 76.7,
+        "totalJSHeapMB": 138.5
+      }
+    }
+  ]
+}
