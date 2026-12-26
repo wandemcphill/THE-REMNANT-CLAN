@@ -35,6 +35,7 @@ import {
   type HumanHazardActor,
 } from '../game/vehicles/collisionSystem';
 import { createInitialVehiclePhysics, stepVehiclePhysics } from '../game/vehicles/vehiclePhysics';
+import { computeSyntheticWorldObstacles } from '../game/world/worldBuilder';
 import { VEHICLE_SPECS } from '../game/config/gameData';
 import type { VehicleClassId } from '../types';
 import {
@@ -993,5 +994,194 @@ describe('TRC Danfo — Road Lanes, Vehicle Navigation & Collision System (10 Sc
     expect(offRoadOutside.speedFactor).toBe(1);
     expect(offRoadOutside.x).toBe(361);
     expect(offRoadOutside.z).toBe(-250);
+  });
+
+  it('Keke restore regression at (40.81, -185.43): zero stationary collisions against world obstacles & approaching AI traffic', () => {
+    const restoreX = 40.81;
+    const restoreZ = -185.43;
+    const dims = VEHICLE_SPECS.keke_napep.dimensions;
+    const worldObstacles = computeSyntheticWorldObstacles();
+    expect(worldObstacles.length).toBeGreaterThanOrEqual(80);
+
+    const laneSegments = lanesData.segments.filter((s) => s.points.length >= 2 && !s.isUnderpass);
+    const byId = new Map(laneSegments.map((s) => [s.id, s]));
+    const seg = byId.get('edge_01749')!;
+    expect(seg).toBeDefined();
+
+    // 1. Verify (40.81, -185.43) clears all synthetic world AABBs (nearest is glb_house_1_kanal_villa ~9.5m away)
+    const staticCheck = resolveSweptVehicleCollision({
+      fromX: restoreX,
+      fromZ: restoreZ,
+      toX: restoreX,
+      toZ: restoreZ,
+      heading: 0,
+      speedMps: 0,
+      halfWidth: dims.width * 0.5,
+      halfLength: dims.length * 0.5,
+      staticBoxes: worldObstacles,
+      dynamicObs: [],
+    });
+    expect(staticCheck.collided).toBe(false);
+
+    // 2. Verify off-road saved coordinate (3.4, -174) clamps onto edge_01749 BEFORE clearance check,
+    //    guaranteeing >= 24m clearance around the final road-clamped position
+    const clampedRestore = clampVehicleToRoadBoundary(3.4, -174, dims.width * 0.5, laneSegments);
+    expect(clampedRestore.clamped).toBe(true);
+    const reassignedAi = assignAgentToMappedLane({
+      refX: clampedRestore.x,
+      refZ: clampedRestore.z,
+      kind: 'keke',
+      segments: laneSegments,
+      playerSpawn: { x: clampedRestore.x, z: clampedRestore.z },
+      minClearanceM: MIN_AI_SPAWN_CLEARANCE_M,
+    });
+    expect(reassignedAi).not.toBeNull();
+    expect(
+      Math.hypot(reassignedAi!.x - clampedRestore.x, reassignedAi!.z - clampedRestore.z),
+    ).toBeGreaterThanOrEqual(MIN_AI_SPAWN_CLEARANCE_M);
+
+    // 3. Replicate approaching ai_veh_0 (keke, +1) behind stationary Keke at (40.81, -185.43)
+    //    plus oncoming ai_veh_1 (korope, -1) on edge_01749 against the full world obstacle set
+    const segLen = Math.hypot(seg.points[1][0] - seg.points[0][0], seg.points[1][1] - seg.points[0][1]);
+    const playerProj = projectOntoLaneNetwork(restoreX, restoreZ, [seg], dims.width * 0.5)!;
+    const off0 = getRightHandLaneOffset(seg, 1, 0);
+    const startT0 = Math.max(0, playerProj.segmentT - 3.5 / segLen);
+    const pose0 = evaluateMappedLanePose(seg, 0, startT0, 1, off0);
+    const ai0: TrafficAgent = {
+      id: 'ai_veh_0',
+      kind: 'keke',
+      glbModelId: 'keke_napep',
+      mesh: new THREE.Group(),
+      edgeIndex: 0,
+      direction: 1,
+      t: 0,
+      speedMps: 7.9,
+      maxSpeedMps: 11,
+      laneOffset: off0,
+      x: pose0.x,
+      y: 0,
+      z: pose0.z,
+      heading: pose0.heading,
+      isBrokenDown: false,
+      laneSegId: seg.id,
+      lanePointIdx: 0,
+      laneT: startT0,
+      laneDirection: 1,
+      laneOffsetM: off0,
+      laneSpeedMps: 7.9,
+    };
+
+    const off1 = getRightHandLaneOffset(seg, -1, 1);
+    const startT1 = Math.min(0.95, playerProj.segmentT + 30 / segLen);
+    const pose1 = evaluateMappedLanePose(seg, 0, startT1, -1, off1);
+    const ai1: TrafficAgent = {
+      id: 'ai_veh_1',
+      kind: 'korope',
+      glbModelId: 'korope_bus',
+      mesh: new THREE.Group(),
+      edgeIndex: 1,
+      direction: -1,
+      t: 0.17,
+      speedMps: 10,
+      maxSpeedMps: 15.8,
+      laneOffset: off1,
+      x: pose1.x,
+      y: 0,
+      z: pose1.z,
+      heading: pose1.heading,
+      isBrokenDown: false,
+      laneSegId: seg.id,
+      lanePointIdx: 0,
+      laneT: startT1,
+      laneDirection: -1,
+      laneOffsetM: off1,
+      laneSpeedMps: 10,
+    };
+
+    let state = createInitialVehiclePhysics(restoreX, restoreZ, 0);
+    let stationaryCollisions = 0;
+    const traffic = [ai0, ai1];
+
+    for (let tick = 1; tick <= 80; tick++) {
+      const dt = 0.05;
+      const prevX = state.x;
+      const prevZ = state.z;
+      state = stepVehiclePhysics({
+        state,
+        input: { throttle: 0, brake: 0, steer: 0, handbrake: false },
+        vehicleClass: 'keke_napep',
+        engineRunning: true,
+        fuelLiters: 10,
+        engineHealth: 64.24,
+        tyreHealth: 89,
+        brakeHealth: 93,
+        weather: 'clear',
+        inFloodZone: false,
+        potholeDensity: 0.25,
+        obstacles: worldObstacles,
+        dt,
+      });
+
+      for (const agent of traffic) {
+        stepMappedLaneTrafficAgent({
+          agent,
+          laneSegmentsById: byId,
+          dt,
+          elapsedSec: tick * dt,
+          playerX: state.x,
+          playerZ: state.z,
+          rushHourMultiplier: 1.0,
+          isGreenAtNode: () => true,
+          humanActors: [],
+          allTraffic: traffic,
+        });
+      }
+
+      const swept = resolveSweptVehicleCollision({
+        fromX: prevX,
+        fromZ: prevZ,
+        toX: state.x,
+        toZ: state.z,
+        heading: state.heading,
+        speedMps: state.speedMps,
+        halfWidth: dims.width * 0.5,
+        halfLength: dims.length * 0.5,
+        staticBoxes: worldObstacles,
+        dynamicObs: traffic.map((a) => ({
+          id: a.id,
+          x: a.x,
+          z: a.z,
+          radius: a.kind === 'keke' ? 1.15 : 1.55,
+          kind: 'vehicle' as const,
+        })),
+      });
+      if (state.collidedThisStep || swept.collided) {
+        stationaryCollisions += 1;
+      }
+    }
+
+    expect(stationaryCollisions).toBe(0);
+    // ai_veh_0 stopped safely behind the stationary Keke instead of driving through it
+    expect(ai0.laneSpeedMps).toBe(0);
+    expect(ai0.z).toBeLessThan(restoreZ);
+    // Oncoming ai_veh_1 passed cleanly in the opposite lane without deadlocking
+    expect(ai1.z).toBeLessThan(restoreZ);
+
+    // 4. Legitimate collisions are still genuinely reported (never suppressed)
+    const realHit = resolveSweptVehicleCollision({
+      fromX: restoreX,
+      fromZ: restoreZ,
+      toX: restoreX,
+      toZ: restoreZ,
+      heading: 0,
+      speedMps: 0,
+      halfWidth: dims.width * 0.5,
+      halfLength: dims.length * 0.5,
+      staticBoxes: worldObstacles,
+      dynamicObs: [{ id: 'real_overlap_ai', x: restoreX + 0.3, z: restoreZ + 0.3, radius: 1.15, kind: 'vehicle' }],
+    });
+    expect(realHit.collided).toBe(true);
+    expect(realHit.hitKind).toBe('vehicle');
+    expect(realHit.hitId).toBe('real_overlap_ai');
   });
 });

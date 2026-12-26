@@ -75,10 +75,10 @@ function checkBodyOverlap(
             pushX: (dx / d) * (discR - d + 0.03),
             pushZ: (dz / d) * (discR - d + 0.03),
             kind: 'static_box',
-            id: `box_${i}`,
+            id: b.id ?? `box_${i}`,
           };
         }
-        return { hit: true, pushX: 0, pushZ: -discR - 0.05, kind: 'static_box', id: `box_${i}` };
+        return { hit: true, pushX: 0, pushZ: -discR - 0.05, kind: 'static_box', id: b.id ?? `box_${i}` };
       }
     }
 

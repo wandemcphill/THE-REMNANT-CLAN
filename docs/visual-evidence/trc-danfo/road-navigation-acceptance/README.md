@@ -71,9 +71,21 @@ Measured on Microsoft Edge (`1280×720`, real hardware WebGL) against the fresh 
 | Vehicle | Spawn AI Clearance at Attach | Sequential Speed (`t=0s → t=3.5s → t=7.0s`) | Continuous Displacement | Engine Wear Delta | Driving Collisions |
 |---|---:|---|---:|---:|---:|
 | **Yellow Danfo** | **`25.65 m`** (`>= 24 m`) | `21.5 → 21.5 → 37.8 km/h` (`GEAR 1 → 2 → 3`, oncoming Danfo passes cleanly in left lane) | **`61.64 m`** | **`+0%`** (`36% → 36%`; `engineHealth 64.24 → 64.12` normal distance wear) | **`0`** |
-| **Keke Napep** | **`38.23 m`** (`>= 24 m`) | `5.7 → 22.1 km/h` (reaching `32 km/h · GEAR 2` in aerial view) | **`7.89 m`** (in 3.5s window) | **`+0%`** (`36% → 36%`; `engineHealth 64.24 → 64.23` normal distance wear) | **`0` driving hits** |
+| **Keke Napep** | **`107.92 m`** (`>= 24 m` at `(40.81, -185.43)`) | `7.0 → 32.0 → 32.3 km/h` | **`17.77 m`** (3.5s) / **`45.75 m`** (7s) | **`+0%`** (`36% → 36%`; `engineHealth 64.14 → 64.05`) | **`0` stationary, `0` driving** |
 
-*(Note on QA account baseline wear: `danfo_qa_v9@members.theremnantclan.local` began this run with `36%` pre-existing saved wear from the pre-fix `5202defb` session and was intentionally NOT modified or repaired to keep zero financial/DB mutations; both vehicles showed `0%` HUD wear increase during continuous post-fix driving. During the Keke tab restore at saved Ojota coordinate `(40.81, -185.43)`, 8 zero-impact idle obstacle ticks registered while stationary at `0 km/h` with `0` damage before driving, followed by `0` hits during continuous movement.)*
+### Keke Restore Collision Diagnostic at `(40.81, -185.43)` (Post-`9eaf518`)
+
+- **Root Cause Identified:** Two interacting mechanisms caused the 8 stationary collision ticks in the `9eaf518` capture:
+  1. **Dynamic AI close-range blind spot (`trafficAndPedestrians.ts`):** `stepMappedLaneTrafficAgent()` only stopped behind the player when `pFwd > 2.0` with gentle deceleration (`3.2 * dt`). Once an approaching same-lane AI vehicle (`ai_veh_0`, `kind: 'vehicle'`) entered `pFwd <= 2.0 m`, `pFwd > 2.0` became `false` and the AI accelerated through the stationary player for 8 consecutive ticks (at `playerSpeedMps = 0`, hence zero impact wear) before emerging `14.76 m` ahead at `(47.0, -172.0)`.
+  2. **Clearance measured before road-clamping (`LagosEngineController.ts`):** When restoring from an off-road saved coordinate (e.g. `(3.4, -174)`), `placeVehicle()` ran `ensureSpawnClearance()` at the raw off-road coordinate (`38.23 m` from `ai_veh_0` on `edge_01749`) before `clampVehicleToRoadBoundary()` snapped the player onto `edge_01749` on tick 1. Static world AABBs (`computeSyntheticWorldObstacles()`) were verified clear at `(40.81, -185.43)` (nearest `glb_house_1_kanal_villa` is `9.503 m` away).
+- **Fixes Applied (zero collision suppression):**
+  - `placeVehicle()`, `teleportToNode()`, and `initRealLaneNetwork()` now clamp restored positions to the mapped carriageway **before** enforcing `>= 24 m` AI clearance and record every stage in `clearanceTimeline` (`lane_attach` vs `place_vehicle` vs live traffic movement).
+  - `stepMappedLaneTrafficAgent()` now covers the full forward bumper zone (`pFwd > -0.5 && pLat < 2.3`) with emergency close-range braking (`decelRate = 18.0`), preventing AI vehicles from ever passing through a stationary player.
+  - Added regression test in `roadLanesAndCollision.test.ts` (`25/25`) using `(40.81, -185.43)` and `computeSyntheticWorldObstacles()` (88 real AABBs) + `oshodi_v9_lanes.json`, plus explicit proof that real overlaps remain reported.
+- **Post-Fix Live Production Verification (`(40.81, -185.43)` & off-road `(3.4, -174)`):**
+  - `lane_attach` at `(2, 172)`: `88.15 m → 83.30 m` (`ai_veh_8`).
+  - `place_vehicle` at `(40.81, -185.43)`: `3.78 m → 107.92 m` (`ai_veh_1`), **`0` stationary collisions** over 4.0 s (`minAiDistM: 101.96 → 76.25 m` as traffic moved legally), **`0` driving collisions** over 7.0 s (`+45.75 m`, `32.3 km/h`), **`+0%` wear**.
+  - Off-road restore `(3.4, -174)` clamped to `(39.6, -188.11)` before clearance (`12.35 m → 121.19 m`), **`0` stationary collisions**.
 
 ---
 

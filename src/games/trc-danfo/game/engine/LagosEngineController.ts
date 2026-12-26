@@ -92,6 +92,7 @@ import {
   turnInstructionForStep,
 } from '../roads/roadGraph';
 import {
+  clampVehicleToRoadBoundary,
   enforceMappedLaneRulesAtPosition,
   getRightHandLaneOffset,
   isWithinLaneEnforcementBoundary,
@@ -184,6 +185,34 @@ export interface EngineExternalState {
   activeCargoOriginId: string | null;
   activeCargoDestId: string | null;
   duelState: DanfoDuelSession | null;
+}
+
+export interface CollisionDiagnosticEvent {
+  tick: number;
+  elapsedSec: number;
+  source: 'physics' | 'swept' | 'both';
+  kind: string;
+  obstacleId: string | null;
+  speedMps: number;
+  x: number;
+  z: number;
+  vehicleClass: VehicleClassId | null;
+  v5BaseActivated: boolean;
+}
+
+export interface ClearanceTimelineEvent {
+  stage: 'lane_attach' | 'place_vehicle' | 'teleport_node';
+  tick: number;
+  elapsedSec: number;
+  rawPlayerX: number;
+  rawPlayerZ: number;
+  playerX: number;
+  playerZ: number;
+  clampedToRoadOnRestore: boolean;
+  minAiDistanceBeforeM: number | null;
+  minAiDistanceAfterM: number | null;
+  nearestAiIdAfter: string | null;
+  nearestAiKindAfter: string | null;
 }
 
 function detectSoftwareWebGL(): boolean {
@@ -311,6 +340,9 @@ export class LagosEngineController {
   private pedestrianHazardActive = false;
   private onDrivableRoad = true;
   private sessionCollisionCount = 0;
+  private simTickCounter = 0;
+  private sessionCollisionEvents: CollisionDiagnosticEvent[] = [];
+  private clearanceTimeline: ClearanceTimelineEvent[] = [];
   private spawnClearanceAtAttachM: number | null = null;
 
   // Input state
@@ -622,19 +654,74 @@ export class LagosEngineController {
     this.touchControls = { ...this.touchControls, ...input };
   }
 
+  private measureMinAiDistance(px: number, pz: number): {
+    minDistM: number | null;
+    nearestId: string | null;
+    nearestKind: string | null;
+  } {
+    if (this.trafficSys.traffic.length === 0) {
+      return { minDistM: null, nearestId: null, nearestKind: null };
+    }
+    let minD = Infinity;
+    let nearestId: string | null = null;
+    let nearestKind: string | null = null;
+    for (const a of this.trafficSys.traffic) {
+      const d = Math.hypot(a.x - px, a.z - pz);
+      if (d < minD) {
+        minD = d;
+        nearestId = a.id;
+        nearestKind = a.kind;
+      }
+    }
+    return {
+      minDistM: Number(minD.toFixed(2)),
+      nearestId,
+      nearestKind,
+    };
+  }
+
+  private resolveRestoreRoadPosition(x: number, z: number): {
+    x: number;
+    z: number;
+    clamped: boolean;
+  } {
+    if (this.laneSegments.length === 0 || !isWithinLaneEnforcementBoundary(x, z)) {
+      return { x, z, clamped: false };
+    }
+    const cls = this.currentVehicleClass ?? this.extState.activeVehicle?.classId ?? 'yellow_danfo';
+    const halfWidth = VEHICLE_SPECS[cls].dimensions.width * 0.5;
+    const clamped = clampVehicleToRoadBoundary(x, z, halfWidth, this.laneSegments);
+    return { x: clamped.x, z: clamped.z, clamped: clamped.clamped };
+  }
+
   public placeVehicle(x: number, z: number, heading: number) {
-    this.physics = createInitialVehiclePhysics(x, z, heading);
-    this.footPos.set(x + 2.2, this.physics.y, z);
+    // Resolve final mapped-carriageway position BEFORE enforcing >= 24m AI clearance so
+    // off-road saved coordinates never pass clearance at a stale coordinate and snap into AI traffic.
+    const resolved = this.resolveRestoreRoadPosition(x, z);
+    const before = this.measureMinAiDistance(resolved.x, resolved.z);
+    this.physics = createInitialVehiclePhysics(resolved.x, resolved.z, heading);
+    this.footPos.set(resolved.x + 2.2, this.physics.y, resolved.z);
     this.footHeading = heading;
     this.snapCameraNextFrame = true;
-    this.trafficSys.ensureSpawnClearance(x, z);
-    if (this.trafficSys.traffic.length > 0) {
-      this.spawnClearanceAtAttachM = Number(
-        Math.min(
-          ...this.trafficSys.traffic.map((a) => Math.hypot(a.x - x, a.z - z)),
-        ).toFixed(2),
-      );
+    this.trafficSys.ensureSpawnClearance(resolved.x, resolved.z);
+    const after = this.measureMinAiDistance(resolved.x, resolved.z);
+    if (after.minDistM !== null) {
+      this.spawnClearanceAtAttachM = after.minDistM;
     }
+    this.clearanceTimeline.push({
+      stage: 'place_vehicle',
+      tick: this.simTickCounter,
+      elapsedSec: Number(this.elapsedSec.toFixed(2)),
+      rawPlayerX: Number(x.toFixed(2)),
+      rawPlayerZ: Number(z.toFixed(2)),
+      playerX: Number(resolved.x.toFixed(2)),
+      playerZ: Number(resolved.z.toFixed(2)),
+      clampedToRoadOnRestore: resolved.clamped,
+      minAiDistanceBeforeM: before.minDistM,
+      minAiDistanceAfterM: after.minDistM,
+      nearestAiIdAfter: after.nearestId,
+      nearestAiKindAfter: after.nearestKind,
+    });
     if (this.vehicleRig) {
       this.vehicleRig.root.position.set(this.physics.x, this.physics.y, this.physics.z);
       this.vehicleRig.root.rotation.y = heading;
@@ -644,10 +731,29 @@ export class LagosEngineController {
   public teleportToNode(nodeId: string) {
     const node = NODE_MAP[nodeId];
     if (!node) return;
-    this.physics = createInitialVehiclePhysics(node.x + 3.2, node.z + 6, 0);
-    this.footPos.set(node.x + 5.5, node.y, node.z + 6);
+    const rawX = node.x + 3.2;
+    const rawZ = node.z + 6;
+    const resolved = this.resolveRestoreRoadPosition(rawX, rawZ);
+    const before = this.measureMinAiDistance(resolved.x, resolved.z);
+    this.physics = createInitialVehiclePhysics(resolved.x, resolved.z, 0);
+    this.footPos.set(resolved.x + 2.3, node.y, resolved.z);
     this.snapCameraNextFrame = true;
     this.trafficSys.ensureSpawnClearance(this.physics.x, this.physics.z);
+    const after = this.measureMinAiDistance(this.physics.x, this.physics.z);
+    this.clearanceTimeline.push({
+      stage: 'teleport_node',
+      tick: this.simTickCounter,
+      elapsedSec: Number(this.elapsedSec.toFixed(2)),
+      rawPlayerX: Number(rawX.toFixed(2)),
+      rawPlayerZ: Number(rawZ.toFixed(2)),
+      playerX: Number(this.physics.x.toFixed(2)),
+      playerZ: Number(this.physics.z.toFixed(2)),
+      clampedToRoadOnRestore: resolved.clamped,
+      minAiDistanceBeforeM: before.minDistM,
+      minAiDistanceAfterM: after.minDistM,
+      nearestAiIdAfter: after.nearestId,
+      nearestAiKindAfter: after.nearestKind,
+    });
   }
 
   public teleportToMechanicBay(workshopId: string) {
@@ -951,19 +1057,43 @@ export class LagosEngineController {
       const data = (await resp.json()) as RealLaneNetworkData;
       if (this.disposed || !Array.isArray(data?.segments)) return;
       this.laneSegments = data.segments;
+      const rawX = this.physics.x;
+      const rawZ = this.physics.z;
+      const resolved =
+        Math.abs(this.physics.speedMps) < 0.25
+          ? this.resolveRestoreRoadPosition(rawX, rawZ)
+          : { x: rawX, z: rawZ, clamped: false };
+      if (resolved.clamped) {
+        this.physics.x = resolved.x;
+        this.physics.z = resolved.z;
+        this.physics.y = getRoadElevationAt(resolved.x, resolved.z);
+        if (this.vehicleRig) {
+          this.vehicleRig.root.position.set(this.physics.x, this.physics.y, this.physics.z);
+        }
+      }
+      const beforeAttach = this.measureMinAiDistance(this.physics.x, this.physics.z);
       this.trafficSys.attachLaneNetwork(data.segments, data.crossings ?? [], {
         x: this.physics.x,
         z: this.physics.z,
       });
-      if (this.trafficSys.traffic.length > 0) {
-        this.spawnClearanceAtAttachM = Number(
-          Math.min(
-            ...this.trafficSys.traffic.map((a) =>
-              Math.hypot(a.x - this.physics.x, a.z - this.physics.z),
-            ),
-          ).toFixed(2),
-        );
+      const afterAttach = this.measureMinAiDistance(this.physics.x, this.physics.z);
+      if (afterAttach.minDistM !== null) {
+        this.spawnClearanceAtAttachM = afterAttach.minDistM;
       }
+      this.clearanceTimeline.push({
+        stage: 'lane_attach',
+        tick: this.simTickCounter,
+        elapsedSec: Number(this.elapsedSec.toFixed(2)),
+        rawPlayerX: Number(rawX.toFixed(2)),
+        rawPlayerZ: Number(rawZ.toFixed(2)),
+        playerX: Number(this.physics.x.toFixed(2)),
+        playerZ: Number(this.physics.z.toFixed(2)),
+        clampedToRoadOnRestore: resolved.clamped,
+        minAiDistanceBeforeM: beforeAttach.minDistM,
+        minAiDistanceAfterM: afterAttach.minDistM,
+        nearestAiIdAfter: afterAttach.nearestId,
+        nearestAiKindAfter: afterAttach.nearestKind,
+      });
     } catch {
       // Non-fatal fallback to existing roadGraph
     }
@@ -1802,6 +1932,7 @@ export class LagosEngineController {
     this.lastTimestamp = now;
     const dt = Math.min(rawDt, 0.05);
     this.elapsedSec += dt;
+    this.simTickCounter += 1;
 
     const isPaused = this.extState.phase === 'paused';
     const isPlaying = this.extState.phase === 'playing';
@@ -2108,6 +2239,7 @@ export class LagosEngineController {
           staticBoxes: this.world.obstacles,
           dynamicObs,
         });
+        const physCollided = this.physics.collidedThisStep;
         if (swept.collided) {
           this.physics.x = swept.x;
           this.physics.z = swept.z;
@@ -2118,6 +2250,20 @@ export class LagosEngineController {
         }
         if (this.physics.collidedThisStep) {
           this.sessionCollisionCount += 1;
+          if (this.sessionCollisionEvents.length < 100) {
+            this.sessionCollisionEvents.push({
+              tick: this.simTickCounter,
+              elapsedSec: Number(this.elapsedSec.toFixed(3)),
+              source: physCollided && swept.collided ? 'both' : swept.collided ? 'swept' : 'physics',
+              kind: swept.collided ? swept.hitKind : (this.physics.collisionKind ?? 'unknown'),
+              obstacleId: swept.collided ? swept.hitId : (this.physics.collisionObstacleId ?? null),
+              speedMps: Number(this.physics.speedMps.toFixed(3)),
+              x: Number(this.physics.x.toFixed(3)),
+              z: Number(this.physics.z.toFixed(3)),
+              vehicleClass: this.currentVehicleClass,
+              v5BaseActivated: this.v5BaseActivated,
+            });
+          }
         }
 
         // Enforce real V9 drivable carriageway bounds + divided-highway median + right-hand rules
@@ -2605,6 +2751,8 @@ export class LagosEngineController {
             autoDriveStoppedReason: this.autoDriveStoppedReason,
             laneSegmentCount: this.laneSegments.length,
             sessionCollisionCount: this.sessionCollisionCount,
+            sessionCollisionEvents: this.sessionCollisionEvents.slice(0, 32),
+            clearanceTimeline: this.clearanceTimeline.slice(),
             spawnClearanceAtAttachM: this.spawnClearanceAtAttachM,
             engineWearPercent: this.extState.activeVehicle
               ? Math.round(Math.max(0, 100 - this.extState.activeVehicle.engineHealth))
@@ -2652,6 +2800,9 @@ export class LagosEngineController {
         };
         win.__danfoSetVehicleClass = (cls: VehicleClassId) => {
           this.syncVehicleClass(cls);
+        };
+        win.__danfoPlaceVehicle = (x: number, z: number, heading = 0) => {
+          this.placeVehicle(x, z, heading);
         };
         win.__danfoSetMode = (mode: DrivingMode) => {
           this.setDrivingMode(mode);

@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-26T19:20:31.265Z",
+  "timestamp": "2026-12-26T20:54:55.744Z",
   "authenticatedAccount": "danfo_qa_v9@members.theremnantclan.local",
   "walletBefore": 0,
   "walletAfter": 0,
@@ -110,26 +110,182 @@
       0,
       -185.43
     ],
-    "spawnClearanceAtAttachM": 38.23,
-    "spawnMinAiDistanceM": 14.76,
+    "spawnClearanceAtAttachM": 107.92,
+    "spawnMinAiDistanceM": 76.25,
     "t0Pos": [
-      41.11,
+      41.44,
       0,
-      -184.61
+      -183.76
     ],
     "t1Pos": [
-      44.05,
+      48.39,
       0,
-      -177.29
+      -167.41
     ],
-    "t0SpeedKmh": 5.7,
-    "t1SpeedKmh": 22.1,
-    "displacementM": 7.89,
+    "t2Pos": [
+      58.9,
+      0,
+      -141.47
+    ],
+    "t0SpeedKmh": 7,
+    "t1SpeedKmh": 32,
+    "t2SpeedKmh": 32.3,
+    "displacementM": 17.77,
+    "displacement7sM": 45.75,
     "engineWearPctStart": 36,
     "engineWearPctEnd": 36,
     "engineWearDeltaPct": 0,
-    "engineHealthStart": 64.24,
-    "engineHealthEnd": 64.23,
-    "sessionCollisionCount": 8
+    "engineHealthStart": 64.14,
+    "engineHealthEnd": 64.05,
+    "stationaryCollisionCount": 0,
+    "drivingCollisionCount": 0,
+    "sessionCollisionCount": 0,
+    "sessionCollisionEvents": [],
+    "clearanceTimeline": [
+      {
+        "stage": "lane_attach",
+        "tick": 114,
+        "elapsedSec": 2.24,
+        "rawPlayerX": 2,
+        "rawPlayerZ": 172,
+        "playerX": 2,
+        "playerZ": 172,
+        "clampedToRoadOnRestore": false,
+        "minAiDistanceBeforeM": 88.15,
+        "minAiDistanceAfterM": 83.3,
+        "nearestAiIdAfter": "ai_veh_8",
+        "nearestAiKindAfter": "bus"
+      },
+      {
+        "stage": "place_vehicle",
+        "tick": 163,
+        "elapsedSec": 3.53,
+        "rawPlayerX": 40.81,
+        "rawPlayerZ": -185.43,
+        "playerX": 40.81,
+        "playerZ": -185.43,
+        "clampedToRoadOnRestore": false,
+        "minAiDistanceBeforeM": 3.78,
+        "minAiDistanceAfterM": 107.92,
+        "nearestAiIdAfter": "ai_veh_1",
+        "nearestAiKindAfter": "korope"
+      }
+    ],
+    "stationarySamples": [
+      {
+        "tSec": 0.5,
+        "pos": [
+          40.81,
+          0,
+          -185.43
+        ],
+        "speedKmh": 0,
+        "minAiDistM": 101.96,
+        "collisions": 0
+      },
+      {
+        "tSec": 1,
+        "pos": [
+          40.81,
+          0,
+          -185.43
+        ],
+        "speedKmh": 0,
+        "minAiDistM": 98.75,
+        "collisions": 0
+      },
+      {
+        "tSec": 1.5,
+        "pos": [
+          40.81,
+          0,
+          -185.43
+        ],
+        "speedKmh": 0,
+        "minAiDistM": 94.97,
+        "collisions": 0
+      },
+      {
+        "tSec": 2,
+        "pos": [
+          40.81,
+          0,
+          -185.43
+        ],
+        "speedKmh": 0,
+        "minAiDistM": 89.28,
+        "collisions": 0
+      },
+      {
+        "tSec": 2.5,
+        "pos": [
+          40.81,
+          0,
+          -185.43
+        ],
+        "speedKmh": 0,
+        "minAiDistM": 88.42,
+        "collisions": 0
+      },
+      {
+        "tSec": 3,
+        "pos": [
+          40.81,
+          0,
+          -185.43
+        ],
+        "speedKmh": 0,
+        "minAiDistM": 84.91,
+        "collisions": 0
+      },
+      {
+        "tSec": 3.5,
+        "pos": [
+          40.81,
+          0,
+          -185.43
+        ],
+        "speedKmh": 0,
+        "minAiDistM": 80.29,
+        "collisions": 0
+      },
+      {
+        "tSec": 4,
+        "pos": [
+          40.81,
+          0,
+          -185.43
+        ],
+        "speedKmh": 0,
+        "minAiDistM": 76.25,
+        "collisions": 0
+      }
+    ],
+    "offRoadRestoreCheck": {
+      "rawInput": [
+        3.4,
+        -174
+      ],
+      "resolvedPos": [
+        39.74,
+        0,
+        -188.17
+      ],
+      "clearanceEvent": {
+        "stage": "place_vehicle",
+        "tick": 385,
+        "elapsedSec": 14.04,
+        "rawPlayerX": 3.4,
+        "rawPlayerZ": -174,
+        "playerX": 39.6,
+        "playerZ": -188.11,
+        "clampedToRoadOnRestore": true,
+        "minAiDistanceBeforeM": 12.35,
+        "minAiDistanceAfterM": 121.19,
+        "nearestAiIdAfter": "ai_veh_1",
+        "nearestAiKindAfter": "korope"
+      },
+      "totalSessionCollisionsAfterOffRoadRestore": 0
+    }
   }
 }

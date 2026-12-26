@@ -38,6 +38,8 @@ export interface VehiclePhysicsState {
   wearDelta: number;
   collidedThisStep: boolean;
   collisionImpact: number;
+  collisionKind?: 'none' | 'lagoon_water' | 'static_aabb';
+  collisionObstacleId?: string | null;
   inFloodZone: boolean;
   potholeJolt: number;
 }
@@ -47,6 +49,8 @@ export interface WorldObstacleBox {
   maxX: number;
   minZ: number;
   maxZ: number;
+  id?: string;
+  source?: 'fuel_mart' | 'dealership_hall' | 'glb_house' | 'procedural_building' | 'v9_structure';
 }
 
 export function createInitialVehiclePhysics(x: number, z: number, heading = 0): VehiclePhysicsState {
@@ -69,6 +73,8 @@ export function createInitialVehiclePhysics(x: number, z: number, heading = 0): 
     wearDelta: 0,
     collidedThisStep: false,
     collisionImpact: 0,
+    collisionKind: 'none',
+    collisionObstacleId: null,
     inFloodZone: false,
     potholeJolt: 0,
   };
@@ -184,6 +190,8 @@ export function stepVehiclePhysics(params: {
   const onCarter = Math.abs(nextX - -45) <= 7.8 && nextZ >= 190 && nextZ <= 368;
   let collidedThisStep = false;
   let collisionImpact = 0;
+  let collisionKind: 'none' | 'lagoon_water' | 'static_aabb' = 'none';
+  let collisionObstacleId: string | null = null;
 
   if (isOverLagoonWater(nextX, nextZ) && !onTmb && !onCarter) {
     // Clamp gently to bridge guardrail if already on a bridge
@@ -197,6 +205,8 @@ export function stepVehiclePhysics(params: {
     collisionImpact = Math.abs(speed) * 0.4;
     speed *= 0.45;
     collidedThisStep = true;
+    collisionKind = 'lagoon_water';
+    collisionObstacleId = 'lagoon_water_edge';
   }
 
   // World playable perimeter bounds
@@ -230,6 +240,8 @@ export function stepVehiclePhysics(params: {
 
       collidedThisStep = true;
       collisionImpact = Math.max(collisionImpact, Math.abs(speed));
+      collisionKind = 'static_aabb';
+      collisionObstacleId = box.id ?? `static_box_${i}`;
       speed *= -0.22;
       break;
     }
@@ -309,6 +321,8 @@ export function stepVehiclePhysics(params: {
     wearDelta,
     collidedThisStep,
     collisionImpact,
+    collisionKind,
+    collisionObstacleId,
     inFloodZone,
     potholeJolt: Math.abs(potholeWave),
   };

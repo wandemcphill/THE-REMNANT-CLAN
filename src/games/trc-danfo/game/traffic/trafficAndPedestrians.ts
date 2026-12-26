@@ -296,6 +296,7 @@ export function stepMappedLaneTrafficAgent(params: {
   const aFwdZ = Math.cos(agent.heading);
   const aRightX = -aFwdZ;
   const aRightZ = aFwdX;
+  let emergencyStop = false;
   if (targetSpeed > 0) {
     for (let j = 0; j < allTraffic.length; j++) {
       const other = allTraffic[j];
@@ -306,30 +307,40 @@ export function stepMappedLaneTrafficAgent(params: {
       if (od < 9.5) {
         const oFwd = aFwdX * odx + aFwdZ * odz;
         const oLat = Math.abs(aRightX * odx + aRightZ * odz);
-        if (oFwd > 2.2 && oLat < 2.2) {
+        if (oFwd > 0 && oLat < 2.2) {
           const otherSpeed = other.laneSpeedMps ?? other.speedMps;
           targetSpeed = Math.min(targetSpeed, otherSpeed * 0.85);
           if (od < 6.2) targetSpeed = 0;
+          if (oFwd < 4.5) emergencyStop = true;
           break;
         }
       }
     }
   }
 
-  // 4. Safe following distance behind player (same lane corridor only; oncoming player passes cleanly)
+  // 4. Safe following distance behind player (same lane corridor only; oncoming player passes cleanly).
+  //    Covers the full forward bumper zone (pFwd > -0.5) with emergency braking so an AI vehicle
+  //    never accelerates through a stationary or newly restored player vehicle.
   if (targetSpeed > 0) {
     const pdx = playerX - agent.x;
     const pdz = playerZ - agent.z;
     const playerDist = Math.hypot(pdx, pdz);
-    if (playerDist < 10.5) {
+    if (playerDist < 12.0) {
       const pFwd = aFwdX * pdx + aFwdZ * pdz;
       const pLat = Math.abs(aRightX * pdx + aRightZ * pdz);
-      if (pFwd > 2.0 && pLat < 2.2) targetSpeed = 0;
+      if (pFwd > -0.5 && pLat < 2.3) {
+        targetSpeed = 0;
+        if (pFwd < 5.5) emergencyStop = true;
+      }
     }
   }
 
   const prevSpeed = agent.laneSpeedMps ?? agent.speedMps;
-  const nextSpeed = prevSpeed + (targetSpeed - prevSpeed) * Math.min(1, 3.2 * dt);
+  const decelRate = emergencyStop ? 18.0 : 3.2;
+  let nextSpeed = prevSpeed + (targetSpeed - prevSpeed) * Math.min(1, decelRate * dt);
+  if (emergencyStop && targetSpeed === 0 && nextSpeed < 1.5) {
+    nextSpeed = 0;
+  }
   agent.laneSpeedMps = nextSpeed;
   agent.speedMps = nextSpeed;
 
