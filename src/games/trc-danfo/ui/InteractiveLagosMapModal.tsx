@@ -25,11 +25,13 @@ import type {
   RoadChallengeSession,
   RoadConditionDefect,
   RoutePlan,
+  RoutePreference,
   TrafficSegmentStatus,
   TrafficSourceKind,
   VehicleClassId,
   WeatherType,
 } from '../types';
+import type { RealLaneNetworkData } from '../game/roads/laneNetwork';
 import { LAGOS_ROAD_CHALLENGE_PRESETS } from '../game/challenge/roadChallengeService';
 import {
   computeAlternativeRoutes,
@@ -58,6 +60,7 @@ interface InteractiveLagosMapModalProps {
   onStartChallenge: (presetId: string) => void;
   onStopChallenge: () => void;
   gameTimeLabel: string;
+  mappedNetwork?: RealLaneNetworkData | null;
 }
 
 const MAP_W = 460;
@@ -88,6 +91,7 @@ export const InteractiveLagosMapModal: React.FC<InteractiveLagosMapModalProps> =
   onStartChallenge,
   onStopChallenge,
   gameTimeLabel,
+  mappedNetwork,
 }) => {
   const [search, setSearch] = useState('');
   const [fromId, setFromId] = useState(nearestNodeId || 'ojota_park');
@@ -95,6 +99,8 @@ export const InteractiveLagosMapModal: React.FC<InteractiveLagosMapModalProps> =
   const [showTraffic, setShowTraffic] = useState(true);
   const [showDefects, setShowDefects] = useState(true);
   const [showFloods, setShowFloods] = useState(true);
+  const [mapViewMode, setMapViewMode] = useState<'macro' | 'osm'>('macro');
+  const [routePref, setRoutePref] = useState<RoutePreference>('fastest');
 
   const filteredNodes = useMemo(
     () =>
@@ -173,6 +179,26 @@ export const InteractiveLagosMapModal: React.FC<InteractiveLagosMapModalProps> =
             <div className="flex flex-wrap gap-2 text-xs">
               <button
                 type="button"
+                onClick={() => setMapViewMode('macro')}
+                className={`rounded border px-2.5 py-1 font-semibold ${
+                  mapViewMode === 'macro' ? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-200' : 'border-slate-700 bg-slate-900 text-slate-400'
+                }`}
+              >
+                Lagos Macro Graph
+              </button>
+              {mappedNetwork && (
+                <button
+                  type="button"
+                  onClick={() => setMapViewMode('osm')}
+                  className={`rounded border px-2.5 py-1 font-semibold ${
+                    mapViewMode === 'osm' ? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-200' : 'border-slate-700 bg-slate-900 text-slate-400'
+                  }`}
+                >
+                  Oshodi OSM ({mappedNetwork.segmentCount} roads · {mappedNetwork.provenance?.totalMeasuredRoadKm ?? 0} km)
+                </button>
+              )}
+              <button
+                type="button"
                 onClick={() => setShowTraffic((v) => !v)}
                 className={`rounded border px-2.5 py-1 font-semibold ${
                   showTraffic ? 'border-amber-500/60 bg-amber-500/20 text-amber-200' : 'border-slate-700 bg-slate-900 text-slate-400'
@@ -202,6 +228,50 @@ export const InteractiveLagosMapModal: React.FC<InteractiveLagosMapModalProps> =
             </div>
 
             <div className="rounded-lg border border-slate-800 bg-[#0b1019] p-2">
+              {mapViewMode === 'osm' && mappedNetwork ? (
+                <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} className="h-[340px] w-full">
+                  {(() => {
+                    const r = mappedNetwork.cropRadiusM || 1000;
+                    const osmToSvg = (ox: number, oz: number): [number, number] => [
+                      20 + ((ox + r) / (r * 2)) * (MAP_W - 40),
+                      20 + ((oz + r) / (r * 2)) * (MAP_H - 40),
+                    ];
+                    const [opx, opz] = osmToSvg(playerX, playerZ);
+                    return (
+                      <>
+                        {mappedNetwork.segments.map((seg) => {
+                          const d = seg.points
+                            .map((pt, i) => {
+                              const [sx, sy] = osmToSvg(pt[0], pt[1]);
+                              return `${i === 0 ? 'M' : 'L'}${sx.toFixed(1)},${sy.toFixed(1)}`;
+                            })
+                            .join(' ');
+                          const isExp = ['motorway', 'trunk', 'motorway_link', 'trunk_link'].includes(seg.roadClass);
+                          const isArt = ['primary', 'secondary', 'tertiary'].includes(seg.roadClass);
+                          return (
+                            <path
+                              key={seg.id}
+                              d={d}
+                              fill="none"
+                              stroke={seg.isFlyover ? '#facc15' : isExp ? '#f97316' : isArt ? '#94a3b8' : '#334155'}
+                              strokeWidth={isExp ? 2.6 : isArt ? 1.5 : 0.85}
+                              strokeOpacity={isExp ? 0.95 : 0.72}
+                            />
+                          );
+                        })}
+                        {(mappedNetwork.busStops ?? []).map((stop) => {
+                          const [bx, by] = osmToSvg(stop.x, stop.z);
+                          return <circle key={stop.id} cx={bx} cy={by} r={3.2} fill="#38bdf8" stroke="#0f172a" strokeWidth="1" />;
+                        })}
+                        <circle cx={opx} cy={opz} r={6} fill="#22c55e" stroke="#ffffff" strokeWidth="2" />
+                        <text x={14} y={MAP_H - 10} fontSize="9.5" fill="#94a3b8" fontWeight="600">
+                          MEASURED EPSG:32631 · {mappedNetwork.segmentCount} real OSM segments · {mappedNetwork.busStopCount ?? 0} stops
+                        </text>
+                      </>
+                    );
+                  })()}
+                </svg>
+              ) : (
               <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} className="h-[340px] w-full">
                 {/* Lagos Lagoon band */}
                 <rect x={0} y={248} width={MAP_W} height={74} fill="#10293d" opacity={0.85} />
@@ -277,6 +347,7 @@ export const InteractiveLagosMapModal: React.FC<InteractiveLagosMapModalProps> =
                 {/* Live player position marker */}
                 <circle cx={px} cy={pz} r={7} fill="#38bdf8" stroke="#ffffff" strokeWidth="2.5" />
               </svg>
+              )}
             </div>
             <p className="text-[11px] text-slate-400">
               <AlertTriangle className="mr-1 inline h-3.5 w-3.5 text-amber-400" />
@@ -297,6 +368,22 @@ export const InteractiveLagosMapModal: React.FC<InteractiveLagosMapModalProps> =
               />
             </div>
 
+            <div className="flex flex-wrap gap-1.5 text-[11px]">
+              {(['fastest', 'shortest', 'low_traffic'] as RoutePreference[]).map((pref) => (
+                <button
+                  key={pref}
+                  type="button"
+                  onClick={() => setRoutePref(pref)}
+                  className={`rounded border px-2 py-1 font-bold uppercase tracking-wide ${
+                    routePref === pref
+                      ? 'border-amber-400 bg-amber-500/25 text-amber-200'
+                      : 'border-slate-700 bg-slate-900 text-slate-400'
+                  }`}
+                >
+                  {pref.replace('_', ' ')}
+                </button>
+              ))}
+            </div>
             <div className="grid grid-cols-2 gap-2 text-xs">
               <label className="flex flex-col gap-1">
                 <span className="text-[10px] font-bold uppercase text-slate-400">Origin</span>

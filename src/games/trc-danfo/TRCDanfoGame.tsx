@@ -2600,6 +2600,7 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
             engineRef.current?.stopRoadChallenge();
           }}
           gameTimeLabel={telemetry.worldTimeLabel}
+          mappedNetwork={engineRef.current?.getLaneNetworkData() ?? null}
         />
       )}
 

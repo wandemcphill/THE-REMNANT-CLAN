@@ -95,6 +95,7 @@ export function stepVehiclePhysics(params: {
   obstacles: WorldObstacleBox[];
   dt: number;
   installedUpgrades?: VehicleUpgradeId[];
+  worldBounds?: { minX: number; maxX: number; minZ: number; maxZ: number };
 }): VehiclePhysicsState {
   const {
     state,
@@ -110,6 +111,7 @@ export function stepVehiclePhysics(params: {
     potholeDensity,
     obstacles,
     installedUpgrades,
+    worldBounds,
   } = params;
 
   const dt = Math.min(Math.max(params.dt, 0.001), 0.05);
@@ -209,9 +211,13 @@ export function stepVehiclePhysics(params: {
     collisionObstacleId = 'lagoon_water_edge';
   }
 
-  // World playable perimeter bounds
-  nextX = Math.max(-210, Math.min(235, nextX));
-  nextZ = Math.max(-245, Math.min(485, nextZ));
+  // World playable perimeter bounds (expands dynamically with mapped real-OSM corridor!)
+  const minBX = worldBounds?.minX ?? -210;
+  const maxBX = worldBounds?.maxX ?? 235;
+  const minBZ = worldBounds?.minZ ?? -245;
+  const maxBZ = worldBounds?.maxZ ?? 485;
+  nextX = Math.max(minBX, Math.min(maxBX, nextX));
+  nextZ = Math.max(minBZ, Math.min(maxBZ, nextZ));
 
   // AABB collision check against buildings / structures
   const halfW = spec.dimensions.width * 0.52;

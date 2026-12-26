@@ -94,6 +94,7 @@ import {
 import {
   clampVehicleToRoadBoundary,
   enforceMappedLaneRulesAtPosition,
+  EXPANDED_LANE_ENFORCEMENT_BOUNDARY_M,
   getRightHandLaneOffset,
   isWithinLaneEnforcementBoundary,
   OSHODI_LANE_ENFORCEMENT_BOUNDARY_M,
@@ -351,6 +352,8 @@ export class LagosEngineController {
   private lastAgberoAlertSec = -99;
   private lastLowFuelBeepSec = -99;
   private laneSegments: RealRoadLaneSegment[] = [];
+  private laneNetworkData: RealLaneNetworkData | null = null;
+  private laneBoundaryM = OSHODI_LANE_ENFORCEMENT_BOUNDARY_M;
   private lastBoundaryAlertSec = -99;
   private lastPedHazardAlertSec = -99;
   private pedestrianHazardActive = false;
@@ -704,7 +707,7 @@ export class LagosEngineController {
     z: number;
     clamped: boolean;
   } {
-    if (this.laneSegments.length === 0 || !isWithinLaneEnforcementBoundary(x, z)) {
+    if (this.laneSegments.length === 0 || !isWithinLaneEnforcementBoundary(x, z, this.laneBoundaryM)) {
       return { x, z, clamped: false };
     }
     const cls = this.currentVehicleClass ?? this.extState.activeVehicle?.classId ?? 'yellow_danfo';
@@ -1071,11 +1074,18 @@ export class LagosEngineController {
    */
   private async initRealLaneNetwork() {
     try {
-      const resp = await fetch('/assets/world/oshodi_v9/oshodi_v9_lanes.json');
+      let resp = await fetch('/assets/world/oshodi_v10_expanded/oshodi_ikeja_lanes_v2.json');
+      if (!resp.ok) {
+        resp = await fetch('/assets/world/oshodi_v9/oshodi_v9_lanes.json');
+      }
       if (!resp.ok) return;
       const data = (await resp.json()) as RealLaneNetworkData;
       if (this.disposed || !Array.isArray(data?.segments)) return;
+      this.laneNetworkData = data;
       this.laneSegments = data.segments;
+      this.laneBoundaryM = data.cropRadiusM
+        ? Math.min(data.cropRadiusM - 20, EXPANDED_LANE_ENFORCEMENT_BOUNDARY_M)
+        : OSHODI_LANE_ENFORCEMENT_BOUNDARY_M;
       // Mount full-width geometry-matched Lagos tarmac, kerbs, drainage, sidewalks, junctions & flyovers
       if (this.roadNetworkRuntime) {
         this.scene.remove(this.roadNetworkRuntime.group);
@@ -2163,7 +2173,7 @@ export class LagosEngineController {
             }
           } else if (
             this.laneSegments.length > 0 &&
-            isWithinLaneEnforcementBoundary(this.physics.x, this.physics.z)
+            isWithinLaneEnforcementBoundary(this.physics.x, this.physics.z, this.laneBoundaryM)
           ) {
             // Follow the mapped right-hand lane centerline smoothly when free-cruising in Auto-Drive
             const proj = projectOntoLaneNetwork(
@@ -2253,6 +2263,14 @@ export class LagosEngineController {
           obstacles: this.world.obstacles,
           dt: simDt,
           installedUpgrades: veh.installedUpgrades,
+          worldBounds: this.laneBoundaryM > OSHODI_LANE_ENFORCEMENT_BOUNDARY_M
+            ? {
+                minX: -this.laneBoundaryM,
+                maxX: this.laneBoundaryM,
+                minZ: -this.laneBoundaryM,
+                maxZ: Math.max(485, this.laneBoundaryM),
+              }
+            : undefined,
         });
 
         // Continuous swept collision check against static boxes + dynamic traffic + pedestrians
@@ -2326,7 +2344,7 @@ export class LagosEngineController {
           heading: this.physics.heading,
           vehicleHalfWidthM: classDims.width * 0.5,
           segments: this.laneSegments,
-          boundaryM: OSHODI_LANE_ENFORCEMENT_BOUNDARY_M,
+          boundaryM: this.laneBoundaryM,
         });
         this.onDrivableRoad = laneEnforcement.onRoad;
         if (laneEnforcement.enforcementActive) {
@@ -2800,6 +2818,10 @@ export class LagosEngineController {
             autoDriveActive: this.autoDriveActive,
             autoDriveStoppedReason: this.autoDriveStoppedReason,
             laneSegmentCount: this.laneSegments.length,
+            laneNetworkVersion: this.laneNetworkData?.version ?? null,
+            laneEnforcementBoundaryM: this.laneBoundaryM,
+            measuredRoadKm: this.laneNetworkData?.provenance?.totalMeasuredRoadKm ?? null,
+            mappedBusStopCount: this.laneNetworkData?.busStopCount ?? 0,
             sessionCollisionCount: this.sessionCollisionCount,
             sessionCollisionEvents: this.sessionCollisionEvents.slice(0, 32),
             clearanceTimeline: this.clearanceTimeline.slice(),
@@ -3155,6 +3177,10 @@ export class LagosEngineController {
     this.routeGuide = new THREE.Line(geometry, material);
     this.routeGuide.frustumCulled = false;
     this.scene.add(this.routeGuide);
+  }
+
+  public getLaneNetworkData(): RealLaneNetworkData | null {
+    return this.laneNetworkData;
   }
 
   public setDrivingMode(mode: DrivingMode) {

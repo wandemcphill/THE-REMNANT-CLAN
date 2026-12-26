@@ -53,21 +53,46 @@ export interface RealSidewalkZone {
   outerOffsetM: number;
 }
 
+export interface RealBusStop {
+  id: string;
+  name: string;
+  kind: string;
+  x: number;
+  z: number;
+  dataSource?: string;
+}
+
+export interface RealLaneNetworkProvenance {
+  distanceMethod: string;
+  totalMeasuredRoadKm: number;
+  v9CoreSegmentsPreserved: number;
+  osmAddedSegments: number;
+  roundaboutSegments?: number;
+  classCounts?: Record<string, number>;
+  classLengthM?: Record<string, number>;
+  note?: string;
+}
+
 export interface RealLaneNetworkData {
   version: string;
   crs: string;
   localOriginUtm: [number, number];
   source: string;
+  cropRadiusM?: number;
   segmentCount: number;
   junctionCount?: number;
   crossingCount?: number;
+  busStopCount?: number;
+  provenance?: RealLaneNetworkProvenance;
   segments: RealRoadLaneSegment[];
   junctions?: RealJunctionNode[];
   crossings?: RealPedestrianCrossing[];
+  busStops?: RealBusStop[];
   sidewalkZones?: RealSidewalkZone[];
 }
 
 export const OSHODI_LANE_ENFORCEMENT_BOUNDARY_M = 360;
+export const EXPANDED_LANE_ENFORCEMENT_BOUNDARY_M = 980;
 
 export interface NearestRoadProjection {
   segment: RealRoadLaneSegment;
