@@ -18,6 +18,8 @@ import type * as THREE from 'three';
 import type {
   TRCPlatformBridge,
   TRCPlayerIdentity,
+  TRCRealtimeConnectionState,
+  TRCSpectatorSession,
 } from './bridge/TRCPlatformBridge';
 import {
   createVerifiedLocalDevelopmentBridge,
@@ -139,6 +141,10 @@ import { DriverSetupModal } from './ui/DriverSetupModal';
 import { DrivingHUD } from './ui/DrivingHUD';
 import { EncounterModal } from './ui/EncounterModal';
 import { OperationsHub, type HubTabId } from './ui/OperationsHub';
+import { InteractiveLagosMapModal } from './ui/InteractiveLagosMapModal';
+import { evaluateLagosCalendar } from './game/clock/lagosCalendar';
+import { buildSimulatedTrafficFeed } from './game/traffic/trafficProvider';
+import { evaluateRoadConditions } from './game/roads/roadConditions';
 import { RoadsideMechanicModal } from './ui/RoadsideMechanicModal';
 import { TitleScreen } from './ui/TitleScreen';
 
@@ -266,6 +272,7 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
   const [hiredConductorId, setHiredConductorId] = useState<string | null>(null);
   const [passengers, setPassengers] = useState<ActivePassenger[]>([]);
   const [activeRoute, setActiveRoute] = useState<RoutePlan | null>(null);
+  const [mapModalOpen, setMapModalOpen] = useState<boolean>(false);
   const activeRouteRef = useRef<RoutePlan | null>(null);
   const [worldTimeMinutes, setWorldTimeMinutes] = useState<number>(8 * 60 + 15);
   const [weather, setWeather] = useState<WeatherType>('clear');
@@ -283,10 +290,23 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
   const [sparePartsInventory, setSparePartsInventory] = useState<SparePartsInventory>(() =>
     createInitialSparePartsInventory(),
   );
-  const [settings, setSettings] = useState<GameSettings>(() => ({
-    ...DEFAULT_GAME_SETTINGS,
-    ...(initialSettings || {}),
-  }));
+  const [settings, setSettings] = useState<GameSettings>(() => {
+    const isMobileViewport =
+      typeof window !== 'undefined' &&
+      (window.innerWidth < 820 || (navigator.maxTouchPoints ?? 0) > 0);
+    return {
+      ...DEFAULT_GAME_SETTINGS,
+      ...(isMobileViewport
+        ? {
+            graphicsQuality: 'low' as const,
+            trafficDensity: 0.5,
+            pedestrianDensity: 0.5,
+            useTouchControls: true,
+          }
+        : {}),
+      ...(initialSettings || {}),
+    };
+  });
 
   // Transient UI state
   const [savedCareer, setSavedCareer] = useState<CareerSaveData | null>(null);
@@ -306,6 +326,16 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
   const [crowdReactions, setCrowdReactions] = useState<CrowdReactionEvent[]>([]);
   const [activeEncounter, setActiveEncounter] = useState<ActiveEncounter | null>(null);
   const [spectatorSessionIndex, setSpectatorSessionIndex] = useState<number>(0);
+  const [spectatorSessions, setSpectatorSessions] = useState<TRCSpectatorSession[]>([]);
+  const [activeSpectatorSession, setActiveSpectatorSession] = useState<TRCSpectatorSession | null>(null);
+  const [realtimeStatus, setRealtimeStatus] = useState<TRCRealtimeConnectionState>('connecting');
+  const [liveSpectatorTelemetry, setLiveSpectatorTelemetry] = useState<{
+    driverName: string;
+    speedKmh: number;
+    district: string;
+    passengers: number;
+    earningsNaira: number;
+  } | null>(null);
   const [duelState, setDuelState] = useState<DanfoDuelSession | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [pendingRobberyArmed, setPendingRobberyArmed] = useState<boolean>(false);
@@ -337,6 +367,7 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
   const passengersRef = useRef<ActivePassenger[]>(passengers);
   const lastVehicleSaveMsRef = useRef(0);
   const worldPoseRef = useRef({ x: 3.4, z: -174, heading: 0 });
+  const latestTelemetryRef = useRef<HUDTelemetrySnapshot>(telemetry);
 
   const activeVehicle = useMemo(
     () => ownedVehicles.find((v) => v.instanceId === activeVehicleInstanceId) || null,
@@ -834,6 +865,7 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
           z: snap.playerZ,
           heading: snap.playerHeading,
         };
+        latestTelemetryRef.current = snap;
         setTelemetry(snap);
       },
       onPassengerBoarded: (pax) => {
@@ -1345,6 +1377,175 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
   useEffect(() => {
     engineRef.current?.updateExternalState(engineExternalState);
   }, [engineExternalState]);
+
+  // Live Multiplayer Driver Broadcast & Durable Session Heartbeat
+  const activeVehicleClass = activeVehicle?.classId ?? null;
+  useEffect(() => {
+    const rt = bridge.realtime;
+    if (!rt || phase !== 'playing' || !activeVehicleClass) return;
+
+    const sessionId = `drv_${player.playerId}`;
+    const sendLiveHeartbeat = () => {
+      const snap = latestTelemetryRef.current;
+      void rt.sendHeartbeat?.({
+        sessionId,
+        driverName: driver.name || player.displayName,
+        vehicleClass: activeVehicleClass,
+        district: snap.streamingStats?.v5District || snap.currentDistrictName || 'oshodi_interchange',
+        x: snap.playerX,
+        y: 0,
+        z: snap.playerZ,
+        heading: snap.playerHeading,
+        speedKmh: snap.speedKmh,
+        passengers: passengersRef.current.length,
+        earningsNaira: economyRef.current.currentDayCash + economyRef.current.bankedSavings,
+        isCompetition: Boolean(duelRef.current && duelRef.current.status === 'active'),
+        competitionRoute: duelRef.current?.routeLabel || null,
+      });
+    };
+
+    sendLiveHeartbeat();
+    const hbId = window.setInterval(sendLiveHeartbeat, 15_000);
+    const bcastId = window.setInterval(() => {
+      const snap = latestTelemetryRef.current;
+      rt.broadcastPosition({
+        sessionId,
+        playerId: player.playerId,
+        driverName: driver.name || player.displayName,
+        vehicleClass: activeVehicleClass,
+        district: snap.streamingStats?.v5District || snap.currentDistrictName || 'oshodi_interchange',
+        x: snap.playerX,
+        y: 0,
+        z: snap.playerZ,
+        heading: snap.playerHeading,
+        speedKmh: snap.speedKmh,
+        passengers: passengersRef.current.length,
+        earningsNaira: economyRef.current.currentDayCash + economyRef.current.bankedSavings,
+        ts: Date.now(),
+      });
+    }, 250);
+
+    const onUnload = () => {
+      void rt.endSession?.();
+    };
+    window.addEventListener('beforeunload', onUnload);
+
+    return () => {
+      window.clearInterval(hbId);
+      window.clearInterval(bcastId);
+      window.removeEventListener('beforeunload', onUnload);
+      void rt.endSession?.();
+    };
+  }, [bridge, phase, activeVehicleClass, player.playerId, player.displayName, driver.name]);
+
+  // Live Multiplayer Spectator Discovery, Realtime Sync, Reconnect & Cleanup
+  useEffect(() => {
+    if (phase !== 'spectating') {
+      engineRef.current?.setRemoteSpectatorTarget(null);
+      setLiveSpectatorTelemetry(null);
+      return;
+    }
+
+    let cancelled = false;
+    let joinedSessionId: string | null = null;
+    const unsubConn = bridge.realtime?.onConnectionChange?.((state) => {
+      if (!cancelled) setRealtimeStatus(state);
+    });
+
+    const syncTarget = (sess: TRCSpectatorSession) => {
+      engineRef.current?.setRemoteSpectatorTarget({
+        sessionId: sess.sessionId,
+        driverName: sess.driverName,
+        vehicleClass: sess.vehicleClass,
+        x: sess.x ?? 3.4,
+        y: sess.y ?? 0,
+        z: sess.z ?? -174,
+        heading: sess.heading ?? 0,
+        speedKmh: sess.speedKmh ?? 0,
+      });
+      setLiveSpectatorTelemetry({
+        driverName: sess.driverName,
+        speedKmh: Math.round(sess.speedKmh ?? 0),
+        district: sess.district,
+        passengers: sess.passengers ?? 0,
+        earningsNaira: sess.earningsNaira ?? 0,
+      });
+    };
+
+    const discoverAndJoin = async () => {
+      const listRes = await bridge.spectator.listAvailableSessions();
+      if (cancelled) return;
+      const list = (listRes.data || []).filter((s) => s.sessionId !== `drv_${player.playerId}`);
+      setSpectatorSessions(list);
+      if (list.length === 0) {
+        setActiveSpectatorSession(null);
+        engineRef.current?.setRemoteSpectatorTarget(null);
+        setLiveSpectatorTelemetry(null);
+        return;
+      }
+
+      const chosen =
+        (activeSpectatorSession && list.find((s) => s.sessionId === activeSpectatorSession.sessionId)) ||
+        list[spectatorSessionIndex % list.length];
+
+      if (joinedSessionId !== chosen.sessionId) {
+        if (joinedSessionId) {
+          void bridge.spectator.leaveSession(joinedSessionId);
+        }
+        const joinRes = await bridge.spectator.joinSession(chosen.sessionId);
+        if (cancelled) return;
+        if (joinRes.status === 'success' && joinRes.data) {
+          joinedSessionId = joinRes.data.sessionId;
+          setActiveSpectatorSession(joinRes.data);
+          syncTarget(joinRes.data);
+        }
+      } else {
+        // Fallback position refresh if realtime was reconnecting
+        syncTarget(chosen);
+      }
+    };
+
+    void discoverAndJoin();
+    const pollId = window.setInterval(() => {
+      void discoverAndJoin();
+    }, 8_000);
+
+    const unsubUpdates = bridge.realtime?.onDriverUpdate((msg) => {
+      if (cancelled) return;
+      if (joinedSessionId && msg.sessionId !== joinedSessionId) return;
+      if (!joinedSessionId) return;
+      engineRef.current?.setRemoteSpectatorTarget({
+        sessionId: msg.sessionId,
+        driverName: msg.driverName,
+        vehicleClass: msg.vehicleClass,
+        x: msg.x,
+        y: msg.y,
+        z: msg.z,
+        heading: msg.heading,
+        speedKmh: msg.speedKmh,
+      });
+      setLiveSpectatorTelemetry({
+        driverName: msg.driverName,
+        speedKmh: Math.round(msg.speedKmh),
+        district: msg.district,
+        passengers: msg.passengers,
+        earningsNaira: msg.earningsNaira,
+      });
+    });
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(pollId);
+      unsubConn?.();
+      unsubUpdates?.();
+      if (joinedSessionId) {
+        void bridge.spectator.leaveSession(joinedSessionId);
+      }
+      engineRef.current?.setRemoteSpectatorTarget(null);
+      setActiveSpectatorSession(null);
+      setLiveSpectatorTelemetry(null);
+    };
+  }, [phase, bridge, player.playerId, spectatorSessionIndex]);
 
   // Local Danfo Duel 90-second timer & settlement
   useEffect(() => {
@@ -2356,6 +2557,49 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
           onCycleWeather={handleCycleWeather}
           onAdvanceTimePreset={handleAdvanceTimePreset}
           allowWorldOverrides={bridge.mode !== 'trc_production'}
+          onSetDrivingMode={(mode) => {
+            engineRef.current?.setDrivingMode(mode);
+            showToast(mode === 'auto' ? 'Mode: AUTO-DRIVE' : 'Mode: SELF-DRIVE');
+          }}
+          onSetAutoDriveActive={(active) => {
+            engineRef.current?.setAutoDriveActive(active);
+          }}
+          onAdjustAutoDriveSpeed={(delta) => {
+            engineRef.current?.adjustAutoDriveSpeed(delta);
+          }}
+          onOpenInteractiveMap={() => setMapModalOpen(true)}
+        />
+      )}
+
+      {phase === 'playing' && mapModalOpen && (
+        <InteractiveLagosMapModal
+          open={mapModalOpen}
+          onClose={() => setMapModalOpen(false)}
+          playerX={telemetry.playerX}
+          playerZ={telemetry.playerZ}
+          nearestNodeId={telemetry.nearestStopId || 'ojota_park'}
+          vehicleClass={activeVehicle?.classId || 'yellow_danfo'}
+          weather={weather}
+          rushHourMultiplier={1.0}
+          trafficSource={telemetry.trafficSource || 'SIMULATED'}
+          trafficFetchedAtIso={telemetry.trafficFetchedAtIso || new Date().toISOString()}
+          trafficSegments={buildSimulatedTrafficFeed({ rushHourMultiplier: 1.0, weather, seed: economy.currentDay }).segments}
+          roadDefects={evaluateRoadConditions(evaluateLagosCalendar(economy.currentDay, worldTimeMinutes))}
+          calendar={evaluateLagosCalendar(economy.currentDay, worldTimeMinutes)}
+          activeRoute={activeRoute}
+          onSelectRoute={(route) => {
+            setActiveRoute(route);
+            showToast(`Route set: ${route.label} (~${route.estimatedMinutes}m)`);
+          }}
+          roadChallenge={telemetry.roadChallenge || null}
+          onStartChallenge={(presetId) => {
+            engineRef.current?.startRoadChallenge(presetId);
+            showToast('Lagos Road Challenge started!');
+          }}
+          onStopChallenge={() => {
+            engineRef.current?.stopRoadChallenge();
+          }}
+          gameTimeLabel={telemetry.worldTimeLabel}
         />
       )}
 
@@ -2470,20 +2714,41 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
 
       {/* 4. SPECTATOR OVERLAY BAR */}
       {phase === 'spectating' && (
-        <div className="absolute top-4 inset-x-4 z-20 flex items-center justify-between gap-3 pointer-events-none">
+        <div className="absolute top-4 inset-x-4 z-20 flex flex-wrap items-center justify-between gap-3 pointer-events-none">
           <div
-            className="px-4 py-2.5 rounded border border-white/15 pointer-events-auto flex items-center gap-3 text-xs"
+            className="px-4 py-2.5 rounded border border-white/15 pointer-events-auto flex flex-wrap items-center gap-3 text-xs"
             style={{ backgroundColor: 'rgba(14, 16, 20, 0.92)' }}
           >
             <span className="font-display text-base font-extrabold uppercase text-[#f4b806]">
-              Spectating Lagos Traffic
+              {activeSpectatorSession
+                ? `Spectating: ${liveSpectatorTelemetry?.driverName || activeSpectatorSession.driverName}`
+                : 'Spectating Lagos Traffic'}
             </span>
-            <span className="text-neutral-300">
-              {telemetry.currentDistrictName} · {telemetry.worldTimeLabel}
+            <span className="text-neutral-300 font-mono-num">
+              {activeSpectatorSession && liveSpectatorTelemetry
+                ? `${liveSpectatorTelemetry.speedKmh} km/h · ${liveSpectatorTelemetry.district} · ${liveSpectatorTelemetry.passengers} pax`
+                : `${telemetry.currentDistrictName} · ${telemetry.worldTimeLabel}`}
             </span>
+            {activeSpectatorSession && (
+              <span
+                className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                  realtimeStatus === 'connected'
+                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                    : realtimeStatus === 'reconnecting'
+                      ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                      : 'bg-neutral-700 text-neutral-300'
+                }`}
+              >
+                {realtimeStatus}
+              </span>
+            )}
             <button
               type="button"
-              onClick={() => setSpectatorSessionIndex((i) => (i + 1) % 3)}
+              onClick={() =>
+                setSpectatorSessionIndex((i) =>
+                  spectatorSessions.length > 0 ? (i + 1) % spectatorSessions.length : (i + 1) % 3,
+                )
+              }
               className="px-2.5 py-1 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-100 font-semibold cursor-pointer"
             >
               Switch Driver Camera
@@ -2491,7 +2756,14 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
           </div>
           <button
             type="button"
-            onClick={() => setPhase(ownedVehicles.length > 0 ? 'playing' : 'title')}
+            onClick={() => {
+              if (activeSpectatorSession) {
+                void bridge.spectator.leaveSession(activeSpectatorSession.sessionId);
+                setActiveSpectatorSession(null);
+              }
+              engineRef.current?.setRemoteSpectatorTarget(null);
+              setPhase(ownedVehicles.length > 0 ? 'playing' : 'title');
+            }}
             className="pointer-events-auto px-4 py-2 rounded bg-[#f4b806] hover:bg-[#ffca28] text-neutral-950 font-bold text-xs cursor-pointer"
           >
             Exit Spectator Mode

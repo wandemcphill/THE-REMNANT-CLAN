@@ -10,10 +10,14 @@
 
 import type {
   DistrictId,
+  RoadConditionDefect,
   RoadEdge,
   RoadNode,
   RoutePlan,
+  RoutePreference,
   RouteStep,
+  TrafficSegmentStatus,
+  TurnInstruction,
   VehicleClassId,
   WeatherType,
 } from '../../types';
@@ -711,5 +715,237 @@ export function nextRouteInstruction(
     distanceToTurnM: target
       ? Math.round(Math.hypot(x - target.x, z - target.z))
       : step.distanceM,
+  };
+}
+
+/**
+ * Computes Fastest, Shortest, and Low-Traffic / Shortcut routes factoring in
+ * traffic segments and road-condition defects (potholes, roadworks, flood closures).
+ */
+export function computeAlternativeRoutes(params: {
+  fromNodeId: string;
+  toNodeId: string;
+  vehicleClass: VehicleClassId;
+  weather: WeatherType;
+  rushHourMultiplier: number;
+  trafficSegments?: Record<string, TrafficSegmentStatus>;
+  roadConditions?: RoadConditionDefect[];
+}): { preference: RoutePreference; label: string; route: RoutePlan }[] {
+  const {
+    fromNodeId,
+    toNodeId,
+    vehicleClass,
+    weather,
+    rushHourMultiplier,
+    trafficSegments,
+    roadConditions,
+  } = params;
+  if (!NODE_MAP[fromNodeId] || !NODE_MAP[toNodeId]) return [];
+
+  const runForPref = (pref: RoutePreference): RoutePlan | null => {
+    const isFlooding = weather === 'heavy_rain';
+    const dist: Record<string, number> = {};
+    const prev: Record<string, { nodeId: string; edge: RoadEdge } | null> = {};
+    const unvisited = new Set<string>();
+    for (const node of LAGOS_ROAD_NODES) {
+      dist[node.id] = Infinity;
+      prev[node.id] = null;
+      unvisited.add(node.id);
+    }
+    dist[fromNodeId] = 0;
+
+    while (unvisited.size > 0) {
+      let curr: string | null = null;
+      let best = Infinity;
+      for (const id of unvisited) {
+        if (dist[id] < best) {
+          best = dist[id];
+          curr = id;
+        }
+      }
+      if (!curr || best === Infinity) break;
+      unvisited.delete(curr);
+      if (curr === toNodeId) break;
+
+      for (const edge of LAGOS_ROAD_EDGES) {
+        let nextId: string | null = null;
+        if (edge.from === curr) nextId = edge.to;
+        else if (edge.bidirectional && edge.to === curr) nextId = edge.from;
+        if (!nextId || !unvisited.has(nextId)) continue;
+        if (isEdgeRestrictedForVehicle(edge, vehicleClass)) continue;
+
+        const defects = (roadConditions ?? []).filter((d) => d.edgeId === edge.id);
+        const closed = defects.some((d) => d.kind === 'temp_closure');
+        if (closed) continue;
+
+        const lengthM = getEdgeLength(edge);
+        const seg = trafficSegments?.[edge.id];
+        const congestion = seg
+          ? seg.congestion
+          : Math.min(0.95, edge.baseTraffic * rushHourMultiplier);
+        const flooded = Boolean(
+          (edge.floodProne && isFlooding) || defects.some((d) => d.kind === 'flooded_road'),
+        );
+        const defectSpeedMult = defects.reduce((acc, d) => Math.min(acc, d.speedMultiplier), 1);
+        const speedMps =
+          (edge.speedLimitKmh / 3.6) *
+          (1 - congestion * 0.55) *
+          (flooded ? 0.55 : 1) *
+          Math.max(0.25, defectSpeedMult);
+
+        let weight: number;
+        if (pref === 'shortest') {
+          weight = lengthM;
+        } else if (pref === 'low_traffic') {
+          weight = (lengthM / Math.max(3, speedMps)) * (1 + congestion * 2.2) * (flooded ? 1.9 : 1);
+        } else {
+          weight = (lengthM / Math.max(3, speedMps)) * (flooded ? 1.5 : 1);
+        }
+        const alt = dist[curr] + weight;
+        if (alt < dist[nextId]) {
+          dist[nextId] = alt;
+          prev[nextId] = { nodeId: curr, edge };
+        }
+      }
+    }
+
+    if (fromNodeId !== toNodeId && !prev[toNodeId]) return null;
+    const nodeIds: string[] = [];
+    const steps: RouteStep[] = [];
+    let cursor: string | null = toNodeId;
+    while (cursor) {
+      nodeIds.unshift(cursor);
+      const p: { nodeId: string; edge: RoadEdge } | null | undefined = prev[cursor];
+      if (!p) break;
+      const lengthM = getEdgeLength(p.edge);
+      const seg = trafficSegments?.[p.edge.id];
+      const congestion = seg
+        ? seg.congestion
+        : Math.min(0.95, p.edge.baseTraffic * rushHourMultiplier);
+      const flooded = Boolean(p.edge.floodProne && isFlooding);
+      const speedMps = (p.edge.speedLimitKmh / 3.6) * (1 - congestion * 0.55) * (flooded ? 0.55 : 1);
+      steps.unshift({
+        edgeId: p.edge.id,
+        fromNodeId: p.nodeId,
+        toNodeId: cursor,
+        streetName: p.edge.streetName,
+        distanceM: Math.round(lengthM * 4.5),
+        estimatedSec: Math.round((lengthM * 4.5) / Math.max(4, speedMps)),
+        isRestrictedForVehicle: false,
+        isFlooded: flooded,
+        congestionLevel: congestion,
+      });
+      cursor = p.nodeId;
+    }
+
+    const totalDistanceM = steps.reduce((acc, s) => acc + s.distanceM, 0);
+    const totalSec = steps.reduce((acc, s) => acc + s.estimatedSec, 0);
+    const labelMap: Record<RoutePreference, string> = {
+      fastest: 'Fastest Route',
+      shortest: 'Shortest Distance',
+      low_traffic: 'Low-Traffic Shortcut',
+    };
+    return {
+      id: `route_${fromNodeId}_${toNodeId}_${pref}`,
+      label: labelMap[pref],
+      destinationNodeId: toNodeId,
+      destinationName: NODE_MAP[toNodeId].name,
+      nodeIds,
+      steps,
+      totalDistanceM,
+      estimatedMinutes: Math.max(1, Math.round(totalSec / 60)),
+      hasRestrictionWarning: false,
+      hasFloodWarning: steps.some((s) => s.isFlooded),
+      hasCongestionWarning: steps.some((s) => s.congestionLevel > 0.7),
+      conductorNote:
+        pref === 'low_traffic'
+          ? 'Avoids main expressway go-slow — watch for uneven backstreet patches.'
+          : pref === 'shortest'
+            ? 'Direct shortest path — may hit heavier traffic or puddles.'
+            : 'Balanced fastest corridor under current road & traffic conditions.',
+    };
+  };
+
+  const results: { preference: RoutePreference; label: string; route: RoutePlan }[] = [];
+  for (const pref of ['fastest', 'shortest', 'low_traffic'] as RoutePreference[]) {
+    const r = runForPref(pref);
+    if (r) results.push({ preference: pref, label: r.label, route: r });
+  }
+  return results;
+}
+
+/** Detects whether the player deviated > thresholdM from every active route segment. */
+export function detectOffRoute(
+  route: RoutePlan | null,
+  playerX: number,
+  playerZ: number,
+  thresholdM = 42,
+): boolean {
+  if (!route || route.nodeIds.length < 2) return false;
+  let minDist = Infinity;
+  for (let i = 0; i < route.nodeIds.length - 1; i++) {
+    const a = NODE_MAP[route.nodeIds[i]];
+    const b = NODE_MAP[route.nodeIds[i + 1]];
+    if (!a || !b) continue;
+    const d = pointToSegmentDistance(playerX, playerZ, a.x, a.z, b.x, b.z);
+    if (d < minDist) minDist = d;
+  }
+  return minDist > thresholdM;
+}
+
+/** Produces a Google Maps–style upcoming turn instruction with direction arrow & ETA. */
+export function turnInstructionForStep(
+  route: RoutePlan | null,
+  playerX: number,
+  playerZ: number,
+): TurnInstruction | null {
+  if (!route || route.steps.length === 0 || route.nodeIds.length < 2) return null;
+  const dest = NODE_MAP[route.destinationNodeId];
+  if (dest && Math.hypot(playerX - dest.x, playerZ - dest.z) < 28) {
+    return {
+      direction: 'arrive',
+      streetName: dest.name,
+      distanceToTurnM: Math.round(Math.hypot(playerX - dest.x, playerZ - dest.z)),
+      etaMinutes: 0,
+    };
+  }
+  let closestIdx = 0;
+  let closest = Infinity;
+  for (let i = 0; i < route.nodeIds.length; i++) {
+    const n = NODE_MAP[route.nodeIds[i]];
+    if (!n) continue;
+    const d = Math.hypot(playerX - n.x, playerZ - n.z);
+    if (d < closest) {
+      closest = d;
+      closestIdx = i;
+    }
+  }
+  const stepIdx = Math.min(closestIdx, route.steps.length - 1);
+  const currStep = route.steps[stepIdx];
+  const nextStep = route.steps[stepIdx + 1];
+  const target = NODE_MAP[currStep.toNodeId];
+  const distToTurn = target ? Math.round(Math.hypot(playerX - target.x, playerZ - target.z)) : currStep.distanceM;
+
+  let direction: TurnInstruction['direction'] = 'straight';
+  if (nextStep) {
+    const a = NODE_MAP[currStep.fromNodeId];
+    const b = NODE_MAP[currStep.toNodeId];
+    const c = NODE_MAP[nextStep.toNodeId];
+    if (a && b && c) {
+      const v1x = b.x - a.x;
+      const v1z = b.z - a.z;
+      const v2x = c.x - b.x;
+      const v2z = c.z - b.z;
+      const cross = v1x * v2z - v1z * v2x;
+      if (cross > 180) direction = 'right';
+      else if (cross < -180) direction = 'left';
+    }
+  }
+
+  return {
+    direction,
+    streetName: nextStep ? nextStep.streetName : currStep.streetName,
+    distanceToTurnM: distToTurn,
+    etaMinutes: route.estimatedMinutes,
   };
 }

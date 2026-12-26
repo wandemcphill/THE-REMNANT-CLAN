@@ -520,6 +520,98 @@ export interface CareerSaveData {
   activeRoute?: RoutePlan | null;
 }
 
+export type DrivingMode = 'auto' | 'self';
+export type TrafficSourceKind = 'LIVE' | 'HISTORICAL' | 'SIMULATED';
+export type LagosSeason = 'dry' | 'rainy' | 'august_break';
+export type RoutePreference = 'fastest' | 'shortest' | 'low_traffic';
+export type RoadDefectKind =
+  | 'pothole'
+  | 'damaged_surface'
+  | 'uneven_road'
+  | 'roadworks'
+  | 'flooded_road'
+  | 'temp_closure';
+
+export interface RoadConditionDefect {
+  id: string;
+  edgeId: string;
+  kind: RoadDefectKind;
+  severity: number; // 0..1
+  x: number;
+  z: number;
+  label: string;
+  source: 'community_report' | 'official' | 'simulated_seasonal';
+  lastUpdatedIso: string;
+  speedMultiplier: number; // 0..1 (0 = closed)
+  tyreWearMultiplier: number;
+  suspensionBounceMultiplier: number;
+  fuelMultiplier: number;
+}
+
+export interface TrafficSegmentStatus {
+  edgeId: string;
+  congestion: number; // 0..1
+  avgSpeedKmh: number;
+  source: TrafficSourceKind;
+  fetchedAtIso: string;
+  incidentNote?: string;
+}
+
+export interface LagosCalendarState {
+  dayNumber: number;
+  dayOfCycle: number; // 1..30 virtual Lagos seasonal year
+  season: LagosSeason;
+  seasonLabel: string;
+  rainfallIntensity: number; // 0..1
+  drainageOverflowLevel: number; // 0..1
+  floodClosureThreshold: number;
+  suggestedWeather: WeatherType;
+}
+
+export interface AutoDriveState {
+  mode: DrivingMode;
+  active: boolean; // DRIVE vs STOP
+  targetSpeedKmh: number;
+  stoppedReason: string | null;
+}
+
+export interface TurnInstruction {
+  direction: 'straight' | 'left' | 'right' | 'arrive';
+  streetName: string;
+  distanceToTurnM: number;
+  etaMinutes: number;
+}
+
+export interface RoadChallengePreset {
+  id: string;
+  title: string;
+  fromNodeId: string;
+  toNodeId: string;
+  description: string;
+  allowIslandRestricted: boolean;
+}
+
+export interface RoadChallengeSession {
+  id: string;
+  presetId: string;
+  title: string;
+  fromNodeId: string;
+  toNodeId: string;
+  status: 'active' | 'won' | 'lost';
+  seed: number;
+  startedAtSec: number;
+  playerRouteId: string | null;
+  playerDistanceRemainingM: number;
+  playerEtaMinutes: number;
+  opponentName: string;
+  opponentRouteLabel: string;
+  opponentDistanceRemainingM: number;
+  opponentEtaMinutes: number;
+  trafficSource: TrafficSourceKind;
+  seasonLabel: string;
+  winner: 'player' | 'opponent' | null;
+}
+
 export interface HUDTelemetrySnapshot {
   speedKmh: number;
   gear: string;
@@ -608,4 +700,17 @@ export interface HUDTelemetrySnapshot {
     qualityLevel: 'low' | 'medium' | 'high';
     v5District: DistrictId;
   };
+  // Dual driving modes, turn-by-turn navigation, traffic source & seasonal calendar
+  drivingMode?: DrivingMode;
+  autoDriveActive?: boolean;
+  autoDriveTargetSpeedKmh?: number;
+  autoDriveStoppedReason?: string | null;
+  trafficSource?: TrafficSourceKind;
+  trafficFetchedAtIso?: string;
+  lagosSeason?: LagosSeason;
+  lagosSeasonLabel?: string;
+  drainageOverflowLevel?: number;
+  activeRoadDefectLabel?: string | null;
+  turnInstruction?: TurnInstruction | null;
+  roadChallenge?: RoadChallengeSession | null;
 }

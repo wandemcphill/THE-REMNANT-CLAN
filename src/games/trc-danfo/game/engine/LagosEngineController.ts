@@ -21,10 +21,14 @@ import type {
   DanfoDuelSession,
   DistrictId,
   DriverCustomization,
+  DrivingMode,
   GamePhase,
   GameSettings,
   HUDTelemetrySnapshot,
+  LagosCalendarState,
   OwnedVehicle,
+  RoadChallengeSession,
+  RoadConditionDefect,
   RoutePlan,
   VehicleClassId,
   WeatherType,
@@ -33,6 +37,10 @@ import { createBillboardSystem, type BillboardSystem } from '../advertising/bill
 import { createMaterialLibrary, type MaterialLibrary } from '../assets/proceduralMaterials';
 import { LagosAudioEngine } from '../audio/audioEngine';
 import type { CrowdSoundKind } from '../boarding/fareCollectionService';
+import { evaluateLagosCalendar } from '../clock/lagosCalendar';
+import { createRoadChallenge, stepRoadChallenge } from '../challenge/roadChallengeService';
+import { evaluateRoadConditions, getEdgeConditionImpact } from '../roads/roadConditions';
+import { buildSimulatedTrafficFeed, type TrafficFeedSnapshot } from '../traffic/trafficProvider';
 import {
   createArticulatedHuman,
   updateHumanAnimation,
@@ -81,6 +89,7 @@ import {
   LAGOS_ROAD_NODES,
   nextRouteInstruction,
   NODE_MAP,
+  turnInstructionForStep,
 } from '../roads/roadGraph';
 import {
   createTrafficAndPedestrianSystem,
@@ -240,6 +249,21 @@ export class LagosEngineController {
   // Physics & Simulation state
   private physics: VehiclePhysicsState;
   private onFoot = false;
+  // Dual driving mode & real Lagos conditions state
+  private drivingMode: DrivingMode = 'self';
+  private autoDriveActive = false;
+  private autoDriveTargetSpeedKmh = 42;
+  private autoDriveStoppedReason: string | null = null;
+  private lagosDayNumber = 1;
+  private calendarState: LagosCalendarState = evaluateLagosCalendar(1, 8 * 60 + 15);
+  private trafficFeed: TrafficFeedSnapshot = buildSimulatedTrafficFeed({
+    rushHourMultiplier: 1.0,
+    weather: 'clear',
+    seed: 1,
+  });
+  private roadDefects: RoadConditionDefect[] = evaluateRoadConditions(this.calendarState);
+  private roadChallenge: RoadChallengeSession | null = null;
+  private lastConditionRefreshSec = -99;
   private footPos = new THREE.Vector3(6, 0, -172);
   private footHeading = 0;
   private footWalkPhase = 0;
@@ -1788,9 +1812,110 @@ export class LagosEngineController {
 
       if (!this.onFoot && this.vehicleRig && this.extState.activeVehicle) {
         const veh = this.extState.activeVehicle;
+        // Refresh seasonal calendar, honest traffic feed & road conditions every ~4 seconds
+        if (this.elapsedSec - this.lastConditionRefreshSec >= 4) {
+          this.lastConditionRefreshSec = this.elapsedSec;
+          this.calendarState = evaluateLagosCalendar(this.lagosDayNumber, this.worldTimeMinutes);
+          this.trafficFeed = buildSimulatedTrafficFeed({
+            rushHourMultiplier: lightParams.rushHourMultiplier,
+            weather: this.extState.weather,
+            seed: this.lagosDayNumber + Math.floor(this.worldTimeMinutes / 60),
+          });
+          this.roadDefects = evaluateRoadConditions(this.calendarState);
+        }
+
+        const edgeDefect = getEdgeConditionImpact(loc.nearestEdge.id, this.roadDefects);
+        let effThrottle = throttleKey;
+        let effBrake = brakeKey;
+        let effSteer = steerVal;
+        let effHandbrake = handbrake;
+        this.autoDriveStoppedReason = null;
+
+        if (this.drivingMode === 'auto') {
+          if (!this.autoDriveActive) {
+            effThrottle = 0;
+            effBrake = Math.abs(this.physics.speedMps) > 0.4 ? 1 : 0;
+            effSteer = 0;
+            effHandbrake = Math.abs(this.physics.speedMps) <= 0.4;
+            this.autoDriveStoppedReason = 'STOPPED — Click DRIVE to resume';
+          } else if (edgeDefect.isClosed) {
+            effThrottle = 0;
+            effBrake = 1;
+            effSteer = 0;
+            this.autoDriveStoppedReason = 'Flood closure ahead — replan route';
+          } else {
+            // Check traffic lights & lead traffic ahead
+            const nearNode = loc.nearestNode;
+            const distToLight = Math.hypot(nearNode.x - this.physics.x, nearNode.z - this.physics.z);
+            const redLight =
+              Boolean(nearNode.hasTrafficLight) &&
+              distToLight < 22 &&
+              !this.world.getTrafficSignalGreen(nearNode.id, this.elapsedSec);
+            let vehicleAhead = false;
+            for (const ai of this.trafficSys.traffic) {
+              const dx = ai.x - this.physics.x;
+              const dz = ai.z - this.physics.z;
+              const d = Math.hypot(dx, dz);
+              if (d < 14) {
+                const fwd = Math.sin(this.physics.heading) * dx + Math.cos(this.physics.heading) * dz;
+                if (fwd > 0 && fwd / Math.max(0.1, d) > 0.72) {
+                  vehicleAhead = true;
+                  break;
+                }
+              }
+            }
+
+            if (redLight) {
+              effThrottle = 0;
+              effBrake = 1;
+              this.autoDriveStoppedReason = `Red light at ${nearNode.name}`;
+            } else if (vehicleAhead) {
+              effThrottle = 0;
+              effBrake = 0.85;
+              this.autoDriveStoppedReason = 'Braking safely for traffic ahead';
+            } else {
+              // Steer toward next active route waypoint (or straight south along corridor)
+              let tgtX = this.physics.x + Math.sin(this.physics.heading) * 20;
+              let tgtZ = this.physics.z + Math.cos(this.physics.heading) * 20;
+              const rt = this.extState.activeRoute;
+              if (rt && rt.nodeIds.length >= 2) {
+                const nextNodeId = rt.nodeIds.find((nid) => {
+                  const n = NODE_MAP[nid];
+                  return n && Math.hypot(n.x - this.physics.x, n.z - this.physics.z) > 22;
+                });
+                const nObj = nextNodeId ? NODE_MAP[nextNodeId] : NODE_MAP[rt.destinationNodeId];
+                if (nObj) {
+                  tgtX = nObj.x;
+                  tgtZ = nObj.z;
+                }
+              }
+              const desiredHeading = Math.atan2(tgtX - this.physics.x, tgtZ - this.physics.z);
+              let diff = desiredHeading - this.physics.heading;
+              while (diff > Math.PI) diff -= Math.PI * 2;
+              while (diff < -Math.PI) diff += Math.PI * 2;
+              effSteer = Math.max(-1, Math.min(1, diff * 1.8));
+              const speedCapKmh = this.autoDriveTargetSpeedKmh * Math.max(0.35, edgeDefect.speedMultiplier);
+              const currKmh = Math.abs(this.physics.speedMps) * 3.6;
+              effThrottle = currKmh < speedCapKmh - 2 ? 0.72 : 0;
+              effBrake = currKmh > speedCapKmh + 3 ? 0.55 : 0;
+            }
+          }
+        }
+
+        // Advance Lagos Road Challenge if active
+        if (this.roadChallenge && this.roadChallenge.status === 'active') {
+          this.roadChallenge = stepRoadChallenge({
+            session: this.roadChallenge,
+            playerX: this.physics.x,
+            playerZ: this.physics.z,
+            playerSpeedMps: this.physics.speedMps,
+            dt: simDt,
+          });
+        }
+
         this.physics = stepVehiclePhysics({
           state: this.physics,
-          input: { throttle: throttleKey, brake: brakeKey, steer: steerVal, handbrake },
+          input: { throttle: effThrottle, brake: effBrake, steer: effSteer, handbrake: effHandbrake },
           vehicleClass: veh.classId,
           engineRunning: this.engineRunning,
           fuelLiters: veh.fuelLiters,
@@ -1799,7 +1924,7 @@ export class LagosEngineController {
           brakeHealth: veh.brakeHealth,
           weather: this.extState.weather,
           inFloodZone: inFlood,
-          potholeDensity: loc.nearestEdge.potholeDensity,
+          potholeDensity: loc.nearestEdge.potholeDensity * edgeDefect.suspensionBounceMultiplier,
           obstacles: this.world.obstacles,
           dt: simDt,
           installedUpgrades: veh.installedUpgrades,
@@ -2271,6 +2396,16 @@ export class LagosEngineController {
         win.__danfoSetVehicleClass = (cls: VehicleClassId) => {
           this.syncVehicleClass(cls);
         };
+        win.__danfoSetMode = (mode: DrivingMode) => {
+          this.setDrivingMode(mode);
+        };
+        win.__danfoSetAutoDrive = (active: boolean, speedKmh?: number) => {
+          this.setAutoDriveActive(active);
+          if (typeof speedKmh === 'number') this.autoDriveTargetSpeedKmh = Math.max(15, Math.min(75, speedKmh));
+        };
+        win.__danfoStartChallenge = (presetId: string) => {
+          this.startRoadChallenge(presetId);
+        };
       }
     }
 
@@ -2378,6 +2513,18 @@ export class LagosEngineController {
           qualityLevel: activeQuality,
           v5District: this.lastV5District,
         },
+        drivingMode: this.drivingMode,
+        autoDriveActive: this.autoDriveActive,
+        autoDriveTargetSpeedKmh: this.autoDriveTargetSpeedKmh,
+        autoDriveStoppedReason: this.autoDriveStoppedReason,
+        trafficSource: this.trafficFeed.source,
+        trafficFetchedAtIso: this.trafficFeed.fetchedAtIso,
+        lagosSeason: this.calendarState.season,
+        lagosSeasonLabel: this.calendarState.seasonLabel,
+        drainageOverflowLevel: this.calendarState.drainageOverflowLevel,
+        activeRoadDefectLabel: getEdgeConditionImpact(loc.nearestEdge.id, this.roadDefects).label,
+        turnInstruction: turnInstructionForStep(this.extState.activeRoute, px, pz),
+        roadChallenge: this.roadChallenge,
       });
     }
 
@@ -2542,6 +2689,40 @@ export class LagosEngineController {
     this.routeGuide = new THREE.Line(geometry, material);
     this.routeGuide.frustumCulled = false;
     this.scene.add(this.routeGuide);
+  }
+
+  public setDrivingMode(mode: DrivingMode) {
+    this.drivingMode = mode;
+    if (mode === 'self') {
+      this.autoDriveActive = false;
+      this.autoDriveStoppedReason = null;
+    }
+  }
+
+  public setAutoDriveActive(active: boolean) {
+    this.autoDriveActive = active;
+    if (!active) this.autoDriveStoppedReason = 'STOPPED — Click DRIVE to resume';
+  }
+
+  public adjustAutoDriveSpeed(deltaKmh: number) {
+    this.autoDriveTargetSpeedKmh = Math.max(15, Math.min(75, this.autoDriveTargetSpeedKmh + deltaKmh));
+  }
+
+  public startRoadChallenge(presetId: string) {
+    const cls = this.extState.activeVehicle?.classId ?? 'yellow_danfo';
+    this.roadChallenge = createRoadChallenge({
+      presetId,
+      vehicleClass: cls,
+      weather: this.extState.weather,
+      rushHourMultiplier: 1.0,
+      trafficSource: this.trafficFeed.source,
+      seasonLabel: this.calendarState.seasonLabel,
+      nowSec: this.elapsedSec,
+    });
+  }
+
+  public stopRoadChallenge() {
+    this.roadChallenge = null;
   }
 
   public dispose() {

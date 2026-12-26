@@ -69,6 +69,10 @@ interface DrivingHUDProps {
   onToggleServiceDesk: () => void;
   onToggleAutoShop: () => void;
   onTogglePartsShop: () => void;
+  onSetDrivingMode?: (mode: 'auto' | 'self') => void;
+  onSetAutoDriveActive?: (active: boolean) => void;
+  onAdjustAutoDriveSpeed?: (deltaKmh: number) => void;
+  onOpenInteractiveMap?: () => void;
 }
 
 const MINIMAP_W = 156;
@@ -204,6 +208,10 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
   onToggleServiceDesk,
   onToggleAutoShop,
   onTogglePartsShop,
+  onSetDrivingMode,
+  onSetAutoDriveActive,
+  onAdjustAutoDriveSpeed,
+  onOpenInteractiveMap,
 }) => {
   const wearMetrics = activeVehicle
     ? computeEngineWearMetrics(activeVehicle, telemetry.rpmRatio, telemetry.speedKmh)
@@ -366,6 +374,119 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
             >
               No Vehicle Owned — Open Automobile Shop to Buy Keke Napep (₦450,000)
             </button>
+          )}
+
+          {/* Dual Driving Mode Bar (SELF-DRIVE vs AUTO-DRIVE) + Season & Interactive Map */}
+          {activeVehicle && (
+            <div
+              className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 rounded border border-white/15 px-2 py-1 text-[11px]"
+              style={{ backgroundColor: 'rgba(14, 16, 20, 0.9)' }}
+            >
+              <button
+                type="button"
+                tabIndex={-1}
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  onSetDrivingMode?.('self');
+                }}
+                className={`rounded px-2 py-0.5 font-bold transition cursor-pointer ${
+                  (telemetry.drivingMode || 'self') === 'self'
+                    ? 'bg-[#f4b806] text-neutral-950'
+                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                }`}
+              >
+                SELF
+              </button>
+              <button
+                type="button"
+                tabIndex={-1}
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  onSetDrivingMode?.('auto');
+                }}
+                className={`rounded px-2 py-0.5 font-bold transition cursor-pointer ${
+                  telemetry.drivingMode === 'auto'
+                    ? 'bg-emerald-500 text-neutral-950'
+                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                }`}
+              >
+                AUTO
+              </button>
+              {telemetry.drivingMode === 'auto' && (
+                <>
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    onClick={(e) => {
+                      e.currentTarget.blur();
+                      onSetAutoDriveActive?.(!telemetry.autoDriveActive);
+                    }}
+                    className={`rounded px-2 py-0.5 font-extrabold cursor-pointer ${
+                      telemetry.autoDriveActive
+                        ? 'bg-rose-600 text-white hover:bg-rose-500'
+                        : 'bg-emerald-500 text-neutral-950 hover:bg-emerald-400'
+                    }`}
+                  >
+                    {telemetry.autoDriveActive ? 'STOP' : 'DRIVE'}
+                  </button>
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    onClick={(e) => {
+                      e.currentTarget.blur();
+                      onAdjustAutoDriveSpeed?.(-5);
+                    }}
+                    className="rounded bg-slate-800 px-1.5 py-0.5 font-bold text-slate-200 hover:bg-slate-700 cursor-pointer"
+                  >
+                    −
+                  </button>
+                  <span className="font-mono-num text-[10px] font-bold text-emerald-300">
+                    {telemetry.autoDriveTargetSpeedKmh ?? 42} km/h
+                  </span>
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    onClick={(e) => {
+                      e.currentTarget.blur();
+                      onAdjustAutoDriveSpeed?.(5);
+                    }}
+                    className="rounded bg-slate-800 px-1.5 py-0.5 font-bold text-slate-200 hover:bg-slate-700 cursor-pointer"
+                  >
+                    +
+                  </button>
+                </>
+              )}
+              {onOpenInteractiveMap && (
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  onClick={(e) => {
+                    e.currentTarget.blur();
+                    onOpenInteractiveMap();
+                  }}
+                  className="rounded border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 font-bold text-amber-300 hover:bg-amber-500/25 cursor-pointer"
+                >
+                  Map
+                </button>
+              )}
+              <span className="rounded bg-slate-800/90 px-1.5 py-0.5 text-[10px] font-semibold text-sky-300">
+                {telemetry.lagosSeasonLabel || 'Dry Season'} · {telemetry.trafficSource || 'SIMULATED'}
+              </span>
+            </div>
+          )}
+
+          {telemetry.roadChallenge && telemetry.roadChallenge.status === 'active' && (
+            <div
+              className="px-3 py-1 rounded border border-emerald-500/50 flex items-center gap-2.5 text-[11px] font-mono-num"
+              style={{ backgroundColor: 'rgba(10, 28, 20, 0.94)' }}
+            >
+              <span className="font-bold text-emerald-300">RACE</span>
+              <span className="text-white">You: {telemetry.roadChallenge.playerEtaMinutes}m</span>
+              <span className="text-slate-400">vs</span>
+              <span className="text-sky-300">
+                {telemetry.roadChallenge.opponentName}: {telemetry.roadChallenge.opponentEtaMinutes}m
+              </span>
+            </div>
           )}
 
           {telemetry.activeRoute && (
