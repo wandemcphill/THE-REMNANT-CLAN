@@ -500,3 +500,34 @@ export function advanceCareerDay(
     wageShortfall,
   };
 }
+
+export interface DailyProfitLossSummary {
+  day: number;
+  grossRevenueNaira: number;
+  operatingExpensesNaira: number;
+  netOperatingProfitNaira: number;
+  marginPercent: number;
+  profitable: boolean;
+  cashOnHandAtRiskNaira: number;
+  protectedBankSavingsNaira: number;
+  completedTrips: number;
+}
+
+/** Computes transparent daily operating P&L separate from TRC Platform Wallet. */
+export function computeDailyProfitLoss(economy: EconomyState): DailyProfitLossSummary {
+  const gross = economy.currentDayGross;
+  const expenses = economy.currentDayExpenses;
+  const net = gross - expenses;
+  const marginPercent = gross > 0 ? Math.round((net / gross) * 100) : 0;
+  return {
+    day: economy.currentDay,
+    grossRevenueNaira: gross,
+    operatingExpensesNaira: expenses,
+    netOperatingProfitNaira: net,
+    marginPercent,
+    profitable: net >= 0,
+    cashOnHandAtRiskNaira: economy.currentDayCash,
+    protectedBankSavingsNaira: economy.bankedSavings,
+    completedTrips: economy.completedTrips,
+  };
+}

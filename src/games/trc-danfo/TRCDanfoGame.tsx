@@ -2845,31 +2845,45 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
             }
             showToast('Pulled off without paying! Agberos banged the vehicle body (-6% condition).');
           }}
-          onGroupAccept={() => {
+          onGroupAccept={(selectedCount) => {
             if (activeEncounter.kind !== 'group_offer' || !activeVehicle) return;
             const offer = activeEncounter.offer;
             if (telemetry.speedKmh > 16) {
-              showToast('Stop the vehicle. The charter walks to the door only while you are stopped.');
+              showToast('Stop the vehicle. Passengers walk to the door only while you are stopped.');
               return;
             }
             const destNode = NODE_MAP[offer.destinationNodeId];
-            const check = evaluateGroupPickupEligibility({
-              groupSize: offer.groupSize,
-              vehicleClass: activeVehicle.classId,
-              currentOccupancy:
-                passengersRef.current.length + (engineRef.current?.countWalkingToDoor() ?? 0),
-              destinationIsIslandRestricted: Boolean(destNode?.isIslandRestricted),
-              conductorHired: Boolean(hiredConductorRef.current),
-            });
-            if (!check.eligible) {
-              showToast(check.reason || 'Group cannot board.');
-              setActiveEncounter(null);
+            const currentOccupancy =
+              passengersRef.current.length + (engineRef.current?.countWalkingToDoor() ?? 0);
+            const freeSeats = Math.max(0, VEHICLE_SPECS[activeVehicle.classId].capacity - currentOccupancy);
+            const acceptCount = Math.max(1, Math.min(offer.groupSize, selectedCount ?? offer.groupSize));
+            const isFullCharter = acceptCount === offer.groupSize;
+            if (isFullCharter) {
+              const check = evaluateGroupPickupEligibility({
+                groupSize: offer.groupSize,
+                vehicleClass: activeVehicle.classId,
+                currentOccupancy,
+                destinationIsIslandRestricted: Boolean(destNode?.isIslandRestricted),
+                conductorHired: Boolean(hiredConductorRef.current),
+              });
+              if (!check.eligible) {
+                showToast(check.reason || 'Group cannot board.');
+                setActiveEncounter(null);
+                return;
+              }
+            } else if (acceptCount > freeSeats) {
+              showToast(`Only ${freeSeats} seat(s) free.`);
+              return;
+            } else if (destNode?.isIslandRestricted && VEHICLE_SPECS[activeVehicle.classId].prohibitedOnIslandRestricted) {
+              showToast(`${VEHICLE_SPECS[activeVehicle.classId].name} is restricted on Lagos Island routes.`);
               return;
             }
             const engine = engineRef.current;
             if (!engine) return;
-            const perHead = Math.round(offer.offeredTotalFareNaira / offer.groupSize);
-            const members = Array.from({ length: offer.groupSize }, (_, i) => {
+            const perHead = isFullCharter
+              ? Math.round(offer.offeredTotalFareNaira / offer.groupSize)
+              : Math.round(offer.standardFareNaira / offer.groupSize);
+            const members = Array.from({ length: acceptCount }, (_, i) => {
               const gender = i % 2 === 0 ? ('male' as const) : ('female' as const);
               const id = `grp_${offer.id}_p${i}`;
               return {
@@ -2885,13 +2899,13 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
               };
             });
             const spawned = engine.beginCharterBoarding(offer.id, members);
-            if (spawned !== offer.groupSize) {
-              showToast('The charter could not gather at this stop.');
+            if (spawned !== acceptCount) {
+              showToast('The passengers could not gather at this stop.');
               return;
             }
             charterPendingRef.current = {
               groupId: offer.id,
-              willAttemptRobbery: offer.willAttemptRobbery,
+              willAttemptRobbery: isFullCharter ? offer.willAttemptRobbery : false,
               destinationName: offer.destinationName,
               destinationNodeId: offer.destinationNodeId,
             };

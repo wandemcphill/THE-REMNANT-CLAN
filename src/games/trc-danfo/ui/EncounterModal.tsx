@@ -29,7 +29,7 @@ interface EncounterModalProps {
   onAgberoPay: (amount: number) => void;
   onAgberoNegotiate: () => void;
   onAgberoRefuse: () => void;
-  onGroupAccept: () => void;
+  onGroupAccept: (selectedCount?: number) => void;
   onGroupDecline: () => void;
   onRobberyResolve: (choice: 'cooperate' | 'distract' | 'checkpoint') => void;
   onEnforcementPay: (fineNaira: number) => void;
@@ -55,6 +55,7 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
   onRefuel,
 }) => {
   const [litersToBuy, setLitersToBuy] = useState(10);
+  const [selectedSeats, setSelectedSeats] = useState<number | null>(null);
 
   return (
     <div
@@ -140,29 +141,63 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
                   {encounter.offer.conductorWarning}
                 </div>
               )}
-              <div className="text-[11px] text-neutral-400">
-                All-or-nothing group pickup. Free seats needed: {encounter.offer.groupSize} (
-                {activeVehicle
-                  ? VEHICLE_SPECS[activeVehicle.classId].capacity - passengersCount
-                  : 0}{' '}
-                available).
-              </div>
-              <div className="flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={onGroupDecline}
-                  className="px-4 py-2.5 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-xs font-semibold cursor-pointer"
-                >
-                  Decline Group
-                </button>
-                <button
-                  type="button"
-                  onClick={onGroupAccept}
-                  className="px-5 py-2.5 rounded bg-[#f4b806] hover:bg-[#ffca28] text-neutral-950 text-xs font-bold cursor-pointer"
-                >
-                  Accept All {encounter.offer.groupSize} Passengers
-                </button>
-              </div>
+              {(() => {
+                const freeSeats = activeVehicle
+                  ? Math.max(0, VEHICLE_SPECS[activeVehicle.classId].capacity - passengersCount)
+                  : 0;
+                const maxAccept = Math.min(encounter.offer.groupSize, freeSeats);
+                const chosen = Math.max(1, Math.min(maxAccept || 1, selectedSeats ?? maxAccept));
+                const perHeadStd = Math.round(encounter.offer.standardFareNaira / Math.max(1, encounter.offer.groupSize));
+                const isFull = chosen === encounter.offer.groupSize;
+                const estFare = isFull ? encounter.offer.offeredTotalFareNaira : perHeadStd * chosen;
+                return (
+                  <>
+                    <div className="text-[11px] text-neutral-400">
+                      Accept any seats that fit ({freeSeats} available, group of {encounter.offer.groupSize}).
+                      {!isFull && maxAccept >= 1 && (
+                        <span className="text-amber-300"> Partial boards at standard ₦{perHeadStd.toLocaleString()}/head.</span>
+                      )}
+                    </div>
+                    {maxAccept >= 1 && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {Array.from({ length: maxAccept }, (_, i) => i + 1).map((cnt) => (
+                          <button
+                            key={cnt}
+                            type="button"
+                            onClick={() => setSelectedSeats(cnt)}
+                            className={`rounded border px-2.5 py-1 text-xs font-bold cursor-pointer ${
+                              chosen === cnt
+                                ? 'border-[#f4b806] bg-[#f4b806]/25 text-[#f4b806]'
+                                : 'border-white/15 bg-neutral-900 text-neutral-300 hover:bg-neutral-800'
+                            }`}
+                          >
+                            {cnt}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    <div className="flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={onGroupDecline}
+                        className="px-4 py-2.5 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-xs font-semibold cursor-pointer"
+                      >
+                        Decline Group
+                      </button>
+                      <button
+                        type="button"
+                        disabled={maxAccept < 1}
+                        onClick={() => onGroupAccept(chosen)}
+                        className="px-5 py-2.5 rounded bg-[#f4b806] hover:bg-[#ffca28] disabled:opacity-45 text-neutral-950 text-xs font-bold cursor-pointer"
+                      >
+                        {isFull
+                          ? `Accept All ${chosen} (₦${estFare.toLocaleString()})`
+                          : `Accept ${chosen} Seat${chosen === 1 ? '' : 's'} (₦${estFare.toLocaleString()})`}
+                      </button>
+                    </div>
+                  </>
+                );
+              })()}
             </div>
           </>
         )}

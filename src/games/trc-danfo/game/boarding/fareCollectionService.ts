@@ -510,3 +510,94 @@ export function computeCabinMoodSummary(
     paidCount,
   };
 }
+
+export interface PartialGroupPickupResult {
+  ok: boolean;
+  acceptedCount: number;
+  isFullCharter: boolean;
+  totalFareNaira: number;
+  perPassengerFareNaira: number;
+  reason?: string;
+}
+
+/**
+ * Allows accepting ANY number of passengers from `1` up to `min(groupSize, freeSeats)`.
+ * Full-group acceptance earns the offered charter fare (including any bonus); partial
+ * acceptance pro-rates standard route fare per passenger so partial seats stay useful
+ * without letting players split-harvest bonus offers.
+ */
+export function evaluatePartialGroupPickup(params: {
+  requestedSeats: number;
+  groupSize: number;
+  freeSeats: number;
+  offeredTotalFareNaira: number;
+  standardFareNaira: number;
+}): PartialGroupPickupResult {
+  const { requestedSeats, groupSize, freeSeats, offeredTotalFareNaira, standardFareNaira } = params;
+  const maxAllowed = Math.min(groupSize, freeSeats);
+  if (freeSeats <= 0) {
+    return {
+      ok: false,
+      acceptedCount: 0,
+      isFullCharter: false,
+      totalFareNaira: 0,
+      perPassengerFareNaira: 0,
+      reason: 'No free seats available.',
+    };
+  }
+  if (requestedSeats < 1 || requestedSeats > maxAllowed) {
+    return {
+      ok: false,
+      acceptedCount: 0,
+      isFullCharter: false,
+      totalFareNaira: 0,
+      perPassengerFareNaira: 0,
+      reason: `Choose between 1 and ${maxAllowed} passengers.`,
+    };
+  }
+  const isFullCharter = requestedSeats === groupSize;
+  const perHeadStandard = Math.max(100, Math.round(standardFareNaira / Math.max(1, groupSize)));
+  const totalFareNaira = isFullCharter ? offeredTotalFareNaira : perHeadStandard * requestedSeats;
+  return {
+    ok: true,
+    acceptedCount: requestedSeats,
+    isFullCharter,
+    totalFareNaira,
+    perPassengerFareNaira: Math.round(totalFareNaira / requestedSeats),
+  };
+}
+
+export interface DestinationItineraryStop {
+  destinationNodeId: string;
+  destinationName: string;
+  passengerCount: number;
+  paidCount: number;
+  unpaidCount: number;
+  totalFareNaira: number;
+}
+
+/** Groups onboard passengers by destination stop for multi-destination trip planning. */
+export function buildMultiDestinationItinerary(
+  passengers: readonly ActivePassenger[],
+): DestinationItineraryStop[] {
+  const map = new Map<string, DestinationItineraryStop>();
+  for (const p of passengers) {
+    let entry = map.get(p.destinationNodeId);
+    if (!entry) {
+      entry = {
+        destinationNodeId: p.destinationNodeId,
+        destinationName: p.destinationName,
+        passengerCount: 0,
+        paidCount: 0,
+        unpaidCount: 0,
+        totalFareNaira: 0,
+      };
+      map.set(p.destinationNodeId, entry);
+    }
+    entry.passengerCount += 1;
+    entry.totalFareNaira += p.fareNaira;
+    if (p.farePaid) entry.paidCount += 1;
+    else entry.unpaidCount += 1;
+  }
+  return [...map.values()].sort((a, b) => b.passengerCount - a.passengerCount);
+}
