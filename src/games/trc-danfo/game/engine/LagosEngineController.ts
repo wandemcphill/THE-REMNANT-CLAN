@@ -110,6 +110,10 @@ import {
   type LagosRoadNetworkRuntime,
 } from '../roads/lagosRoadNetworkMeshBuilder';
 import {
+  buildLagosUrbanEnvironment,
+  type LagosUrbanEnvRuntime,
+} from '../world/lagosUrbanEnvironmentBuilder';
+import {
   computeDrivingSafetyControls,
   evaluatePedestrianHazard,
   resolveSweptVehicleCollision,
@@ -246,6 +250,7 @@ export class LagosEngineController {
   private mats: MaterialLibrary;
   private roadMats: LagosRoadMaterialSet;
   private roadNetworkRuntime: LagosRoadNetworkRuntime | null = null;
+  private urbanEnvRuntime: LagosUrbanEnvRuntime | null = null;
   private weatherOverride: WeatherType | null = null;
   private world: LagosWorldRuntime;
   private oshodiStreamer: OshodiTileStreamer;
@@ -1080,6 +1085,21 @@ export class LagosEngineController {
       this.roadNetworkRuntime = buildLagosRoadNetworkMeshes(data, this.roadMats);
       this.scene.add(this.roadNetworkRuntime.group);
       this.oshodiStreamer.setSuppressBaseRoadRibbons(true);
+      this.world.applyMappedRoadClearance(data.segments);
+      if (this.urbanEnvRuntime) {
+        this.scene.remove(this.urbanEnvRuntime.group);
+        this.urbanEnvRuntime.dispose();
+        this.urbanEnvRuntime = null;
+      }
+      this.urbanEnvRuntime = buildLagosUrbanEnvironment(data);
+      this.scene.add(this.urbanEnvRuntime.group);
+      // Merge solid roadside urban obstacles (kiosks, stalls, walls, checkpoint booths) without duplicates
+      for (let i = this.world.obstacles.length - 1; i >= 0; i--) {
+        if (this.world.obstacles[i].source === 'v9_structure') {
+          this.world.obstacles.splice(i, 1);
+        }
+      }
+      this.world.obstacles.push(...this.urbanEnvRuntime.obstacleBoxes);
       const rawX = this.physics.x;
       const rawZ = this.physics.z;
       const resolved =
@@ -2018,6 +2038,11 @@ export class LagosEngineController {
     const isRaining = isHeavyRain || activeWeather === 'light_rain';
     const inFlood = Boolean(loc.nearestEdge.floodProne && isHeavyRain && loc.distanceToEdge < 11);
     this.roadNetworkRuntime?.updateWeather(isRaining, isHeavyRain);
+    this.urbanEnvRuntime?.updateLighting({
+      elapsedSec: this.elapsedSec,
+      streetlightsIntensity: lightParams.streetlightsIntensity,
+      isRaining,
+    });
 
     if (isPlaying && simDt > 0) {
       const throttleKey =
@@ -2780,6 +2805,7 @@ export class LagosEngineController {
             clearanceTimeline: this.clearanceTimeline.slice(),
             spawnClearanceAtAttachM: this.spawnClearanceAtAttachM,
             roadNetworkAudit: this.roadNetworkRuntime?.audit ?? null,
+            urbanEnvAudit: this.urbanEnvRuntime?.audit ?? null,
             activeWeather: this.weatherOverride ?? this.extState.weather,
             engineWearPercent: this.extState.activeVehicle
               ? Math.round(Math.max(0, 100 - this.extState.activeVehicle.engineHealth))
@@ -3191,6 +3217,11 @@ export class LagosEngineController {
       this.scene.remove(this.roadNetworkRuntime.group);
       this.roadNetworkRuntime.dispose();
       this.roadNetworkRuntime = null;
+    }
+    if (this.urbanEnvRuntime) {
+      this.scene.remove(this.urbanEnvRuntime.group);
+      this.urbanEnvRuntime.dispose();
+      this.urbanEnvRuntime = null;
     }
     this.roadMats.dispose();
     this.oshodiStreamer.dispose();

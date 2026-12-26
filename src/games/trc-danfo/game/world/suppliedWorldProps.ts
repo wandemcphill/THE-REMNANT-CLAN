@@ -6,6 +6,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { publicModelUrl } from '../assets/publicAssetUrl';
+import type { RealRoadLaneSegment } from '../roads/laneNetwork';
+import { nudgeOffMappedRoads } from './lagosUrbanEnvironmentBuilder';
 import {
   extractHttpStatusFromError,
   inspectObject3DAssetMetrics,
@@ -59,6 +61,15 @@ const SUPPLIED_WORLD_PROPS: readonly PropPlacement[] = [
   { url: publicModelUrl('world/surulere-runtime/ng-road-rk-street-sign'), format: 'glb', x: 12, z: -80, yaw: Math.PI, targetSizeM: 2.8 },
   { url: publicModelUrl('world/surulere-runtime/ng-road-rk-road-open-drain'), format: 'glb', x: -11, z: -40, yaw: 0, targetSizeM: 6 },
   { url: publicModelUrl('world/surulere-runtime/ng-road-rk-zebra-worn-7m'), format: 'glb', x: 0, z: -96, yaw: 0, targetSizeM: 7 },
+  // Curated hero residential & commercial Nigerian Surulere GLBs visible along Oshodi Rd & Agege Motor Rd
+  { url: publicModelUrl('world/surulere-runtime/ng-bungalow-3bed-lived-in'), format: 'glb', x: -165, z: 64, yaw: 0.05, targetSizeM: 15 },
+  { url: publicModelUrl('world/surulere-runtime/ng-face-me-i-face-you-lived-in'), format: 'glb', x: -145, z: 112, yaw: Math.PI, targetSizeM: 17 },
+  { url: publicModelUrl('world/surulere-runtime/ng-duplex-lived-in'), format: 'glb', x: -215, z: 64, yaw: 0.0, targetSizeM: 16 },
+  { url: publicModelUrl('world/surulere-runtime/ng-block-of-flats-3storey-lived-in'), format: 'glb', x: -190, z: 112, yaw: Math.PI, targetSizeM: 21 },
+  { url: publicModelUrl('world/industrial/car-mechanic-workshop'), format: 'glb', x: -115, z: -125, yaw: 0.4, targetSizeM: 18 },
+  { url: publicModelUrl('world/fuel/modern-gas-station'), format: 'glb', x: -56, z: -98, yaw: 0.4, targetSizeM: 20 },
+  { url: publicModelUrl('world/surulere-runtime/ng-prop-generator'), format: 'glb', x: -154, z: 72, yaw: 0.4, targetSizeM: 1.6 },
+  { url: publicModelUrl('world/surulere-runtime/ng-prop-water-tank'), format: 'glb', x: -176, z: 72, yaw: 0.2, targetSizeM: 2.2 },
   // Mint CC0 static Lagos crowd fillers (unrigged static background figures only; animated street population uses rigged Nigerian Ara3D GLBs)
   { url: publicModelUrl('characters/static/nigerian-man-in-agbada'), format: 'glb', x: -14, z: -198, yaw: 0.4, targetSizeM: 1.78 },
   { url: publicModelUrl('characters/static/nigerian-woman-in-ankara-dress'), format: 'glb', x: 14, z: -198, yaw: -0.5, targetSizeM: 1.72 },
@@ -91,6 +102,7 @@ function fitToGround(object: THREE.Object3D, targetSizeM: number): void {
 
 export function mountSuppliedWorldProps(scene: THREE.Scene): {
   updateVisibility: (playerX: number, playerZ: number, maxDistM: number) => void;
+  applyRoadClearance: (segments: readonly RealRoadLaneSegment[]) => void;
   dispose: () => void;
 } {
   const roots: THREE.Object3D[] = [];
@@ -196,6 +208,20 @@ export function mountSuppliedWorldProps(scene: THREE.Scene): {
   let lastMaxDist = -1;
 
   return {
+    applyRoadClearance(segments: readonly RealRoadLaneSegment[]) {
+      if (!segments.length) return;
+      for (let i = 0; i < SUPPLIED_WORLD_PROPS.length; i++) {
+        const placement = SUPPLIED_WORLD_PROPS[i];
+        const root = roots[i];
+        if (!root) continue;
+        const pad = placement.targetSizeM >= 10 ? placement.targetSizeM * 0.42 : 2.2;
+        const res = nudgeOffMappedRoads(placement.x, placement.z, pad, segments);
+        if (res.nudged) {
+          root.position.set(res.x, 0, res.z);
+        }
+      }
+      lastCullX = Number.NaN;
+    },
     updateVisibility(playerX: number, playerZ: number, maxDistM: number) {
       if (maxDistM > 0 && !loadsStarted) {
         startBackgroundLoads();

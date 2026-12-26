@@ -62,6 +62,7 @@ export interface LagosWorldRuntime {
   }) => void;
   getTrafficSignalGreen: (nodeId: string, elapsedSec: number) => boolean;
   setV5BaseActive: (active: boolean) => void;
+  applyMappedRoadClearance: (segments: readonly import('../roads/laneNetwork').RealRoadLaneSegment[]) => void;
   dispose: () => void;
 }
 
@@ -1261,7 +1262,7 @@ export function buildLagosWorld(
       roadRoughness,
       quality = 'medium',
     }) {
-      const propCullM = v5BaseActive ? 0 : quality === 'low' ? 130 : quality === 'medium' ? 180 : 350;
+      const propCullM = quality === 'low' ? 130 : quality === 'medium' ? 200 : 320;
       const bldgCullM = v5BaseActive ? 0 : quality === 'low' ? 200 : quality === 'medium' ? 280 : 460;
       const bldgCullSq = bldgCullM * bldgCullM;
       suppliedProps.updateVisibility(playerX, playerZ, propCullM);
@@ -1340,6 +1341,9 @@ export function buildLagosWorld(
         rainPoints.position.set(playerX, 0, playerZ);
       }
     },
+    applyMappedRoadClearance(segments) {
+      suppliedProps.applyRoadClearance(segments);
+    },
     setV5BaseActive(active: boolean) {
       v5BaseActive = active;
       syntheticGroup.visible = !active;
@@ -1348,7 +1352,6 @@ export function buildLagosWorld(
       lagoonPlane.visible = !active;
       for (const rm of roadMeshes) rm.visible = !active;
       if (active) {
-        suppliedProps.updateVisibility(0, 0, 0);
         for (const bg of buildingGroups) bg.visible = false;
         for (const hm of houseMeshes) hm.visible = false;
       }
