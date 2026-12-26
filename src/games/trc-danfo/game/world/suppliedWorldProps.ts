@@ -84,12 +84,15 @@ function fitToGround(object: THREE.Object3D, targetSizeM: number): void {
   object.traverse((child) => {
     const mesh = child as THREE.Mesh;
     if (!mesh.isMesh) return;
-    mesh.castShadow = true;
+    mesh.castShadow = false;
     mesh.receiveShadow = true;
   });
 }
 
-export function mountSuppliedWorldProps(scene: THREE.Scene): { dispose: () => void } {
+export function mountSuppliedWorldProps(scene: THREE.Scene): {
+  updateVisibility: (playerX: number, playerZ: number, maxDistM: number) => void;
+  dispose: () => void;
+} {
   const roots: THREE.Object3D[] = [];
   let disposed = false;
   const gltfLoader = new GLTFLoader();
@@ -164,16 +167,60 @@ export function mountSuppliedWorldProps(scene: THREE.Scene): { dispose: () => vo
     root.name = `supplied:${placement.url}`;
     scene.add(root);
     roots.push(root);
-
-    void loadPropTemplate(placement.url).then((tpl) => {
-      if (disposed || !tpl) return;
-      const clone = tpl.clone(true);
-      fitToGround(clone, placement.targetSizeM);
-      root.add(clone);
-    });
   }
 
+  let loadsStarted = false;
+  const startBackgroundLoads = () => {
+    if (loadsStarted || disposed) return;
+    loadsStarted = true;
+    void (async () => {
+      for (let i = 0; i < SUPPLIED_WORLD_PROPS.length; i += 2) {
+        if (disposed || lastMaxDist <= 0) break;
+        const batch = SUPPLIED_WORLD_PROPS.slice(i, i + 2);
+        await Promise.all(
+          batch.map(async (placement, offset) => {
+            const tpl = await loadPropTemplate(placement.url);
+            if (disposed || !tpl || lastMaxDist <= 0) return;
+            const clone = tpl.clone(true);
+            fitToGround(clone, placement.targetSizeM);
+            roots[i + offset]?.add(clone);
+          }),
+        );
+        await new Promise((r) => setTimeout(r, 20));
+      }
+    })();
+  };
+
+  let lastCullX = Number.NaN;
+  let lastCullZ = Number.NaN;
+  let lastMaxDist = -1;
+
   return {
+    updateVisibility(playerX: number, playerZ: number, maxDistM: number) {
+      if (maxDistM > 0 && !loadsStarted) {
+        startBackgroundLoads();
+      }
+      if (
+        !Number.isNaN(lastCullX) &&
+        lastMaxDist === maxDistM &&
+        Math.hypot(playerX - lastCullX, playerZ - lastCullZ) < 15
+      ) {
+        return;
+      }
+      lastCullX = playerX;
+      lastCullZ = playerZ;
+      lastMaxDist = maxDistM;
+      if (maxDistM <= 0) {
+        for (const root of roots) root.visible = false;
+        return;
+      }
+      const maxSq = maxDistM * maxDistM;
+      for (const root of roots) {
+        const dx = root.position.x - playerX;
+        const dz = root.position.z - playerZ;
+        root.visible = dx * dx + dz * dz <= maxSq;
+      }
+    },
     dispose() {
       disposed = true;
       for (const root of roots) {

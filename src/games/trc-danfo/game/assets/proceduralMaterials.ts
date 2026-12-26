@@ -5,6 +5,58 @@
 
 import * as THREE from 'three';
 
+export interface V5MaterialSet {
+  asphalt: THREE.MeshStandardMaterial;
+  junctionAsphalt: THREE.MeshStandardMaterial;
+  laneMarking: THREE.MeshStandardMaterial;
+  sidewalk: THREE.MeshStandardMaterial;
+  drainage: THREE.MeshStandardMaterial;
+  lateriteGround: THREE.MeshStandardMaterial;
+  landuseUrban: THREE.MeshStandardMaterial;
+  landuseGreen: THREE.MeshStandardMaterial;
+  water: THREE.MeshStandardMaterial;
+  flyoverConcrete: THREE.MeshStandardMaterial;
+  railBallast: THREE.MeshStandardMaterial;
+  railPlatform: THREE.MeshStandardMaterial;
+  terminalFacade: THREE.MeshStandardMaterial;
+  bldgResWarm: THREE.MeshStandardMaterial;
+  bldgResCool: THREE.MeshStandardMaterial;
+  bldgIndustrial: THREE.MeshStandardMaterial;
+  // Extended V9 shared PBR material palette (zero flat untextured surfaces)
+  wallOchre: THREE.MeshStandardMaterial;
+  wallTerracotta: THREE.MeshStandardMaterial;
+  wallMint: THREE.MeshStandardMaterial;
+  wallBlock: THREE.MeshStandardMaterial;
+  roofZinc: THREE.MeshStandardMaterial;
+  roofRust: THREE.MeshStandardMaterial;
+  roofRed: THREE.MeshStandardMaterial;
+  roofBlue: THREE.MeshStandardMaterial;
+  roofGreen: THREE.MeshStandardMaterial;
+  steelDark: THREE.MeshStandardMaterial;
+  glassTinted: THREE.MeshStandardMaterial;
+  shopShutter: THREE.MeshStandardMaterial;
+  brtYellow: THREE.MeshStandardMaterial;
+  brtBlue: THREE.MeshStandardMaterial;
+  danfoOrange: THREE.MeshStandardMaterial;
+  tarpRed: THREE.MeshStandardMaterial;
+  tarpBlue: THREE.MeshStandardMaterial;
+  tarpGreen: THREE.MeshStandardMaterial;
+  tarpYellow: THREE.MeshStandardMaterial;
+  wood: THREE.MeshStandardMaterial;
+  foliage: THREE.MeshStandardMaterial;
+  foliageDeep: THREE.MeshStandardMaterial;
+  lampGlow: THREE.MeshStandardMaterial;
+  tyre: THREE.MeshStandardMaterial;
+  vehicleSilver: THREE.MeshStandardMaterial;
+  vehicleWhite: THREE.MeshStandardMaterial;
+  vehicleDark: THREE.MeshStandardMaterial;
+  signDark: THREE.MeshStandardMaterial;
+  skin: THREE.MeshStandardMaterial;
+  produce: THREE.MeshStandardMaterial;
+  tankBlue: THREE.MeshStandardMaterial;
+  termTeal: THREE.MeshStandardMaterial;
+}
+
 export interface MaterialLibrary {
   asphalt: THREE.MeshStandardMaterial;
   asphaltWet: THREE.MeshStandardMaterial;
@@ -40,6 +92,7 @@ export interface MaterialLibrary {
   streetlightBulb: THREE.MeshStandardMaterial;
   buildingFacades: THREE.MeshStandardMaterial[];
   windowEmissive: THREE.MeshStandardMaterial;
+  v5Materials: V5MaterialSet;
   dispose: () => void;
 }
 
@@ -220,6 +273,119 @@ function makeLagoonWaterTexture(maxAniso: number): THREE.CanvasTexture {
   return tex;
 }
 
+function makeTarmacTexture(maxAniso: number): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = '#25282e';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 4200; i++) {
+    const v = 28 + Math.floor(Math.random() * 28);
+    ctx.fillStyle = `rgb(${v},${v + 1},${v + 3})`;
+    ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
+function makeEarthTexture(baseHex: string, speckMin: number, speckMax: number, maxAniso: number): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 3200; i++) {
+    const alpha = speckMin + Math.random() * (speckMax - speckMin);
+    ctx.fillStyle = Math.random() > 0.5 ? `rgba(0,0,0,${alpha})` : `rgba(255,235,210,${alpha * 0.7})`;
+    ctx.fillRect(Math.random() * 256, Math.random() * 256, 3, 3);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
+function makeTerminalFacadeTexture(maxAniso: number): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d')!;
+  // Architectural precast concrete & dark steel cladding
+  ctx.fillStyle = '#bfc5cc';
+  ctx.fillRect(0, 0, 512, 512);
+  // Roof parapet & iconic Lagos BRT yellow/charcoal fascia band
+  ctx.fillStyle = '#1b1f26';
+  ctx.fillRect(0, 0, 512, 42);
+  ctx.fillStyle = '#f4b806';
+  ctx.fillRect(0, 42, 512, 22);
+  ctx.fillStyle = '#242a34';
+  ctx.fillRect(0, 64, 512, 14);
+  // Tinted glass curtain-wall bays across concourse levels
+  for (let row = 0; row < 2; row++) {
+    const ry = 104 + row * 184;
+    for (let col = 0; col < 4; col++) {
+      const rx = 20 + col * 122;
+      ctx.fillStyle = '#1c2c3d';
+      ctx.fillRect(rx, ry, 100, 146);
+      // Sky reflection gradient band inside glass
+      ctx.fillStyle = 'rgba(130, 185, 225, 0.22)';
+      ctx.fillRect(rx + 6, ry + 8, 88, 34);
+      // Vertical steel mullions
+      ctx.fillStyle = '#4f5866';
+      ctx.fillRect(rx + 32, ry, 4, 146);
+      ctx.fillRect(rx + 66, ry, 4, 146);
+      ctx.fillRect(rx, ry + 72, 100, 4);
+    }
+  }
+  // Ground-level concrete plinth
+  ctx.fillStyle = '#5a6069';
+  ctx.fillRect(0, 472, 512, 40);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
+function makeIndustrialFacadeTexture(maxAniso: number): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = '#6f7782';
+  ctx.fillRect(0, 0, 256, 256);
+  // Vertical corrugated metal ribs
+  for (let x = 0; x < 256; x += 12) {
+    ctx.fillStyle = 'rgba(0,0,0,0.12)';
+    ctx.fillRect(x, 0, 4, 256);
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    ctx.fillRect(x + 4, 0, 3, 256);
+  }
+  // High clerestory warehouse windows
+  ctx.fillStyle = '#243140';
+  for (let col = 0; col < 4; col++) {
+    ctx.fillRect(14 + col * 60, 28, 44, 30);
+  }
+  // Loading bay shutter
+  ctx.fillStyle = '#2e343d';
+  ctx.fillRect(36, 150, 184, 104);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
 export function createMaterialLibrary(renderer: THREE.WebGLRenderer): MaterialLibrary {
   const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const textures: THREE.Texture[] = [];
@@ -261,6 +427,183 @@ export function createMaterialLibrary(renderer: THREE.WebGLRenderer): MaterialLi
       }),
     );
   });
+
+  const v5TarmacTex = trackTex(makeTarmacTexture(maxAniso));
+  const v5LateriteTex = trackTex(makeEarthTexture('#7b5237', 0.08, 0.2, maxAniso));
+  const v5UrbanTex = trackTex(makeEarthTexture('#544e47', 0.05, 0.14, maxAniso));
+  const v5GreenTex = trackTex(makeEarthTexture('#2f5d34', 0.06, 0.16, maxAniso));
+  const v5SidewalkTex = trackTex(makeEarthTexture('#8c9198', 0.04, 0.1, maxAniso));
+  const v5TerminalTex = trackTex(makeTerminalFacadeTexture(maxAniso));
+  const v5BldgWarmTex = trackTex(makeBuildingFacadeTexture('#cdb593', '#8c6943', maxAniso));
+  const v5BldgCoolTex = trackTex(makeBuildingFacadeTexture('#bcc5ce', '#6b7b8c', maxAniso));
+  const v5IndustrialTex = trackTex(makeIndustrialFacadeTexture(maxAniso));
+
+  const v5Materials: V5MaterialSet = {
+    asphalt: trackMat(
+      new THREE.MeshStandardMaterial({
+        map: v5TarmacTex,
+        roughness: 0.88,
+        metalness: 0.04,
+        bumpMap: bumpNoise,
+        bumpScale: 0.025,
+      }),
+    ),
+    junctionAsphalt: trackMat(
+      new THREE.MeshStandardMaterial({
+        map: v5TarmacTex,
+        color: 0xd8dce2,
+        roughness: 0.86,
+        metalness: 0.04,
+        bumpMap: bumpNoise,
+        bumpScale: 0.025,
+      }),
+    ),
+    laneMarking: trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0xf2ede0,
+        roughness: 0.62,
+        metalness: 0.02,
+      }),
+    ),
+    sidewalk: trackMat(
+      new THREE.MeshStandardMaterial({
+        map: v5SidewalkTex,
+        roughness: 0.86,
+        metalness: 0.03,
+        bumpMap: bumpNoise,
+        bumpScale: 0.02,
+      }),
+    ),
+    drainage: trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x3b3f47,
+        roughness: 0.9,
+        metalness: 0.05,
+      }),
+    ),
+    lateriteGround: trackMat(
+      new THREE.MeshStandardMaterial({
+        map: v5LateriteTex,
+        roughness: 0.94,
+        metalness: 0.0,
+      }),
+    ),
+    landuseUrban: trackMat(
+      new THREE.MeshStandardMaterial({
+        map: v5UrbanTex,
+        roughness: 0.92,
+        metalness: 0.02,
+      }),
+    ),
+    landuseGreen: trackMat(
+      new THREE.MeshStandardMaterial({
+        map: v5GreenTex,
+        roughness: 0.9,
+        metalness: 0.0,
+      }),
+    ),
+    water: trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x1a4454,
+        roughness: 0.24,
+        metalness: 0.22,
+      }),
+    ),
+    flyoverConcrete: trackMat(
+      new THREE.MeshStandardMaterial({
+        map: v5SidewalkTex,
+        color: 0xc2c6cc,
+        roughness: 0.82,
+        metalness: 0.05,
+        bumpMap: bumpNoise,
+        bumpScale: 0.03,
+      }),
+    ),
+    railBallast: trackMat(
+      new THREE.MeshStandardMaterial({
+        map: v5UrbanTex,
+        color: 0x7a6c5d,
+        roughness: 0.95,
+        metalness: 0.02,
+      }),
+    ),
+    railPlatform: trackMat(
+      new THREE.MeshStandardMaterial({
+        map: v5SidewalkTex,
+        color: 0xb8b2a6,
+        roughness: 0.82,
+        metalness: 0.04,
+      }),
+    ),
+    terminalFacade: trackMat(
+      new THREE.MeshStandardMaterial({
+        map: v5TerminalTex,
+        roughness: 0.45,
+        metalness: 0.22,
+        bumpMap: bumpNoise,
+        bumpScale: 0.015,
+      }),
+    ),
+    bldgResWarm: trackMat(
+      new THREE.MeshStandardMaterial({
+        map: v5BldgWarmTex,
+        roughness: 0.8,
+        metalness: 0.03,
+        bumpMap: bumpNoise,
+        bumpScale: 0.02,
+      }),
+    ),
+    bldgResCool: trackMat(
+      new THREE.MeshStandardMaterial({
+        map: v5BldgCoolTex,
+        roughness: 0.78,
+        metalness: 0.05,
+        bumpMap: bumpNoise,
+        bumpScale: 0.02,
+      }),
+    ),
+    bldgIndustrial: trackMat(
+      new THREE.MeshStandardMaterial({
+        map: v5IndustrialTex,
+        roughness: 0.68,
+        metalness: 0.24,
+        bumpMap: bumpNoise,
+        bumpScale: 0.025,
+      }),
+    ),
+    wallOchre: trackMat(new THREE.MeshStandardMaterial({ map: trackTex(makeBuildingFacadeTexture('#cfa052', '#8f692f', maxAniso)), roughness: 0.82, metalness: 0.02, bumpMap: bumpNoise, bumpScale: 0.02 })),
+    wallTerracotta: trackMat(new THREE.MeshStandardMaterial({ map: trackTex(makeBuildingFacadeTexture('#b85c42', '#7a3828', maxAniso)), roughness: 0.84, metalness: 0.02, bumpMap: bumpNoise, bumpScale: 0.02 })),
+    wallMint: trackMat(new THREE.MeshStandardMaterial({ map: trackTex(makeBuildingFacadeTexture('#a4bfa9', '#67826c', maxAniso)), roughness: 0.82, metalness: 0.02, bumpMap: bumpNoise, bumpScale: 0.02 })),
+    wallBlock: trackMat(new THREE.MeshStandardMaterial({ map: v5SidewalkTex, color: 0x8b8984, roughness: 0.92, metalness: 0.02, bumpMap: bumpNoise, bumpScale: 0.03 })),
+    roofZinc: trackMat(new THREE.MeshStandardMaterial({ map: v5IndustrialTex, color: 0x9aa0a8, roughness: 0.52, metalness: 0.52 })),
+    roofRust: trackMat(new THREE.MeshStandardMaterial({ map: v5IndustrialTex, color: 0x8a4d36, roughness: 0.78, metalness: 0.25 })),
+    roofRed: trackMat(new THREE.MeshStandardMaterial({ map: v5IndustrialTex, color: 0x942f26, roughness: 0.58, metalness: 0.16 })),
+    roofBlue: trackMat(new THREE.MeshStandardMaterial({ map: v5IndustrialTex, color: 0x264c80, roughness: 0.52, metalness: 0.24 })),
+    roofGreen: trackMat(new THREE.MeshStandardMaterial({ map: v5IndustrialTex, color: 0x24603a, roughness: 0.54, metalness: 0.2 })),
+    steelDark: trackMat(new THREE.MeshStandardMaterial({ color: 0x2b3038, roughness: 0.48, metalness: 0.62 })),
+    glassTinted: trackMat(new THREE.MeshStandardMaterial({ color: 0x2b485e, roughness: 0.15, metalness: 0.38 })),
+    shopShutter: trackMat(new THREE.MeshStandardMaterial({ map: v5IndustrialTex, color: 0x565d66, roughness: 0.5, metalness: 0.55 })),
+    brtYellow: trackMat(new THREE.MeshStandardMaterial({ color: 0xf2b70d, roughness: 0.38, metalness: 0.12 })),
+    brtBlue: trackMat(new THREE.MeshStandardMaterial({ color: 0x1652a3, roughness: 0.4, metalness: 0.12 })),
+    danfoOrange: trackMat(new THREE.MeshStandardMaterial({ color: 0xeb6c10, roughness: 0.42, metalness: 0.1 })),
+    tarpRed: trackMat(new THREE.MeshStandardMaterial({ color: 0xc22a2a, roughness: 0.8, metalness: 0.02 })),
+    tarpBlue: trackMat(new THREE.MeshStandardMaterial({ color: 0x2457b8, roughness: 0.8, metalness: 0.02 })),
+    tarpGreen: trackMat(new THREE.MeshStandardMaterial({ color: 0x248542, roughness: 0.8, metalness: 0.02 })),
+    tarpYellow: trackMat(new THREE.MeshStandardMaterial({ color: 0xebbd1a, roughness: 0.8, metalness: 0.02 })),
+    wood: trackMat(new THREE.MeshStandardMaterial({ map: v5LateriteTex, color: 0x7c5434, roughness: 0.9, metalness: 0.0 })),
+    foliage: trackMat(new THREE.MeshStandardMaterial({ map: v5GreenTex, color: 0x458038, roughness: 0.86, metalness: 0.0 })),
+    foliageDeep: trackMat(new THREE.MeshStandardMaterial({ map: v5GreenTex, color: 0x2a5724, roughness: 0.88, metalness: 0.0 })),
+    lampGlow: trackMat(new THREE.MeshStandardMaterial({ color: 0xffe8a8, emissive: 0xffc855, emissiveIntensity: 1.4, roughness: 0.25 })),
+    tyre: trackMat(new THREE.MeshStandardMaterial({ color: 0x16181c, roughness: 0.92, metalness: 0.04 })),
+    vehicleSilver: trackMat(new THREE.MeshStandardMaterial({ color: 0xb8bec6, roughness: 0.32, metalness: 0.55 })),
+    vehicleWhite: trackMat(new THREE.MeshStandardMaterial({ color: 0xe6e6e0, roughness: 0.36, metalness: 0.18 })),
+    vehicleDark: trackMat(new THREE.MeshStandardMaterial({ color: 0x232830, roughness: 0.38, metalness: 0.45 })),
+    signDark: trackMat(new THREE.MeshStandardMaterial({ color: 0x171c26, roughness: 0.45, metalness: 0.2 })),
+    skin: trackMat(new THREE.MeshStandardMaterial({ color: 0x523120, roughness: 0.72, metalness: 0.0 })),
+    produce: trackMat(new THREE.MeshStandardMaterial({ color: 0xc76220, roughness: 0.82, metalness: 0.0 })),
+    tankBlue: trackMat(new THREE.MeshStandardMaterial({ color: 0x1757ad, roughness: 0.42, metalness: 0.08 })),
+    termTeal: trackMat(new THREE.MeshStandardMaterial({ color: 0x1b6c7a, roughness: 0.46, metalness: 0.22 })),
+  };
 
   const lib: MaterialLibrary = {
     asphalt: trackMat(
@@ -523,6 +866,7 @@ export function createMaterialLibrary(renderer: THREE.WebGLRenderer): MaterialLi
         roughness: 0.3,
       }),
     ),
+    v5Materials,
     dispose() {
       textures.forEach((t) => t.dispose());
       materials.forEach((m) => m.dispose());

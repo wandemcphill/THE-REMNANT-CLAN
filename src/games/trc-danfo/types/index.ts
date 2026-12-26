@@ -23,7 +23,12 @@ export type DistrictId =
   | 'third_mainland'
   | 'carter_bridge'
   | 'marina_island'
-  | 'victoria_island';
+  | 'victoria_island'
+  | 'oshodi_interchange'
+  | 'ikeja'
+  | 'agege_motor_road'
+  | 'apapa_oshodi'
+  | 'oshodi_surrounds';
 
 export interface Vec2 {
   x: number;
@@ -336,6 +341,8 @@ export interface BillboardSlot {
 export interface AdCampaign {
   id: string;
   billboardId: string;
+  targetScope?: 'platform_wide' | 'district' | 'slot';
+  targetDistrict?: DistrictId;
   advertiserName: string;
   headline: string;
   tagline: string;
@@ -591,4 +598,14 @@ export interface HUDTelemetrySnapshot {
   nextWaypointDistanceM: number;
   nextStreetName: string | null;
   duelState: DanfoDuelSession | null;
+  streamingStats?: {
+    baseLoaded: boolean;
+    activeTiles: number;
+    lod0Count: number;
+    lod1Count: number;
+    totalTriangles: number;
+    drawCalls: number;
+    qualityLevel: 'low' | 'medium' | 'high';
+    v5District: DistrictId;
+  };
 }

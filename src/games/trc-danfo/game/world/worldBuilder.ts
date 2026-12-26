@@ -58,8 +58,10 @@ export interface LagosWorldRuntime {
     isRaining: boolean;
     isHeavyRain: boolean;
     roadRoughness: number;
+    quality?: 'low' | 'medium' | 'high';
   }) => void;
   getTrafficSignalGreen: (nodeId: string, elapsedSec: number) => boolean;
+  setV5BaseActive: (active: boolean) => void;
   dispose: () => void;
 }
 
@@ -133,6 +135,7 @@ export function buildLagosWorld(
   const canoes: LagosWorldRuntime['canoes'] = [];
   const trafficLightHeads: LagosWorldRuntime['trafficLightHeads'] = [];
   const extraDisposables: (THREE.BufferGeometry | THREE.Material | THREE.Texture)[] = [];
+  let v5BaseActive = false;
 
   const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => {
     extraDisposables.push(g);
@@ -890,6 +893,7 @@ export function buildLagosWorld(
   }
 
   const chosenBuildings = buildingCandidates.slice(0, 72);
+  const buildingGroups: THREE.Group[] = [];
 
   for (let i = 0; i < chosenBuildings.length; i++) {
     const b = chosenBuildings[i];
@@ -909,7 +913,7 @@ export function buildLagosWorld(
 
     const tower = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(w, h, d)), facadeMat);
     tower.position.y = h * 0.5;
-    tower.castShadow = !isSoftwareGl && i < 36;
+    tower.castShadow = !isSoftwareGl && i < 16;
     tower.receiveShadow = true;
     bGroup.add(tower);
 
@@ -950,6 +954,7 @@ export function buildLagosWorld(
     bGroup.add(litStrip);
 
     scene.add(bGroup);
+    buildingGroups.push(bGroup);
     obstacles.push({
       minX: b.x - w * 0.5,
       maxX: b.x + w * 0.5,
@@ -1103,7 +1108,36 @@ export function buildLagosWorld(
       isRaining,
       isHeavyRain,
       roadRoughness,
+      quality = 'medium',
     }) {
+      const propCullM = v5BaseActive ? 0 : quality === 'low' ? 130 : quality === 'medium' ? 180 : 350;
+      const bldgCullM = v5BaseActive ? 0 : quality === 'low' ? 200 : quality === 'medium' ? 280 : 460;
+      const bldgCullSq = bldgCullM * bldgCullM;
+      suppliedProps.updateVisibility(playerX, playerZ, propCullM);
+      mainlandGround.visible = !v5BaseActive;
+      islandGround.visible = !v5BaseActive;
+      lagoonPlane.visible = !v5BaseActive;
+      for (const rm of roadMeshes) {
+        rm.visible = !v5BaseActive;
+      }
+      for (const bg of buildingGroups) {
+        if (v5BaseActive) {
+          bg.visible = false;
+          continue;
+        }
+        const dx = bg.position.x - playerX;
+        const dz = bg.position.z - playerZ;
+        bg.visible = dx * dx + dz * dz <= bldgCullSq;
+      }
+      for (const hm of houseMeshes) {
+        if (v5BaseActive) {
+          hm.visible = false;
+          continue;
+        }
+        const dx = hm.position.x - playerX;
+        const dz = hm.position.z - playerZ;
+        hm.visible = dx * dx + dz * dz <= bldgCullSq;
+      }
       // Animate lagoon water ripples & gliding wooden canoes
       if (mats.lagoonWater.map) {
         mats.lagoonWater.map.offset.x = (elapsedSec * 0.025) % 1;
@@ -1152,6 +1186,18 @@ export function buildLagosWorld(
         }
         posAttr.needsUpdate = true;
         rainPoints.position.set(playerX, 0, playerZ);
+      }
+    },
+    setV5BaseActive(active: boolean) {
+      v5BaseActive = active;
+      mainlandGround.visible = !active;
+      islandGround.visible = !active;
+      lagoonPlane.visible = !active;
+      for (const rm of roadMeshes) rm.visible = !active;
+      if (active) {
+        suppliedProps.updateVisibility(0, 0, 0);
+        for (const bg of buildingGroups) bg.visible = false;
+        for (const hm of houseMeshes) hm.visible = false;
       }
     },
     dispose() {

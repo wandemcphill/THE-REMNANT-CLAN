@@ -19,6 +19,7 @@ import type {
   CameraMode,
   ConductorProfile,
   DanfoDuelSession,
+  DistrictId,
   DriverCustomization,
   GamePhase,
   GameSettings,
@@ -96,6 +97,12 @@ import {
 } from '../vehicles/vehiclePhysics';
 import { passengersReadyToAlight, remainingSeats } from '../boarding/fareCollectionService';
 import { buildLagosWorld, type LagosWorldRuntime } from '../world/worldBuilder';
+import {
+  createOshodiTileStreamer,
+  getV5DistrictAt,
+  V5_DISTRICT_LABELS,
+  type OshodiTileStreamer,
+} from '../world/oshodiTileStreamer';
 
 // Module-scope scratch math objects (zero GC inside tick loop)
 const _camTargetPos = new THREE.Vector3();
@@ -175,6 +182,10 @@ export class LagosEngineController {
   private camera: THREE.PerspectiveCamera;
   private mats: MaterialLibrary;
   private world: LagosWorldRuntime;
+  private oshodiStreamer: OshodiTileStreamer;
+  private v5BaseActivated = false;
+  private overrideCam: { pos: [number, number, number]; look: [number, number, number] } | null = null;
+  private lastV5District: DistrictId = 'oshodi_interchange';
   private trafficSys: TrafficAndPedestrianSystem;
   private billboards: BillboardSystem;
   private audio: LagosAudioEngine;
@@ -186,6 +197,7 @@ export class LagosEngineController {
   private hemiLight: THREE.HemisphereLight;
   private headlightSpot: THREE.SpotLight;
   private headlightTarget: THREE.Object3D;
+  private envMapTexture: THREE.Texture | null = null;
 
   // Active player vehicle & characters
   private vehicleRig: VehicleRig | null = null;
@@ -210,6 +222,19 @@ export class LagosEngineController {
   private gearShiftPulse = 0;
   private demoDanfoRig: VehicleRig | null = null;
   private routeGuide: THREE.Line | null = null;
+  private remoteSpectatorTarget: {
+    sessionId: string;
+    driverName: string;
+    vehicleClass: VehicleClassId;
+    x: number;
+    y: number;
+    z: number;
+    heading: number;
+    speedKmh: number;
+    updatedAtMs: number;
+  } | null = null;
+  private remoteSpectatorRig: VehicleRig | null = null;
+  private remoteSpectatorClass: VehicleClassId | null = null;
   private routeGuideId: string | null = null;
 
   // Physics & Simulation state
@@ -266,21 +291,24 @@ export class LagosEngineController {
     this.worldTimeMinutes = initialState.worldTimeMinutes;
     this.isSoftwareGl = detectSoftwareWebGL();
 
-    // Start positioned cleanly on Ikorodu Road outside Ojota Motor Park facing South (+Z) toward Maryland
-    this.physics = createInitialVehiclePhysics(3.4, -174, 0);
+    // Start positioned cleanly on the wide-open Oshodi Terminal 1 approach carriageway facing South (+Z)
+    // (clear of both the pedestrian market stalls and Terminal 2 overhang)
+    this.physics = createInitialVehiclePhysics(2, 172, 0);
 
     // 1. Renderer setup with modern tone mapping & software-WebGL guard
+    const initQuality = this.isSoftwareGl ? 'low' : initialState.settings.graphicsQuality;
+    const initMaxPr = initQuality === 'low' ? 1.0 : initQuality === 'medium' ? 1.25 : 1.75;
     this.renderer = new THREE.WebGLRenderer({
-      antialias: !this.isSoftwareGl,
+      antialias: !this.isSoftwareGl && initQuality !== 'low',
       powerPreference: 'high-performance',
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = 0.94;
     this.renderer.setPixelRatio(
-      this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2),
+      this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, initMaxPr),
     );
-    this.renderer.shadowMap.enabled = !this.isSoftwareGl;
+    this.renderer.shadowMap.enabled = !this.isSoftwareGl && initQuality !== 'low';
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
     const w = Math.max(container.clientWidth, 320);
@@ -294,14 +322,17 @@ export class LagosEngineController {
 
     // 2. Scene, Camera, RoomEnvironment PBR map & Horizon Fog
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0xc9dbe6);
-    this.scene.fog = new THREE.FogExp2(0xc9dbe6, 0.0022);
+    this.scene.background = new THREE.Color(0xc2dced);
+    this.scene.fog = new THREE.FogExp2(0xb8d4e8, 0.0011);
 
-    this.camera = new THREE.PerspectiveCamera(62, w / h, 0.2, 620);
+    const initFar = initQuality === 'low' ? 420 : initQuality === 'medium' ? 520 : 620;
+    this.camera = new THREE.PerspectiveCamera(62, w / h, 0.2, initFar);
     this.camera.position.set(16, 9, -188);
 
     const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.envMapTexture = envTex;
+    this.scene.environment = initQuality === 'low' ? null : envTex;
     pmrem.dispose();
 
     // 3. Balanced Warm/Cool Lighting Rig
@@ -310,11 +341,12 @@ export class LagosEngineController {
 
     this.sunLight = new THREE.DirectionalLight(0xfff0d4, 2.2);
     this.sunLight.position.set(80, 120, -60);
-    this.sunLight.castShadow = !this.isSoftwareGl;
-    this.sunLight.shadow.mapSize.set(1024, 1024);
+    this.sunLight.castShadow = !this.isSoftwareGl && initQuality !== 'low';
+    const initShadowSize = initQuality === 'high' ? 1024 : 512;
+    this.sunLight.shadow.mapSize.set(initShadowSize, initShadowSize);
     this.sunLight.shadow.camera.near = 10;
-    this.sunLight.shadow.camera.far = 360;
-    const d = 95;
+    this.sunLight.shadow.camera.far = 180;
+    const d = initQuality === 'high' ? 75 : 42;
     this.sunLight.shadow.camera.left = -d;
     this.sunLight.shadow.camera.right = d;
     this.sunLight.shadow.camera.top = d;
@@ -334,6 +366,8 @@ export class LagosEngineController {
     // 4. Build Shared Materials, Living Lagos World, Traffic/Pedestrians & 3D Billboards
     this.mats = createMaterialLibrary(this.renderer);
     this.world = buildLagosWorld(this.scene, this.mats, this.isSoftwareGl);
+    this.oshodiStreamer = createOshodiTileStreamer(this.scene, this.mats);
+    void this.oshodiStreamer.init();
     this.trafficSys = createTrafficAndPedestrianSystem(this.scene, this.mats, this.isSoftwareGl);
     this.billboards = createBillboardSystem(
       this.scene,
@@ -344,9 +378,9 @@ export class LagosEngineController {
     );
     this.audio = new LagosAudioEngine(initialState.settings);
 
-    // Parked showcase Yellow Danfo at Ojota Bus Stop for iconic Title Screen vista (upgraded with real GLB!)
+    // Parked showcase Yellow Danfo at Oshodi Interchange for Title Screen vista (upgraded with real GLB!)
     this.demoDanfoRig = createCommercialVehicleRig('yellow_danfo', this.mats);
-    this.demoDanfoRig.root.position.set(6.6, 0, -175);
+    this.demoDanfoRig.root.position.set(6.6, 0, 108);
     this.demoDanfoRig.root.rotation.y = 0.25;
     this.scene.add(this.demoDanfoRig.root);
     void upgradePlayerVehicleRigWithGlb(this.demoDanfoRig, 'yellow_danfo', () => this.disposed);
@@ -415,7 +449,18 @@ export class LagosEngineController {
     }
 
     this.syncSeatedPassengers(next.passengers);
-    this.billboards.updateCampaigns(next.adCampaigns);
+    this.billboards.updateCampaigns(next.adCampaigns, this.lastV5District);
+    const q = this.isSoftwareGl ? 'low' : next.settings.graphicsQuality;
+    const maxPr = q === 'low' ? 1.0 : q === 'medium' ? 1.25 : 1.75;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPr));
+    this.renderer.shadowMap.enabled = q !== 'low';
+    this.sunLight.castShadow = q !== 'low';
+    this.scene.environment = q === 'low' ? null : this.envMapTexture;
+    const nextFar = q === 'low' ? 360 : q === 'medium' ? 480 : 620;
+    if (this.camera.far !== nextFar) {
+      this.camera.far = nextFar;
+      this.camera.updateProjectionMatrix();
+    }
 
     // Auto-enable wipers during rain
     if (next.weather === 'light_rain' || next.weather === 'heavy_rain') {
@@ -427,6 +472,51 @@ export class LagosEngineController {
 
   public setCameraMode(mode: CameraMode) {
     this.cameraMode = mode;
+  }
+
+  public setRemoteSpectatorTarget(
+    target: {
+      sessionId: string;
+      driverName: string;
+      vehicleClass: VehicleClassId;
+      x: number;
+      y: number;
+      z: number;
+      heading: number;
+      speedKmh: number;
+    } | null,
+  ) {
+    if (!target) {
+      this.remoteSpectatorTarget = null;
+      if (this.remoteSpectatorRig) {
+        this.scene.remove(this.remoteSpectatorRig.root);
+        this.remoteSpectatorRig.root.traverse((o) => {
+          if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).geometry?.dispose();
+        });
+        this.remoteSpectatorRig = null;
+        this.remoteSpectatorClass = null;
+      }
+      return;
+    }
+
+    const isNewRig = !this.remoteSpectatorRig || this.remoteSpectatorClass !== target.vehicleClass;
+    this.remoteSpectatorTarget = { ...target, updatedAtMs: performance.now() };
+    if (isNewRig) {
+      if (this.remoteSpectatorRig) {
+        this.scene.remove(this.remoteSpectatorRig.root);
+        this.remoteSpectatorRig.root.traverse((o) => {
+          if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).geometry?.dispose();
+        });
+      }
+      const rig = createCommercialVehicleRig(target.vehicleClass, this.mats);
+      rig.root.position.set(target.x, target.y, target.z);
+      rig.root.rotation.y = target.heading;
+      this.scene.add(rig.root);
+      this.remoteSpectatorRig = rig;
+      this.remoteSpectatorClass = target.vehicleClass;
+      this.snapCameraNextFrame = true;
+      void upgradePlayerVehicleRigWithGlb(rig, target.vehicleClass, () => this.disposed).catch(() => {});
+    }
   }
 
   public cycleCameraMode(): CameraMode {
@@ -1943,6 +2033,7 @@ export class LagosEngineController {
       isRaining,
       isHeavyRain,
       roadRoughness: isHeavyRain ? 0.16 : isRaining ? 0.3 : 0.85,
+      quality: this.isSoftwareGl ? 'low' : this.extState.settings.graphicsQuality,
     });
 
     // 5. Update Traffic AI & Walking Bus-Stop Passengers
@@ -2010,19 +2101,40 @@ export class LagosEngineController {
     });
 
     // 5b. Step nearby Mixamo Lagos world NPCs (Workshop Mechanics & Ojota Traders)
+    const activeQuality: 'low' | 'medium' | 'high' = this.isSoftwareGl
+      ? 'low'
+      : this.extState.settings.graphicsQuality;
+    const npcAnimRadius = activeQuality === 'low' ? 45 : activeQuality === 'medium' ? 70 : 95;
     for (const mechanic of this.ualMechanics) {
-      if (Math.hypot(px - mechanic.root.position.x, pz - mechanic.root.position.z) < 95) {
+      if (Math.hypot(px - mechanic.root.position.x, pz - mechanic.root.position.z) < npcAnimRadius) {
         mechanic.play('fixing');
         mechanic.update(simDt);
       }
     }
     for (const npc of this.mixamoWorldNpcs) {
-      if (Math.hypot(px - npc.x, pz - npc.z) < 95) {
+      if (Math.hypot(px - npc.x, pz - npc.z) < npcAnimRadius) {
         stepMixamoCharacter(npc.rig, npc.action, simDt);
       }
     }
 
-    // 6. Update Physical 3D Billboards & Impression Analytics
+    // 6. Stream Oshodi V5 spatial tiles & update district-targeted 3D Billboards
+    this.oshodiStreamer.tick({
+      playerX: px,
+      playerZ: pz,
+      camera: this.camera,
+      quality: activeQuality,
+    });
+    const streamerStats = this.oshodiStreamer.getStats();
+    if (streamerStats.baseLoaded && !this.v5BaseActivated) {
+      this.v5BaseActivated = true;
+      this.world.setV5BaseActive(true);
+    }
+    const currentV5District = getV5DistrictAt(px, pz);
+    if (currentV5District !== this.lastV5District) {
+      this.lastV5District = currentV5District;
+      this.billboards.updateCampaigns(this.extState.adCampaigns, currentV5District);
+    }
+
     this.billboards.tick({
       elapsedSec: this.elapsedSec,
       dt: simDt,
@@ -2046,11 +2158,122 @@ export class LagosEngineController {
       paused: !isPlaying,
     });
 
-    // 8. Smooth Exponentially-Damped Camera Rig
+    // 8. Smooth Exponentially-Damped Camera Rig (and remote multiplayer spectator interpolation)
+    if (isSpectating && this.remoteSpectatorTarget && this.remoteSpectatorRig) {
+      const t = this.remoteSpectatorTarget;
+      const ageSec = Math.min(0.6, Math.max(0, (performance.now() - t.updatedAtMs) / 1000));
+      const speedMps = t.speedKmh / 3.6;
+      const predX = t.x + Math.sin(t.heading) * speedMps * ageSec;
+      const predZ = t.z + Math.cos(t.heading) * speedMps * ageSec;
+      const alpha = 1 - Math.exp(-10 * dt);
+      this.remoteSpectatorRig.root.position.x = THREE.MathUtils.lerp(
+        this.remoteSpectatorRig.root.position.x,
+        predX,
+        alpha,
+      );
+      this.remoteSpectatorRig.root.position.y = THREE.MathUtils.lerp(
+        this.remoteSpectatorRig.root.position.y,
+        t.y,
+        alpha,
+      );
+      this.remoteSpectatorRig.root.position.z = THREE.MathUtils.lerp(
+        this.remoteSpectatorRig.root.position.z,
+        predZ,
+        alpha,
+      );
+      let diff = t.heading - this.remoteSpectatorRig.root.rotation.y;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      this.remoteSpectatorRig.root.rotation.y += diff * alpha;
+    }
+
     this.updateCamera(dt);
 
     // 9. Render Scene
+    const tRenderStart = performance.now();
     this.renderer.render(this.scene, this.camera);
+    const renderMs = performance.now() - tRenderStart;
+    if (typeof window !== 'undefined' && this.elapsedSec - this.lastHudEmitSec >= 0.12) {
+      const stats = this.oshodiStreamer.getStats();
+      const win = window as unknown as Record<string, unknown>;
+      win.__danfoPerf = {
+        drawCalls: this.renderer.info.render.calls,
+        triangles: this.renderer.info.render.triangles,
+        geometries: this.renderer.info.memory.geometries,
+        textures: this.renderer.info.memory.textures,
+        renderMs: Number(renderMs.toFixed(1)),
+        tickMs: Number((performance.now() - now).toFixed(1)),
+        quality: activeQuality,
+        pixelRatio: this.renderer.getPixelRatio(),
+        shadowEnabled: this.renderer.shadowMap.enabled,
+        ...stats,
+      };
+      if (!win.__danfoInspect) {
+        win.__danfoInspect = () => {
+          let visibleMeshCount = 0;
+          let visibleBuildingCount = 0;
+          this.scene.traverseVisible((obj) => {
+            if ((obj as THREE.Mesh).isMesh) {
+              visibleMeshCount += 1;
+              if (obj.name.includes('Bldg') || obj.name.includes('Terminal')) {
+                visibleBuildingCount += 1;
+              }
+            }
+          });
+          const s = this.oshodiStreamer.getStats();
+          const pPos = this.onFoot
+            ? [this.footPos.x, this.footPos.y, this.footPos.z]
+            : [this.physics.x, this.physics.y, this.physics.z];
+          let distToV5 = 0;
+          if (s.v5Bbox) {
+            const dx = Math.max(s.v5Bbox[0] - pPos[0], 0, pPos[0] - s.v5Bbox[3]);
+            const dy = Math.max(s.v5Bbox[1] - pPos[1], 0, pPos[1] - s.v5Bbox[4]);
+            const dz = Math.max(s.v5Bbox[2] - pPos[2], 0, pPos[2] - s.v5Bbox[5]);
+            distToV5 = Number(Math.hypot(dx, dy, dz).toFixed(2));
+          }
+          return {
+            loadedGlbCount: (s.baseLoaded ? 1 : 0) + s.activeTiles,
+            loadedBuildingTileCount: s.activeTiles,
+            visibleMeshCount,
+            visibleBuildingCount,
+            totalRenderedTriangles: this.renderer.info.render.triangles,
+            activeCameraPosition: [
+              Number(this.camera.position.x.toFixed(2)),
+              Number(this.camera.position.y.toFixed(2)),
+              Number(this.camera.position.z.toFixed(2)),
+            ],
+            playerWorldPosition: pPos.map((v) => Number(v.toFixed(2))),
+            v5WorldBoundingBox: s.v5Bbox,
+            distanceBetweenPlayerAndV5World: distToV5,
+            webglDrawCalls: this.renderer.info.render.calls,
+            cameraFar: this.camera.far,
+            baseLoaded: s.baseLoaded,
+            baseMeshCount: s.baseMeshCount,
+            lod0Count: s.lod0Count,
+            lod1Count: s.lod1Count,
+          };
+        };
+        win.__danfoSetCamera = (
+          cx: number,
+          cy: number,
+          cz: number,
+          lx: number,
+          ly: number,
+          lz: number,
+        ) => {
+          this.overrideCam = { pos: [cx, cy, cz], look: [lx, ly, lz] };
+          this.camera.position.set(cx, cy, cz);
+          this.camera.lookAt(lx, ly, lz);
+          this.renderer.render(this.scene, this.camera);
+        };
+        win.__danfoClearCamera = () => {
+          this.overrideCam = null;
+        };
+        win.__danfoSetVehicleClass = (cls: VehicleClassId) => {
+          this.syncVehicleClass(cls);
+        };
+      }
+    }
 
     // 10. Throttled HUD Telemetry Push (~8Hz)
     if (this.elapsedSec - this.lastHudEmitSec >= 0.12) {
@@ -2116,7 +2339,9 @@ export class LagosEngineController {
         rightIndicator: this.rightIndicator,
         doorOpen: this.doorOpen,
         onFoot: this.onFoot,
-        currentDistrictName: DISTRICT_LABELS[loc.district] || 'Lagos Mainland',
+        currentDistrictName: this.v5BaseActivated
+          ? V5_DISTRICT_LABELS[this.lastV5District] || DISTRICT_LABELS[loc.district] || 'Oshodi Interchange'
+          : DISTRICT_LABELS[loc.district] || 'Lagos Mainland',
         currentStreetName: loc.nearestEdge.streetName,
         inRestrictedZone: isInIslandRestrictedZone(px, pz),
         inFloodZone: inFlood,
@@ -2148,6 +2373,12 @@ export class LagosEngineController {
         nextWaypointDistanceM,
         nextStreetName,
         duelState: this.extState.duelState,
+        streamingStats: {
+          ...this.oshodiStreamer.getStats(),
+          drawCalls: this.renderer.info.render.calls,
+          qualityLevel: activeQuality,
+          v5District: this.lastV5District,
+        },
       });
     }
 
@@ -2160,26 +2391,42 @@ export class LagosEngineController {
   };
 
   private updateCamera(dt: number) {
+    if (this.overrideCam) {
+      this.camera.position.set(...this.overrideCam.pos);
+      this.camera.lookAt(...this.overrideCam.look);
+      return;
+    }
     const snap = this.snapCameraNextFrame;
     this.snapCameraNextFrame = false;
     const dampAlpha = snap ? 1 : 1 - Math.exp(-7.5 * dt);
 
-    // Title Screen: Live Cinematic Lagos Flyover above Ojota Bus Stop & Ikorodu Road
+    // Title Screen: Live Cinematic Lagos Flyover above Oshodi Interchange & Terminals 1/2/3
     if (this.extState.phase === 'title' || this.extState.phase === 'character_setup') {
-      const orbitAngle = this.elapsedSec * 0.16;
+      const orbitAngle = this.elapsedSec * 0.14;
       _camTargetPos.set(
-        16 + Math.sin(orbitAngle) * 11,
-        7.2 + Math.sin(orbitAngle * 0.7) * 1.8,
-        -192 + Math.cos(orbitAngle) * 9,
+        18 + Math.sin(orbitAngle) * 24,
+        14 + Math.sin(orbitAngle * 0.7) * 3,
+        92 + Math.cos(orbitAngle) * 20,
       );
-      _camLookAt.set(5.5, 1.8, -171);
+      _camLookAt.set(-10, 4, 155);
       this.camera.position.lerp(_camTargetPos, snap ? 1 : 1 - Math.exp(-3.0 * dt));
       this.camera.lookAt(_camLookAt);
       return;
     }
 
-    // Spectator Mode: Follow live AI commercial vehicle across Lagos
+    // Spectator Mode: Follow live remote multiplayer driver if connected, otherwise AI commercial vehicle
     if (this.extState.phase === 'spectating') {
+      if (this.remoteSpectatorTarget && this.remoteSpectatorRig) {
+        const pos = this.remoteSpectatorRig.root.position;
+        const heading = this.remoteSpectatorRig.root.rotation.y;
+        const s = Math.sin(heading);
+        const c = Math.cos(heading);
+        _camTargetPos.set(pos.x - s * 10.5, pos.y + 4.8, pos.z - c * 10.5);
+        _camLookAt.set(pos.x + s * 4, pos.y + 1.5, pos.z + c * 4);
+        this.camera.position.lerp(_camTargetPos, dampAlpha);
+        this.camera.lookAt(_camLookAt);
+        return;
+      }
       const target = this.trafficSys.getSpectatorTarget(this.extState.spectatorSessionIndex);
       if (target) {
         const s = Math.sin(target.heading);
@@ -2320,6 +2567,7 @@ export class LagosEngineController {
     this.audio.dispose();
     this.billboards.dispose();
     this.trafficSys.dispose();
+    this.oshodiStreamer.dispose();
     this.world.dispose();
     this.driverRig?.dispose();
     this.mixamoDriver?.dispose();
@@ -2334,7 +2582,15 @@ export class LagosEngineController {
       p.ual?.dispose();
     });
     this.mixamoWorldNpcs.forEach((n) => n.rig.dispose());
+    if (this.remoteSpectatorRig) {
+      this.scene.remove(this.remoteSpectatorRig.root);
+      this.remoteSpectatorRig.root.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).geometry?.dispose();
+      });
+      this.remoteSpectatorRig = null;
+    }
     this.mats.dispose();
+    this.envMapTexture?.dispose();
     this.scene.environment?.dispose();
     this.renderer.dispose();
     if (this.renderer.domElement.parentNode === this.container) {
