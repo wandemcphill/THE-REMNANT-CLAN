@@ -174,6 +174,7 @@ export const LAGOS_ROAD_EDGES: RoadEdge[] = [
     potholeDensity: 0.25,
     baseTraffic: 0.68,
     bidirectional: true,
+    realDistanceKm: 3.2,
   },
   {
     id: 'edge_maryland_anthony',
@@ -188,6 +189,7 @@ export const LAGOS_ROAD_EDGES: RoadEdge[] = [
     potholeDensity: 0.35,
     baseTraffic: 0.52,
     bidirectional: true,
+    realDistanceKm: 2.6,
   },
   {
     id: 'edge_maryland_ikorodu',
@@ -203,6 +205,7 @@ export const LAGOS_ROAD_EDGES: RoadEdge[] = [
     potholeDensity: 0.3,
     baseTraffic: 0.78,
     bidirectional: true,
+    realDistanceKm: 4.5,
   },
   {
     id: 'edge_ikorodu_yaba',
@@ -217,6 +220,7 @@ export const LAGOS_ROAD_EDGES: RoadEdge[] = [
     potholeDensity: 0.45,
     baseTraffic: 0.74,
     bidirectional: true,
+    realDistanceKm: 3.4,
   },
   {
     id: 'edge_maryland_yaba_shortcut',
@@ -231,6 +235,7 @@ export const LAGOS_ROAD_EDGES: RoadEdge[] = [
     potholeDensity: 0.65,
     baseTraffic: 0.34,
     bidirectional: true,
+    realDistanceKm: 5.1,
   },
   {
     id: 'edge_ikorodu_oyingbo',
@@ -245,6 +250,7 @@ export const LAGOS_ROAD_EDGES: RoadEdge[] = [
     potholeDensity: 0.4,
     baseTraffic: 0.62,
     bidirectional: true,
+    realDistanceKm: 5.4,
   },
   {
     id: 'edge_yaba_oyingbo',
@@ -259,6 +265,7 @@ export const LAGOS_ROAD_EDGES: RoadEdge[] = [
     potholeDensity: 0.5,
     baseTraffic: 0.58,
     bidirectional: true,
+    realDistanceKm: 2.8,
   },
   {
     id: 'edge_anthony_tmb',
@@ -273,6 +280,7 @@ export const LAGOS_ROAD_EDGES: RoadEdge[] = [
     potholeDensity: 0.18,
     baseTraffic: 0.6,
     bidirectional: true,
+    realDistanceKm: 4.9,
   },
   {
     id: 'edge_ikorodu_tmb',
@@ -287,6 +295,7 @@ export const LAGOS_ROAD_EDGES: RoadEdge[] = [
     potholeDensity: 0.28,
     baseTraffic: 0.55,
     bidirectional: true,
+    realDistanceKm: 3.8,
   },
   {
     id: 'edge_tmb_north_mid',
@@ -302,6 +311,7 @@ export const LAGOS_ROAD_EDGES: RoadEdge[] = [
     potholeDensity: 0.12,
     baseTraffic: 0.72,
     bidirectional: true,
+    realDistanceKm: 5.9,
   },
   {
     id: 'edge_tmb_mid_south',
@@ -317,6 +327,7 @@ export const LAGOS_ROAD_EDGES: RoadEdge[] = [
     potholeDensity: 0.12,
     baseTraffic: 0.72,
     bidirectional: true,
+    realDistanceKm: 5.9,
   },
   {
     id: 'edge_oyingbo_carter',
@@ -332,6 +343,7 @@ export const LAGOS_ROAD_EDGES: RoadEdge[] = [
     potholeDensity: 0.32,
     baseTraffic: 0.65,
     bidirectional: true,
+    realDistanceKm: 2.8,
   },
   {
     id: 'edge_carter_marina',
@@ -347,6 +359,7 @@ export const LAGOS_ROAD_EDGES: RoadEdge[] = [
     potholeDensity: 0.3,
     baseTraffic: 0.7,
     bidirectional: true,
+    realDistanceKm: 2.8,
   },
   {
     id: 'edge_marina_adeniji',
@@ -361,6 +374,7 @@ export const LAGOS_ROAD_EDGES: RoadEdge[] = [
     potholeDensity: 0.1,
     baseTraffic: 0.6,
     bidirectional: true,
+    realDistanceKm: 3.1,
   },
   {
     id: 'edge_adeniji_vi',
@@ -375,6 +389,7 @@ export const LAGOS_ROAD_EDGES: RoadEdge[] = [
     potholeDensity: 0.08,
     baseTraffic: 0.64,
     bidirectional: true,
+    realDistanceKm: 3.8,
   },
   {
     id: 'edge_marina_vi',
@@ -389,6 +404,7 @@ export const LAGOS_ROAD_EDGES: RoadEdge[] = [
     potholeDensity: 0.1,
     baseTraffic: 0.58,
     bidirectional: true,
+    realDistanceKm: 4.2,
   },
 ];
 
@@ -646,13 +662,14 @@ export function computeRoutePlan(params: {
     const flooded = Boolean(p.edge.floodProne && isFlooding);
     const restricted = isEdgeRestrictedForVehicle(p.edge, vehicleClass);
     const speedMps = (p.edge.speedLimitKmh / 3.6) * (1 - congestion * 0.55) * (flooded ? 0.55 : 1);
+    const realM = p.edge.realDistanceKm ? Math.round(p.edge.realDistanceKm * 1000) : Math.round(lengthM * 26);
     steps.unshift({
       edgeId: p.edge.id,
       fromNodeId: p.nodeId,
       toNodeId: cursor,
       streetName: p.edge.streetName,
-      distanceM: Math.round(lengthM * 4.5), // Scaled to realistic Lagos km perception
-      estimatedSec: Math.round((lengthM * 4.5) / Math.max(4, speedMps)),
+      distanceM: realM,
+      estimatedSec: Math.round(realM / Math.max(3.5, speedMps)),
       isRestrictedForVehicle: restricted,
       isFlooded: flooded,
       congestionLevel: congestion,
@@ -824,13 +841,14 @@ export function computeAlternativeRoutes(params: {
         : Math.min(0.95, p.edge.baseTraffic * rushHourMultiplier);
       const flooded = Boolean(p.edge.floodProne && isFlooding);
       const speedMps = (p.edge.speedLimitKmh / 3.6) * (1 - congestion * 0.55) * (flooded ? 0.55 : 1);
+      const realM = p.edge.realDistanceKm ? Math.round(p.edge.realDistanceKm * 1000) : Math.round(lengthM * 26);
       steps.unshift({
         edgeId: p.edge.id,
         fromNodeId: p.nodeId,
         toNodeId: cursor,
         streetName: p.edge.streetName,
-        distanceM: Math.round(lengthM * 4.5),
-        estimatedSec: Math.round((lengthM * 4.5) / Math.max(4, speedMps)),
+        distanceM: realM,
+        estimatedSec: Math.round(realM / Math.max(3.5, speedMps)),
         isRestrictedForVehicle: false,
         isFlooded: flooded,
         congestionLevel: congestion,

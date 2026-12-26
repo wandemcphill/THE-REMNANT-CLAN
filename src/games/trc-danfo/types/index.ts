@@ -164,6 +164,8 @@ export interface RoadEdge {
   potholeDensity: number; // 0 - 1
   baseTraffic: number; // 0 - 1
   bidirectional: boolean;
+  /** Calibrated real-world Lagos road length in km (separate from compressed 3D world units) */
+  realDistanceKm?: number;
 }
 
 export interface RouteStep {
@@ -604,6 +606,8 @@ export interface RoadChallengeSession {
   playerDistanceRemainingM: number;
   playerEtaMinutes: number;
   opponentName: string;
+  opponentKind: 'simulated_ai' | 'live_player';
+  opponentLastSyncIso?: string;
   opponentRouteLabel: string;
   opponentDistanceRemainingM: number;
   opponentEtaMinutes: number;

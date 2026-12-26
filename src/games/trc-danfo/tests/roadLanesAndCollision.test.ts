@@ -2,11 +2,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  clampPedestrianToSidewalk,
   clampVehicleToRoadBoundary,
+  enforceMedianCrossingRule,
+  findNextConnectedLaneSegment,
   getRightHandLaneOffset,
   projectOntoLaneNetwork,
   type RealLaneNetworkData,
 } from '../game/roads/laneNetwork';
+import { computeAlternativeRoutes, computeRoutePlan } from '../game/roads/roadGraph';
+import { createRoadChallenge, syncLiveOpponentProgress } from '../game/challenge/roadChallengeService';
 import {
   evaluatePedestrianHazard,
   resolveSweptVehicleCollision,
@@ -186,5 +191,90 @@ describe('TRC Danfo — Road Lanes, Vehicle Navigation & Collision System (10 Sc
       expect(proj).not.toBeNull();
       expect(proj!.distanceM).toBeLessThan(12);
     }
+  });
+
+  it('Enriched V9 lane network includes junctions, crossings, medians, flyovers & sidewalks', () => {
+    expect(lanesData.junctionCount).toBeGreaterThanOrEqual(50);
+    expect(lanesData.crossingCount).toBeGreaterThanOrEqual(50);
+    expect(lanesData.sidewalkZones?.length).toBe(lanesData.segmentCount);
+    expect(lanesData.segments.some((s) => s.hasMedian)).toBe(true);
+    expect(lanesData.segments.some((s) => s.isFlyover)).toBe(true);
+    const byId = new Map(lanesData.segments.map((s) => [s.id, s]));
+    const withTurn = lanesData.segments.find((s) => (s.connectedTo?.length ?? 0) > 0);
+    expect(withTurn).toBeDefined();
+    expect(findNextConnectedLaneSegment(withTurn!, byId, 1)).not.toBeNull();
+  });
+
+  it('Median rule blocks illegal mid-block crossing on divided highways', () => {
+    const divided = lanesData.segments.find((s) => s.hasMedian);
+    expect(divided).toBeDefined();
+    const res = enforceMedianCrossingRule(2.0, -2.0, divided!);
+    expect(res.blocked).toBe(true);
+    expect(res.offsetM).toBeGreaterThan(0);
+  });
+
+  it('Pedestrian sidewalk clamping keeps waiting commuters off active vehicle lanes', () => {
+    const seg = lanesData.segments.find((s) => s.id === 'edge_02340') ?? lanesData.segments[0];
+    const [ax, az] = seg.points[0];
+    const [bx, bz] = seg.points[1];
+    const mx = (ax + bx) * 0.5;
+    const mz = (az + bz) * 0.5;
+    const clamped = clampPedestrianToSidewalk(mx, mz, [seg], []);
+    expect(clamped.onSidewalk).toBe(true);
+    const proj = projectOntoLaneNetwork(clamped.x, clamped.z, [seg], 0.35);
+    expect(proj).not.toBeNull();
+    expect(Math.abs(proj!.signedOffsetM)).toBeGreaterThan(proj!.segment.widthM * 0.5);
+  });
+
+  it('Calibrated Lagos route distances fix 0.5 km / 1 min bug', () => {
+    const route = computeRoutePlan({
+      fromNodeId: 'ojota_park',
+      toNodeId: 'maryland_jct',
+      vehicleClass: 'yellow_danfo',
+      weather: 'clear',
+      rushHourMultiplier: 1.0,
+    });
+    expect(route).not.toBeNull();
+    expect(route!.totalDistanceM).toBeGreaterThanOrEqual(2500); // 3.2 km calibrated
+    expect(route!.estimatedMinutes).toBeGreaterThanOrEqual(3);
+
+    const alts = computeAlternativeRoutes({
+      fromNodeId: 'maryland_jct',
+      toNodeId: 'oyingbo_hub',
+      vehicleClass: 'yellow_danfo',
+      weather: 'clear',
+      rushHourMultiplier: 1.15,
+    });
+    expect(alts.length).toBe(3);
+    for (const alt of alts) {
+      expect(alt.route.totalDistanceM).toBeGreaterThanOrEqual(6000);
+    }
+  });
+
+  it('Road Challenge clearly distinguishes simulated_ai from live_player rivals', () => {
+    const session = createRoadChallenge({
+      presetId: 'ikorodu_yaba',
+      vehicleClass: 'yellow_danfo',
+      weather: 'clear',
+      rushHourMultiplier: 1.0,
+      trafficSource: 'simulated',
+      seasonLabel: 'Dry Season',
+      nowSec: 10,
+      seed: 42,
+    });
+    expect(session).not.toBeNull();
+    expect(session!.opponentKind).toBe('simulated_ai');
+    expect(session!.trafficSource).toBe('simulated');
+
+    const synced = syncLiveOpponentProgress(session!, {
+      opponentName: 'LagosKing_Live',
+      routeLabel: 'Fastest Route',
+      distanceRemainingM: 1850,
+      etaMinutes: 5,
+      updatedAtIso: new Date().toISOString(),
+    });
+    expect(synced.opponentKind).toBe('live_player');
+    expect(synced.opponentName).toBe('LagosKing_Live');
+    expect(synced.opponentLastSyncIso).toBeDefined();
   });
 });

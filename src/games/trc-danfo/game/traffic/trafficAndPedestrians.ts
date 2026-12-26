@@ -41,6 +41,13 @@ import {
   LAGOS_ROAD_NODES,
   NODE_MAP,
 } from '../roads/roadGraph';
+import {
+  clampPedestrianToSidewalk,
+  findNextConnectedLaneSegment,
+  getRightHandLaneOffset,
+  type RealPedestrianCrossing,
+  type RealRoadLaneSegment,
+} from '../roads/laneNetwork';
 import { createTrafficVehicleMesh } from '../vehicles/vehicleFactory';
 import {
   upgradeTrafficMeshWithGlb,
@@ -64,6 +71,9 @@ export interface TrafficAgent {
   z: number;
   heading: number;
   isBrokenDown: boolean;
+  laneSegId?: string;
+  lanePointIdx?: number;
+  laneT?: number;
 }
 
 export interface WorldPassengerActor {
@@ -121,6 +131,7 @@ interface RoadsideNpcActor {
 export interface TrafficAndPedestrianSystem {
   traffic: TrafficAgent[];
   worldPassengers: WorldPassengerActor[];
+  attachLaneNetwork: (segments: RealRoadLaneSegment[], crossings?: RealPedestrianCrossing[]) => void;
   attachMixamoLibrary: (library: BundledMixamoLibrary) => void;
   getSpectatorTarget: (sessionIndex: number) => TrafficAgent | null;
   getWaitingAtNode: (nodeId: string, allowIslandDestinations: boolean) => WaitingCommuterInfo[];
@@ -187,6 +198,9 @@ export function createTrafficAndPedestrianSystem(
   }[] = [];
   let mixamoLibrary: BundledMixamoLibrary | null = null;
   let ualLibrary: UniversalAnimationLibrary | null = null;
+  let laneSegments: RealRoadLaneSegment[] = [];
+  let laneSegmentsById = new Map<string, RealRoadLaneSegment>();
+  let pedCrossings: RealPedestrianCrossing[] = [];
   let disposed = false;
   const settledCharters = new Set<string>();
 
@@ -419,6 +433,37 @@ export function createTrafficAndPedestrianSystem(
   return {
     traffic,
     worldPassengers,
+    attachLaneNetwork(segments: RealRoadLaneSegment[], crossings: RealPedestrianCrossing[] = []) {
+      laneSegments = segments.filter((s) => s.points.length >= 2 && !s.isUnderpass);
+      laneSegmentsById = new Map(laneSegments.map((s) => [s.id, s]));
+      pedCrossings = crossings;
+      if (laneSegments.length === 0) return;
+
+      const majorFirst = laneSegments.filter(
+        (s) => s.roadClass === 'primary' || s.roadClass === 'trunk' || s.roadClass === 'secondary' || s.roadClass === 'motorway',
+      );
+      const pool = majorFirst.length >= 4 ? majorFirst : laneSegments;
+      traffic.forEach((agent, idx) => {
+        if (idx % 2 === 0 || idx < 6) {
+          const seg = pool[idx % pool.length];
+          agent.laneSegId = seg.id;
+          agent.lanePointIdx = 0;
+          agent.laneT = (idx * 0.23) % 0.85;
+          agent.direction = seg.oneWay ? 1 : (idx % 2 === 0 ? 1 : -1);
+          agent.laneOffset = getRightHandLaneOffset(seg, agent.direction, idx % 2);
+        }
+      });
+
+      worldPassengers.forEach((pax) => {
+        if (pax.state === 'waiting' && Math.abs(pax.x) <= 340 && Math.abs(pax.z) <= 340) {
+          const clamped = clampPedestrianToSidewalk(pax.x, pax.z, laneSegments, pedCrossings);
+          pax.x = clamped.x;
+          pax.z = clamped.z;
+          pax.homeX = clamped.x;
+          pax.homeZ = clamped.z;
+        }
+      });
+    },
     attachMixamoLibrary(library: BundledMixamoLibrary) {
       mixamoLibrary = library;
       // Upgrade waiting Lagos bus-stop commuters to cloned modular Mixamo skinned characters
@@ -801,6 +846,64 @@ export function createTrafficAndPedestrianSystem(
           agent.edgeIndex = next.edgeIndex;
           agent.direction = next.direction;
           agent.t = 0.02;
+        }
+
+        // If this AI vehicle is bound to a real Oshodi mapped lane segment, follow it & turn at junctions
+        if (agent.laneSegId && laneSegmentsById.has(agent.laneSegId)) {
+          let seg = laneSegmentsById.get(agent.laneSegId)!;
+          let ptIdx = agent.lanePointIdx ?? 0;
+          let ptT = agent.laneT ?? 0;
+          const pA = seg.points[Math.min(ptIdx, seg.points.length - 2)];
+          const pB = seg.points[Math.min(ptIdx + 1, seg.points.length - 1)];
+          const sdx = pB[0] - pA[0];
+          const sdz = pB[1] - pA[1];
+          const sLen = Math.max(0.5, Math.hypot(sdx, sdz));
+
+          let targetSpeed = agent.maxSpeedMps * (0.72 + (1 - rushHourMultiplier) * 0.25);
+          for (const pax of worldPassengers) {
+            if (pax.state === 'seated') continue;
+            if (Math.hypot(pax.x - agent.x, pax.z - agent.z) < 8.5) {
+              targetSpeed = 0;
+              break;
+            }
+          }
+          const playerDist = Math.hypot(playerX - agent.x, playerZ - agent.z);
+          if (playerDist < 10.5) {
+            const pFwd = Math.sin(agent.heading) * (playerX - agent.x) + Math.cos(agent.heading) * (playerZ - agent.z);
+            if (pFwd > 2.0) targetSpeed = 0;
+          }
+          agent.speedMps += (targetSpeed - agent.speedMps) * Math.min(1, 3.2 * dt);
+          ptT += (agent.speedMps * dt) / sLen;
+          if (ptT >= 1) {
+            ptT = 0;
+            ptIdx += 1;
+            if (ptIdx >= seg.points.length - 1) {
+              const nextSeg = findNextConnectedLaneSegment(seg, laneSegmentsById, agent.direction);
+              if (nextSeg) {
+                seg = nextSeg;
+                agent.laneSegId = nextSeg.id;
+                agent.laneOffset = getRightHandLaneOffset(nextSeg, nextSeg.oneWay ? 1 : agent.direction, 0);
+              }
+              ptIdx = 0;
+            }
+          }
+          agent.lanePointIdx = ptIdx;
+          agent.laneT = ptT;
+          const nA = seg.points[Math.min(ptIdx, seg.points.length - 2)];
+          const nB = seg.points[Math.min(ptIdx + 1, seg.points.length - 1)];
+          const ndx = nB[0] - nA[0];
+          const ndz = nB[1] - nA[1];
+          const nLen = Math.max(0.5, Math.hypot(ndx, ndz));
+          const rX = -ndz / nLen;
+          const rZ = ndx / nLen;
+          agent.x = nA[0] + ndx * ptT + rX * agent.laneOffset;
+          agent.z = nA[1] + ndz * ptT + rZ * agent.laneOffset;
+          agent.y = seg.elevationY || getRoadElevationAt(agent.x, agent.z);
+          agent.heading = Math.atan2(ndx, ndz);
+          agent.mesh.position.set(agent.x, agent.y, agent.z);
+          agent.mesh.rotation.y = agent.heading;
+          agent.mesh.visible = Math.hypot(playerX - agent.x, playerZ - agent.z) <= 95;
+          continue;
         }
 
         const currEdge = LAGOS_ROAD_EDGES[agent.edgeIndex];

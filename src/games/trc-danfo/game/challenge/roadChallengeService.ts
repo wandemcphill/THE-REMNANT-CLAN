@@ -94,7 +94,8 @@ export function createRoadChallenge(params: {
     playerRouteId: playerRoute.id,
     playerDistanceRemainingM: playerRoute.totalDistanceM,
     playerEtaMinutes: playerRoute.estimatedMinutes,
-    opponentName: seed % 2 === 0 ? 'Babatunde Express' : 'Chidi Swift Line',
+    opponentName: seed % 2 === 0 ? 'Babatunde Express (AI)' : 'Chidi Swift Line (AI)',
+    opponentKind: 'simulated_ai',
     opponentRouteLabel: rivalRoute.label,
     opponentDistanceRemainingM: rivalRoute.totalDistanceM,
     opponentEtaMinutes: rivalRoute.estimatedMinutes,
@@ -116,22 +117,26 @@ export function stepRoadChallenge(params: {
 
   const dest = NODE_MAP[session.toNodeId];
   const worldDist = dest ? Math.hypot(dest.x - playerX, dest.z - playerZ) : 999;
-  const scaledRemaining = Math.max(0, Math.round(worldDist * 4.5));
+  const scaledRemaining = Math.max(0, Math.round(worldDist * 24));
   const playerEtaMinutes =
-    scaledRemaining <= 45
+    scaledRemaining <= 120
       ? 0
-      : Math.max(1, Math.round(scaledRemaining / Math.max(8, Math.abs(playerSpeedMps) * 1.4)));
+      : Math.max(1, Math.round(scaledRemaining / Math.max(180, Math.abs(playerSpeedMps) * 38)));
 
-  // Rival advances deterministically along alternate route
-  const rivalSpeedMps = 13.5 + ((session.seed % 5) * 0.6);
-  const opponentDistanceRemainingM = Math.max(
-    0,
-    Math.round(session.opponentDistanceRemainingM - rivalSpeedMps * dt * 2.2),
-  );
-  const opponentEtaMinutes =
-    opponentDistanceRemainingM <= 45
-      ? 0
-      : Math.max(1, Math.round(opponentDistanceRemainingM / (rivalSpeedMps * 2.2 * 60)));
+  // Only advance simulated AI rival locally; live players update via syncLiveOpponentProgress()
+  let opponentDistanceRemainingM = session.opponentDistanceRemainingM;
+  let opponentEtaMinutes = session.opponentEtaMinutes;
+  if (session.opponentKind === 'simulated_ai') {
+    const rivalSpeedMps = 13.5 + ((session.seed % 5) * 0.6);
+    opponentDistanceRemainingM = Math.max(
+      0,
+      Math.round(session.opponentDistanceRemainingM - rivalSpeedMps * dt * 2.2),
+    );
+    opponentEtaMinutes =
+      opponentDistanceRemainingM <= 120
+        ? 0
+        : Math.max(1, Math.round(opponentDistanceRemainingM / (rivalSpeedMps * 38)));
+  }
 
   if (worldDist <= 24) {
     return {
@@ -162,5 +167,34 @@ export function stepRoadChallenge(params: {
     playerEtaMinutes,
     opponentDistanceRemainingM,
     opponentEtaMinutes,
+  };
+}
+
+/**
+ * Updates a Road Challenge session with authoritative server-synced live opponent
+ * position/ETA, promoting opponentKind from 'simulated_ai' to 'live_player'.
+ */
+export function syncLiveOpponentProgress(
+  session: RoadChallengeSession,
+  live: {
+    opponentName: string;
+    routeLabel: string;
+    distanceRemainingM: number;
+    etaMinutes: number;
+    updatedAtIso: string;
+  },
+): RoadChallengeSession {
+  if (session.status !== 'active') return session;
+  const wonByOpponent = live.distanceRemainingM <= 0;
+  return {
+    ...session,
+    opponentName: live.opponentName,
+    opponentKind: 'live_player',
+    opponentLastSyncIso: live.updatedAtIso,
+    opponentRouteLabel: live.routeLabel,
+    opponentDistanceRemainingM: Math.max(0, Math.round(live.distanceRemainingM)),
+    opponentEtaMinutes: Math.max(0, Math.round(live.etaMinutes)),
+    status: wonByOpponent ? 'lost' : session.status,
+    winner: wonByOpponent ? 'opponent' : session.winner,
   };
 }

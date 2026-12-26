@@ -370,14 +370,29 @@ export const InteractiveLagosMapModal: React.FC<InteractiveLagosMapModalProps> =
               </div>
               {roadChallenge ? (
                 <div className="space-y-1 text-[11px]">
-                  <div className="font-semibold text-white">{roadChallenge.title}</div>
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-white">{roadChallenge.title}</span>
+                    <span
+                      className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                        roadChallenge.opponentKind === 'live_player'
+                          ? 'bg-emerald-600/30 text-emerald-300 border border-emerald-500/50'
+                          : 'bg-amber-600/30 text-amber-300 border border-amber-500/50'
+                      }`}
+                    >
+                      {roadChallenge.opponentKind === 'live_player' ? 'LIVE PLAYER' : 'SIMULATED AI'}
+                    </span>
+                  </div>
                   <div className="flex justify-between text-emerald-300">
                     <span>You</span>
-                    <span>{roadChallenge.playerEtaMinutes} min ETA · {roadChallenge.playerDistanceRemainingM}m</span>
+                    <span>
+                      {roadChallenge.playerEtaMinutes} min ETA · {(roadChallenge.playerDistanceRemainingM / 1000).toFixed(1)} km
+                    </span>
                   </div>
                   <div className="flex justify-between text-sky-300">
                     <span>{roadChallenge.opponentName}</span>
-                    <span>{roadChallenge.opponentEtaMinutes} min ETA · {roadChallenge.opponentDistanceRemainingM}m</span>
+                    <span>
+                      {roadChallenge.opponentEtaMinutes} min ETA · {(roadChallenge.opponentDistanceRemainingM / 1000).toFixed(1)} km
+                    </span>
                   </div>
                 </div>
               ) : (

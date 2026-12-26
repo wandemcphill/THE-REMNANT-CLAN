@@ -93,6 +93,8 @@ import {
 } from '../roads/roadGraph';
 import {
   clampVehicleToRoadBoundary,
+  enforceMedianCrossingRule,
+  projectOntoLaneNetwork,
   type RealLaneNetworkData,
   type RealRoadLaneSegment,
 } from '../roads/laneNetwork';
@@ -933,6 +935,7 @@ export class LagosEngineController {
       const data = (await resp.json()) as RealLaneNetworkData;
       if (this.disposed || !Array.isArray(data?.segments)) return;
       this.laneSegments = data.segments;
+      this.trafficSys.attachLaneNetwork(data.segments, data.crossings ?? []);
     } catch {
       // Non-fatal fallback to existing roadGraph
     }
@@ -2041,12 +2044,22 @@ export class LagosEngineController {
           this.physics.wearDelta += swept.hitKind === 'pedestrian' ? 0.5 : Math.min(3.5, swept.impactSpeedMps * 0.25);
         }
 
-        // Enforce real V9 drivable carriageway bounds inside Oshodi playable extract
+        // Enforce real V9 drivable carriageway bounds + divided-highway median rule inside Oshodi playable extract
         if (
           this.laneSegments.length > 0 &&
           Math.abs(this.physics.x) <= 360 &&
           Math.abs(this.physics.z) <= 360
         ) {
+          const prevProj = projectOntoLaneNetwork(prevX, prevZ, this.laneSegments, classDims.width * 0.5);
+          const nextProj = projectOntoLaneNetwork(this.physics.x, this.physics.z, this.laneSegments, classDims.width * 0.5);
+          if (prevProj && nextProj && prevProj.segment.id === nextProj.segment.id && nextProj.segment.hasMedian) {
+            const med = enforceMedianCrossingRule(prevProj.signedOffsetM, nextProj.signedOffsetM, nextProj.segment);
+            if (med.blocked) {
+              this.physics.x = nextProj.closestX + nextProj.rightX * med.offsetM;
+              this.physics.z = nextProj.closestZ + nextProj.rightZ * med.offsetM;
+              this.physics.speedMps *= 0.65;
+            }
+          }
           const clampRes = clampVehicleToRoadBoundary(
             this.physics.x,
             this.physics.z,

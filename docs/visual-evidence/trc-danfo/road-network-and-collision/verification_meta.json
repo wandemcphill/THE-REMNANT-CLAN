@@ -1,0 +1,12 @@
+{
+  "timestamp": "2026-12-26T13:52:45.106Z",
+  "lanesJsonStatus": 200,
+  "lanesMeta": {
+    "version": "v9_full",
+    "segments": 152,
+    "junctions": 69,
+    "crossings": 69
+  },
+  "consoleErrorCount": 0,
+  "consoleErrors": []
+}
