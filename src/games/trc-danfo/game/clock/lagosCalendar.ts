@@ -65,3 +65,62 @@ export function evaluateLagosCalendar(
     suggestedWeather,
   };
 }
+
+export type LagosDayPeriod =
+  | 'dawn'
+  | 'morning_rush'
+  | 'afternoon'
+  | 'evening'
+  | 'night';
+
+export interface LagosDayPeriodInfo {
+  period: LagosDayPeriod;
+  label: string;
+  trafficMultiplier: number;
+  headlightsRecommended: boolean;
+}
+
+export function evaluateLagosDayPeriod(
+  minutesOfDay: number,
+  weather: WeatherType = 'clear',
+): LagosDayPeriodInfo {
+  const hour = (((minutesOfDay % 1440) + 1440) % 1440) / 60;
+  const poorWeather = weather === 'heavy_rain' || weather === 'light_rain';
+
+  if (hour >= 5 && hour < 7) {
+    return { period: 'dawn', label: 'Dawn', trafficMultiplier: 0.78, headlightsRecommended: true };
+  }
+  if (hour >= 7 && hour < 10.5) {
+    return {
+      period: 'morning_rush',
+      label: 'Morning Rush Hour',
+      trafficMultiplier: poorWeather ? 1.38 : 1.24,
+      headlightsRecommended: weather === 'heavy_rain',
+    };
+  }
+  if (hour >= 10.5 && hour < 16.5) {
+    return {
+      period: 'afternoon',
+      label: 'Afternoon',
+      trafficMultiplier: poorWeather ? 1.15 : 0.94,
+      headlightsRecommended: weather === 'heavy_rain',
+    };
+  }
+  if (hour >= 16.5 && hour < 20.5) {
+    return {
+      period: 'evening',
+      label: 'Evening Rush',
+      trafficMultiplier: poorWeather ? 1.42 : 1.28,
+      headlightsRecommended: true,
+    };
+  }
+  return { period: 'night', label: 'Night', trafficMultiplier: 0.56, headlightsRecommended: true };
+}
+
+export function estimateVisibilityMeters(weather: WeatherType, season: LagosSeason): number {
+  if (weather === 'heavy_rain') return 95;
+  if (weather === 'light_rain') return 210;
+  if (season === 'dry' && weather === 'overcast') return 260; // harmattan haze
+  if (weather === 'overcast') return 380;
+  return 620;
+}
