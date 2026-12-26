@@ -4,6 +4,7 @@
  */
 
 import * as THREE from 'three';
+import { makeLagosUrbanGroundTexture } from '../roads/lagosRoadMaterials';
 
 export interface V5MaterialSet {
   asphalt: THREE.MeshStandardMaterial;
@@ -429,8 +430,10 @@ export function createMaterialLibrary(renderer: THREE.WebGLRenderer): MaterialLi
   });
 
   const v5TarmacTex = trackTex(makeTarmacTexture(maxAniso));
-  const v5LateriteTex = trackTex(makeEarthTexture('#7b5237', 0.08, 0.2, maxAniso));
-  const v5UrbanTex = trackTex(makeEarthTexture('#544e47', 0.05, 0.14, maxAniso));
+  const v5LateriteTex = trackTex(
+    makeLagosUrbanGroundTexture(maxAniso) ?? makeEarthTexture('#6b5848', 0.08, 0.2, maxAniso),
+  );
+  const v5UrbanTex = v5LateriteTex;
   const v5GreenTex = trackTex(makeEarthTexture('#2f5d34', 0.06, 0.16, maxAniso));
   const v5SidewalkTex = trackTex(makeEarthTexture('#8c9198', 0.04, 0.1, maxAniso));
   const v5TerminalTex = trackTex(makeTerminalFacadeTexture(maxAniso));

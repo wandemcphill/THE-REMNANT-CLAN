@@ -36,6 +36,12 @@ import {
 } from '../game/vehicles/collisionSystem';
 import { createInitialVehiclePhysics, stepVehiclePhysics } from '../game/vehicles/vehiclePhysics';
 import { computeSyntheticWorldObstacles } from '../game/world/worldBuilder';
+import { createLagosRoadMaterialSet } from '../game/roads/lagosRoadMaterials';
+import {
+  buildLagosRoadNetworkMeshes,
+  classifyRoadSurfaceTier,
+  getMappedRoadElevationAt,
+} from '../game/roads/lagosRoadNetworkMeshBuilder';
 import { VEHICLE_SPECS } from '../game/config/gameData';
 import type { VehicleClassId } from '../types';
 import {
@@ -1183,5 +1189,62 @@ describe('TRC Danfo — Road Lanes, Vehicle Navigation & Collision System (10 Sc
     expect(realHit.collided).toBe(true);
     expect(realHit.hitKind).toBe('vehicle');
     expect(realHit.hitId).toBe('real_overlap_ai');
+  });
+
+  it('Real Lagos Tarmac Road Network: merged meshes match V9 EPSG:32631 geometry, flyover ramps, wet weather & low draw calls', () => {
+    const mats = createLagosRoadMaterialSet(4);
+    const runtime = buildLagosRoadNetworkMeshes(lanesData, mats);
+
+    try {
+      // 1. Every mapped V9 segment is built & differentiated across expressways, urban arterials, and residential/service roads
+      expect(runtime.audit.segmentCount).toBe(lanesData.segmentCount);
+      expect(runtime.audit.expresswaySegments).toBeGreaterThanOrEqual(20);
+      expect(runtime.audit.urbanSegments).toBeGreaterThanOrEqual(35);
+      expect(runtime.audit.residentialSegments).toBeGreaterThanOrEqual(80);
+      expect(classifyRoadSurfaceTier(lanesData.segments.find((s) => s.roadClass === 'motorway')!)).toBe('expressway');
+      expect(classifyRoadSurfaceTier(lanesData.segments.find((s) => s.roadClass === 'secondary')!)).toBe('urban');
+      expect(classifyRoadSurfaceTier(lanesData.segments.find((s) => s.roadClass === 'residential')!)).toBe('residential');
+
+      // 2. Seamless junctions, zebra crossings, flyovers, connected ramps, medians & surface distress
+      expect(runtime.audit.junctionApronCount).toBeGreaterThanOrEqual(50);
+      expect(runtime.audit.zebraCrossingCount).toBeGreaterThanOrEqual(50);
+      expect(runtime.audit.flyoverSegmentCount).toBe(4);
+      expect(runtime.audit.rampSegmentCount).toBeGreaterThanOrEqual(4);
+      expect(runtime.audit.medianSegmentCount).toBeGreaterThanOrEqual(2);
+      expect(runtime.audit.potholeAndPatchCount).toBeGreaterThan(50);
+      expect(runtime.audit.totalRoadSurfaceAreaM2).toBeGreaterThan(100_000);
+
+      // 3. Performance budget: entire 152-segment physical road network merged into <= 20 draw calls (zero shadow casters)
+      expect(runtime.audit.drawCallCount).toBeGreaterThanOrEqual(12);
+      expect(runtime.audit.drawCallCount).toBeLessThanOrEqual(20);
+      runtime.group.traverse((obj) => {
+        if ((obj as THREE.Mesh).isMesh) {
+          expect(obj.castShadow).toBe(false);
+        }
+      });
+
+      // 4. Visual flyover elevation agrees with getMappedRoadElevationAt()
+      const flyoverSeg = lanesData.segments.find((s) => s.id === 'edge_00338')!;
+      const [fx, fz] = flyoverSeg.points[1];
+      expect(getMappedRoadElevationAt(fx, fz, lanesData.segments, true)).toBeCloseTo(6.2, 1);
+      const groundSeg = lanesData.segments.find((s) => s.id === 'edge_01749')!;
+      const [gx, gz] = groundSeg.points[0];
+      expect(getMappedRoadElevationAt(gx, gz, lanesData.segments, false)).toBe(0);
+
+      // 5. Dynamic rainy-season wet asphalt material transition & gutter puddles
+      expect(mats.expresswayAsphalt.roughness).toBeGreaterThan(0.75);
+      expect(runtime.puddlesMesh?.visible).toBe(false);
+      runtime.updateWeather(true, true);
+      expect(mats.expresswayAsphalt.roughness).toBeLessThan(0.2);
+      expect(mats.urbanAsphalt.roughness).toBeLessThan(0.2);
+      expect(mats.junctionAsphalt.roughness).toBeLessThan(0.2);
+      expect(runtime.puddlesMesh?.visible).toBe(true);
+      runtime.updateWeather(false, false);
+      expect(mats.expresswayAsphalt.roughness).toBeGreaterThan(0.75);
+      expect(runtime.puddlesMesh?.visible).toBe(false);
+    } finally {
+      runtime.dispose();
+      mats.dispose();
+    }
   });
 });

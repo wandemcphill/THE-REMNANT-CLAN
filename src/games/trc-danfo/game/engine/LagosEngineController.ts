@@ -102,6 +102,14 @@ import {
   type RealRoadLaneSegment,
 } from '../roads/laneNetwork';
 import {
+  createLagosRoadMaterialSet,
+  type LagosRoadMaterialSet,
+} from '../roads/lagosRoadMaterials';
+import {
+  buildLagosRoadNetworkMeshes,
+  type LagosRoadNetworkRuntime,
+} from '../roads/lagosRoadNetworkMeshBuilder';
+import {
   computeDrivingSafetyControls,
   evaluatePedestrianHazard,
   resolveSweptVehicleCollision,
@@ -236,6 +244,9 @@ export class LagosEngineController {
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
   private mats: MaterialLibrary;
+  private roadMats: LagosRoadMaterialSet;
+  private roadNetworkRuntime: LagosRoadNetworkRuntime | null = null;
+  private weatherOverride: WeatherType | null = null;
   private world: LagosWorldRuntime;
   private oshodiStreamer: OshodiTileStreamer;
   private v5BaseActivated = false;
@@ -445,6 +456,9 @@ export class LagosEngineController {
 
     // 4. Build Shared Materials, Living Lagos World, Traffic/Pedestrians & 3D Billboards
     this.mats = createMaterialLibrary(this.renderer);
+    this.roadMats = createLagosRoadMaterialSet(
+      Math.min(8, this.renderer.capabilities.getMaxAnisotropy()),
+    );
     this.world = buildLagosWorld(this.scene, this.mats, this.isSoftwareGl);
     this.oshodiStreamer = createOshodiTileStreamer(this.scene, this.mats);
     void this.oshodiStreamer.init();
@@ -1057,6 +1071,15 @@ export class LagosEngineController {
       const data = (await resp.json()) as RealLaneNetworkData;
       if (this.disposed || !Array.isArray(data?.segments)) return;
       this.laneSegments = data.segments;
+      // Mount full-width geometry-matched Lagos tarmac, kerbs, drainage, sidewalks, junctions & flyovers
+      if (this.roadNetworkRuntime) {
+        this.scene.remove(this.roadNetworkRuntime.group);
+        this.roadNetworkRuntime.dispose();
+        this.roadNetworkRuntime = null;
+      }
+      this.roadNetworkRuntime = buildLagosRoadNetworkMeshes(data, this.roadMats);
+      this.scene.add(this.roadNetworkRuntime.group);
+      this.oshodiStreamer.setSuppressBaseRoadRibbons(true);
       const rawX = this.physics.x;
       const rawZ = this.physics.z;
       const resolved =
@@ -1960,7 +1983,8 @@ export class LagosEngineController {
     }
 
     // 2. Apply continuous Day -> Twilight -> Night & Weather lighting
-    const lightParams = evaluateWorldLighting(this.worldTimeMinutes, this.extState.weather);
+    const activeWeather = this.weatherOverride ?? this.extState.weather;
+    const lightParams = evaluateWorldLighting(this.worldTimeMinutes, activeWeather);
     this.scene.background = new THREE.Color(lightParams.skyHorizonHex);
     if (this.scene.fog instanceof THREE.FogExp2) {
       this.scene.fog.color.setHex(lightParams.fogColorHex);
@@ -1990,9 +2014,10 @@ export class LagosEngineController {
 
     // 3. Step Player Vehicle or On-Foot Walking
     const loc = findNearestLocation(px, pz);
-    const isHeavyRain = this.extState.weather === 'heavy_rain';
-    const isRaining = isHeavyRain || this.extState.weather === 'light_rain';
+    const isHeavyRain = activeWeather === 'heavy_rain';
+    const isRaining = isHeavyRain || activeWeather === 'light_rain';
     const inFlood = Boolean(loc.nearestEdge.floodProne && isHeavyRain && loc.distanceToEdge < 11);
+    this.roadNetworkRuntime?.updateWeather(isRaining, isHeavyRain);
 
     if (isPlaying && simDt > 0) {
       const throttleKey =
@@ -2197,7 +2222,7 @@ export class LagosEngineController {
           engineHealth: veh.engineHealth,
           tyreHealth: veh.tyreHealth,
           brakeHealth: veh.brakeHealth,
-          weather: this.extState.weather,
+          weather: activeWeather,
           inFloodZone: inFlood,
           potholeDensity: loc.nearestEdge.potholeDensity * edgeDefect.suspensionBounceMultiplier,
           obstacles: this.world.obstacles,
@@ -2754,6 +2779,8 @@ export class LagosEngineController {
             sessionCollisionEvents: this.sessionCollisionEvents.slice(0, 32),
             clearanceTimeline: this.clearanceTimeline.slice(),
             spawnClearanceAtAttachM: this.spawnClearanceAtAttachM,
+            roadNetworkAudit: this.roadNetworkRuntime?.audit ?? null,
+            activeWeather: this.weatherOverride ?? this.extState.weather,
             engineWearPercent: this.extState.activeVehicle
               ? Math.round(Math.max(0, 100 - this.extState.activeVehicle.engineHealth))
               : 0,
@@ -2803,6 +2830,11 @@ export class LagosEngineController {
         };
         win.__danfoPlaceVehicle = (x: number, z: number, heading = 0) => {
           this.placeVehicle(x, z, heading);
+        };
+        win.__danfoSetWeather = (w: WeatherType | null) => {
+          this.weatherOverride = w;
+          if (w === 'light_rain' || w === 'heavy_rain') this.wipersOn = true;
+          else if (w === 'clear') this.wipersOn = false;
         };
         win.__danfoSetMode = (mode: DrivingMode) => {
           this.setDrivingMode(mode);
@@ -2889,7 +2921,7 @@ export class LagosEngineController {
         inFloodZone: inFlood,
         worldTimeLabel: formatWorldClock(this.worldTimeMinutes),
         timePhase: lightParams.timePhase,
-        weather: this.extState.weather,
+        weather: activeWeather,
         floodLevel: inFlood ? 0.85 : isHeavyRain ? 0.4 : 0,
         fuelScarcityActive: this.extState.fuelScarcityActive,
         cameraMode: this.cameraMode,
@@ -3155,6 +3187,12 @@ export class LagosEngineController {
     this.audio.dispose();
     this.billboards.dispose();
     this.trafficSys.dispose();
+    if (this.roadNetworkRuntime) {
+      this.scene.remove(this.roadNetworkRuntime.group);
+      this.roadNetworkRuntime.dispose();
+      this.roadNetworkRuntime = null;
+    }
+    this.roadMats.dispose();
     this.oshodiStreamer.dispose();
     this.world.dispose();
     this.driverRig?.dispose();

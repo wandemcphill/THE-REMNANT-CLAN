@@ -125,6 +125,7 @@ export interface OshodiTileStreamer {
     camera: THREE.Camera;
     quality: 'low' | 'medium' | 'high';
   }) => void;
+  setSuppressBaseRoadRibbons: (suppress: boolean) => void;
   getStats: () => {
     baseLoaded: boolean;
     baseMeshCount: number;
@@ -209,8 +210,8 @@ function resolveV5Material(
     case 'TRC_V9_Lane_Marking': return { mat: v5.laneMarking, uvScale: 0.1 };
     case 'TRC_V9_Sidewalk': return { mat: v5.sidewalk, uvScale: 0.12 };
     case 'TRC_V9_Drainage': return { mat: v5.drainage, uvScale: 0.15 };
-    case 'TRC_V9_Laterite': return { mat: v5.lateriteGround, uvScale: 0.03 };
-    case 'TRC_V9_Compound_Concrete': return { mat: v5.landuseUrban, uvScale: 0.05 };
+    case 'TRC_V9_Laterite': return { mat: v5.lateriteGround, uvScale: 0.015 };
+    case 'TRC_V9_Compound_Concrete': return { mat: v5.landuseUrban, uvScale: 0.015 };
     case 'TRC_V9_Grass': return { mat: v5.landuseGreen, uvScale: 0.04 };
     case 'TRC_V9_Water': return { mat: v5.water, uvScale: 0.05 };
     case 'TRC_V9_Concrete': return { mat: v5.flyoverConcrete, uvScale: 0.08 };
@@ -534,7 +535,24 @@ export function createOshodiTileStreamer(scene: THREE.Scene, mats?: MaterialLibr
   let baseMeshCount = 0;
   let v5Bbox: [number, number, number, number, number, number] | null = null;
   let baseObject: THREE.Object3D | null = null;
+  let suppressBaseRoadRibbons = false;
   let terminalDetails: { dispose: () => void } | null = null;
+
+  const isLegacyBaseRoadRibbon = (name: string): boolean =>
+    name.startsWith('RoadSurface_') ||
+    name === 'TRC_Road_LaneMarkings_v5' ||
+    name === 'TRC_Road_Sidewalks_Curbs_v5' ||
+    name === 'TRC_Road_Drainage_v5' ||
+    name === 'Verified_AtGrade_JunctionSurfaces_v3';
+
+  const applyBaseRoadRibbonSuppression = () => {
+    if (!baseObject) return;
+    baseObject.traverse((obj) => {
+      if (isLegacyBaseRoadRibbon(obj.name || '')) {
+        obj.visible = !suppressBaseRoadRibbons;
+      }
+    });
+  };
   let manifest: StreamingManifest | null = null;
   let navData: V5NavData | null = null;
   let disposed = false;
@@ -585,6 +603,7 @@ export function createOshodiTileStreamer(scene: THREE.Scene, mats?: MaterialLibr
           baseObject = gltf.scene;
           baseObject.name = 'OshodiV5CoreBase';
           applyV5Materials(baseObject);
+          applyBaseRoadRibbonSuppression();
           let meshes = 0;
           baseObject.traverse((o) => {
             if ((o as THREE.Mesh).isMesh) {
@@ -775,6 +794,10 @@ export function createOshodiTileStreamer(scene: THREE.Scene, mats?: MaterialLibr
   return {
     init,
     tick,
+    setSuppressBaseRoadRibbons(suppress: boolean) {
+      suppressBaseRoadRibbons = suppress;
+      applyBaseRoadRibbonSuppression();
+    },
     getStats,
     getNavData: () => navData,
     dispose,

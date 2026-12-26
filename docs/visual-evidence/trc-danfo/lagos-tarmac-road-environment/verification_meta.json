@@ -1,0 +1,120 @@
+{
+  "timestamp": "2026-12-26T21:17:39.323Z",
+  "authenticatedAccount": "danfo_qa_v9@members.theremnantclan.local",
+  "walletBefore": 0,
+  "walletAfter": 0,
+  "walletMutated": false,
+  "lanesJsonStatus": 200,
+  "v9BaseStatus": 200,
+  "consoleErrorCount": 0,
+  "consoleErrors": [],
+  "roadNetworkAudit": {
+    "segmentCount": 152,
+    "expresswaySegments": 23,
+    "urbanSegments": 41,
+    "residentialSegments": 88,
+    "junctionApronCount": 67,
+    "zebraCrossingCount": 69,
+    "flyoverSegmentCount": 4,
+    "rampSegmentCount": 8,
+    "medianSegmentCount": 2,
+    "potholeAndPatchCount": 432,
+    "drawCallCount": 17,
+    "totalTriangles": 63746,
+    "totalRoadSurfaceAreaM2": 138938,
+    "boundsMinX": -888.7,
+    "boundsMaxX": 568.3,
+    "boundsMinZ": -583.3,
+    "boundsMaxZ": 562.7
+  },
+  "captures": {
+    "view1_normal_street": {
+      "pos": [
+        -202.53,
+        0,
+        84.58
+      ],
+      "speedKmh": 25.1,
+      "drawCalls": 686,
+      "triangles": 528357,
+      "weather": "clear"
+    },
+    "view2_wide_expressway": {
+      "pos": [
+        -83.12,
+        0,
+        -113.91
+      ],
+      "speedKmh": 0.3,
+      "drawCalls": 628,
+      "triangles": 435215,
+      "weather": "clear"
+    },
+    "view3_complete_junction": {
+      "pos": [
+        -61.2,
+        0,
+        105.83
+      ],
+      "speedKmh": 0,
+      "drawCalls": 545,
+      "triangles": 509323,
+      "weather": "clear"
+    },
+    "view4_oshodi_market_road": {
+      "pos": [
+        -11.99,
+        0,
+        91.48
+      ],
+      "speedKmh": 24.2,
+      "drawCalls": 353,
+      "triangles": 261845,
+      "weather": "clear"
+    },
+    "view5_flyover_and_ramps": {
+      "pos": [
+        35,
+        0,
+        170
+      ],
+      "speedKmh": 0,
+      "drawCalls": 644,
+      "triangles": 518895,
+      "weather": "clear"
+    },
+    "view6_rainy_wet_asphalt": {
+      "pos": [
+        -70.6,
+        0,
+        -84.3
+      ],
+      "speedKmh": 15.1,
+      "drawCalls": 704,
+      "triangles": 585353,
+      "weather": "heavy_rain"
+    },
+    "view7_aerial_continuous": {
+      "pos": [
+        -70.53,
+        0,
+        -84.1
+      ],
+      "speedKmh": 0,
+      "drawCalls": 766,
+      "triangles": 720087,
+      "weather": "clear"
+    },
+    "view7b_aerial_corridor": {
+      "pos": [
+        -70.53,
+        0,
+        -84.1
+      ],
+      "speedKmh": 0,
+      "drawCalls": 456,
+      "triangles": 606795,
+      "weather": "clear"
+    }
+  }
+}
