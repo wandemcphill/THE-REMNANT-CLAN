@@ -1,22 +1,50 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   clampPedestrianToSidewalk,
   clampVehicleToRoadBoundary,
+  enforceMappedLaneRulesAtPosition,
   enforceMedianCrossingRule,
   enforceRightHandLaneAndDirection,
+  evaluateMappedLanePose,
   findNextConnectedLaneSegment,
   getRightHandLaneOffset,
+  isWithinLaneEnforcementBoundary,
+  OSHODI_LANE_ENFORCEMENT_BOUNDARY_M,
   projectOntoLaneNetwork,
+  resolveMappedJunctionTransition,
   type RealLaneNetworkData,
+  type RealRoadLaneSegment,
 } from '../game/roads/laneNetwork';
-import { computeAlternativeRoutes, computeRoutePlan, getCalibratedEdgeDistanceM, EDGE_MAP } from '../game/roads/roadGraph';
+import {
+  computeAlternativeRoutes,
+  computeRoutePlan,
+  EDGE_MAP,
+  getCalibratedEdgeDistanceM,
+  getEdgeLength,
+  LAGOS_ROAD_DISTANCE_PROVENANCE,
+  LAGOS_ROAD_EDGES,
+} from '../game/roads/roadGraph';
 import { createRoadChallenge, syncLiveOpponentProgress } from '../game/challenge/roadChallengeService';
 import {
+  computeDrivingSafetyControls,
   evaluatePedestrianHazard,
   resolveSweptVehicleCollision,
+  type HumanHazardActor,
 } from '../game/vehicles/collisionSystem';
+import { createInitialVehiclePhysics, stepVehiclePhysics } from '../game/vehicles/vehiclePhysics';
+import { VEHICLE_SPECS } from '../game/config/gameData';
+import type { VehicleClassId } from '../types';
+import {
+  assignAgentToMappedLane,
+  MIN_AI_SPAWN_CLEARANCE_M,
+  PLAYER_SPAWN_POSITION,
+  stepMappedLaneTrafficAgent,
+  type TrafficAgent,
+} from '../game/traffic/trafficAndPedestrians';
+import type { TrafficVehicleKind } from '../game/vehicles/vehicleModelLibrary';
 
 const LANES_PATH = path.resolve(process.cwd(), 'public/assets/world/oshodi_v9/oshodi_v9_lanes.json');
 const lanesData = JSON.parse(fs.readFileSync(LANES_PATH, 'utf8')) as RealLaneNetworkData;
@@ -352,5 +380,618 @@ describe('TRC Danfo — Road Lanes, Vehicle Navigation & Collision System (10 Sc
     expect(danfoMainland?.totalDistanceM).toBeGreaterThanOrEqual(10000);
     expect(kekeMainland?.totalDistanceM).toBeGreaterThanOrEqual(10000);
     expect(getCalibratedEdgeDistanceM(EDGE_MAP.edge_ojota_maryland)).toBe(3200);
+  });
+
+  it('Issue 1: Preserves each AI vehicle actual projected (pointIndex, segmentT) along its road segment', () => {
+    // Pick a multi-point segment well outside the 24m player spawn exclusion zone
+    const multiSeg = lanesData.segments.find(
+      (s) =>
+        !s.isUnderpass &&
+        s.points.length >= 4 &&
+        s.points.every(([px, pz]) => Math.hypot(px - PLAYER_SPAWN_POSITION.x, pz - PLAYER_SPAWN_POSITION.z) > 60),
+    );
+    expect(multiSeg).toBeDefined();
+
+    const targetIdx = Math.min(2, multiSeg!.points.length - 2);
+    const targetT = 0.65;
+    const pA = multiSeg!.points[targetIdx];
+    const pB = multiSeg!.points[targetIdx + 1];
+    const refX = pA[0] + (pB[0] - pA[0]) * targetT;
+    const refZ = pA[1] + (pB[1] - pA[1]) * targetT;
+
+    const assigned = assignAgentToMappedLane({
+      refX,
+      refZ,
+      kind: 'danfo',
+      laneIndex: 0,
+      preferredDirection: 1,
+      segments: lanesData.segments,
+    });
+
+    expect(assigned).not.toBeNull();
+    expect(assigned!.laneSegId).toBe(multiSeg!.id);
+    expect(assigned!.preservedProjection).toBe(true);
+    expect(assigned!.lanePointIdx).toBe(targetIdx);
+    expect(assigned!.laneT).toBeCloseTo(targetT, 2);
+
+    // Final world pose must match the preserved projected polyline pose exactly
+    const expectedPose = evaluateMappedLanePose(
+      multiSeg!,
+      assigned!.lanePointIdx,
+      assigned!.laneT,
+      assigned!.laneDirection,
+      assigned!.laneOffsetM,
+    );
+    expect(assigned!.x).toBeCloseTo(expectedPose.x, 4);
+    expect(assigned!.z).toBeCloseTo(expectedPose.z, 4);
+  });
+
+  it('Issue 2: Enforces >= 24m spawn clearance from ACTUAL final assigned position across all initial vehicle classes', () => {
+    // 2a. Synthetic trap: segment point[0] is 50m away from player spawn (2, 172),
+    //     but its interior passes directly through (2, 172). Clearance MUST inspect the
+    //     actual final assigned position, NOT points[0].
+    const trapSegments: RealRoadLaneSegment[] = [
+      {
+        id: 'trap_passing_spawn',
+        name: 'Trap Corridor',
+        roadClass: 'primary',
+        oneWay: true,
+        laneCount: 2,
+        laneWidthM: 3.5,
+        widthM: 7.0,
+        speedLimitKmh: 50,
+        elevationY: 0,
+        points: [
+          [2, 122], // 50m away at point[0]!
+          [2, 172], // passes directly through player spawn!
+          [2, 222],
+        ],
+      },
+      {
+        id: 'safe_parallel_corridor',
+        name: 'Safe Parallel Road',
+        roadClass: 'primary',
+        oneWay: true,
+        laneCount: 2,
+        laneWidthM: 3.5,
+        widthM: 7.0,
+        speedLimitKmh: 50,
+        elevationY: 0,
+        points: [
+          [34, 122],
+          [34, 172],
+          [34, 222],
+        ],
+      },
+    ];
+
+    const trapAssigned = assignAgentToMappedLane({
+      refX: PLAYER_SPAWN_POSITION.x,
+      refZ: PLAYER_SPAWN_POSITION.z,
+      kind: 'keke',
+      segments: trapSegments,
+      playerSpawn: PLAYER_SPAWN_POSITION,
+      minClearanceM: MIN_AI_SPAWN_CLEARANCE_M,
+    });
+    expect(trapAssigned).not.toBeNull();
+    expect(Math.hypot(trapAssigned!.x - PLAYER_SPAWN_POSITION.x, trapAssigned!.z - PLAYER_SPAWN_POSITION.z)).toBeGreaterThanOrEqual(
+      MIN_AI_SPAWN_CLEARANCE_M,
+    );
+    expect(trapAssigned!.clearanceFromSpawnM).toBeGreaterThanOrEqual(MIN_AI_SPAWN_CLEARANCE_M);
+
+    // 2b. Verify ALL initial AI vehicle classes on the real V9 network (even when seeded near spawn)
+    const allTrafficKinds: TrafficVehicleKind[] = [
+      'danfo',
+      'korope',
+      'keke',
+      'bus',
+      'sedan',
+      'okada',
+      'bicycle',
+      'truck',
+      'suv',
+      'sports',
+    ];
+    const assignedFleet = allTrafficKinds.map((kind, idx) =>
+      assignAgentToMappedLane({
+        refX: PLAYER_SPAWN_POSITION.x + (idx % 3) * 2,
+        refZ: PLAYER_SPAWN_POSITION.z + (idx % 2) * 3,
+        kind,
+        laneIndex: idx % 2,
+        preferredDirection: idx % 2 === 0 ? 1 : -1,
+        segments: lanesData.segments,
+        playerSpawn: PLAYER_SPAWN_POSITION,
+        minClearanceM: MIN_AI_SPAWN_CLEARANCE_M,
+      }),
+    );
+
+    const segById = new Map(lanesData.segments.map((s) => [s.id, s]));
+    assignedFleet.forEach((res, idx) => {
+      const kind = allTrafficKinds[idx];
+      expect(res).not.toBeNull();
+      const actualDist = Math.hypot(
+        res!.x - PLAYER_SPAWN_POSITION.x,
+        res!.z - PLAYER_SPAWN_POSITION.z,
+      );
+      expect(actualDist).toBeGreaterThanOrEqual(MIN_AI_SPAWN_CLEARANCE_M);
+      expect(res!.clearanceFromSpawnM).toBeCloseTo(actualDist, 4);
+      const chosenSeg = segById.get(res!.laneSegId);
+      expect(chosenSeg).toBeDefined();
+      expect(chosenSeg!.isUnderpass).toBeFalsy();
+      if (kind === 'keke' || kind === 'bicycle') {
+        expect(chosenSeg!.roadClass).not.toBe('motorway');
+      }
+    });
+
+    // 2c. Verify ALL 4 player vehicle classes have zero swept collision at spawn against the assigned AI fleet
+    const allPlayerClasses: VehicleClassId[] = [
+      'keke_napep',
+      'white_korope',
+      'yellow_danfo',
+      'lagos_transit',
+    ];
+    const dynamicFleet = assignedFleet.map((res, idx) => ({
+      id: `ai_${allTrafficKinds[idx]}`,
+      x: res!.x,
+      z: res!.z,
+      radius: allTrafficKinds[idx] === 'bus' ? 2.15 : allTrafficKinds[idx] === 'keke' ? 1.15 : 1.55,
+      kind: 'vehicle' as const,
+    }));
+
+    for (const cls of allPlayerClasses) {
+      const dims = VEHICLE_SPECS[cls].dimensions;
+      const sweep = resolveSweptVehicleCollision({
+        fromX: PLAYER_SPAWN_POSITION.x,
+        fromZ: PLAYER_SPAWN_POSITION.z,
+        toX: PLAYER_SPAWN_POSITION.x,
+        toZ: PLAYER_SPAWN_POSITION.z + 2.0,
+        heading: 0,
+        speedMps: 6,
+        halfWidth: dims.width * 0.5,
+        halfLength: dims.length * 0.5,
+        staticBoxes: [],
+        dynamicObs: dynamicFleet,
+      });
+      expect(sweep.collided).toBe(false);
+    }
+  });
+
+  it('Issue 3: Separates mapped-lane AI progress and direction from legacy roadGraph state and junction transitions', () => {
+    const segA: RealRoadLaneSegment = {
+      id: 'mapped_bi_a',
+      name: 'Mapped Street A',
+      roadClass: 'secondary',
+      oneWay: false,
+      laneCount: 2,
+      laneWidthM: 3.5,
+      widthM: 7.0,
+      speedLimitKmh: 50,
+      elevationY: 0,
+      fromNode: 'node_mid',
+      toNode: 'node_east',
+      connectedTo: [],
+      connectedFrom: ['mapped_bi_b'],
+      points: [
+        [0, 0],
+        [10, 0],
+      ],
+    };
+    const segB: RealRoadLaneSegment = {
+      id: 'mapped_bi_b',
+      name: 'Mapped Street B',
+      roadClass: 'secondary',
+      oneWay: false,
+      laneCount: 2,
+      laneWidthM: 3.5,
+      widthM: 7.0,
+      speedLimitKmh: 50,
+      elevationY: 0,
+      fromNode: 'node_south',
+      toNode: 'node_mid',
+      connectedTo: ['mapped_bi_a'],
+      connectedFrom: [],
+      points: [
+        [0, -15],
+        [0, 0],
+      ],
+    };
+    const oneWayTrap: RealRoadLaneSegment = {
+      id: 'mapped_oneway_wrong_end',
+      name: 'One-Way Trap',
+      roadClass: 'primary',
+      oneWay: true,
+      laneCount: 2,
+      laneWidthM: 3.5,
+      widthM: 7.0,
+      speedLimitKmh: 60,
+      elevationY: 0,
+      fromNode: 'node_elsewhere',
+      toNode: 'node_mid',
+      connectedTo: [],
+      connectedFrom: [],
+      points: [
+        [-20, 0],
+        [0, 0],
+      ],
+    };
+    // Put one-way trap FIRST in connectedFrom so resolver must skip entering one-way backwards
+    segA.connectedFrom = ['mapped_oneway_wrong_end', 'mapped_bi_b'];
+    const byId = new Map<string, RealRoadLaneSegment>([
+      [segA.id, segA],
+      [segB.id, segB],
+      [oneWayTrap.id, oneWayTrap],
+    ]);
+
+    const transition = resolveMappedJunctionTransition(segA, byId, -1);
+    expect(transition).not.toBeNull();
+    expect(transition!.segment.id).toBe('mapped_bi_b');
+    expect(transition!.direction).toBe(-1); // enters segB at its toNode ('node_mid') moving toward fromNode
+
+    const initPose = evaluateMappedLanePose(segA, 0, 0.25, -1, getRightHandLaneOffset(segA, -1, 0));
+    const agent: TrafficAgent = {
+      id: 'ai_isolated_test',
+      kind: 'danfo',
+      glbModelId: 'lagos_danfo_bus',
+      mesh: new THREE.Group(),
+      // Deliberately hostile legacy roadGraph values right at edge wrap!
+      edgeIndex: 3,
+      direction: 1, // opposite to laneDirection (-1)
+      t: 0.999,
+      speedMps: 8,
+      maxSpeedMps: 14,
+      laneOffset: 2.8,
+      x: initPose.x,
+      y: initPose.y,
+      z: initPose.z,
+      heading: initPose.heading,
+      isBrokenDown: false,
+      laneSegId: segA.id,
+      lanePointIdx: 0,
+      laneT: 0.25,
+      laneDirection: -1,
+      laneOffsetM: getRightHandLaneOffset(segA, -1, 0),
+      laneSpeedMps: 10,
+    };
+
+    // Step enough ticks to cross the junction from segA into segB
+    for (let step = 0; step < 25; step++) {
+      stepMappedLaneTrafficAgent({
+        agent,
+        laneSegmentsById: byId,
+        dt: 0.05,
+        elapsedSec: step * 0.05,
+        playerX: 500,
+        playerZ: 500,
+        rushHourMultiplier: 1.0,
+        isGreenAtNode: () => true,
+        humanActors: [],
+        allTraffic: [agent],
+      });
+    }
+
+    // Legacy roadGraph state MUST be 100% untouched!
+    expect(agent.edgeIndex).toBe(3);
+    expect(agent.direction).toBe(1);
+    expect(agent.t).toBe(0.999);
+    // Mapped-lane state transitioned cleanly into mapped_bi_b heading South (-Z)
+    expect(agent.laneSegId).toBe('mapped_bi_b');
+    expect(agent.laneDirection).toBe(-1);
+    expect(agent.z).toBeLessThan(0);
+    // Right-hand lane offset for direction -1 is negative relative to segB's +Z tangent
+    expect(agent.laneOffsetM).toBeLessThan(0);
+  });
+
+  it('Issue 4: Integrates actual mustStop braking in BOTH Self-Drive and Auto-Drive for moving pedestrians & other human actors', () => {
+    const scenarios: {
+      label: string;
+      makeActor: () => HumanHazardActor;
+    }[] = [
+      {
+        label: 'stationary waiting passenger',
+        makeActor: () => ({ id: 'pax_wait_1', x: 0.2, z: 11.5, vx: 0, vz: 0, kind: 'passenger' }),
+      },
+      {
+        label: 'moving pedestrian crossing laterally into lane',
+        makeActor: () => ({ id: 'ped_moving_1', x: 2.3, z: 11.8, vx: -1.6, vz: 0, kind: 'passenger' }),
+      },
+      {
+        label: 'moving alighting walker stepping across road',
+        makeActor: () => ({ id: 'alighting_walker_0', x: 1.9, z: 11.6, vx: -1.4, vz: -0.3, kind: 'alighting_walker' }),
+      },
+      {
+        label: 'roadside LASTMA / trader NPC near carriageway',
+        makeActor: () => ({ id: 'roadside_npc_0', x: 0.6, z: 11.2, vx: 0, vz: 0, kind: 'roadside_npc' }),
+      },
+    ];
+
+    for (const mode of ['self', 'auto'] as const) {
+      for (const sc of scenarios) {
+        const actor = sc.makeActor();
+        const dims = VEHICLE_SPECS.yellow_danfo.dimensions;
+        let state = createInitialVehiclePhysics(0, 0, 0);
+        state = { ...state, speedMps: 9.5 }; // ~34 km/h cruising toward +Z
+
+        let mustStopTriggered = false;
+        let minSpeedObserved = state.speedMps;
+        let minSpeedDuringHazard = Infinity;
+        let maxFrontZDuringHazard = -Infinity;
+        let actorZDuringHazard = actor.z;
+
+        for (let tick = 0; tick < 90; tick++) {
+          const dt = 0.04;
+          actor.x += (actor.vx ?? 0) * dt;
+          actor.z += (actor.vz ?? 0) * dt;
+
+          const hazard = evaluatePedestrianHazard({
+            x: state.x,
+            z: state.z,
+            heading: state.heading,
+            speedMps: state.speedMps,
+            vehicleWidthM: dims.width,
+            vehicleLengthM: dims.length,
+            pedestrians: [actor],
+          });
+
+          const controls = computeDrivingSafetyControls({
+            drivingMode: mode,
+            autoDriveActive: true,
+            autoDriveTargetSpeedKmh: 42,
+            speedMps: state.speedMps,
+            // In Self-Drive, player holds full throttle into the hazard; safety stop MUST override
+            playerThrottle: mode === 'self' ? 1.0 : 0,
+            playerBrake: 0,
+            playerSteer: 0,
+            playerHandbrake: false,
+            pedHazard: hazard,
+            edgeClosed: false,
+            redLight: false,
+            vehicleAhead: false,
+            autoSteer: 0,
+            edgeSpeedMultiplier: 1.0,
+          });
+
+          if (controls.mustStopApplied) {
+            mustStopTriggered = true;
+            expect(controls.throttle).toBe(0);
+          }
+
+          state = stepVehiclePhysics({
+            state,
+            input: {
+              throttle: controls.throttle,
+              brake: controls.brake,
+              steer: controls.steer,
+              handbrake: controls.handbrake,
+            },
+            vehicleClass: 'yellow_danfo',
+            engineRunning: true,
+            fuelLiters: 40,
+            engineHealth: 100,
+            tyreHealth: 100,
+            brakeHealth: 100,
+            weather: 'clear',
+            inFloodZone: false,
+            potholeDensity: 0.1,
+            obstacles: [],
+            dt,
+          });
+          minSpeedObserved = Math.min(minSpeedObserved, state.speedMps);
+          if (controls.mustStopApplied) {
+            minSpeedDuringHazard = Math.min(minSpeedDuringHazard, state.speedMps);
+            maxFrontZDuringHazard = Math.max(maxFrontZDuringHazard, state.z + dims.length * 0.5);
+            actorZDuringHazard = actor.z;
+          }
+        }
+
+        expect(mustStopTriggered, `${mode} mode must trigger mustStop for ${sc.label}`).toBe(true);
+        // Vehicle must come to a full stop while the actor is in the braking corridor
+        expect(minSpeedDuringHazard, `${mode} mode stopped cleanly for ${sc.label}`).toBeLessThan(0.15);
+        // Must NEVER shift into reverse while holding a pedestrian stop
+        expect(minSpeedObserved, `${mode} mode must not reverse for ${sc.label}`).toBeGreaterThanOrEqual(-0.01);
+        // Front bumper never crosses past the actor while yielding
+        expect(maxFrontZDuringHazard, `${mode} mode stopped before ${sc.label}`).toBeLessThan(
+          actorZDuringHazard + 0.5,
+        );
+      }
+    }
+  });
+
+  it('Issue 5: Proves calibrated distances genuinely influence selected shortest and fastest paths + provenance audit', () => {
+    // 5a. Real graph proof 1: Maryland -> Oyingbo
+    //     Compressed world length is SHORTER via Ikorodu (277.9 vs 316.5 via Yaba),
+    //     but calibrated realDistanceKm is SHORTER via Yaba (7.9 km vs 9.9 km) and FASTER too.
+    const worldViaIkorodu =
+      getEdgeLength(EDGE_MAP.edge_maryland_ikorodu) + getEdgeLength(EDGE_MAP.edge_ikorodu_oyingbo);
+    const worldViaYaba =
+      getEdgeLength(EDGE_MAP.edge_maryland_yaba_shortcut) + getEdgeLength(EDGE_MAP.edge_yaba_oyingbo);
+    expect(worldViaIkorodu).toBeLessThan(worldViaYaba);
+
+    const calViaIkorodu =
+      getCalibratedEdgeDistanceM(EDGE_MAP.edge_maryland_ikorodu) +
+      getCalibratedEdgeDistanceM(EDGE_MAP.edge_ikorodu_oyingbo);
+    const calViaYaba =
+      getCalibratedEdgeDistanceM(EDGE_MAP.edge_maryland_yaba_shortcut) +
+      getCalibratedEdgeDistanceM(EDGE_MAP.edge_yaba_oyingbo);
+    expect(calViaYaba).toBeLessThan(calViaIkorodu);
+
+    const marylandOyingbo = computeAlternativeRoutes({
+      fromNodeId: 'maryland_jct',
+      toNodeId: 'oyingbo_hub',
+      vehicleClass: 'yellow_danfo',
+      weather: 'clear',
+      rushHourMultiplier: 1.0,
+    });
+    const shortestMO = marylandOyingbo.find((r) => r.preference === 'shortest')!.route;
+    const fastestMO = marylandOyingbo.find((r) => r.preference === 'fastest')!.route;
+    expect(shortestMO.nodeIds).toEqual(['maryland_jct', 'yaba_sabo', 'oyingbo_hub']);
+    expect(shortestMO.totalDistanceM).toBe(calViaYaba);
+    expect(fastestMO.nodeIds).toEqual(['maryland_jct', 'yaba_sabo', 'oyingbo_hub']);
+
+    // 5b. Real graph proof 2: Maryland -> Third Mainland North Ramp (Korope)
+    //     Compressed world length favors Ikorodu (266.8 vs 268.3 via Anthony),
+    //     but calibrated distance favors Anthony (7.5 km vs 8.3 km).
+    const worldTmbIkorodu =
+      getEdgeLength(EDGE_MAP.edge_maryland_ikorodu) + getEdgeLength(EDGE_MAP.edge_ikorodu_tmb);
+    const worldTmbAnthony =
+      getEdgeLength(EDGE_MAP.edge_maryland_anthony) + getEdgeLength(EDGE_MAP.edge_anthony_tmb);
+    expect(worldTmbIkorodu).toBeLessThan(worldTmbAnthony);
+
+    const marylandTmb = computeAlternativeRoutes({
+      fromNodeId: 'maryland_jct',
+      toNodeId: 'tmb_north_approach',
+      vehicleClass: 'white_korope',
+      weather: 'clear',
+      rushHourMultiplier: 1.0,
+    });
+    const shortestTmb = marylandTmb.find((r) => r.preference === 'shortest')!.route;
+    const fastestTmb = marylandTmb.find((r) => r.preference === 'fastest')!.route;
+    expect(shortestTmb.nodeIds).toEqual(['maryland_jct', 'anthony_jct', 'tmb_north_approach']);
+    expect(shortestTmb.totalDistanceM).toBe(7500);
+    expect(fastestTmb.nodeIds).toEqual(['maryland_jct', 'anthony_jct', 'tmb_north_approach']);
+
+    // 5c. Controlled counterfactual A/B test: identical world node coordinates, mutating ONLY realDistanceKm
+    //     proves BOTH `shortest` and `fastest` route selection genuinely follow calibrated distance!
+    const edgesFavoringIkorodu = LAGOS_ROAD_EDGES.map((e) => {
+      if (e.id === 'edge_maryland_yaba_shortcut') return { ...e, realDistanceKm: 12.0 };
+      return e;
+    });
+    const flippedAlts = computeAlternativeRoutes({
+      fromNodeId: 'maryland_jct',
+      toNodeId: 'oyingbo_hub',
+      vehicleClass: 'yellow_danfo',
+      weather: 'clear',
+      rushHourMultiplier: 1.0,
+      edges: edgesFavoringIkorodu,
+    });
+    const flippedShortest = flippedAlts.find((r) => r.preference === 'shortest')!.route;
+    const flippedFastest = flippedAlts.find((r) => r.preference === 'fastest')!.route;
+    const flippedPlan = computeRoutePlan({
+      fromNodeId: 'maryland_jct',
+      toNodeId: 'oyingbo_hub',
+      vehicleClass: 'yellow_danfo',
+      weather: 'clear',
+      rushHourMultiplier: 1.0,
+      edges: edgesFavoringIkorodu,
+    });
+    expect(flippedShortest.nodeIds).toEqual(['maryland_jct', 'ikorodu_central', 'oyingbo_hub']);
+    expect(flippedFastest.nodeIds).toEqual(['maryland_jct', 'ikorodu_central', 'oyingbo_hub']);
+    expect(flippedPlan?.nodeIds).toEqual(['maryland_jct', 'ikorodu_central', 'oyingbo_hub']);
+
+    // 5d. Provenance audit: every macro road edge is explicitly documented as an estimate
+    expect(LAGOS_ROAD_DISTANCE_PROVENANCE.length).toBe(LAGOS_ROAD_EDGES.length);
+    for (const edge of LAGOS_ROAD_EDGES) {
+      const entry = LAGOS_ROAD_DISTANCE_PROVENANCE.find((p) => p.edgeId === edge.id);
+      expect(entry).toBeDefined();
+      expect(entry!.realDistanceKm).toBe(edge.realDistanceKm);
+      expect(entry!.basis).not.toBe('measured_epsg32631_geodata');
+    }
+  });
+
+  it('Issue 6: Verifies the 360-metre Oshodi lane enforcement boundary and smooth edge transitions', () => {
+    expect(OSHODI_LANE_ENFORCEMENT_BOUNDARY_M).toBe(360);
+    expect(isWithinLaneEnforcementBoundary(360, 0)).toBe(true);
+    expect(isWithinLaneEnforcementBoundary(-360, 360)).toBe(true);
+    expect(isWithinLaneEnforcementBoundary(360.01, 0)).toBe(false);
+    expect(isWithinLaneEnforcementBoundary(0, -360.01)).toBe(false);
+
+    // 6a. Real V9 road segment crossing x = +360 (Apapa-Oworonshoki Expressway edge_00007)
+    const crossSeg = lanesData.segments.find((s) => s.id === 'edge_00007');
+    expect(crossSeg).toBeDefined();
+    // Find the polyline sub-segment that crosses x = 360
+    let subA: [number, number] | null = null;
+    let subB: [number, number] | null = null;
+    for (let i = 0; i < crossSeg!.points.length - 1; i++) {
+      const a = crossSeg!.points[i];
+      const b = crossSeg!.points[i + 1];
+      if ((a[0] <= 360 && b[0] > 360) || (a[0] > 360 && b[0] <= 360)) {
+        subA = a;
+        subB = b;
+        break;
+      }
+    }
+    expect(subA).not.toBeNull();
+    expect(subB).not.toBeNull();
+
+    const heading = Math.atan2(subB![0] - subA![0], subB![1] - subA![1]);
+    const pointAtX = (targetX: number) => {
+      const frac = (targetX - subA![0]) / (subB![0] - subA![0]);
+      return { x: targetX, z: subA![1] + (subB![1] - subA![1]) * frac };
+    };
+
+    const insidePt = pointAtX(359.0);
+    const edgePt = pointAtX(360.0);
+    const outsidePt = pointAtX(361.0);
+
+    const resInside = enforceMappedLaneRulesAtPosition({
+      prevX: insidePt.x - 1,
+      prevZ: insidePt.z,
+      x: insidePt.x,
+      z: insidePt.z,
+      heading,
+      vehicleHalfWidthM: 0.975,
+      segments: lanesData.segments,
+    });
+    expect(resInside.enforcementActive).toBe(true);
+    expect(resInside.onRoad).toBe(true);
+    expect(resInside.clamped).toBe(false);
+
+    const resExactEdge = enforceMappedLaneRulesAtPosition({
+      prevX: insidePt.x,
+      prevZ: insidePt.z,
+      x: edgePt.x,
+      z: edgePt.z,
+      heading,
+      vehicleHalfWidthM: 0.975,
+      segments: lanesData.segments,
+    });
+    expect(resExactEdge.enforcementActive).toBe(true);
+    expect(resExactEdge.onRoad).toBe(true);
+    expect(resExactEdge.clamped).toBe(false);
+
+    const resOutside = enforceMappedLaneRulesAtPosition({
+      prevX: edgePt.x,
+      prevZ: edgePt.z,
+      x: outsidePt.x,
+      z: outsidePt.z,
+      heading,
+      vehicleHalfWidthM: 0.975,
+      segments: lanesData.segments,
+    });
+    expect(resOutside.enforcementActive).toBe(false);
+    expect(resOutside.onRoad).toBe(true);
+    expect(resOutside.clamped).toBe(false);
+    // Zero discontinuity across the boundary when driving on-road
+    expect(resOutside.x).toBe(outsidePt.x);
+    expect(resOutside.z).toBe(outsidePt.z);
+
+    // 6b. Off-road behavior across the 360m boundary at (359, -250) (~31m from nearest road):
+    //     enforced inside |x| <= 360, cleanly disengaged just outside at (361, -250)
+    const offRoadInside = enforceMappedLaneRulesAtPosition({
+      prevX: 358,
+      prevZ: -250,
+      x: 359,
+      z: -250,
+      heading: 0,
+      vehicleHalfWidthM: 0.975,
+      segments: lanesData.segments,
+    });
+    expect(offRoadInside.enforcementActive).toBe(true);
+    expect(offRoadInside.clamped).toBe(true);
+    expect(offRoadInside.speedFactor).toBeLessThan(1);
+
+    const offRoadOutside = enforceMappedLaneRulesAtPosition({
+      prevX: 360,
+      prevZ: -250,
+      x: 361,
+      z: -250,
+      heading: 0,
+      vehicleHalfWidthM: 0.975,
+      segments: lanesData.segments,
+    });
+    expect(offRoadOutside.enforcementActive).toBe(false);
+    expect(offRoadOutside.clamped).toBe(false);
+    expect(offRoadOutside.speedFactor).toBe(1);
+    expect(offRoadOutside.x).toBe(361);
+    expect(offRoadOutside.z).toBe(-250);
   });
 });

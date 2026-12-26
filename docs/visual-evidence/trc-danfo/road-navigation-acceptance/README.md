@@ -1,40 +1,86 @@
-# TRC Danfo — Road Navigation Acceptance & Correction
+# TRC Danfo — Final Post-Fix Road Navigation Acceptance
 
 **Branch:** `feat/danfo-playable-release-1`  
-**Base Commit:** `f5ff7154e92fe5c545c4ef89ff0864a37d9bf46c`  
-**Protected World:** `oshodi_core_lagos_world_v9.blend` (unchanged; no V10, no Blender rebuild)
+**Base Commit:** `5202defbe79bbf0a8ada64179e65382d20c6afff`  
+**Protected World Baseline:** `oshodi_core_lagos_world_v9.blend` (unchanged; no V10 created, no Blender rebuild)
 
-## Corrections Applied
+---
 
-1. **Right-Hand Lane & One-Way Travel Direction (`laneNetwork.ts`, `LagosEngineController.ts`)**
-   - Added `enforceRightHandLaneAndDirection()` detecting wrong-way driving on one-way segments (warning + speed cap) and resisting oncoming-lane drift on bidirectional roads while allowing safe lane changes within the player's own right-hand half.
-2. **Nearest-Valid-Lane AI Assignment (`trafficAndPedestrians.ts`)**
-   - `attachLaneNetwork()` now assigns AI vehicles via `projectOntoLaneNetwork()` to the nearest valid mapped lane segment (instead of arbitrary modulo indexing), preserving traffic-light obedience (`isGreenAtNode()`), AI-to-AI safe following distance, AI-to-player following distance, and pedestrian yielding.
-   - **Visual-inspection bug caught & fixed:** added a `>= 24 m` clearance guard around player spawn `(2, 172)` after `contact_sheet.png` caught an AI Keke assigned right beside the player Danfo spawn (which also proved our dynamic swept collision stop & wear logic actually blocked tunneling!).
-3. **Genuine `mustStop` Safe Stop in BOTH Modes (`LagosEngineController.ts`)**
-   - Both **Auto-Drive** and **Self-Drive** now apply `effThrottle = 0; effBrake = 1.0; effHandbrake = true;` whenever `pedHazard.mustStop` triggers ahead of a pedestrian.
-4. **Calibrated Real Distances in Dijkstra Selection (`roadGraph.ts`)**
-   - Added `getCalibratedEdgeDistanceM(edge)` using `realDistanceKm * 1000` directly inside Dijkstra edge weighting for `computeRoutePlan()` and `computeAlternativeRoutes()`, replacing compressed `getEdgeLength(edge)` game-world units.
-   - Source of each edge distance: calibrated Lagos mainland/Island corridor road estimates (OSM/real-world Lagos road lengths): Ojota–Maryland `3.2 km`, Maryland–Fadeyi `4.5 km`, Maryland–Anthony `2.6 km`, Ikorodu Rd–Yaba `3.4 km`, Shomolu backstreet `5.1 km`, Ikorodu Rd–Oyingbo `5.4 km`, Yaba–Oyingbo `2.8 km`, Third Mainland Bridge `11.8 km`, Carter Bridge `5.6 km`, Marina–VI `4.2 km`.
-5. **Honest Road Challenge Multiplayer Status (`roadChallengeService.ts`)**
-   - Explicitly documented that `syncLiveOpponentProgress()` is a future hook **NOT yet connected** to a server-authoritative live multiplayer race server. All active Road Challenge races display the **`SIMULATED AI`** badge.
+## Summary of Post-Fix Corrections (Issues 1–6)
 
-## Automated & Live Verification
+1. **Preserved Actual Projected AI Lane Position (`laneNetwork.ts`, `trafficAndPedestrians.ts`)**
+   - `projectOntoLaneNetwork()` now returns exact `pointIndex` and `segmentT` along the matched polyline sub-segment.
+   - `assignAgentToMappedLane()` preserves each AI vehicle's actual projected `(pointIndex, segmentT)` along its selected road segment instead of resetting every vehicle to point zero (`lanePointIdx = 0`) with arbitrary modulo progress (`(idx * 0.19) % 0.75`).
+   - Initial AI vehicles are placed along their road edges at construction instead of `(0, 0, 0)`, so projection reflects real world road positions.
 
-- **Vitest:** **`47 / 47` passed** (`18/18` in `roadLanesAndCollision.test.ts`).
-- **TypeScript (`npm run lint`):** **`0` errors**.
-- **Production Build (`npm run build`):** **`225 / 225` routes compiled**.
-- **Live Authenticated Edge Run (`http://localhost:3005/danfo`, `1280×720`):**
-  - Reused `danfo_qa_v9@members.theremnantclan.local` (**zero** wallet/balance/ledger mutations).
-  - `/assets/world/oshodi_v9/oshodi_v9_lanes.json`: **HTTP `200`**, **`0` console errors**.
+2. **Spawn Clearance Guaranteed From Actual Final Assigned Position (`>= 24 m`) (`trafficAndPedestrians.ts`, `LagosEngineController.ts`)**
+   - `assignAgentToMappedLane()` evaluates the vehicle's **actual final assigned world pose** via `evaluateMappedLanePose()` (including right-hand lane offset) before checking `Math.hypot(x - spawnX, z - spawnZ) >= 24`, rather than only inspecting `segment.points[0]`.
+   - `ensureSpawnClearance()` also enforces `>= 24 m` clearance whenever `placeVehicle()` or `teleportToNode()` restores or moves the player (e.g. cloud career restore on **Continue Career**).
+   - Automated tests verify both a synthetic interior-crossing trap (where `points[0]` is `50 m` away while the road interior passes through `(2, 172)`) and all initial AI classes (`danfo`, `korope`, `keke`, `bus`, `sedan`, `okada`, `bicycle`, `truck`, `suv`, `sports`) + all 4 player classes (`keke_napep`, `white_korope`, `yellow_danfo`, `lagos_transit`) with swept collision checks.
+
+3. **Separated Mapped-Lane AI Progress & Direction From Legacy `roadGraph` (`laneNetwork.ts`, `trafficAndPedestrians.ts`)**
+   - `TrafficAgent` now maintains isolated mapped-lane fields (`laneSegId`, `lanePointIdx`, `laneT`, `laneDirection`, `laneOffsetM`, `laneSpeedMps`).
+   - Inside `tick()`, mapped-lane vehicles run `stepMappedLaneTrafficAgent()` **first** and immediately `continue`, so legacy `roadGraph` progress (`edgeIndex`, `direction`, `t`, `pickNextEdge()`) never executes, never flips direction, and never interferes with mapped junction transitions.
+   - `resolveMappedJunctionTransition()` respects travel direction (`+1` exits `toNode -> connectedTo`; `-1` exits `fromNode -> connectedFrom`), matches entry endpoint on bidirectional roads, and prevents entering one-way segments backwards.
+   - Both Auto-Drive (`LagosEngineController.ts`) and mapped AI (`stepMappedLaneTrafficAgent()`) now evaluate lateral lane-corridor overlap when checking vehicles ahead, preventing opposite-lane oncoming traffic from deadlocking each other while maintaining safe same-lane following distances.
+
+4. **Actual `mustStop` Braking Integration in BOTH Driving Modes + Moving Pedestrians & Other Human Actors (`collisionSystem.ts`, `trafficAndPedestrians.ts`, `LagosEngineController.ts`)**
+   - `getActiveHumanActors()` exposes all non-seated bus-stop passengers (with walking velocity when `walking_to_door`), moving alighting/charter `transientWalkers` (`vx`, `vz`), and `roadsideNpcs` (Agbero / LASTMA officials); `LagosEngineController` also appends nearby workshop mechanics and Ojota market traders.
+   - `evaluatePedestrianHazard()` projects moving actors over short look-ahead horizons (`0s .. 1.05s`) so pedestrians walking laterally into the carriageway trigger `mustSlow` / `mustStop` before contact.
+   - `computeDrivingSafetyControls()` integrates `mustStop` identically across **Auto-Drive** and **Self-Drive** (overriding full throttle, braking to `0 m/s`, and transitioning to handbrake-only hold below `1.2 m/s` so `stepVehiclePhysics()` never shifts into reverse).
+   - Multi-tick physics integration tests verify full stops without reversing in both driving modes for stationary passengers, laterally crossing pedestrians, oblique alighting walkers, and roadside NPCs.
+
+5. **Calibrated Route-Selection Proof & Measured vs Estimated Distance Provenance (`roadGraph.ts`)**
+   - Automated tests prove that calibrated `realDistanceKm` genuinely governs both **shortest** and **fastest** Dijkstra paths:
+     - On `maryland_jct → oyingbo_hub`, compressed world units are shorter via Ikorodu (`277.9` vs `316.5` via Yaba), whereas calibrated distances (`7.9 km` via Shomolu/Yaba vs `9.9 km` via Ikorodu) select `maryland_jct → yaba_sabo → oyingbo_hub` for both `shortest` and `fastest`.
+     - On `maryland_jct → tmb_north_approach` (Korope), compressed world units favor Ikorodu (`266.8` vs `268.3` via Anthony), whereas calibrated distances (`7.5 km` vs `8.3 km`) select `maryland_jct → anthony_jct → tmb_north_approach`.
+     - A controlled A/B counterfactual test keeping identical world node coordinates and mutating only `realDistanceKm` flips `shortest`, `fastest`, and `computeRoutePlan()` simultaneously.
+
+   **Distance Provenance (Measured vs Estimates):**
+
+   | Dataset / Scope | Basis | Details |
+   |---|---|---|
+   | **Oshodi V9 Local Road & Lane Network** (`public/assets/world/oshodi_v9/oshodi_v9_lanes.json`, 152 segments, 69 junctions/crossings) | **Measured (`EPSG:32631` geodata)** | Exported directly from `oshodi_core_road_graph_v3.json` in metric UTM Zone 31N local coordinates (origin `[538848.912, 724818.808]`). Polyline segment lengths, carriageway widths (`widthM`), lane counts, and projected offsets are directly measured from the geospatial graph. |
+   | **Third Mainland Bridge macro edges** (`edge_tmb_north_mid` 5.9 km + `edge_tmb_mid_south` 5.9 km = `11.8 km`) | **Published bridge length split estimate** | Total `11.8 km` matches the published civil bridge span, evenly split across two graph corridor edges (`LAGOS_ROAD_DISTANCE_PROVENANCE`). |
+   | **Remaining 14 macro Lagos corridor edges** (`LAGOS_ROAD_EDGES` in `roadGraph.ts`: Ojota `3.2 km`, Anthony `2.6 km`, Maryland–Fadeyi `4.5 km`, Herbert Macaulay `3.4 km`, Shomolu `5.1 km`, Jibowu–Oyingbo `5.4 km`, Murtala Muhammed `2.8 km`, Oworonshoki `4.9 km`, Adekunle `3.8 km`, Carter corridor `2.8 + 2.8 = 5.6 km`, Marina Ring `3.1 km`, Ahmadu Bello `3.8 km`, Broad St–VI `4.2 km`) | **Calibrated corridor estimates** | Representative urban driving corridor estimates (not measured from a full city-wide `EPSG:32631` polyline export; e.g. Carter Bridge's `5.6 km` models the full Oyingbo–Iddo–Idumota–Marina corridor rather than the ~1.5 km bridge deck alone). |
+
+6. **360-Metre Enforcement Boundary Documentation & Edge-Transition Tests (`laneNetwork.ts`, `LagosEngineController.ts`)**
+   - `OSHODI_LANE_ENFORCEMENT_BOUNDARY_M = 360` defines the active local square `|x| <= 360 && |z| <= 360` (centered on the Oshodi V9 `EPSG:32631` extract).
+   - **Inside `±360 m`:** `enforceMappedLaneRulesAtPosition()` enforces divided-highway median rules, carriageway boundary clamping, and Nigeria right-hand / one-way rules against the 152 measured V9 segments (36 of which cross the `±360 m` edge, including `Apapa-Oworonshoki Expressway` at `x = ±360` and `Agege Motor Road` at `z = ±360`).
+   - **Outside `±360 m`:** mapped Oshodi lane clamping disengages cleanly (`enforcementActive: false`, `speedFactor: 1`, zero coordinate snap-back) so macro Lagos corridors (e.g. Marina/CMS & Victoria Island at `z = 355..435`, within `vehiclePhysics.ts` world bounds `x ∈ [-210, 235], z ∈ [-245, 485]`) remain seamlessly traversable.
+   - Automated tests validate `359.0 → 360.0 → 361.0` transitions both on-road (`edge_00007`, continuous zero-jump transition) and off-road (`(359, -250)` clamped inside vs `(361, -250)` cleanly disengaged outside).
+
+---
+
+## Mandatory Final Verification Results (All Run After Final Code Edits)
+
+| Check | Result |
+|---|---|
+| **Full Repository Vitest Suite (`npm test`)** | **`272 passed \| 1 skipped (273 files)`**, **`1845 passed \| 15 skipped (1860 tests)`** (`0` failures; `trc-danfo`: **`53 / 53`** passed, `roadLanesAndCollision.test.ts`: **`24 / 24`** passed) |
+| **TypeScript (`npm run lint` / `tsc --noEmit`)** | **`0` errors** |
+| **Fresh Production Build (`npm run build`)** | **`225 / 225` routes compiled**, TypeScript verified cleanly |
+| **Authenticated Live Game (`http://localhost:3005/danfo`)** | Reused `danfo_qa_v9@members.theremnantclan.local` via SSR session cookie; `GET /api/danfo/wallet` before = `0`, after = `0` (**`walletMutated: false`**, zero financial/ledger mutations) |
+| **V9 Assets & Runtime Console** | `oshodi_v9_lanes.json`: **HTTP `200`** (`152` segments), `oshodi_core_base_v9.glb`: **HTTP `200`**, **`0` console errors** |
+
+---
+
+## Post-Fix Gameplay Movement & Spawn Clearance Evidence
+
+Measured on Microsoft Edge (`1280×720`, real hardware WebGL) against the fresh production build (`verification_meta.json`):
+
+| Vehicle | Spawn AI Clearance at Attach | Sequential Speed (`t=0s → t=3.5s → t=7.0s`) | Continuous Displacement | Engine Wear Delta | Driving Collisions |
+|---|---:|---|---:|---:|---:|
+| **Yellow Danfo** | **`25.65 m`** (`>= 24 m`) | `21.5 → 21.5 → 37.8 km/h` (`GEAR 1 → 2 → 3`, oncoming Danfo passes cleanly in left lane) | **`61.64 m`** | **`+0%`** (`36% → 36%`; `engineHealth 64.24 → 64.12` normal distance wear) | **`0`** |
+| **Keke Napep** | **`38.23 m`** (`>= 24 m`) | `5.7 → 22.1 km/h` (reaching `32 km/h · GEAR 2` in aerial view) | **`7.89 m`** (in 3.5s window) | **`+0%`** (`36% → 36%`; `engineHealth 64.24 → 64.23` normal distance wear) | **`0` driving hits** |
+
+*(Note on QA account baseline wear: `danfo_qa_v9@members.theremnantclan.local` began this run with `36%` pre-existing saved wear from the pre-fix `5202defb` session and was intentionally NOT modified or repaired to keep zero financial/DB mutations; both vehicles showed `0%` HUD wear increase during continuous post-fix driving. During the Keke tab restore at saved Ojota coordinate `(40.81, -185.43)`, 8 zero-impact idle obstacle ticks registered while stationary at `0 km/h` with `0` damage before driving, followed by `0` hits during continuous movement.)*
+
+---
 
 ## Evidence Files
 
-- `contact_sheet.png` — Sequential moving gameplay (`Danfo t=0s/3.5s/7.0s`, `Keke t=0s/3.5s`, aerial Oshodi AI lanes)
-- `before_after_routing.png` — Side-by-side BEFORE (`1 min · 0.5 km`) vs AFTER (`14 min · 8.3 km` calibrated + `SIMULATED AI` badge)
-- `01_danfo_moving_t0.png` .. `07_aerial_oshodi_ai_lanes.png` — Raw full-resolution frames
-
-## Honest Remaining Notes
-
-- In the sequential capture *prior* to the `>= 24 m` AI spawn clearance fix, an AI Keke overlapped the player's `(2, 172)` spawn and triggered a real dynamic collision stop (`6 KM/H → 0 KM/H`, Engine Wear `0% → 22%`). That spawn-overlap bug is fixed in this commit; re-capturing with a fresh `next build` after the clearance fix can be done in the next smoke run if needed.
-- Live multiplayer Road Challenge rooms and external live Lagos traffic API keys (`TOMTOM_API_KEY` / `NEXT_PUBLIC_MAPBOX_TOKEN`) remain unconfigured and honestly labeled **`SIMULATED AI`** / **`SIMULATED TRAFFIC`**.
+- `contact_sheet.png` — Final post-fix 3×2 contact sheet (Yellow Danfo `t=0s / 3.5s / 7.0s` including live oncoming pass, Keke Napep `t=0s / 3.5s`, unobstructed aerial Oshodi V9 AI lanes)
+- `before_after_spawn_and_movement.png` — Side-by-side **BEFORE** (`5202defb`: AI Keke overlapping spawn, stuck `0 km/h`, wear `0% → 22%`) vs **AFTER** (post-fix fresh build: `25.65 m` spawn clearance, `37.8 km/h`, `+0%` wear delta, `0` hits)
+- `before_after_routing.png` — Side-by-side **BEFORE** (`1 min · 0.5 km`) vs **AFTER** (`14 min · 8.3 km` calibrated + `SIMULATED AI` badge)
+- `01_danfo_moving_t0.png` .. `07_aerial_oshodi_ai_lanes.png` — Raw full-resolution `1280×720` post-fix frames
+- `verification_meta.json` — Raw telemetry, wallet-immutability proof, spawn clearances, speeds, displacements, and console error counts

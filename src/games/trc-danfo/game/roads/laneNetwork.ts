@@ -67,8 +67,12 @@ export interface RealLaneNetworkData {
   sidewalkZones?: RealSidewalkZone[];
 }
 
+export const OSHODI_LANE_ENFORCEMENT_BOUNDARY_M = 360;
+
 export interface NearestRoadProjection {
   segment: RealRoadLaneSegment;
+  pointIndex: number;
+  segmentT: number;
   closestX: number;
   closestZ: number;
   distanceM: number;
@@ -78,6 +82,54 @@ export interface NearestRoadProjection {
   rightZ: number;
   signedOffsetM: number; // + = right side of tangent (Nigeria drive side)
   insideRoad: boolean;
+}
+
+export interface MappedLanePose {
+  x: number;
+  y: number;
+  z: number;
+  heading: number;
+  tangentX: number;
+  tangentZ: number;
+  rightX: number;
+  rightZ: number;
+  subSegmentLengthM: number;
+}
+
+export interface MappedJunctionTransition {
+  segment: RealRoadLaneSegment;
+  direction: 1 | -1;
+  pointIndex: number;
+  segmentT: number;
+}
+
+export interface MappedLaneEnforcementResult {
+  x: number;
+  z: number;
+  speedFactor: number;
+  enforcementActive: boolean;
+  onRoad: boolean;
+  clamped: boolean;
+  medianBlocked: boolean;
+  wrongWay: boolean;
+  oncomingDrift: boolean;
+  laneIndex: number;
+}
+
+/**
+ * Returns whether local world coordinates (x, z) fall inside the current
+ * 360-metre Oshodi V9 mapped-lane enforcement boundary.
+ * Inside |x| <= 360 and |z| <= 360, player vehicles are constrained to the
+ * measured EPSG:32631 V9 carriageway, median, and right-hand/one-way rules.
+ * Outside this square, mapped Oshodi enforcement disengages smoothly so
+ * macro Lagos corridors (e.g. Marina / VI at z = 355..435) remain traversable.
+ */
+export function isWithinLaneEnforcementBoundary(
+  x: number,
+  z: number,
+  boundaryM = OSHODI_LANE_ENFORCEMENT_BOUNDARY_M,
+): boolean {
+  return Math.abs(x) <= boundaryM && Math.abs(z) <= boundaryM;
 }
 
 /** Projects point (x, z) onto the nearest real mapped road polyline. */
@@ -120,6 +172,8 @@ export function projectOntoLaneNetwork(
         const maxAllowed = Math.max(1.2, seg.widthM * 0.5 - vehicleHalfWidthM * 0.55);
         best = {
           segment: seg,
+          pointIndex: i,
+          segmentT: t,
           closestX: cx,
           closestZ: cz,
           distanceM: Math.sqrt(dSq),
@@ -152,6 +206,119 @@ export function getRightHandLaneOffset(
 }
 
 /**
+ * Evaluates a vehicle's world pose along a mapped lane polyline at (pointIndex, segmentT)
+ * with explicit travel direction (+1 forward along polyline, -1 reverse) and right-hand lane offset.
+ */
+export function evaluateMappedLanePose(
+  segment: RealRoadLaneSegment,
+  pointIndex: number,
+  segmentT: number,
+  direction: 1 | -1,
+  laneOffset: number,
+): MappedLanePose {
+  const maxIdx = Math.max(0, segment.points.length - 2);
+  const clampedIdx = Math.max(0, Math.min(maxIdx, pointIndex));
+  const clampedT = Math.max(0, Math.min(1, segmentT));
+  const pA = segment.points[clampedIdx];
+  const pB = segment.points[Math.min(clampedIdx + 1, segment.points.length - 1)];
+  const dx = pB[0] - pA[0];
+  const dz = pB[1] - pA[1];
+  const subLen = Math.max(0.5, Math.hypot(dx, dz));
+  const tx = dx / subLen;
+  const tz = dz / subLen;
+  // Right-hand perpendicular to polyline forward tangent (+Z forward -> -X right)
+  const rx = -tz;
+  const rz = tx;
+  const cx = pA[0] + dx * clampedT;
+  const cz = pA[1] + dz * clampedT;
+  return {
+    x: cx + rx * laneOffset,
+    y: segment.elevationY || 0,
+    z: cz + rz * laneOffset,
+    heading: Math.atan2(dx * direction, dz * direction),
+    tangentX: tx,
+    tangentZ: tz,
+    rightX: rx,
+    rightZ: rz,
+    subSegmentLengthM: subLen,
+  };
+}
+
+/**
+ * Resolves a legal mapped-lane junction transition at the end of `current`
+ * (exit end = toNode for direction +1, fromNode for direction -1).
+ * Prevents entering one-way segments backwards and matches the entry endpoint
+ * and travel direction on bidirectional segments.
+ */
+export function resolveMappedJunctionTransition(
+  current: RealRoadLaneSegment,
+  segmentsById: Map<string, RealRoadLaneSegment>,
+  direction: 1 | -1,
+  options?: { disallowMotorway?: boolean },
+): MappedJunctionTransition | null {
+  const candidates = direction === 1 ? current.connectedTo : current.connectedFrom;
+  if (!candidates || candidates.length === 0) return null;
+  const arrivedNode = direction === 1 ? current.toNode : current.fromNode;
+  const exitPt = direction === 1 ? current.points[current.points.length - 1] : current.points[0];
+
+  for (const id of candidates) {
+    const next = segmentsById.get(id);
+    if (!next || next.points.length < 2 || next.isUnderpass) continue;
+    if (options?.disallowMotorway && next.roadClass === 'motorway') continue;
+
+    if (next.oneWay) {
+      // One-way segments may only be entered at their fromNode / start endpoint
+      if (arrivedNode && next.fromNode && next.fromNode !== arrivedNode) {
+        continue;
+      }
+      return {
+        segment: next,
+        direction: 1,
+        pointIndex: 0,
+        segmentT: 0,
+      };
+    }
+
+    if (arrivedNode && next.fromNode === arrivedNode) {
+      return {
+        segment: next,
+        direction: 1,
+        pointIndex: 0,
+        segmentT: 0,
+      };
+    }
+    if (arrivedNode && next.toNode === arrivedNode) {
+      return {
+        segment: next,
+        direction: -1,
+        pointIndex: Math.max(0, next.points.length - 2),
+        segmentT: 1,
+      };
+    }
+
+    // Fallback when node IDs are omitted: enter from the nearer endpoint
+    const dStart = Math.hypot(next.points[0][0] - exitPt[0], next.points[0][1] - exitPt[1]);
+    const lastPt = next.points[next.points.length - 1];
+    const dEnd = Math.hypot(lastPt[0] - exitPt[0], lastPt[1] - exitPt[1]);
+    if (dEnd < dStart) {
+      return {
+        segment: next,
+        direction: -1,
+        pointIndex: Math.max(0, next.points.length - 2),
+        segmentT: 1,
+      };
+    }
+    return {
+      segment: next,
+      direction: 1,
+      pointIndex: 0,
+      segmentT: 0,
+    };
+  }
+  return null;
+}
+
+/**
  * Finds the next connected lane segment at a junction for continuous turn navigation
  * (used by both Auto-Drive and AI traffic).
  */
@@ -160,13 +327,7 @@ export function findNextConnectedLaneSegment(
   segmentsById: Map<string, RealRoadLaneSegment>,
   direction: 1 | -1,
 ): RealRoadLaneSegment | null {
-  const candidates = direction === 1 ? current.connectedTo : current.connectedFrom;
-  if (!candidates || candidates.length === 0) return null;
-  for (const id of candidates) {
-    const next = segmentsById.get(id);
-    if (next && next.points.length >= 2) return next;
-  }
-  return null;
+  return resolveMappedJunctionTransition(current, segmentsById, direction)?.segment ?? null;
 }
 
 /**
@@ -293,6 +454,106 @@ export function enforceRightHandLaneAndDirection(params: {
     oncomingDrift: false,
     laneIndex,
     speedFactor: 1,
+  };
+}
+
+/**
+ * Applies the full V9 mapped-lane enforcement stack (median crossing, carriageway clamp,
+ * and right-hand / one-way rules) strictly inside the 360 m Oshodi enforcement boundary.
+ * Outside |x| <= boundaryM && |z| <= boundaryM, enforcement disengages cleanly without
+ * modifying position or speed so transitions across the edge are continuous.
+ */
+export function enforceMappedLaneRulesAtPosition(params: {
+  prevX: number;
+  prevZ: number;
+  x: number;
+  z: number;
+  heading: number;
+  vehicleHalfWidthM: number;
+  segments: readonly RealRoadLaneSegment[];
+  boundaryM?: number;
+}): MappedLaneEnforcementResult {
+  const {
+    prevX,
+    prevZ,
+    heading,
+    vehicleHalfWidthM,
+    segments,
+    boundaryM = OSHODI_LANE_ENFORCEMENT_BOUNDARY_M,
+  } = params;
+  let x = params.x;
+  let z = params.z;
+
+  if (segments.length === 0 || !isWithinLaneEnforcementBoundary(x, z, boundaryM)) {
+    return {
+      x,
+      z,
+      speedFactor: 1,
+      enforcementActive: false,
+      onRoad: true,
+      clamped: false,
+      medianBlocked: false,
+      wrongWay: false,
+      oncomingDrift: false,
+      laneIndex: 0,
+    };
+  }
+
+  let speedFactor = 1;
+  let medianBlocked = false;
+
+  const prevProj = projectOntoLaneNetwork(prevX, prevZ, segments, vehicleHalfWidthM);
+  const nextProj = projectOntoLaneNetwork(x, z, segments, vehicleHalfWidthM);
+  if (
+    prevProj &&
+    nextProj &&
+    prevProj.segment.id === nextProj.segment.id &&
+    nextProj.segment.hasMedian
+  ) {
+    const med = enforceMedianCrossingRule(
+      prevProj.signedOffsetM,
+      nextProj.signedOffsetM,
+      nextProj.segment,
+    );
+    if (med.blocked) {
+      x = nextProj.closestX + nextProj.rightX * med.offsetM;
+      z = nextProj.closestZ + nextProj.rightZ * med.offsetM;
+      speedFactor *= 0.65;
+      medianBlocked = true;
+    }
+  }
+
+  const clampRes = clampVehicleToRoadBoundary(x, z, vehicleHalfWidthM, segments);
+  if (clampRes.clamped) {
+    x = clampRes.x;
+    z = clampRes.z;
+    speedFactor *= clampRes.speedFactor;
+  }
+
+  const laneRule = enforceRightHandLaneAndDirection({
+    x,
+    z,
+    heading,
+    vehicleHalfWidthM,
+    segments,
+  });
+  if (laneRule.wrongWay || laneRule.oncomingDrift) {
+    x = laneRule.x;
+    z = laneRule.z;
+    speedFactor *= laneRule.speedFactor;
+  }
+
+  return {
+    x,
+    z,
+    speedFactor,
+    enforcementActive: true,
+    onRoad: clampRes.onRoad,
+    clamped: clampRes.clamped,
+    medianBlocked,
+    wrongWay: laneRule.wrongWay,
+    oncomingDrift: laneRule.oncomingDrift,
+    laneIndex: laneRule.laneIndex,
   };
 }
 

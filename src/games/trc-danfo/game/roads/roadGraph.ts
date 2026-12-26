@@ -561,6 +561,46 @@ export function kekeBridgeEscapePoint(x: number, z: number): { x: number; z: num
   return { x: target.x, z: target.z };
 }
 
+export type DistanceMeasurementBasis =
+  | 'measured_epsg32631_geodata'
+  | 'published_bridge_length_split_estimate'
+  | 'calibrated_corridor_estimate';
+
+export interface RoadDistanceProvenanceEntry {
+  edgeId: string;
+  streetName: string;
+  realDistanceKm: number;
+  basis: DistanceMeasurementBasis;
+  notes: string;
+}
+
+/**
+ * Explicit distance provenance for every macro corridor in `LAGOS_ROAD_EDGES`.
+ * - Local Oshodi road/lane geometry (`public/assets/world/oshodi_v9/oshodi_v9_lanes.json`)
+ *   is directly measured in metric EPSG:32631 coordinates from `oshodi_core_road_graph_v3.json`.
+ * - Macro city-wide corridors in `LAGOS_ROAD_EDGES` below remain calibrated corridor estimates
+ *   (with Third Mainland Bridge's 11.8 km total matching the published civil bridge span, split
+ *   5.9 km + 5.9 km across its two graph segments).
+ */
+export const LAGOS_ROAD_DISTANCE_PROVENANCE: readonly RoadDistanceProvenanceEntry[] = [
+  { edgeId: 'edge_ojota_maryland', streetName: 'Ikorodu Road (Ojota–Maryland)', realDistanceKm: 3.2, basis: 'calibrated_corridor_estimate', notes: 'Calibrated urban driving corridor estimate along Ikorodu Rd.' },
+  { edgeId: 'edge_maryland_anthony', streetName: 'Anthony Link Road', realDistanceKm: 2.6, basis: 'calibrated_corridor_estimate', notes: 'Calibrated urban driving corridor estimate between Maryland and Anthony.' },
+  { edgeId: 'edge_maryland_ikorodu', streetName: 'Ikorodu Road Express', realDistanceKm: 4.5, basis: 'calibrated_corridor_estimate', notes: 'Calibrated corridor estimate Maryland to Fadeyi.' },
+  { edgeId: 'edge_ikorodu_yaba', streetName: 'Herbert Macaulay Way', realDistanceKm: 3.4, basis: 'calibrated_corridor_estimate', notes: 'Calibrated corridor estimate Fadeyi to Yaba/Sabo.' },
+  { edgeId: 'edge_maryland_yaba_shortcut', streetName: 'Shomolu–Yaba Backstreet', realDistanceKm: 5.1, basis: 'calibrated_corridor_estimate', notes: 'Calibrated inner-street corridor estimate via Shomolu.' },
+  { edgeId: 'edge_ikorodu_oyingbo', streetName: 'Jibowu–Oyingbo Corridor', realDistanceKm: 5.4, basis: 'calibrated_corridor_estimate', notes: 'Calibrated corridor estimate Fadeyi/Jibowu to Oyingbo.' },
+  { edgeId: 'edge_yaba_oyingbo', streetName: 'Murtala Muhammed Way', realDistanceKm: 2.8, basis: 'calibrated_corridor_estimate', notes: 'Calibrated corridor estimate Yaba/Sabo to Oyingbo.' },
+  { edgeId: 'edge_anthony_tmb', streetName: 'Oworonshoki Expressway', realDistanceKm: 4.9, basis: 'calibrated_corridor_estimate', notes: 'Calibrated expressway corridor estimate Anthony to TMB north ramp.' },
+  { edgeId: 'edge_ikorodu_tmb', streetName: 'Adekunle Connector', realDistanceKm: 3.8, basis: 'calibrated_corridor_estimate', notes: 'Calibrated connector estimate Ikorodu Rd to TMB ramp.' },
+  { edgeId: 'edge_tmb_north_mid', streetName: 'Third Mainland Bridge (North Span)', realDistanceKm: 5.9, basis: 'published_bridge_length_split_estimate', notes: 'Half of published ~11.8 km Third Mainland Bridge span.' },
+  { edgeId: 'edge_tmb_mid_south', streetName: 'Third Mainland Bridge (Lagoon Span)', realDistanceKm: 5.9, basis: 'published_bridge_length_split_estimate', notes: 'Half of published ~11.8 km Third Mainland Bridge span.' },
+  { edgeId: 'edge_oyingbo_carter', streetName: 'Carter Bridge (Iddo Approach)', realDistanceKm: 2.8, basis: 'calibrated_corridor_estimate', notes: 'Urban corridor estimate (Oyingbo–Iddo–approach; exceeds ~1.5 km bridge deck alone).' },
+  { edgeId: 'edge_carter_marina', streetName: 'Carter Bridge (Idumota–Marina)', realDistanceKm: 2.8, basis: 'calibrated_corridor_estimate', notes: 'Urban corridor estimate (bridge exit–Idumota–Marina CMS).' },
+  { edgeId: 'edge_marina_adeniji', streetName: 'Marina Ring Road (Island Restricted)', realDistanceKm: 3.1, basis: 'calibrated_corridor_estimate', notes: 'Calibrated Lagos Island ring corridor estimate.' },
+  { edgeId: 'edge_adeniji_vi', streetName: 'Ahmadu Bello Way (Island Restricted)', realDistanceKm: 3.8, basis: 'calibrated_corridor_estimate', notes: 'Calibrated Adeniji Adele to Victoria Island corridor estimate.' },
+  { edgeId: 'edge_marina_vi', streetName: 'Broad Street – Victoria Island Causeway', realDistanceKm: 4.2, basis: 'calibrated_corridor_estimate', notes: 'Calibrated Marina CMS to Victoria Island corridor estimate.' },
+];
+
 /** Returns calibrated real Lagos road length in meters (never compressed world units). */
 export function getCalibratedEdgeDistanceM(edge: RoadEdge): number {
   return edge.realDistanceKm ? Math.round(edge.realDistanceKm * 1000) : Math.round(getEdgeLength(edge) * 26);
@@ -593,8 +633,17 @@ export function computeRoutePlan(params: {
   weather: WeatherType;
   rushHourMultiplier: number;
   avoidCongestion?: boolean;
+  edges?: readonly RoadEdge[];
 }): RoutePlan | null {
-  const { fromNodeId, toNodeId, vehicleClass, weather, rushHourMultiplier, avoidCongestion } = params;
+  const {
+    fromNodeId,
+    toNodeId,
+    vehicleClass,
+    weather,
+    rushHourMultiplier,
+    avoidCongestion,
+    edges = LAGOS_ROAD_EDGES,
+  } = params;
   if (!NODE_MAP[fromNodeId] || !NODE_MAP[toNodeId]) return null;
 
   const isFlooding = weather === 'heavy_rain';
@@ -622,7 +671,7 @@ export function computeRoutePlan(params: {
     unvisited.delete(curr);
     if (curr === toNodeId) break;
 
-    for (const edge of LAGOS_ROAD_EDGES) {
+    for (const edge of edges) {
       let nextId: string | null = null;
       if (edge.from === curr) nextId = edge.to;
       else if (edge.bidirectional && edge.to === curr) nextId = edge.from;
@@ -662,12 +711,11 @@ export function computeRoutePlan(params: {
     nodeIds.unshift(cursor);
     const p: { nodeId: string; edge: RoadEdge } | null | undefined = prev[cursor];
     if (!p) break;
-    const lengthM = getEdgeLength(p.edge);
     const congestion = Math.min(0.95, p.edge.baseTraffic * rushHourMultiplier);
     const flooded = Boolean(p.edge.floodProne && isFlooding);
     const restricted = isEdgeRestrictedForVehicle(p.edge, vehicleClass);
     const speedMps = (p.edge.speedLimitKmh / 3.6) * (1 - congestion * 0.55) * (flooded ? 0.55 : 1);
-    const realM = p.edge.realDistanceKm ? Math.round(p.edge.realDistanceKm * 1000) : Math.round(lengthM * 26);
+    const realM = getCalibratedEdgeDistanceM(p.edge);
     steps.unshift({
       edgeId: p.edge.id,
       fromNodeId: p.nodeId,
@@ -752,6 +800,7 @@ export function computeAlternativeRoutes(params: {
   rushHourMultiplier: number;
   trafficSegments?: Record<string, TrafficSegmentStatus>;
   roadConditions?: RoadConditionDefect[];
+  edges?: readonly RoadEdge[];
 }): { preference: RoutePreference; label: string; route: RoutePlan }[] {
   const {
     fromNodeId,
@@ -761,6 +810,7 @@ export function computeAlternativeRoutes(params: {
     rushHourMultiplier,
     trafficSegments,
     roadConditions,
+    edges = LAGOS_ROAD_EDGES,
   } = params;
   if (!NODE_MAP[fromNodeId] || !NODE_MAP[toNodeId]) return [];
 
@@ -789,7 +839,7 @@ export function computeAlternativeRoutes(params: {
       unvisited.delete(curr);
       if (curr === toNodeId) break;
 
-      for (const edge of LAGOS_ROAD_EDGES) {
+      for (const edge of edges) {
         let nextId: string | null = null;
         if (edge.from === curr) nextId = edge.to;
         else if (edge.bidirectional && edge.to === curr) nextId = edge.from;
@@ -839,14 +889,13 @@ export function computeAlternativeRoutes(params: {
       nodeIds.unshift(cursor);
       const p: { nodeId: string; edge: RoadEdge } | null | undefined = prev[cursor];
       if (!p) break;
-      const lengthM = getEdgeLength(p.edge);
       const seg = trafficSegments?.[p.edge.id];
       const congestion = seg
         ? seg.congestion
         : Math.min(0.95, p.edge.baseTraffic * rushHourMultiplier);
       const flooded = Boolean(p.edge.floodProne && isFlooding);
       const speedMps = (p.edge.speedLimitKmh / 3.6) * (1 - congestion * 0.55) * (flooded ? 0.55 : 1);
-      const realM = p.edge.realDistanceKm ? Math.round(p.edge.realDistanceKm * 1000) : Math.round(lengthM * 26);
+      const realM = getCalibratedEdgeDistanceM(p.edge);
       steps.unshift({
         edgeId: p.edge.id,
         fromNodeId: p.nodeId,

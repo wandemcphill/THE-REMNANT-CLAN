@@ -1,6 +1,135 @@
 {
-  "timestamp": "2026-12-26T14:10:42.342Z",
+  "timestamp": "2026-12-26T19:20:31.265Z",
+  "authenticatedAccount": "danfo_qa_v9@members.theremnantclan.local",
+  "walletBefore": 0,
+  "walletAfter": 0,
+  "walletMutated": false,
   "lanesJsonStatus": 200,
+  "v9BaseStatus": 200,
   "consoleErrorCount": 0,
-  "consoleErrors": []
+  "consoleErrors": [],
+  "danfo": {
+    "spawnPos": [
+      88.62,
+      0,
+      -65.34
+    ],
+    "spawnClearanceAtAttachM": 25.65,
+    "spawnMinAiDistanceM": 25.65,
+    "t0Pos": [
+      90.71,
+      0,
+      -59.97
+    ],
+    "t1Pos": [
+      99.42,
+      0,
+      -37.66
+    ],
+    "t2Pos": [
+      113.11,
+      0,
+      -2.54
+    ],
+    "t0SpeedKmh": 21.5,
+    "t1SpeedKmh": 21.5,
+    "t2SpeedKmh": 37.8,
+    "displacementM": 61.64,
+    "engineWearPctStart": 36,
+    "engineWearPctEnd": 36,
+    "engineWearDeltaPct": 0,
+    "engineHealthStart": 64.24,
+    "engineHealthEnd": 64.12,
+    "sessionCollisionCount": 0,
+    "aiTrafficSampleAtSpawn": [
+      {
+        "id": "ai_veh_0",
+        "kind": "keke",
+        "x": 78.3,
+        "z": -91.9,
+        "laneSegId": "edge_01749",
+        "lanePointIdx": 0,
+        "laneT": 0.536,
+        "laneDirection": 1
+      },
+      {
+        "id": "ai_veh_1",
+        "kind": "korope",
+        "x": 45.7,
+        "z": -183.6,
+        "laneSegId": "edge_01749",
+        "lanePointIdx": 0,
+        "laneT": 0.133,
+        "laneDirection": -1
+      },
+      {
+        "id": "ai_veh_2",
+        "kind": "danfo",
+        "x": -32.6,
+        "z": -24.4,
+        "laneSegId": "edge_00776",
+        "lanePointIdx": 2,
+        "laneT": 0.82,
+        "laneDirection": 1
+      },
+      {
+        "id": "ai_veh_3",
+        "kind": "bus",
+        "x": -18,
+        "z": 1.6,
+        "laneSegId": "edge_00776",
+        "lanePointIdx": 2,
+        "laneT": 0.654,
+        "laneDirection": 1
+      },
+      {
+        "id": "ai_veh_4",
+        "kind": "sedan",
+        "x": -159.6,
+        "z": 167.2,
+        "laneSegId": "edge_00963",
+        "lanePointIdx": 3,
+        "laneT": 0.596,
+        "laneDirection": 1
+      },
+      {
+        "id": "ai_veh_5",
+        "kind": "keke",
+        "x": -62.1,
+        "z": 88.3,
+        "laneSegId": "edge_00016",
+        "lanePointIdx": 3,
+        "laneT": 0.066,
+        "laneDirection": -1
+      }
+    ]
+  },
+  "keke": {
+    "spawnPos": [
+      40.81,
+      0,
+      -185.43
+    ],
+    "spawnClearanceAtAttachM": 38.23,
+    "spawnMinAiDistanceM": 14.76,
+    "t0Pos": [
+      41.11,
+      0,
+      -184.61
+    ],
+    "t1Pos": [
+      44.05,
+      0,
+      -177.29
+    ],
+    "t0SpeedKmh": 5.7,
+    "t1SpeedKmh": 22.1,
+    "displacementM": 7.89,
+    "engineWearPctStart": 36,
+    "engineWearPctEnd": 36,
+    "engineWearDeltaPct": 0,
+    "engineHealthStart": 64.24,
+    "engineHealthEnd": 64.23,
+    "sessionCollisionCount": 8
+  }
 }

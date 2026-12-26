@@ -151,9 +151,28 @@ export function resolveSweptVehicleCollision(params: {
   return { x: toX, z: toZ, collided: false, hitKind: 'none', hitId: null, impactSpeedMps: 0 };
 }
 
+export interface HumanHazardActor {
+  id: string;
+  x: number;
+  z: number;
+  vx?: number;
+  vz?: number;
+  kind?: 'passenger' | 'alighting_walker' | 'roadside_npc' | 'mechanic' | 'trader';
+}
+
+export interface DrivingSafetyControlResult {
+  throttle: number;
+  brake: number;
+  steer: number;
+  handbrake: boolean;
+  mustStopApplied: boolean;
+  stoppedReason: string | null;
+}
+
 /**
- * Scans forward swept braking corridor for pedestrians entering the road.
- * Triggers automatic slow-down or safe emergency stop before contact.
+ * Scans forward swept braking corridor for stationary and moving pedestrians / human actors.
+ * Projects moving actors across short prediction horizons (0s..1.05s) so a pedestrian
+ * walking into the lane triggers automatic slow-down or emergency stop before contact.
  */
 export function evaluatePedestrianHazard(params: {
   x: number;
@@ -162,7 +181,7 @@ export function evaluatePedestrianHazard(params: {
   speedMps: number;
   vehicleWidthM: number;
   vehicleLengthM: number;
-  pedestrians: readonly { id: string; x: number; z: number }[];
+  pedestrians: readonly HumanHazardActor[];
 }): PedestrianHazardResult {
   const { x, z, heading, speedMps, vehicleWidthM, vehicleLengthM, pedestrians } = params;
   const fwdX = Math.sin(heading);
@@ -171,19 +190,30 @@ export function evaluatePedestrianHazard(params: {
   const rightZ = fwdX;
   const halfCorridor = vehicleWidthM * 0.5 + 0.9;
   const lookAhead = Math.max(9, Math.abs(speedMps) * 1.45 + vehicleLengthM * 0.5);
+  const horizons = [0, 0.35, 0.7, 1.05];
 
   let nearest = Infinity;
   let hitId: string | null = null;
   for (let i = 0; i < pedestrians.length; i++) {
     const p = pedestrians[i];
-    const dx = p.x - x;
-    const dz = p.z - z;
-    const along = dx * fwdX + dz * fwdZ;
-    if (along < 0 || along > lookAhead) continue;
-    const lateral = Math.abs(dx * rightX + dz * rightZ);
-    if (lateral <= halfCorridor && along < nearest) {
-      nearest = along;
-      hitId = p.id;
+    const vx = p.vx ?? 0;
+    const vz = p.vz ?? 0;
+    const isMoving = Math.abs(vx) > 0.05 || Math.abs(vz) > 0.05;
+    const sampleCount = isMoving ? horizons.length : 1;
+
+    for (let h = 0; h < sampleCount; h++) {
+      const t = horizons[h];
+      const px = p.x + vx * t;
+      const pz = p.z + vz * t;
+      const dx = px - x;
+      const dz = pz - z;
+      const along = dx * fwdX + dz * fwdZ;
+      if (along < 0 || along > lookAhead) continue;
+      const lateral = Math.abs(dx * rightX + dz * rightZ);
+      if (lateral <= halfCorridor && along < nearest) {
+        nearest = along;
+        hitId = p.id;
+      }
     }
   }
 
@@ -195,5 +225,147 @@ export function evaluatePedestrianHazard(params: {
     mustSlow: nearest <= lookAhead,
     nearestDistanceM: Number(nearest.toFixed(1)),
     pedestrianId: hitId,
+  };
+}
+
+/**
+ * Integrates driving mode (Auto-Drive vs Self-Drive) with mandatory `mustStop`
+ * pedestrian emergency braking.
+ * - When `pedHazard.mustStop` is true in EITHER mode, throttle is forced to 0,
+ *   maximum braking + handbrake are applied while moving (> 0.6 m/s), and
+ *   handbrake-hold (brake = 0, handbrake = true) holds 0 m/s once stopped
+ *   so `stepVehiclePhysics` never shifts into reverse.
+ */
+export function computeDrivingSafetyControls(params: {
+  drivingMode: 'self' | 'auto';
+  autoDriveActive: boolean;
+  autoDriveTargetSpeedKmh: number;
+  speedMps: number;
+  playerThrottle: number;
+  playerBrake: number;
+  playerSteer: number;
+  playerHandbrake: boolean;
+  pedHazard: PedestrianHazardResult;
+  edgeClosed: boolean;
+  redLight: boolean;
+  redLightNodeName?: string;
+  vehicleAhead: boolean;
+  autoSteer: number;
+  edgeSpeedMultiplier: number;
+}): DrivingSafetyControlResult {
+  const {
+    drivingMode,
+    autoDriveActive,
+    autoDriveTargetSpeedKmh,
+    speedMps,
+    playerThrottle,
+    playerBrake,
+    playerSteer,
+    playerHandbrake,
+    pedHazard,
+    edgeClosed,
+    redLight,
+    redLightNodeName,
+    vehicleAhead,
+    autoSteer,
+    edgeSpeedMultiplier,
+  } = params;
+
+  // Above 1.2 m/s, apply full service brake + handbrake; below 1.2 m/s, use handbrake-only
+  // so `stepVehiclePhysics` clamps cleanly to 0 m/s without overshooting or engaging reverse.
+  const stopWithoutReverse = (): { brake: number; handbrake: boolean } =>
+    speedMps > 1.2 ? { brake: 1.0, handbrake: true } : { brake: 0, handbrake: true };
+
+  if (drivingMode === 'auto') {
+    if (!autoDriveActive) {
+      const hold = stopWithoutReverse();
+      return {
+        throttle: 0,
+        brake: hold.brake,
+        steer: 0,
+        handbrake: hold.handbrake,
+        mustStopApplied: false,
+        stoppedReason: 'STOPPED — Click DRIVE to resume',
+      };
+    }
+    if (edgeClosed) {
+      const hold = stopWithoutReverse();
+      return {
+        throttle: 0,
+        brake: hold.brake,
+        steer: 0,
+        handbrake: hold.handbrake,
+        mustStopApplied: false,
+        stoppedReason: 'Flood closure ahead — replan route',
+      };
+    }
+    if (pedHazard.mustStop) {
+      const hold = stopWithoutReverse();
+      return {
+        throttle: 0,
+        brake: hold.brake,
+        steer: 0,
+        handbrake: hold.handbrake,
+        mustStopApplied: true,
+        stoppedReason: `Yielding — pedestrian ${pedHazard.nearestDistanceM}m ahead`,
+      };
+    }
+    if (redLight) {
+      const hold = stopWithoutReverse();
+      return {
+        throttle: 0,
+        brake: hold.brake,
+        steer: 0,
+        handbrake: hold.handbrake,
+        mustStopApplied: false,
+        stoppedReason: `Red light at ${redLightNodeName ?? 'junction'}`,
+      };
+    }
+    if (vehicleAhead) {
+      const hold = speedMps > 0.6 ? { brake: 0.85, handbrake: false } : { brake: 0, handbrake: true };
+      return {
+        throttle: 0,
+        brake: hold.brake,
+        steer: 0,
+        handbrake: hold.handbrake,
+        mustStopApplied: false,
+        stoppedReason: 'Braking safely for traffic ahead',
+      };
+    }
+
+    const pedSlowFactor = pedHazard.mustSlow ? 0.52 : 1;
+    const speedCapKmh =
+      autoDriveTargetSpeedKmh * Math.max(0.35, edgeSpeedMultiplier) * pedSlowFactor;
+    const currKmh = Math.abs(speedMps) * 3.6;
+    return {
+      throttle: currKmh < speedCapKmh - 2 ? 0.72 : 0,
+      brake: currKmh > speedCapKmh + 3 ? 0.55 : 0,
+      steer: autoSteer,
+      handbrake: false,
+      mustStopApplied: false,
+      stoppedReason: null,
+    };
+  }
+
+  // Self-Drive mode: full player control, EXCEPT `pedHazard.mustStop` enforces safe braking
+  if (pedHazard.mustStop) {
+    const hold = stopWithoutReverse();
+    return {
+      throttle: 0,
+      brake: hold.brake,
+      steer: playerSteer,
+      handbrake: hold.handbrake,
+      mustStopApplied: true,
+      stoppedReason: `EMERGENCY STOP — pedestrian ${pedHazard.nearestDistanceM}m ahead`,
+    };
+  }
+
+  return {
+    throttle: playerThrottle,
+    brake: playerBrake,
+    steer: playerSteer,
+    handbrake: playerHandbrake,
+    mustStopApplied: false,
+    stoppedReason: null,
   };
 }

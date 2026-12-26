@@ -43,12 +43,14 @@ import {
 } from '../roads/roadGraph';
 import {
   clampPedestrianToSidewalk,
-  findNextConnectedLaneSegment,
+  evaluateMappedLanePose,
   getRightHandLaneOffset,
   projectOntoLaneNetwork,
+  resolveMappedJunctionTransition,
   type RealPedestrianCrossing,
   type RealRoadLaneSegment,
 } from '../roads/laneNetwork';
+import type { HumanHazardActor } from '../vehicles/collisionSystem';
 import { createTrafficVehicleMesh } from '../vehicles/vehicleFactory';
 import {
   upgradeTrafficMeshWithGlb,
@@ -56,14 +58,18 @@ import {
   type TrafficVehicleKind,
 } from '../vehicles/vehicleModelLibrary';
 
+export const PLAYER_SPAWN_POSITION = { x: 2, z: 172 } as const;
+export const MIN_AI_SPAWN_CLEARANCE_M = 24;
+
 export interface TrafficAgent {
   id: string;
   kind: TrafficVehicleKind;
   glbModelId: string;
   mesh: THREE.Group;
+  // Legacy macro roadGraph state (used ONLY when no V9 lane network is attached)
   edgeIndex: number;
   direction: 1 | -1;
-  t: number; // 0..1 along edge
+  t: number; // 0..1 along legacy roadGraph edge
   speedMps: number;
   maxSpeedMps: number;
   laneOffset: number;
@@ -72,9 +78,331 @@ export interface TrafficAgent {
   z: number;
   heading: number;
   isBrokenDown: boolean;
+  // Dedicated V9 mapped-lane state (completely isolated from legacy roadGraph)
   laneSegId?: string;
   lanePointIdx?: number;
   laneT?: number;
+  laneDirection?: 1 | -1;
+  laneOffsetM?: number;
+  laneSpeedMps?: number;
+}
+
+export interface MappedLaneAssignmentResult {
+  laneSegId: string;
+  lanePointIdx: number;
+  laneT: number;
+  laneDirection: 1 | -1;
+  laneOffsetM: number;
+  x: number;
+  y: number;
+  z: number;
+  heading: number;
+  clearanceFromSpawnM: number;
+  preservedProjection: boolean;
+}
+
+/**
+ * Assigns an AI vehicle to a valid mapped V9 lane segment while:
+ * 1. Preserving the vehicle's actual projected `(pointIndex, segmentT)` along the selected
+ *    road segment (never resetting every vehicle to point zero with arbitrary progress).
+ * 2. Computing spawn clearance from the vehicle's ACTUAL FINAL assigned world position
+ *    (including right-hand lane offset) and guaranteeing `>= minClearanceM` (default 24 m)
+ *    from `playerSpawn`.
+ */
+export function assignAgentToMappedLane(params: {
+  refX: number;
+  refZ: number;
+  kind: TrafficVehicleKind;
+  laneIndex?: number;
+  preferredDirection?: 1 | -1;
+  segments: readonly RealRoadLaneSegment[];
+  playerSpawn?: { x: number; z: number };
+  minClearanceM?: number;
+}): MappedLaneAssignmentResult | null {
+  const {
+    refX,
+    refZ,
+    kind,
+    laneIndex = 0,
+    preferredDirection = 1,
+    segments,
+    playerSpawn = PLAYER_SPAWN_POSITION,
+    minClearanceM = MIN_AI_SPAWN_CLEARANCE_M,
+  } = params;
+
+  const baseSegments = segments.filter((s) => s.points.length >= 2 && !s.isUnderpass);
+  if (baseSegments.length === 0) return null;
+
+  const disallowMotorway = kind === 'keke' || kind === 'bicycle';
+  const eligible = baseSegments.filter((s) => !(disallowMotorway && s.roadClass === 'motorway'));
+  const pool = eligible.length > 0 ? eligible : baseSegments;
+
+  const buildAssignment = (
+    seg: RealRoadLaneSegment,
+    pointIndex: number,
+    segmentT: number,
+    preservedProjection: boolean,
+  ): MappedLaneAssignmentResult => {
+    const laneDirection: 1 | -1 = seg.oneWay ? 1 : preferredDirection;
+    const laneOffsetM = getRightHandLaneOffset(seg, laneDirection, laneIndex);
+    const pose = evaluateMappedLanePose(seg, pointIndex, segmentT, laneDirection, laneOffsetM);
+    const y = seg.elevationY || getRoadElevationAt(pose.x, pose.z);
+    const clearanceFromSpawnM = Math.hypot(pose.x - playerSpawn.x, pose.z - playerSpawn.z);
+    return {
+      laneSegId: seg.id,
+      lanePointIdx: pointIndex,
+      laneT: segmentT,
+      laneDirection,
+      laneOffsetM,
+      x: pose.x,
+      y,
+      z: pose.z,
+      heading: pose.heading,
+      clearanceFromSpawnM,
+      preservedProjection,
+    };
+  };
+
+  // 1. Project directly onto the nearest eligible lane segment and preserve exact (pointIndex, segmentT)
+  const primaryProj = projectOntoLaneNetwork(refX, refZ, pool, 1.0);
+  if (primaryProj) {
+    const primary = buildAssignment(
+      primaryProj.segment,
+      primaryProj.pointIndex,
+      primaryProj.segmentT,
+      true,
+    );
+    if (primary.clearanceFromSpawnM >= minClearanceM) {
+      return primary;
+    }
+  }
+
+  // 2. If the primary final assigned position was within minClearanceM of playerSpawn,
+  //    select the nearest eligible segment whose projected final assigned position is >= minClearanceM
+  let bestClear: { assignment: MappedLaneAssignmentResult; refDist: number } | null = null;
+  for (let i = 0; i < pool.length; i++) {
+    const seg = pool[i];
+    const proj = projectOntoLaneNetwork(refX, refZ, [seg], 1.0);
+    if (!proj) continue;
+    const candidate = buildAssignment(seg, proj.pointIndex, proj.segmentT, true);
+    if (candidate.clearanceFromSpawnM < minClearanceM) continue;
+    if (!bestClear || proj.distanceM < bestClear.refDist) {
+      bestClear = { assignment: candidate, refDist: proj.distanceM };
+    }
+  }
+  if (bestClear) return bestClear.assignment;
+
+  // 3. Fallback scan along sub-segments when refX/refZ is inside the spawn exclusion disc
+  //    and every single-segment projection fell inside minClearanceM
+  let bestSample: { assignment: MappedLaneAssignmentResult; refDist: number } | null = null;
+  const sampleTs = [0, 0.25, 0.5, 0.75, 1];
+  for (let i = 0; i < pool.length; i++) {
+    const seg = pool[i];
+    for (let ptIdx = 0; ptIdx < seg.points.length - 1; ptIdx++) {
+      for (let ti = 0; ti < sampleTs.length; ti++) {
+        const candidate = buildAssignment(seg, ptIdx, sampleTs[ti], false);
+        if (candidate.clearanceFromSpawnM < minClearanceM) continue;
+        const d = Math.hypot(candidate.x - refX, candidate.z - refZ);
+        if (!bestSample || d < bestSample.refDist) {
+          bestSample = { assignment: candidate, refDist: d };
+        }
+      }
+    }
+  }
+  if (bestSample) return bestSample.assignment;
+
+  // Only reached on degenerate test networks with zero points >= minClearanceM anywhere
+  return primaryProj
+    ? buildAssignment(primaryProj.segment, primaryProj.pointIndex, primaryProj.segmentT, true)
+    : buildAssignment(pool[0], 0, 0, false);
+}
+
+/**
+ * Steps a single mapped-lane AI vehicle strictly using its isolated mapped-lane state
+ * (`laneSegId`, `lanePointIdx`, `laneT`, `laneDirection`, `laneOffsetM`, `laneSpeedMps`).
+ * Never reads or mutates legacy `roadGraph` fields (`edgeIndex`, `direction`, `t`).
+ */
+export function stepMappedLaneTrafficAgent(params: {
+  agent: TrafficAgent;
+  laneSegmentsById: Map<string, RealRoadLaneSegment>;
+  dt: number;
+  elapsedSec: number;
+  playerX: number;
+  playerZ: number;
+  rushHourMultiplier: number;
+  isGreenAtNode: (nodeId: string, elapsedSec: number) => boolean;
+  humanActors: readonly HumanHazardActor[];
+  allTraffic: readonly TrafficAgent[];
+}): boolean {
+  const {
+    agent,
+    laneSegmentsById,
+    dt,
+    elapsedSec,
+    playerX,
+    playerZ,
+    rushHourMultiplier,
+    isGreenAtNode,
+    humanActors,
+    allTraffic,
+  } = params;
+
+  if (!agent.laneSegId || !laneSegmentsById.has(agent.laneSegId)) return false;
+
+  let seg = laneSegmentsById.get(agent.laneSegId)!;
+  let laneDirection: 1 | -1 = seg.oneWay ? 1 : (agent.laneDirection ?? 1);
+  let laneOffsetM =
+    agent.laneOffsetM ?? getRightHandLaneOffset(seg, laneDirection, 0);
+  let ptIdx = Math.max(0, Math.min(seg.points.length - 2, agent.lanePointIdx ?? 0));
+  let ptT = Math.max(0, Math.min(1, agent.laneT ?? 0));
+
+  const currPose = evaluateMappedLanePose(seg, ptIdx, ptT, laneDirection, laneOffsetM);
+  const sLen = currPose.subSegmentLengthM;
+
+  let targetSpeed = agent.isBrokenDown
+    ? 0
+    : agent.maxSpeedMps * Math.max(0.35, 0.72 + (1 - rushHourMultiplier) * 0.25);
+
+  // 1. Traffic-light obedience on mapped lane segments
+  if (targetSpeed > 0) {
+    for (const node of LAGOS_ROAD_NODES) {
+      if (!node.hasTrafficLight) continue;
+      const dLight = Math.hypot(node.x - agent.x, node.z - agent.z);
+      if (dLight < 18 && !isGreenAtNode(node.id, elapsedSec)) {
+        const lFwd =
+          Math.sin(agent.heading) * (node.x - agent.x) +
+          Math.cos(agent.heading) * (node.z - agent.z);
+        if (lFwd > 0) {
+          targetSpeed = 0;
+          break;
+        }
+      }
+    }
+  }
+
+  // 2. Pedestrian & human actor yielding (passengers, alighting walkers, roadside NPCs)
+  if (targetSpeed > 0) {
+    for (let h = 0; h < humanActors.length; h++) {
+      const actor = humanActors[h];
+      if (Math.hypot(actor.x - agent.x, actor.z - agent.z) < 8.5) {
+        targetSpeed = 0;
+        break;
+      }
+    }
+  }
+
+  // 3. AI-to-AI safe following distance (same lane corridor only; never deadlock on opposite-lane traffic)
+  const aFwdX = Math.sin(agent.heading);
+  const aFwdZ = Math.cos(agent.heading);
+  const aRightX = -aFwdZ;
+  const aRightZ = aFwdX;
+  if (targetSpeed > 0) {
+    for (let j = 0; j < allTraffic.length; j++) {
+      const other = allTraffic[j];
+      if (other.id === agent.id) continue;
+      const odx = other.x - agent.x;
+      const odz = other.z - agent.z;
+      const od = Math.hypot(odx, odz);
+      if (od < 9.5) {
+        const oFwd = aFwdX * odx + aFwdZ * odz;
+        const oLat = Math.abs(aRightX * odx + aRightZ * odz);
+        if (oFwd > 2.2 && oLat < 2.2) {
+          const otherSpeed = other.laneSpeedMps ?? other.speedMps;
+          targetSpeed = Math.min(targetSpeed, otherSpeed * 0.85);
+          if (od < 6.2) targetSpeed = 0;
+          break;
+        }
+      }
+    }
+  }
+
+  // 4. Safe following distance behind player (same lane corridor only; oncoming player passes cleanly)
+  if (targetSpeed > 0) {
+    const pdx = playerX - agent.x;
+    const pdz = playerZ - agent.z;
+    const playerDist = Math.hypot(pdx, pdz);
+    if (playerDist < 10.5) {
+      const pFwd = aFwdX * pdx + aFwdZ * pdz;
+      const pLat = Math.abs(aRightX * pdx + aRightZ * pdz);
+      if (pFwd > 2.0 && pLat < 2.2) targetSpeed = 0;
+    }
+  }
+
+  const prevSpeed = agent.laneSpeedMps ?? agent.speedMps;
+  const nextSpeed = prevSpeed + (targetSpeed - prevSpeed) * Math.min(1, 3.2 * dt);
+  agent.laneSpeedMps = nextSpeed;
+  agent.speedMps = nextSpeed;
+
+  const deltaT = (nextSpeed * dt) / sLen;
+  const disallowMotorway = agent.kind === 'keke' || agent.kind === 'bicycle';
+
+  if (laneDirection === 1) {
+    ptT += deltaT;
+    if (ptT >= 1) {
+      ptT = 0;
+      ptIdx += 1;
+      if (ptIdx >= seg.points.length - 1) {
+        const transition = resolveMappedJunctionTransition(seg, laneSegmentsById, 1, {
+          disallowMotorway,
+        });
+        if (transition) {
+          seg = transition.segment;
+          agent.laneSegId = seg.id;
+          laneDirection = transition.direction;
+          ptIdx = transition.pointIndex;
+          ptT = transition.segmentT;
+          laneOffsetM = getRightHandLaneOffset(seg, laneDirection, 0);
+        } else if (!seg.oneWay) {
+          laneDirection = -1;
+          ptIdx = Math.max(0, seg.points.length - 2);
+          ptT = 1;
+          laneOffsetM = getRightHandLaneOffset(seg, laneDirection, 0);
+        } else {
+          ptIdx = 0;
+          ptT = 0;
+        }
+      }
+    }
+  } else {
+    ptT -= deltaT;
+    if (ptT <= 0) {
+      ptT = 1;
+      ptIdx -= 1;
+      if (ptIdx < 0) {
+        const transition = resolveMappedJunctionTransition(seg, laneSegmentsById, -1, {
+          disallowMotorway,
+        });
+        if (transition) {
+          seg = transition.segment;
+          agent.laneSegId = seg.id;
+          laneDirection = transition.direction;
+          ptIdx = transition.pointIndex;
+          ptT = transition.segmentT;
+          laneOffsetM = getRightHandLaneOffset(seg, laneDirection, 0);
+        } else {
+          laneDirection = 1;
+          ptIdx = 0;
+          ptT = 0;
+          laneOffsetM = getRightHandLaneOffset(seg, laneDirection, 0);
+        }
+      }
+    }
+  }
+
+  agent.laneDirection = laneDirection;
+  agent.laneOffsetM = laneOffsetM;
+  agent.lanePointIdx = ptIdx;
+  agent.laneT = ptT;
+
+  const finalPose = evaluateMappedLanePose(seg, ptIdx, ptT, laneDirection, laneOffsetM);
+  agent.x = finalPose.x;
+  agent.z = finalPose.z;
+  agent.y = seg.elevationY || getRoadElevationAt(agent.x, agent.z);
+  agent.heading = finalPose.heading;
+  agent.mesh.position.set(agent.x, agent.y, agent.z);
+  agent.mesh.rotation.y = agent.heading;
+  agent.mesh.visible = Math.hypot(playerX - agent.x, playerZ - agent.z) <= 95;
+  return true;
 }
 
 export interface WorldPassengerActor {
@@ -132,7 +460,13 @@ interface RoadsideNpcActor {
 export interface TrafficAndPedestrianSystem {
   traffic: TrafficAgent[];
   worldPassengers: WorldPassengerActor[];
-  attachLaneNetwork: (segments: RealRoadLaneSegment[], crossings?: RealPedestrianCrossing[]) => void;
+  getActiveHumanActors: (nearX: number, nearZ: number, radiusM?: number) => HumanHazardActor[];
+  ensureSpawnClearance: (playerX: number, playerZ: number, minClearanceM?: number) => void;
+  attachLaneNetwork: (
+    segments: RealRoadLaneSegment[],
+    crossings?: RealPedestrianCrossing[],
+    playerSpawn?: { x: number; z: number },
+  ) => void;
   attachMixamoLibrary: (library: BundledMixamoLibrary) => void;
   getSpectatorTarget: (sessionIndex: number) => TrafficAgent | null;
   getWaitingAtNode: (nodeId: string, allowIslandDestinations: boolean) => WaitingCommuterInfo[];
@@ -250,21 +584,39 @@ export function createTrafficAndPedestrianSystem(
                   ? 18.5
                   : 15.8;
 
+    const initDir: 1 | -1 = i % 2 === 0 ? 1 : -1;
+    const initT = (i * 0.17) % 1;
+    const initLaneOffset = kind === 'bicycle' ? 4.3 : 2.8 + (i % 2) * 1.3;
+    const initEdge = LAGOS_ROAD_EDGES[safeEdgeIndex];
+    const initFrom = NODE_MAP[initDir === 1 ? initEdge.from : initEdge.to];
+    const initTo = NODE_MAP[initDir === 1 ? initEdge.to : initEdge.from];
+    const initDx = initTo.x - initFrom.x;
+    const initDz = initTo.z - initFrom.z;
+    const initLen = Math.max(1, Math.hypot(initDx, initDz));
+    const initRx = -initDz / initLen;
+    const initRz = initDx / initLen;
+    const initX = initFrom.x + initDx * initT + initRx * initLaneOffset;
+    const initZ = initFrom.z + initDz * initT + initRz * initLaneOffset;
+    const initY = getRoadElevationAt(initX, initZ);
+    const initHeading = Math.atan2(initDx, initDz);
+    mesh.position.set(initX, initY, initZ);
+    mesh.rotation.y = initHeading;
+
     traffic.push({
       id: `ai_veh_${i}`,
       kind,
       glbModelId: glbSpec.id,
       mesh,
       edgeIndex: safeEdgeIndex,
-      direction: i % 2 === 0 ? 1 : -1,
-      t: (i * 0.17) % 1,
+      direction: initDir,
+      t: initT,
       speedMps: maxSpeed * 0.6,
       maxSpeedMps: maxSpeed,
-      laneOffset: kind === 'bicycle' ? 4.3 : 2.8 + (i % 2) * 1.3,
-      x: 0,
-      y: 0,
-      z: 0,
-      heading: 0,
+      laneOffset: initLaneOffset,
+      x: initX,
+      y: initY,
+      z: initZ,
+      heading: initHeading,
       isBrokenDown: i === 9, // One authentic Lagos roadside breakdown with hazard stance
     });
   }
@@ -431,38 +783,140 @@ export function createTrafficAndPedestrianSystem(
     return candidates[Math.floor(Math.random() * candidates.length)];
   }
 
+  const collectActiveHumanActors = (nearX: number, nearZ: number, radiusM = 28): HumanHazardActor[] => {
+    const actors: HumanHazardActor[] = [];
+    for (let i = 0; i < worldPassengers.length; i++) {
+      const pax = worldPassengers[i];
+      if (pax.state === 'seated') continue;
+      if (Math.abs(pax.x - nearX) <= radiusM && Math.abs(pax.z - nearZ) <= radiusM) {
+        const isWalking = pax.state === 'walking_to_door';
+        const walkSpeed = isWalking ? 5.6 : 0;
+        actors.push({
+          id: pax.id,
+          x: pax.x,
+          z: pax.z,
+          vx: isWalking ? Math.sin(pax.heading) * walkSpeed : 0,
+          vz: isWalking ? Math.cos(pax.heading) * walkSpeed : 0,
+          kind: 'passenger',
+        });
+      }
+    }
+    for (let i = 0; i < transientWalkers.length; i++) {
+      const w = transientWalkers[i];
+      if (Math.abs(w.x - nearX) <= radiusM && Math.abs(w.z - nearZ) <= radiusM) {
+        actors.push({
+          id: `alighting_walker_${i}`,
+          x: w.x,
+          z: w.z,
+          vx: w.vx,
+          vz: w.vz,
+          kind: 'alighting_walker',
+        });
+      }
+    }
+    for (let i = 0; i < roadsideNpcs.length; i++) {
+      const npc = roadsideNpcs[i];
+      if (Math.abs(npc.x - nearX) <= radiusM && Math.abs(npc.z - nearZ) <= radiusM) {
+        actors.push({
+          id: `roadside_npc_${i}`,
+          x: npc.x,
+          z: npc.z,
+          vx: 0,
+          vz: 0,
+          kind: 'roadside_npc',
+        });
+      }
+    }
+    return actors;
+  };
+
   return {
     traffic,
     worldPassengers,
-    attachLaneNetwork(segments: RealRoadLaneSegment[], crossings: RealPedestrianCrossing[] = []) {
+    getActiveHumanActors: collectActiveHumanActors,
+    ensureSpawnClearance(playerX: number, playerZ: number, minClearanceM = MIN_AI_SPAWN_CLEARANCE_M) {
+      const spawn = { x: playerX, z: playerZ };
+      traffic.forEach((agent, idx) => {
+        if (Math.hypot(agent.x - playerX, agent.z - playerZ) >= minClearanceM) return;
+        if (laneSegments.length > 0) {
+          const assigned = assignAgentToMappedLane({
+            refX: agent.x,
+            refZ: agent.z,
+            kind: agent.kind,
+            laneIndex: idx % 2,
+            preferredDirection: agent.laneDirection ?? agent.direction,
+            segments: laneSegments,
+            playerSpawn: spawn,
+            minClearanceM,
+          });
+          if (assigned) {
+            agent.laneSegId = assigned.laneSegId;
+            agent.lanePointIdx = assigned.lanePointIdx;
+            agent.laneT = assigned.laneT;
+            agent.laneDirection = assigned.laneDirection;
+            agent.laneOffsetM = assigned.laneOffsetM;
+            agent.laneSpeedMps = agent.isBrokenDown ? 0 : agent.maxSpeedMps * 0.6;
+            agent.speedMps = agent.laneSpeedMps;
+            agent.x = assigned.x;
+            agent.y = assigned.y;
+            agent.z = assigned.z;
+            agent.heading = assigned.heading;
+            agent.mesh.position.set(agent.x, agent.y, agent.z);
+            agent.mesh.rotation.y = agent.heading;
+            return;
+          }
+        }
+        // Fallback if called before laneSegments are loaded: move to a clear legacy edge point
+        const nextEdgeIdx = (agent.edgeIndex + 3) % LAGOS_ROAD_EDGES.length;
+        const edge = LAGOS_ROAD_EDGES[nextEdgeIdx];
+        const fromN = NODE_MAP[edge.from];
+        const toN = NODE_MAP[edge.to];
+        agent.edgeIndex = nextEdgeIdx;
+        agent.t = 0.5;
+        agent.x = (fromN.x + toN.x) * 0.5;
+        agent.z = (fromN.z + toN.z) * 0.5;
+        agent.y = getRoadElevationAt(agent.x, agent.z);
+        agent.mesh.position.set(agent.x, agent.y, agent.z);
+      });
+    },
+    attachLaneNetwork(
+      segments: RealRoadLaneSegment[],
+      crossings: RealPedestrianCrossing[] = [],
+      playerSpawn: { x: number; z: number } = PLAYER_SPAWN_POSITION,
+    ) {
       laneSegments = segments.filter((s) => s.points.length >= 2 && !s.isUnderpass);
       laneSegmentsById = new Map(laneSegments.map((s) => [s.id, s]));
       pedCrossings = crossings;
       if (laneSegments.length === 0) return;
 
-      // Assign each AI vehicle to the NEAREST valid mapped lane segment to its current position
-      // (respecting vehicle-class restrictions, avoiding underpasses, and keeping >= 24m clear of player spawn)
+      // Assign each AI vehicle to its nearest valid mapped lane segment, preserving its
+      // actual projected (pointIndex, segmentT) along the selected road segment and
+      // guaranteeing >= 24m clearance from player spawn measured at the ACTUAL final pose.
       traffic.forEach((agent, idx) => {
-        const edge = LAGOS_ROAD_EDGES[agent.edgeIndex];
-        const fromNode = edge ? NODE_MAP[edge.from] : null;
-        let refX = agent.x || fromNode?.x || 0;
-        let refZ = agent.z || fromNode?.z || 0;
-        if (Math.hypot(refX - 2, refZ - 172) < 28) {
-          refZ = 120 - (idx % 4) * 28;
-        }
-        const validSegments = laneSegments.filter((s) => {
-          if (agent.kind === 'keke' && s.roadClass === 'motorway') return false;
-          const p0 = s.points[0];
-          return Math.hypot(p0[0] - 2, p0[1] - 172) >= 24;
+        const assigned = assignAgentToMappedLane({
+          refX: agent.x,
+          refZ: agent.z,
+          kind: agent.kind,
+          laneIndex: idx % 2,
+          preferredDirection: agent.direction,
+          segments: laneSegments,
+          playerSpawn,
+          minClearanceM: MIN_AI_SPAWN_CLEARANCE_M,
         });
-        const pool = validSegments.length > 0 ? validSegments : laneSegments;
-        const proj = projectOntoLaneNetwork(refX, refZ, pool, 1.0);
-        const chosen = proj ? proj.segment : pool[idx % pool.length];
-        agent.laneSegId = chosen.id;
-        agent.lanePointIdx = 0;
-        agent.laneT = (idx * 0.19) % 0.75;
-        agent.direction = chosen.oneWay ? 1 : (idx % 2 === 0 ? 1 : -1);
-        agent.laneOffset = getRightHandLaneOffset(chosen, agent.direction, idx % 2);
+        if (!assigned) return;
+        agent.laneSegId = assigned.laneSegId;
+        agent.lanePointIdx = assigned.lanePointIdx;
+        agent.laneT = assigned.laneT;
+        agent.laneDirection = assigned.laneDirection;
+        agent.laneOffsetM = assigned.laneOffsetM;
+        agent.laneSpeedMps = agent.isBrokenDown ? 0 : agent.maxSpeedMps * 0.6;
+        agent.speedMps = agent.laneSpeedMps;
+        agent.x = assigned.x;
+        agent.y = assigned.y;
+        agent.z = assigned.z;
+        agent.heading = assigned.heading;
+        agent.mesh.position.set(agent.x, agent.y, agent.z);
+        agent.mesh.rotation.y = agent.heading;
       });
 
       worldPassengers.forEach((pax) => {
@@ -802,6 +1256,24 @@ export function createTrafficAndPedestrianSystem(
         agent.mesh.visible = i < activeCount;
         if (!agent.mesh.visible) continue;
 
+        // Mapped-lane AI path runs FIRST and completely separately from legacy roadGraph.
+        // Legacy roadGraph never updates edgeIndex/direction/t or interferes with mapped junctions.
+        if (agent.laneSegId && laneSegmentsById.has(agent.laneSegId)) {
+          stepMappedLaneTrafficAgent({
+            agent,
+            laneSegmentsById,
+            dt,
+            elapsedSec,
+            playerX,
+            playerZ,
+            rushHourMultiplier,
+            isGreenAtNode,
+            humanActors: collectActiveHumanActors(agent.x, agent.z, 12),
+            allTraffic: traffic,
+          });
+          continue;
+        }
+
         const edge = LAGOS_ROAD_EDGES[agent.edgeIndex];
         const fromNode = NODE_MAP[agent.direction === 1 ? edge.from : edge.to];
         const toNode = NODE_MAP[agent.direction === 1 ? edge.to : edge.from];
@@ -857,96 +1329,6 @@ export function createTrafficAndPedestrianSystem(
           agent.edgeIndex = next.edgeIndex;
           agent.direction = next.direction;
           agent.t = 0.02;
-        }
-
-        // If this AI vehicle is bound to a real Oshodi mapped lane segment, follow it & turn at junctions
-        if (agent.laneSegId && laneSegmentsById.has(agent.laneSegId)) {
-          let seg = laneSegmentsById.get(agent.laneSegId)!;
-          let ptIdx = agent.lanePointIdx ?? 0;
-          let ptT = agent.laneT ?? 0;
-          const pA = seg.points[Math.min(ptIdx, seg.points.length - 2)];
-          const pB = seg.points[Math.min(ptIdx + 1, seg.points.length - 1)];
-          const sdx = pB[0] - pA[0];
-          const sdz = pB[1] - pA[1];
-          const sLen = Math.max(0.5, Math.hypot(sdx, sdz));
-
-          let targetSpeed = agent.maxSpeedMps * (0.72 + (1 - rushHourMultiplier) * 0.25);
-          // 1. Traffic-light obedience on mapped lane segments
-          for (const node of LAGOS_ROAD_NODES) {
-            if (!node.hasTrafficLight) continue;
-            const dLight = Math.hypot(node.x - agent.x, node.z - agent.z);
-            if (dLight < 18 && !isGreenAtNode(node.id, elapsedSec)) {
-              const lFwd = Math.sin(agent.heading) * (node.x - agent.x) + Math.cos(agent.heading) * (node.z - agent.z);
-              if (lFwd > 0) {
-                targetSpeed = 0;
-                break;
-              }
-            }
-          }
-          // 2. Pedestrian yielding
-          if (targetSpeed > 0) {
-            for (const pax of worldPassengers) {
-              if (pax.state === 'seated') continue;
-              if (Math.hypot(pax.x - agent.x, pax.z - agent.z) < 8.5) {
-                targetSpeed = 0;
-                break;
-              }
-            }
-          }
-          // 3. AI-to-AI safe following distance
-          if (targetSpeed > 0) {
-            for (const other of traffic) {
-              if (other.id === agent.id) continue;
-              const od = Math.hypot(other.x - agent.x, other.z - agent.z);
-              if (od < 9.5) {
-                const oFwd = Math.sin(agent.heading) * (other.x - agent.x) + Math.cos(agent.heading) * (other.z - agent.z);
-                if (oFwd > 2.2) {
-                  targetSpeed = Math.min(targetSpeed, other.speedMps * 0.85);
-                  break;
-                }
-              }
-            }
-          }
-          // 4. Safe following distance behind player
-          if (targetSpeed > 0) {
-            const playerDist = Math.hypot(playerX - agent.x, playerZ - agent.z);
-            if (playerDist < 10.5) {
-              const pFwd = Math.sin(agent.heading) * (playerX - agent.x) + Math.cos(agent.heading) * (playerZ - agent.z);
-              if (pFwd > 2.0) targetSpeed = 0;
-            }
-          }
-          agent.speedMps += (targetSpeed - agent.speedMps) * Math.min(1, 3.2 * dt);
-          ptT += (agent.speedMps * dt) / sLen;
-          if (ptT >= 1) {
-            ptT = 0;
-            ptIdx += 1;
-            if (ptIdx >= seg.points.length - 1) {
-              const nextSeg = findNextConnectedLaneSegment(seg, laneSegmentsById, agent.direction);
-              if (nextSeg) {
-                seg = nextSeg;
-                agent.laneSegId = nextSeg.id;
-                agent.laneOffset = getRightHandLaneOffset(nextSeg, nextSeg.oneWay ? 1 : agent.direction, 0);
-              }
-              ptIdx = 0;
-            }
-          }
-          agent.lanePointIdx = ptIdx;
-          agent.laneT = ptT;
-          const nA = seg.points[Math.min(ptIdx, seg.points.length - 2)];
-          const nB = seg.points[Math.min(ptIdx + 1, seg.points.length - 1)];
-          const ndx = nB[0] - nA[0];
-          const ndz = nB[1] - nA[1];
-          const nLen = Math.max(0.5, Math.hypot(ndx, ndz));
-          const rX = -ndz / nLen;
-          const rZ = ndx / nLen;
-          agent.x = nA[0] + ndx * ptT + rX * agent.laneOffset;
-          agent.z = nA[1] + ndz * ptT + rZ * agent.laneOffset;
-          agent.y = seg.elevationY || getRoadElevationAt(agent.x, agent.z);
-          agent.heading = Math.atan2(ndx, ndz);
-          agent.mesh.position.set(agent.x, agent.y, agent.z);
-          agent.mesh.rotation.y = agent.heading;
-          agent.mesh.visible = Math.hypot(playerX - agent.x, playerZ - agent.z) <= 95;
-          continue;
         }
 
         const currEdge = LAGOS_ROAD_EDGES[agent.edgeIndex];

@@ -92,20 +92,24 @@ import {
   turnInstructionForStep,
 } from '../roads/roadGraph';
 import {
-  clampVehicleToRoadBoundary,
-  enforceMedianCrossingRule,
-  enforceRightHandLaneAndDirection,
+  enforceMappedLaneRulesAtPosition,
+  getRightHandLaneOffset,
+  isWithinLaneEnforcementBoundary,
+  OSHODI_LANE_ENFORCEMENT_BOUNDARY_M,
   projectOntoLaneNetwork,
   type RealLaneNetworkData,
   type RealRoadLaneSegment,
 } from '../roads/laneNetwork';
 import {
+  computeDrivingSafetyControls,
   evaluatePedestrianHazard,
   resolveSweptVehicleCollision,
   type DynamicCircleObstacle,
+  type HumanHazardActor,
 } from '../vehicles/collisionSystem';
 import {
   createTrafficAndPedestrianSystem,
+  PLAYER_SPAWN_POSITION,
   type CharterWalkerSpec,
   type TrafficAndPedestrianSystem,
   type WorldPassengerActor,
@@ -306,6 +310,8 @@ export class LagosEngineController {
   private lastPedHazardAlertSec = -99;
   private pedestrianHazardActive = false;
   private onDrivableRoad = true;
+  private sessionCollisionCount = 0;
+  private spawnClearanceAtAttachM: number | null = null;
 
   // Input state
   private heldKeys = new Set<string>();
@@ -335,7 +341,7 @@ export class LagosEngineController {
 
     // Start positioned cleanly on the wide-open Oshodi Terminal 1 approach carriageway facing South (+Z)
     // (clear of both the pedestrian market stalls and Terminal 2 overhang)
-    this.physics = createInitialVehiclePhysics(2, 172, 0);
+    this.physics = createInitialVehiclePhysics(PLAYER_SPAWN_POSITION.x, PLAYER_SPAWN_POSITION.z, 0);
 
     // 1. Renderer setup with modern tone mapping & software-WebGL guard
     const initQuality = this.isSoftwareGl ? 'low' : initialState.settings.graphicsQuality;
@@ -621,6 +627,14 @@ export class LagosEngineController {
     this.footPos.set(x + 2.2, this.physics.y, z);
     this.footHeading = heading;
     this.snapCameraNextFrame = true;
+    this.trafficSys.ensureSpawnClearance(x, z);
+    if (this.trafficSys.traffic.length > 0) {
+      this.spawnClearanceAtAttachM = Number(
+        Math.min(
+          ...this.trafficSys.traffic.map((a) => Math.hypot(a.x - x, a.z - z)),
+        ).toFixed(2),
+      );
+    }
     if (this.vehicleRig) {
       this.vehicleRig.root.position.set(this.physics.x, this.physics.y, this.physics.z);
       this.vehicleRig.root.rotation.y = heading;
@@ -633,6 +647,7 @@ export class LagosEngineController {
     this.physics = createInitialVehiclePhysics(node.x + 3.2, node.z + 6, 0);
     this.footPos.set(node.x + 5.5, node.y, node.z + 6);
     this.snapCameraNextFrame = true;
+    this.trafficSys.ensureSpawnClearance(this.physics.x, this.physics.z);
   }
 
   public teleportToMechanicBay(workshopId: string) {
@@ -936,7 +951,19 @@ export class LagosEngineController {
       const data = (await resp.json()) as RealLaneNetworkData;
       if (this.disposed || !Array.isArray(data?.segments)) return;
       this.laneSegments = data.segments;
-      this.trafficSys.attachLaneNetwork(data.segments, data.crossings ?? []);
+      this.trafficSys.attachLaneNetwork(data.segments, data.crossings ?? [], {
+        x: this.physics.x,
+        z: this.physics.z,
+      });
+      if (this.trafficSys.traffic.length > 0) {
+        this.spawnClearanceAtAttachM = Number(
+          Math.min(
+            ...this.trafficSys.traffic.map((a) =>
+              Math.hypot(a.x - this.physics.x, a.z - this.physics.z),
+            ),
+          ).toFixed(2),
+        );
+      }
     } catch {
       // Non-fatal fallback to existing roadGraph
     }
@@ -1862,14 +1889,44 @@ export class LagosEngineController {
 
         const edgeDefect = getEdgeConditionImpact(loc.nearestEdge.id, this.roadDefects);
         const classDims = VEHICLE_SPECS[veh.classId].dimensions;
-        // Gather nearby pedestrians (non-seated) for forward safety corridor scan
-        const nearbyPeds: { id: string; x: number; z: number }[] = [];
-        for (const p of this.trafficSys.worldPassengers) {
-          if (p.state === 'seated') continue;
-          if (Math.abs(p.x - this.physics.x) < 28 && Math.abs(p.z - this.physics.z) < 28) {
-            nearbyPeds.push({ id: p.id, x: p.x, z: p.z });
+        // Gather ALL nearby human actors (passengers, moving alighting walkers, roadside NPCs,
+        // workshop mechanics, and Ojota market traders) for forward safety corridor scan
+        const nearbyPeds: HumanHazardActor[] = this.trafficSys.getActiveHumanActors(
+          this.physics.x,
+          this.physics.z,
+          28,
+        );
+        for (let mIdx = 0; mIdx < this.ualMechanics.length; mIdx++) {
+          const mech = this.ualMechanics[mIdx];
+          if (!mech.root.visible) continue;
+          const mx = mech.root.position.x;
+          const mz = mech.root.position.z;
+          if (Math.abs(mx - this.physics.x) <= 28 && Math.abs(mz - this.physics.z) <= 28) {
+            nearbyPeds.push({
+              id: `world_npc_ual_${mIdx}`,
+              x: mx,
+              z: mz,
+              vx: 0,
+              vz: 0,
+              kind: 'mechanic',
+            });
           }
         }
+        for (let nIdx = 0; nIdx < this.mixamoWorldNpcs.length; nIdx++) {
+          const npc = this.mixamoWorldNpcs[nIdx];
+          if (!npc.rig.root.visible) continue;
+          if (Math.abs(npc.x - this.physics.x) <= 28 && Math.abs(npc.z - this.physics.z) <= 28) {
+            nearbyPeds.push({
+              id: `world_npc_mix_${nIdx}`,
+              x: npc.x,
+              z: npc.z,
+              vx: 0,
+              vz: 0,
+              kind: 'trader',
+            });
+          }
+        }
+
         const pedHazard = evaluatePedestrianHazard({
           x: this.physics.x,
           z: this.physics.z,
@@ -1881,92 +1938,106 @@ export class LagosEngineController {
         });
         this.pedestrianHazardActive = pedHazard.mustSlow || pedHazard.mustStop;
 
-        let effThrottle = throttleKey;
-        let effBrake = brakeKey;
-        let effSteer = steerVal;
-        let effHandbrake = handbrake;
-        this.autoDriveStoppedReason = null;
-
-        if (this.drivingMode === 'auto') {
-          if (!this.autoDriveActive) {
-            effThrottle = 0;
-            effBrake = Math.abs(this.physics.speedMps) > 0.4 ? 1 : 0;
-            effSteer = 0;
-            effHandbrake = Math.abs(this.physics.speedMps) <= 0.4;
-            this.autoDriveStoppedReason = 'STOPPED — Click DRIVE to resume';
-          } else if (edgeDefect.isClosed) {
-            effThrottle = 0;
-            effBrake = 1;
-            effSteer = 0;
-            this.autoDriveStoppedReason = 'Flood closure ahead — replan route';
-          } else if (pedHazard.mustStop) {
-            effThrottle = 0;
-            effBrake = 1;
-            this.autoDriveStoppedReason = `Yielding — pedestrian ${pedHazard.nearestDistanceM}m ahead`;
-          } else {
-            // Check traffic lights & lead traffic ahead
-            const nearNode = loc.nearestNode;
-            const distToLight = Math.hypot(nearNode.x - this.physics.x, nearNode.z - this.physics.z);
-            const redLight =
-              Boolean(nearNode.hasTrafficLight) &&
-              distToLight < 22 &&
-              !this.world.getTrafficSignalGreen(nearNode.id, this.elapsedSec);
-            let vehicleAhead = false;
-            for (const ai of this.trafficSys.traffic) {
-              const dx = ai.x - this.physics.x;
-              const dz = ai.z - this.physics.z;
-              const d = Math.hypot(dx, dz);
-              if (d < 14) {
-                const fwd = Math.sin(this.physics.heading) * dx + Math.cos(this.physics.heading) * dz;
-                if (fwd > 0 && fwd / Math.max(0.1, d) > 0.72) {
-                  vehicleAhead = true;
-                  break;
-                }
+        // Compute traffic-light, lead-vehicle, and waypoint steering inputs for Auto-Drive
+        const nearNode = loc.nearestNode;
+        const distToLight = Math.hypot(nearNode.x - this.physics.x, nearNode.z - this.physics.z);
+        const redLight =
+          Boolean(nearNode.hasTrafficLight) &&
+          distToLight < 22 &&
+          !this.world.getTrafficSignalGreen(nearNode.id, this.elapsedSec);
+        let vehicleAhead = false;
+        if (this.drivingMode === 'auto' && this.autoDriveActive) {
+          const pFwdX = Math.sin(this.physics.heading);
+          const pFwdZ = Math.cos(this.physics.heading);
+          const pRightX = -pFwdZ;
+          const pRightZ = pFwdX;
+          const corridorHalfW = classDims.width * 0.5 + 1.05;
+          for (const ai of this.trafficSys.traffic) {
+            const dx = ai.x - this.physics.x;
+            const dz = ai.z - this.physics.z;
+            const fwd = pFwdX * dx + pFwdZ * dz;
+            if (fwd > 0 && fwd < 14) {
+              const lateral = Math.abs(pRightX * dx + pRightZ * dz);
+              if (lateral < corridorHalfW) {
+                vehicleAhead = true;
+                break;
               }
-            }
-
-            if (redLight) {
-              effThrottle = 0;
-              effBrake = 1;
-              this.autoDriveStoppedReason = `Red light at ${nearNode.name}`;
-            } else if (vehicleAhead) {
-              effThrottle = 0;
-              effBrake = 0.85;
-              this.autoDriveStoppedReason = 'Braking safely for traffic ahead';
-            } else {
-              // Steer toward next active route waypoint (or straight south along corridor)
-              let tgtX = this.physics.x + Math.sin(this.physics.heading) * 20;
-              let tgtZ = this.physics.z + Math.cos(this.physics.heading) * 20;
-              const rt = this.extState.activeRoute;
-              if (rt && rt.nodeIds.length >= 2) {
-                const nextNodeId = rt.nodeIds.find((nid) => {
-                  const n = NODE_MAP[nid];
-                  return n && Math.hypot(n.x - this.physics.x, n.z - this.physics.z) > 22;
-                });
-                const nObj = nextNodeId ? NODE_MAP[nextNodeId] : NODE_MAP[rt.destinationNodeId];
-                if (nObj) {
-                  tgtX = nObj.x;
-                  tgtZ = nObj.z;
-                }
-              }
-              const desiredHeading = Math.atan2(tgtX - this.physics.x, tgtZ - this.physics.z);
-              let diff = desiredHeading - this.physics.heading;
-              while (diff > Math.PI) diff -= Math.PI * 2;
-              while (diff < -Math.PI) diff += Math.PI * 2;
-              effSteer = Math.max(-1, Math.min(1, diff * 1.8));
-              const pedSlowFactor = pedHazard.mustSlow ? 0.52 : 1;
-              const speedCapKmh =
-                this.autoDriveTargetSpeedKmh * Math.max(0.35, edgeDefect.speedMultiplier) * pedSlowFactor;
-              const currKmh = Math.abs(this.physics.speedMps) * 3.6;
-              effThrottle = currKmh < speedCapKmh - 2 ? 0.72 : 0;
-              effBrake = currKmh > speedCapKmh + 3 ? 0.55 : 0;
             }
           }
-        } else if (pedHazard.mustStop) {
-          // Self-Drive pedestrian safety stop: trigger genuine safe stop before pedestrian contact
-          effThrottle = 0;
-          effBrake = 1.0;
-          effHandbrake = Math.abs(this.physics.speedMps) > 0.5;
+        }
+        let autoSteer = 0;
+        if (this.drivingMode === 'auto' && this.autoDriveActive) {
+          let tgtX = this.physics.x + Math.sin(this.physics.heading) * 20;
+          let tgtZ = this.physics.z + Math.cos(this.physics.heading) * 20;
+          const rt = this.extState.activeRoute;
+          if (rt && rt.nodeIds.length >= 2) {
+            const nextNodeId = rt.nodeIds.find((nid) => {
+              const n = NODE_MAP[nid];
+              return n && Math.hypot(n.x - this.physics.x, n.z - this.physics.z) > 22;
+            });
+            const nObj = nextNodeId ? NODE_MAP[nextNodeId] : NODE_MAP[rt.destinationNodeId];
+            if (nObj) {
+              tgtX = nObj.x;
+              tgtZ = nObj.z;
+            }
+          } else if (
+            this.laneSegments.length > 0 &&
+            isWithinLaneEnforcementBoundary(this.physics.x, this.physics.z)
+          ) {
+            // Follow the mapped right-hand lane centerline smoothly when free-cruising in Auto-Drive
+            const proj = projectOntoLaneNetwork(
+              this.physics.x,
+              this.physics.z,
+              this.laneSegments,
+              classDims.width * 0.5,
+            );
+            if (proj) {
+              const fwdDot =
+                Math.sin(this.physics.heading) * proj.tangentX +
+                Math.cos(this.physics.heading) * proj.tangentZ;
+              const laneDir: 1 | -1 = proj.segment.oneWay ? 1 : fwdDot >= 0 ? 1 : -1;
+              const laneOffset = getRightHandLaneOffset(proj.segment, laneDir, 0);
+              const lookAheadM = 16;
+              tgtX =
+                proj.closestX +
+                proj.tangentX * laneDir * lookAheadM +
+                proj.rightX * laneOffset;
+              tgtZ =
+                proj.closestZ +
+                proj.tangentZ * laneDir * lookAheadM +
+                proj.rightZ * laneOffset;
+            }
+          }
+          const desiredHeading = Math.atan2(tgtX - this.physics.x, tgtZ - this.physics.z);
+          let diff = desiredHeading - this.physics.heading;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          autoSteer = Math.max(-1, Math.min(1, diff * 1.8));
+        }
+
+        const safetyControls = computeDrivingSafetyControls({
+          drivingMode: this.drivingMode,
+          autoDriveActive: this.autoDriveActive,
+          autoDriveTargetSpeedKmh: this.autoDriveTargetSpeedKmh,
+          speedMps: this.physics.speedMps,
+          playerThrottle: throttleKey,
+          playerBrake: brakeKey,
+          playerSteer: steerVal,
+          playerHandbrake: handbrake,
+          pedHazard,
+          edgeClosed: edgeDefect.isClosed,
+          redLight,
+          redLightNodeName: nearNode.name,
+          vehicleAhead,
+          autoSteer,
+          edgeSpeedMultiplier: edgeDefect.speedMultiplier,
+        });
+        const effThrottle = safetyControls.throttle;
+        const effBrake = safetyControls.brake;
+        const effSteer = safetyControls.steer;
+        const effHandbrake = safetyControls.handbrake;
+        this.autoDriveStoppedReason = this.drivingMode === 'auto' ? safetyControls.stoppedReason : null;
+        if (this.drivingMode === 'self' && safetyControls.mustStopApplied) {
           if (this.elapsedSec - this.lastPedHazardAlertSec > 5) {
             this.lastPedHazardAlertSec = this.elapsedSec;
             this.sayConductor(`EMERGENCY STOP! Pedestrian ${pedHazard.nearestDistanceM}m ahead!`);
@@ -2045,62 +2116,41 @@ export class LagosEngineController {
           this.physics.collisionImpact = Math.max(this.physics.collisionImpact, swept.impactSpeedMps);
           this.physics.wearDelta += swept.hitKind === 'pedestrian' ? 0.5 : Math.min(3.5, swept.impactSpeedMps * 0.25);
         }
+        if (this.physics.collidedThisStep) {
+          this.sessionCollisionCount += 1;
+        }
 
-        // Enforce real V9 drivable carriageway bounds + divided-highway median rule inside Oshodi playable extract
-        if (
-          this.laneSegments.length > 0 &&
-          Math.abs(this.physics.x) <= 360 &&
-          Math.abs(this.physics.z) <= 360
-        ) {
-          const prevProj = projectOntoLaneNetwork(prevX, prevZ, this.laneSegments, classDims.width * 0.5);
-          const nextProj = projectOntoLaneNetwork(this.physics.x, this.physics.z, this.laneSegments, classDims.width * 0.5);
-          if (prevProj && nextProj && prevProj.segment.id === nextProj.segment.id && nextProj.segment.hasMedian) {
-            const med = enforceMedianCrossingRule(prevProj.signedOffsetM, nextProj.signedOffsetM, nextProj.segment);
-            if (med.blocked) {
-              this.physics.x = nextProj.closestX + nextProj.rightX * med.offsetM;
-              this.physics.z = nextProj.closestZ + nextProj.rightZ * med.offsetM;
-              this.physics.speedMps *= 0.65;
-            }
+        // Enforce real V9 drivable carriageway bounds + divided-highway median + right-hand rules
+        // strictly inside the 360-metre Oshodi enforcement boundary (OSHODI_LANE_ENFORCEMENT_BOUNDARY_M).
+        const laneEnforcement = enforceMappedLaneRulesAtPosition({
+          prevX,
+          prevZ,
+          x: this.physics.x,
+          z: this.physics.z,
+          heading: this.physics.heading,
+          vehicleHalfWidthM: classDims.width * 0.5,
+          segments: this.laneSegments,
+          boundaryM: OSHODI_LANE_ENFORCEMENT_BOUNDARY_M,
+        });
+        this.onDrivableRoad = laneEnforcement.onRoad;
+        if (laneEnforcement.enforcementActive) {
+          this.physics.x = laneEnforcement.x;
+          this.physics.z = laneEnforcement.z;
+          this.physics.speedMps *= laneEnforcement.speedFactor;
+          if (laneEnforcement.clamped && this.elapsedSec - this.lastBoundaryAlertSec > 7) {
+            this.lastBoundaryAlertSec = this.elapsedSec;
+            this.sayConductor('Keep inside the carriageway — no driving on pavement or market aisles!');
+          } else if (
+            (laneEnforcement.wrongWay || laneEnforcement.oncomingDrift) &&
+            this.elapsedSec - this.lastBoundaryAlertSec > 7
+          ) {
+            this.lastBoundaryAlertSec = this.elapsedSec;
+            this.sayConductor(
+              laneEnforcement.wrongWay
+                ? 'Wrong way on one-way road! Turn around safely.'
+                : 'Keep right — moving back out of oncoming lane!',
+            );
           }
-          const clampRes = clampVehicleToRoadBoundary(
-            this.physics.x,
-            this.physics.z,
-            classDims.width * 0.5,
-            this.laneSegments,
-          );
-          this.onDrivableRoad = clampRes.onRoad;
-          if (clampRes.clamped) {
-            this.physics.x = clampRes.x;
-            this.physics.z = clampRes.z;
-            this.physics.speedMps *= clampRes.speedFactor;
-            if (this.elapsedSec - this.lastBoundaryAlertSec > 7) {
-              this.lastBoundaryAlertSec = this.elapsedSec;
-              this.sayConductor('Keep inside the carriageway — no driving on pavement or market aisles!');
-            }
-          }
-          // Enforce Nigeria right-hand driving lane & one-way travel direction
-          const laneRule = enforceRightHandLaneAndDirection({
-            x: this.physics.x,
-            z: this.physics.z,
-            heading: this.physics.heading,
-            vehicleHalfWidthM: classDims.width * 0.5,
-            segments: this.laneSegments,
-          });
-          if (laneRule.wrongWay || laneRule.oncomingDrift) {
-            this.physics.x = laneRule.x;
-            this.physics.z = laneRule.z;
-            this.physics.speedMps *= laneRule.speedFactor;
-            if (this.elapsedSec - this.lastBoundaryAlertSec > 7) {
-              this.lastBoundaryAlertSec = this.elapsedSec;
-              this.sayConductor(
-                laneRule.wrongWay
-                  ? 'Wrong way on one-way road! Turn around safely.'
-                  : 'Keep right — moving back out of oncoming lane!',
-              );
-            }
-          }
-        } else {
-          this.onDrivableRoad = true;
         }
 
         const kekeEscape =
@@ -2548,6 +2598,40 @@ export class LagosEngineController {
             baseMeshCount: s.baseMeshCount,
             lod0Count: s.lod0Count,
             lod1Count: s.lod1Count,
+            speedKmh: Number((Math.abs(this.physics.speedMps) * 3.6).toFixed(1)),
+            vehicleClass: this.currentVehicleClass,
+            drivingMode: this.drivingMode,
+            autoDriveActive: this.autoDriveActive,
+            autoDriveStoppedReason: this.autoDriveStoppedReason,
+            laneSegmentCount: this.laneSegments.length,
+            sessionCollisionCount: this.sessionCollisionCount,
+            spawnClearanceAtAttachM: this.spawnClearanceAtAttachM,
+            engineWearPercent: this.extState.activeVehicle
+              ? Math.round(Math.max(0, 100 - this.extState.activeVehicle.engineHealth))
+              : 0,
+            engineHealth: this.extState.activeVehicle
+              ? Number(this.extState.activeVehicle.engineHealth.toFixed(2))
+              : 100,
+            minAiDistanceToPlayerM:
+              this.trafficSys.traffic.length > 0
+                ? Number(
+                    Math.min(
+                      ...this.trafficSys.traffic.map((a) =>
+                        Math.hypot(a.x - this.physics.x, a.z - this.physics.z),
+                      ),
+                    ).toFixed(2),
+                  )
+                : null,
+            aiTrafficSample: this.trafficSys.traffic.slice(0, 6).map((a) => ({
+              id: a.id,
+              kind: a.kind,
+              x: Number(a.x.toFixed(1)),
+              z: Number(a.z.toFixed(1)),
+              laneSegId: a.laneSegId ?? null,
+              lanePointIdx: a.lanePointIdx ?? null,
+              laneT: a.laneT !== undefined ? Number(a.laneT.toFixed(3)) : null,
+              laneDirection: a.laneDirection ?? null,
+            })),
           };
         };
         win.__danfoSetCamera = (
