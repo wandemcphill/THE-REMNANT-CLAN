@@ -39,6 +39,7 @@ import {
   computeFuelGaugeMetrics,
 } from '../game/maintenance/maintenanceService';
 import { LAGOS_ROAD_EDGES, LAGOS_ROAD_NODES, NODE_MAP } from '../game/roads/roadGraph';
+import { evaluateLiveNavigation } from '../game/roads/navigationEngine';
 
 interface DrivingHUDProps {
   telemetry: HUDTelemetrySnapshot;
@@ -73,6 +74,7 @@ interface DrivingHUDProps {
   onSetAutoDriveActive?: (active: boolean) => void;
   onAdjustAutoDriveSpeed?: (deltaKmh: number) => void;
   onOpenInteractiveMap?: () => void;
+  onReroute?: () => void;
 }
 
 const MINIMAP_W = 156;
@@ -212,6 +214,7 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
   onSetAutoDriveActive,
   onAdjustAutoDriveSpeed,
   onOpenInteractiveMap,
+  onReroute,
 }) => {
   const wearMetrics = activeVehicle
     ? computeEngineWearMetrics(activeVehicle, telemetry.rpmRatio, telemetry.speedKmh)
@@ -489,21 +492,50 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
             </div>
           )}
 
-          {telemetry.activeRoute && (
-            <div
-              className="px-3.5 py-1.5 rounded border border-white/15 flex items-center gap-2.5 text-xs"
-              style={{ backgroundColor: 'rgba(14, 16, 20, 0.92)' }}
-            >
-              <Compass className="w-4 h-4 text-[#f4b806] shrink-0" />
-              <span className="font-semibold text-neutral-100">
-                {telemetry.nextStreetName || telemetry.activeRoute.destinationName}
-              </span>
-              <span className="text-neutral-400 font-mono-num">
-                {telemetry.nextWaypointDistanceM}m · {telemetry.activeRoute.destinationName} · ~
-                {telemetry.activeRoute.estimatedMinutes}m
-              </span>
-            </div>
-          )}
+          {telemetry.activeRoute && (() => {
+            const liveNav = evaluateLiveNavigation({
+              playerX: telemetry.playerX,
+              playerZ: telemetry.playerZ,
+              speedMps: telemetry.speedKmh / 3.6,
+              route: telemetry.activeRoute,
+            });
+            return (
+              <div
+                className={`px-3.5 py-1.5 rounded border flex flex-wrap items-center gap-2.5 text-xs ${
+                  liveNav.offRoute ? 'border-amber-400/70' : 'border-white/15'
+                }`}
+                style={{ backgroundColor: liveNav.offRoute ? 'rgba(54, 28, 6, 0.94)' : 'rgba(14, 16, 20, 0.92)' }}
+              >
+                <Compass className={`w-4 h-4 shrink-0 ${liveNav.offRoute ? 'text-amber-300' : 'text-[#f4b806]'}`} />
+                <span className="font-semibold text-neutral-100">
+                  {liveNav.upcomingInstruction}
+                </span>
+                <span className="text-neutral-300 font-mono-num">
+                  {liveNav.arrived
+                    ? 'ARRIVED'
+                    : `${liveNav.distanceToTurnM}m · ${Math.round(liveNav.remainingDistanceM / 100) / 10}km · ~${liveNav.etaMinutes}m`}
+                </span>
+                {liveNav.aheadWarnings.slice(0, 2).map((w) => (
+                  <span key={w} className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
+                    {w}
+                  </span>
+                ))}
+                {liveNav.shouldSuggestReroute && onReroute && (
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    onClick={(e) => {
+                      e.currentTarget.blur();
+                      onReroute();
+                    }}
+                    className="rounded bg-[#f4b806] px-2 py-0.5 text-[10px] font-extrabold text-neutral-950 hover:bg-[#ffca28] cursor-pointer"
+                  >
+                    Reroute
+                  </button>
+                )}
+              </div>
+            );
+          })()}
 
           {telemetry.duelState && telemetry.duelState.status === 'active' && (
             <div

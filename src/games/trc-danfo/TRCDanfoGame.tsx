@@ -111,6 +111,7 @@ import {
   LAGOS_ROAD_NODES,
   NODE_MAP,
 } from './game/roads/roadGraph';
+import { rerouteFromPosition } from './game/roads/navigationEngine';
 import type {
   ActiveEncounter,
   ActivePassenger,
@@ -2568,6 +2569,24 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
             engineRef.current?.adjustAutoDriveSpeed(delta);
           }}
           onOpenInteractiveMap={() => setMapModalOpen(true)}
+          onReroute={() => {
+            if (!activeRoute) return;
+            const rerouted = rerouteFromPosition({
+              fromX: telemetry.playerX,
+              fromZ: telemetry.playerZ,
+              destinationNodeId: activeRoute.destinationNodeId,
+              preference: 'fastest',
+              vehicleClass: activeVehicle?.classId || 'yellow_danfo',
+              weather,
+              rushHourMultiplier: 1.0,
+              trafficSegments: buildSimulatedTrafficFeed({ rushHourMultiplier: 1.0, weather, seed: economy.currentDay }).segments,
+              defects: evaluateRoadConditions(evaluateLagosCalendar(economy.currentDay, worldTimeMinutes)),
+            });
+            if (rerouted) {
+              setActiveRoute(rerouted);
+              showToast(`Rerouted via ${rerouted.label} (~${rerouted.estimatedMinutes}m)`);
+            }
+          }}
         />
       )}
 
