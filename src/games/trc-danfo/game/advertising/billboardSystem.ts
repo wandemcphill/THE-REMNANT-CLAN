@@ -12,7 +12,7 @@
  */
 
 import * as THREE from 'three';
-import type { AdCampaign, BillboardSlot, TimePhase } from '../../types';
+import type { AdCampaign, BillboardSlot, DistrictId, TimePhase } from '../../types';
 import type { MaterialLibrary } from '../assets/proceduralMaterials';
 
 export interface Billboard3DNode {
@@ -33,7 +33,7 @@ export interface Billboard3DNode {
 
 export interface BillboardSystem {
   nodes: Billboard3DNode[];
-  updateCampaigns: (campaigns: AdCampaign[]) => void;
+  updateCampaigns: (campaigns: AdCampaign[], currentDistrict?: DistrictId) => void;
   tick: (params: {
     elapsedSec: number;
     dt: number;
@@ -124,6 +124,57 @@ function drawVacantBillboardFrame(
     h - 30,
   );
   ctx.textAlign = 'left';
+}
+
+export function selectScheduledCampaignForSlot(
+  campaigns: AdCampaign[],
+  slot: BillboardSlot,
+  currentDistrict?: DistrictId,
+  currentDay = 1,
+  rotationIndex = 0,
+): AdCampaign | null {
+  const active = campaigns.filter((c) => {
+    const start = c.startDay ?? 1;
+    const end = c.endDay ?? 365;
+    return currentDay >= start && currentDay <= end;
+  });
+
+  const pickWeighted = (list: AdCampaign[]): AdCampaign | null => {
+    if (list.length === 0) return null;
+    if (list.length === 1) return list[0];
+    const totalWeight = list.reduce((sum, c) => sum + Math.max(0.1, c.frequencyWeight ?? 1), 0);
+    const cursor = (Math.abs(rotationIndex) % 1000) / 1000 * totalWeight;
+    let acc = 0;
+    for (const c of list) {
+      acc += Math.max(0.1, c.frequencyWeight ?? 1);
+      if (cursor <= acc) return c;
+    }
+    return list[0];
+  };
+
+  const slotMatches = active.filter((c) => c.billboardId === slot.id);
+  if (slotMatches.length > 0) return pickWeighted(slotMatches);
+
+  const activeDistrict = currentDistrict || slot.district;
+  const districtMatches = active.filter(
+    (c) =>
+      c.targetScope === 'district' &&
+      (c.targetDistrict === slot.district || c.targetDistrict === activeDistrict),
+  );
+  if (districtMatches.length > 0) return pickWeighted(districtMatches);
+
+  const platformMatches = active.filter(
+    (c) => c.targetScope === 'platform_wide' || c.billboardId === 'all',
+  );
+  return pickWeighted(platformMatches);
+}
+
+export function resolveCampaignForSlot(
+  campaigns: AdCampaign[],
+  slot: BillboardSlot,
+  currentDistrict?: DistrictId,
+): AdCampaign | null {
+  return selectScheduledCampaignForSlot(campaigns, slot, currentDistrict, 1, 0);
 }
 
 function drawCampaignFrame(
@@ -448,9 +499,9 @@ export function createBillboardSystem(
 
   return {
     nodes,
-    updateCampaigns(campaigns: AdCampaign[]) {
+    updateCampaigns(campaigns: AdCampaign[], currentDistrict?: DistrictId) {
       for (const node of nodes) {
-        const matched = campaigns.find((c) => c.billboardId === node.slot.id) || null;
+        const matched = resolveCampaignForSlot(campaigns, node.slot, currentDistrict);
         node.campaign = matched;
         attachMediaIfProvided(node, matched);
         drawCampaignFrame(node.ctx, 512, 256, matched, node.slot, 0, node.loadedImage);
