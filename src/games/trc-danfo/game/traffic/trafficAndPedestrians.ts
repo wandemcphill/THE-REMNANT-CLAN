@@ -45,6 +45,7 @@ import {
   clampPedestrianToSidewalk,
   findNextConnectedLaneSegment,
   getRightHandLaneOffset,
+  projectOntoLaneNetwork,
   type RealPedestrianCrossing,
   type RealRoadLaneSegment,
 } from '../roads/laneNetwork';
@@ -439,19 +440,29 @@ export function createTrafficAndPedestrianSystem(
       pedCrossings = crossings;
       if (laneSegments.length === 0) return;
 
-      const majorFirst = laneSegments.filter(
-        (s) => s.roadClass === 'primary' || s.roadClass === 'trunk' || s.roadClass === 'secondary' || s.roadClass === 'motorway',
-      );
-      const pool = majorFirst.length >= 4 ? majorFirst : laneSegments;
+      // Assign each AI vehicle to the NEAREST valid mapped lane segment to its current position
+      // (respecting vehicle-class restrictions, avoiding underpasses, and keeping >= 24m clear of player spawn)
       traffic.forEach((agent, idx) => {
-        if (idx % 2 === 0 || idx < 6) {
-          const seg = pool[idx % pool.length];
-          agent.laneSegId = seg.id;
-          agent.lanePointIdx = 0;
-          agent.laneT = (idx * 0.23) % 0.85;
-          agent.direction = seg.oneWay ? 1 : (idx % 2 === 0 ? 1 : -1);
-          agent.laneOffset = getRightHandLaneOffset(seg, agent.direction, idx % 2);
+        const edge = LAGOS_ROAD_EDGES[agent.edgeIndex];
+        const fromNode = edge ? NODE_MAP[edge.from] : null;
+        let refX = agent.x || fromNode?.x || 0;
+        let refZ = agent.z || fromNode?.z || 0;
+        if (Math.hypot(refX - 2, refZ - 172) < 28) {
+          refZ = 120 - (idx % 4) * 28;
         }
+        const validSegments = laneSegments.filter((s) => {
+          if (agent.kind === 'keke' && s.roadClass === 'motorway') return false;
+          const p0 = s.points[0];
+          return Math.hypot(p0[0] - 2, p0[1] - 172) >= 24;
+        });
+        const pool = validSegments.length > 0 ? validSegments : laneSegments;
+        const proj = projectOntoLaneNetwork(refX, refZ, pool, 1.0);
+        const chosen = proj ? proj.segment : pool[idx % pool.length];
+        agent.laneSegId = chosen.id;
+        agent.lanePointIdx = 0;
+        agent.laneT = (idx * 0.19) % 0.75;
+        agent.direction = chosen.oneWay ? 1 : (idx % 2 === 0 ? 1 : -1);
+        agent.laneOffset = getRightHandLaneOffset(chosen, agent.direction, idx % 2);
       });
 
       worldPassengers.forEach((pax) => {
@@ -860,17 +871,49 @@ export function createTrafficAndPedestrianSystem(
           const sLen = Math.max(0.5, Math.hypot(sdx, sdz));
 
           let targetSpeed = agent.maxSpeedMps * (0.72 + (1 - rushHourMultiplier) * 0.25);
-          for (const pax of worldPassengers) {
-            if (pax.state === 'seated') continue;
-            if (Math.hypot(pax.x - agent.x, pax.z - agent.z) < 8.5) {
-              targetSpeed = 0;
-              break;
+          // 1. Traffic-light obedience on mapped lane segments
+          for (const node of LAGOS_ROAD_NODES) {
+            if (!node.hasTrafficLight) continue;
+            const dLight = Math.hypot(node.x - agent.x, node.z - agent.z);
+            if (dLight < 18 && !isGreenAtNode(node.id, elapsedSec)) {
+              const lFwd = Math.sin(agent.heading) * (node.x - agent.x) + Math.cos(agent.heading) * (node.z - agent.z);
+              if (lFwd > 0) {
+                targetSpeed = 0;
+                break;
+              }
             }
           }
-          const playerDist = Math.hypot(playerX - agent.x, playerZ - agent.z);
-          if (playerDist < 10.5) {
-            const pFwd = Math.sin(agent.heading) * (playerX - agent.x) + Math.cos(agent.heading) * (playerZ - agent.z);
-            if (pFwd > 2.0) targetSpeed = 0;
+          // 2. Pedestrian yielding
+          if (targetSpeed > 0) {
+            for (const pax of worldPassengers) {
+              if (pax.state === 'seated') continue;
+              if (Math.hypot(pax.x - agent.x, pax.z - agent.z) < 8.5) {
+                targetSpeed = 0;
+                break;
+              }
+            }
+          }
+          // 3. AI-to-AI safe following distance
+          if (targetSpeed > 0) {
+            for (const other of traffic) {
+              if (other.id === agent.id) continue;
+              const od = Math.hypot(other.x - agent.x, other.z - agent.z);
+              if (od < 9.5) {
+                const oFwd = Math.sin(agent.heading) * (other.x - agent.x) + Math.cos(agent.heading) * (other.z - agent.z);
+                if (oFwd > 2.2) {
+                  targetSpeed = Math.min(targetSpeed, other.speedMps * 0.85);
+                  break;
+                }
+              }
+            }
+          }
+          // 4. Safe following distance behind player
+          if (targetSpeed > 0) {
+            const playerDist = Math.hypot(playerX - agent.x, playerZ - agent.z);
+            if (playerDist < 10.5) {
+              const pFwd = Math.sin(agent.heading) * (playerX - agent.x) + Math.cos(agent.heading) * (playerZ - agent.z);
+              if (pFwd > 2.0) targetSpeed = 0;
+            }
           }
           agent.speedMps += (targetSpeed - agent.speedMps) * Math.min(1, 3.2 * dt);
           ptT += (agent.speedMps * dt) / sLen;

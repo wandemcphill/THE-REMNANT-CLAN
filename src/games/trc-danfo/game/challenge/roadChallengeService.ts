@@ -171,8 +171,11 @@ export function stepRoadChallenge(params: {
 }
 
 /**
- * Updates a Road Challenge session with authoritative server-synced live opponent
- * position/ETA, promoting opponentKind from 'simulated_ai' to 'live_player'.
+ * FUTURE HOOK — NOT YET CONNECTED TO A LIVE MULTIPLAYER RACE SERVER.
+ * Do not present this as implemented multiplayer until wired to a
+ * server-authoritative WebSocket / Supabase Realtime race room.
+ * All active Road Challenge races currently use `opponentKind: 'simulated_ai'`
+ * and display the explicit `SIMULATED AI` badge in the UI.
  */
 export function syncLiveOpponentProgress(
   session: RoadChallengeSession,

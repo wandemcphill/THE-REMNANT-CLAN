@@ -219,6 +219,84 @@ export function clampVehicleToRoadBoundary(
 }
 
 /**
+ * Enforces Nigeria's right-hand driving lane and legal travel direction.
+ * - On one-way segments: flags wrong-way driving (heading opposed to polyline tangent)
+ *   and gently caps speed so the driver can safely reverse/turn around.
+ * - On bidirectional segments: allows safe lane changes within the player's own
+ *   right-hand half, and resists drifting across into oncoming lanes mid-block.
+ */
+export function enforceRightHandLaneAndDirection(params: {
+  x: number;
+  z: number;
+  heading: number;
+  vehicleHalfWidthM: number;
+  segments: readonly RealRoadLaneSegment[];
+}): {
+  x: number;
+  z: number;
+  wrongWay: boolean;
+  oncomingDrift: boolean;
+  laneIndex: number;
+  speedFactor: number;
+} {
+  const { x, z, heading, vehicleHalfWidthM, segments } = params;
+  const proj = projectOntoLaneNetwork(x, z, segments, vehicleHalfWidthM);
+  if (!proj) {
+    return { x, z, wrongWay: false, oncomingDrift: false, laneIndex: 0, speedFactor: 1 };
+  }
+  const fwdX = Math.sin(heading);
+  const fwdZ = Math.cos(heading);
+  const dot = fwdX * proj.tangentX + fwdZ * proj.tangentZ;
+
+  // One-way wrong-way detection
+  if (proj.segment.oneWay && dot < -0.35) {
+    return {
+      x,
+      z,
+      wrongWay: true,
+      oncomingDrift: false,
+      laneIndex: 0,
+      speedFactor: 0.55,
+    };
+  }
+
+  // Bidirectional right-hand lane half check (direction matches heading vs tangent)
+  const direction: 1 | -1 = dot >= 0 ? 1 : -1;
+  const expectedSideSign = direction === 1 ? 1 : -1;
+  const halfWidth = proj.segment.widthM * 0.5;
+  const minRightHalfOffset = Math.min(halfWidth - 0.5, 0.35);
+
+  if (!proj.segment.oneWay && proj.signedOffsetM * expectedSideSign < -0.45) {
+    // Drifted into oncoming traffic lane -> softly guide back to right-hand lane edge
+    const safeOffset = expectedSideSign * minRightHalfOffset;
+    return {
+      x: proj.closestX + proj.rightX * safeOffset,
+      z: proj.closestZ + proj.rightZ * safeOffset,
+      wrongWay: false,
+      oncomingDrift: true,
+      laneIndex: 0,
+      speedFactor: 0.78,
+    };
+  }
+
+  const laneIndex = Math.max(
+    0,
+    Math.min(
+      Math.max(0, Math.floor(proj.segment.laneCount / 2) - 1),
+      Math.floor(Math.abs(proj.signedOffsetM) / Math.max(2.0, proj.segment.laneWidthM)),
+    ),
+  );
+  return {
+    x,
+    z,
+    wrongWay: false,
+    oncomingDrift: false,
+    laneIndex,
+    speedFactor: 1,
+  };
+}
+
+/**
  * Keeps waiting and walking pedestrians inside mapped sidewalk zones outside
  * active vehicle lanes (except when crossing at a mapped crossing point).
  */

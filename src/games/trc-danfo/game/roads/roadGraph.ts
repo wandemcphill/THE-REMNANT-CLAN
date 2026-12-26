@@ -561,6 +561,11 @@ export function kekeBridgeEscapePoint(x: number, z: number): { x: number; z: num
   return { x: target.x, z: target.z };
 }
 
+/** Returns calibrated real Lagos road length in meters (never compressed world units). */
+export function getCalibratedEdgeDistanceM(edge: RoadEdge): number {
+  return edge.realDistanceKm ? Math.round(edge.realDistanceKm * 1000) : Math.round(getEdgeLength(edge) * 26);
+}
+
 /** Check whether a given vehicle class is restricted on an edge */
 export function isEdgeRestrictedForVehicle(edge: RoadEdge, vehicleClass: VehicleClassId): boolean {
   const spec = VEHICLE_SPECS[vehicleClass];
@@ -623,7 +628,7 @@ export function computeRoutePlan(params: {
       else if (edge.bidirectional && edge.to === curr) nextId = edge.from;
       if (!nextId || !unvisited.has(nextId)) continue;
 
-      const lengthM = getEdgeLength(edge);
+      const lengthM = getCalibratedEdgeDistanceM(edge);
       const congestion = Math.min(0.95, edge.baseTraffic * rushHourMultiplier);
       const flooded = Boolean(edge.floodProne && isFlooding);
       const restricted = isEdgeRestrictedForVehicle(edge, vehicleClass);
@@ -795,7 +800,7 @@ export function computeAlternativeRoutes(params: {
         const closed = defects.some((d) => d.kind === 'temp_closure');
         if (closed) continue;
 
-        const lengthM = getEdgeLength(edge);
+        const lengthM = getCalibratedEdgeDistanceM(edge);
         const seg = trafficSegments?.[edge.id];
         const congestion = seg
           ? seg.congestion

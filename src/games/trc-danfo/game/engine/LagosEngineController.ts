@@ -94,6 +94,7 @@ import {
 import {
   clampVehicleToRoadBoundary,
   enforceMedianCrossingRule,
+  enforceRightHandLaneAndDirection,
   projectOntoLaneNetwork,
   type RealLaneNetworkData,
   type RealRoadLaneSegment,
@@ -1961,13 +1962,14 @@ export class LagosEngineController {
               effBrake = currKmh > speedCapKmh + 3 ? 0.55 : 0;
             }
           }
-        } else if (pedHazard.mustStop && Math.abs(this.physics.speedMps) > 5.5) {
-          // Self-Drive pedestrian safety assist: warn & gently scrub excessive speed
+        } else if (pedHazard.mustStop) {
+          // Self-Drive pedestrian safety stop: trigger genuine safe stop before pedestrian contact
           effThrottle = 0;
-          effBrake = Math.max(effBrake, 0.55);
-          if (this.elapsedSec - this.lastPedHazardAlertSec > 6) {
+          effBrake = 1.0;
+          effHandbrake = Math.abs(this.physics.speedMps) > 0.5;
+          if (this.elapsedSec - this.lastPedHazardAlertSec > 5) {
             this.lastPedHazardAlertSec = this.elapsedSec;
-            this.sayConductor(`Watch out! Pedestrian crossing ${pedHazard.nearestDistanceM}m ahead!`);
+            this.sayConductor(`EMERGENCY STOP! Pedestrian ${pedHazard.nearestDistanceM}m ahead!`);
           }
         }
 
@@ -2074,6 +2076,27 @@ export class LagosEngineController {
             if (this.elapsedSec - this.lastBoundaryAlertSec > 7) {
               this.lastBoundaryAlertSec = this.elapsedSec;
               this.sayConductor('Keep inside the carriageway — no driving on pavement or market aisles!');
+            }
+          }
+          // Enforce Nigeria right-hand driving lane & one-way travel direction
+          const laneRule = enforceRightHandLaneAndDirection({
+            x: this.physics.x,
+            z: this.physics.z,
+            heading: this.physics.heading,
+            vehicleHalfWidthM: classDims.width * 0.5,
+            segments: this.laneSegments,
+          });
+          if (laneRule.wrongWay || laneRule.oncomingDrift) {
+            this.physics.x = laneRule.x;
+            this.physics.z = laneRule.z;
+            this.physics.speedMps *= laneRule.speedFactor;
+            if (this.elapsedSec - this.lastBoundaryAlertSec > 7) {
+              this.lastBoundaryAlertSec = this.elapsedSec;
+              this.sayConductor(
+                laneRule.wrongWay
+                  ? 'Wrong way on one-way road! Turn around safely.'
+                  : 'Keep right — moving back out of oncoming lane!',
+              );
             }
           }
         } else {

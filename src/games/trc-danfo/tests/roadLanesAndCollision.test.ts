@@ -5,12 +5,13 @@ import {
   clampPedestrianToSidewalk,
   clampVehicleToRoadBoundary,
   enforceMedianCrossingRule,
+  enforceRightHandLaneAndDirection,
   findNextConnectedLaneSegment,
   getRightHandLaneOffset,
   projectOntoLaneNetwork,
   type RealLaneNetworkData,
 } from '../game/roads/laneNetwork';
-import { computeAlternativeRoutes, computeRoutePlan } from '../game/roads/roadGraph';
+import { computeAlternativeRoutes, computeRoutePlan, getCalibratedEdgeDistanceM, EDGE_MAP } from '../game/roads/roadGraph';
 import { createRoadChallenge, syncLiveOpponentProgress } from '../game/challenge/roadChallengeService';
 import {
   evaluatePedestrianHazard,
@@ -276,5 +277,80 @@ describe('TRC Danfo — Road Lanes, Vehicle Navigation & Collision System (10 Sc
     expect(synced.opponentKind).toBe('live_player');
     expect(synced.opponentName).toBe('LagosKing_Live');
     expect(synced.opponentLastSyncIso).toBeDefined();
+  });
+
+  it('Wrong-way driving on one-way road is detected and oncoming drift on bidirectional road is corrected', () => {
+    const oneWaySeg = lanesData.segments.find((s) => s.oneWay && s.points.length >= 2);
+    expect(oneWaySeg).toBeDefined();
+    const [ax, az] = oneWaySeg!.points[0];
+    const [bx, bz] = oneWaySeg!.points[1];
+    const fwdHeading = Math.atan2(bx - ax, bz - az);
+    const revHeading = fwdHeading + Math.PI;
+    const wrong = enforceRightHandLaneAndDirection({
+      x: (ax + bx) * 0.5,
+      z: (az + bz) * 0.5,
+      heading: revHeading,
+      vehicleHalfWidthM: 0.975,
+      segments: [oneWaySeg!],
+    });
+    expect(wrong.wrongWay).toBe(true);
+    expect(wrong.speedFactor).toBeLessThan(1);
+
+    const biSeg = lanesData.segments.find((s) => !s.oneWay && s.points.length >= 2);
+    expect(biSeg).toBeDefined();
+    const [cax, caz] = biSeg!.points[0];
+    const [cbx, cbz] = biSeg!.points[1];
+    const len = Math.hypot(cbx - cax, cbz - caz);
+    const rx = -(cbz - caz) / len;
+    const rz = (cbx - cax) / len;
+    const drift = enforceRightHandLaneAndDirection({
+      x: (cax + cbx) * 0.5 - rx * 1.5, // left (oncoming) lane
+      z: (caz + cbz) * 0.5 - rz * 1.5,
+      heading: Math.atan2(cbx - cax, cbz - caz),
+      vehicleHalfWidthM: 0.975,
+      segments: [biSeg!],
+    });
+    expect(drift.oncomingDrift).toBe(true);
+    expect(drift.speedFactor).toBeLessThan(1);
+  });
+
+  it('Danfo and Keke are validated independently for calibrated routing, bridge rules & swept barriers', () => {
+    const danfoBridge = computeRoutePlan({
+      fromNodeId: 'oyingbo_hub',
+      toNodeId: 'marina_cms',
+      vehicleClass: 'yellow_danfo',
+      weather: 'clear',
+      rushHourMultiplier: 1.0,
+    });
+    // Yellow Danfo is prohibited on Island-restricted marina_cms
+    expect(danfoBridge).toBeNull();
+
+    const kekeBridge = computeRoutePlan({
+      fromNodeId: 'oyingbo_hub',
+      toNodeId: 'marina_cms',
+      vehicleClass: 'keke_napep',
+      weather: 'clear',
+      rushHourMultiplier: 1.0,
+    });
+    expect(kekeBridge).toBeNull();
+
+    // Mainland routes work for both Danfo & Keke with calibrated real km
+    const danfoMainland = computeRoutePlan({
+      fromNodeId: 'ojota_park',
+      toNodeId: 'oyingbo_hub',
+      vehicleClass: 'yellow_danfo',
+      weather: 'clear',
+      rushHourMultiplier: 1.0,
+    });
+    const kekeMainland = computeRoutePlan({
+      fromNodeId: 'ojota_park',
+      toNodeId: 'oyingbo_hub',
+      vehicleClass: 'keke_napep',
+      weather: 'clear',
+      rushHourMultiplier: 1.0,
+    });
+    expect(danfoMainland?.totalDistanceM).toBeGreaterThanOrEqual(10000);
+    expect(kekeMainland?.totalDistanceM).toBeGreaterThanOrEqual(10000);
+    expect(getCalibratedEdgeDistanceM(EDGE_MAP.edge_ojota_maryland)).toBe(3200);
   });
 });
