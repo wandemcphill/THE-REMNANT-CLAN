@@ -17,6 +17,7 @@ import { BoardLeaderboardView } from "./BoardLeaderboardView";
 import { BoardStatsHistoryView } from "./BoardStatsHistoryView";
 import { CreateRoomModal } from "./CreateRoomModal";
 import { MatchmakingModal } from "./MatchmakingModal";
+import { CheckersTournamentsView } from "./CheckersTournamentsView";
 import { GameViewSwitch, useGameViewPreference } from "@/components/games/GameViewPreference";
 import { useLiveGamePresence } from "@/components/games/LiveGamePresence";
 
@@ -135,6 +136,7 @@ export function BoardGamesClient({
             { id: "hub", label: "Home", href: base },
             { id: "solo", label: "Solo vs AI", href: `${base}/solo` },
             { id: "rooms", label: "Rooms & Matchmaking", href: `${base}/rooms` },
+            ...(game === "checkers" ? [{ id: "tournaments", label: "Tournaments", href: `${base}/tournaments` }] : []),
             { id: "leaderboard", label: "Leaderboard", href: `${base}/leaderboard` },
             { id: "stats", label: "Stats & Replay", href: `${base}/stats` },
           ]}
@@ -238,7 +240,7 @@ export function BoardGamesClient({
                   }}
                   className="inline-flex items-center gap-2 rounded-full bg-[#D4A359] px-5 py-2.5 text-sm font-bold text-[#0C0F14] transition hover:bg-[#E2B56E]"
                 >
-                  <Swords className="h-4 w-4" /> Find Match
+                  <Swords className="h-4 w-4" /> {game === "checkers" ? "Quick Match" : "Find Match"}
                 </button>
                 <button
                   type="button"
@@ -259,6 +261,14 @@ export function BoardGamesClient({
                 >
                   <Search className="h-4 w-4" /> Browse Tables
                 </Link>
+                {game === "checkers" ? (
+                  <Link
+                    href={`${base}/tournaments`}
+                    className="inline-flex items-center gap-2 rounded-full border border-[#D4A359]/35 bg-[#D4A359]/10 px-4 py-2.5 text-sm font-semibold text-[#F2D399] hover:bg-[#D4A359]/15"
+                  >
+                    <Trophy className="h-4 w-4" /> Organise Tournament
+                  </Link>
+                ) : null}
               </div>
             </div>
 
@@ -382,6 +392,19 @@ export function BoardGamesClient({
         />
       ) : null}
 
+      {view === "tournaments" && game === "checkers" ? (
+        <CheckersTournamentsView
+          tournamentId={ref}
+          initialCode={initialCode}
+          signedIn={ctx.signedIn}
+          viewerId={ctx.userId}
+          rulesets={ctx.settings.checkers.rulesets}
+          realValueEnabled={ctx.realValueEnabled}
+          minBuyIn={ctx.settings.checkers.minBuyIn}
+          maxBuyIn={ctx.settings.checkers.maxBuyIn}
+        />
+      ) : null}
+
       {view === "rooms" ? (
         <RoomsDiscoveryView
           defaultGame={game}
@@ -424,6 +447,7 @@ export function BoardGamesClient({
       {view !== "hub" &&
       view !== "solo" &&
       view !== "rooms" &&
+      view !== "tournaments" &&
       view !== "match" &&
       view !== "spectate" &&
       view !== "leaderboard" &&

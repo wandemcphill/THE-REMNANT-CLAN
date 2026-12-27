@@ -15,6 +15,7 @@ import { liveCheckersToReplayPayload } from "@/lib/board-games/replay-engine";
 import {
   applyCheckersDrawOffer,
   applyCheckersMove,
+  getBasicAutomaticCheckersMove,
   applyCheckersResign,
   createCheckersGame,
   getLegalCheckersMoves,
@@ -61,6 +62,7 @@ export function CheckersSoloView({
   const [selected, setSelected] = useState<BoardCoord | null>(null);
   const [hintMove, setHintMove] = useState<CheckersMove | null>(null);
   const [aiThinking, setAiThinking] = useState(false);
+  const [turnRemainingSeconds, setTurnRemainingSeconds] = useState(15);
   const [reasoningLog, setReasoningLog] = useState<AIReasoningReport[]>([]);
   const [note, setNote] = useState<string | null>(null);
   const [replayTab, setReplayTab] = useState<"timeline" | "analysis" | "export" | null>(null);
@@ -94,7 +96,7 @@ export function CheckersSoloView({
       createCheckersGame({
         matchId: `solo_chk_${Date.now()}`,
         rulesetId: ruleset,
-        turnTimerSeconds: 60,
+        turnTimerSeconds: 15,
         allowUndo: true,
         darkPlayer: { id: "you", displayName: viewerUsername ? `@${viewerUsername.replace(/^@/, "")}` : viewerName, avatarInitials: (viewerUsername ?? viewerName).slice(0, 2).toUpperCase(), avatarColor: "#D4A359", rating: 1500 },
         lightPlayer: {
@@ -109,6 +111,41 @@ export function CheckersSoloView({
       }),
     );
   };
+
+  useEffect(() => {
+    if (!state || state.status !== "active") {
+      setTurnRemainingSeconds(0);
+      return;
+    }
+
+    const turnState = state;
+    const deadline = Date.now() + 15_000;
+    let autoPlayed = false;
+
+    const tick = () => {
+      const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setTurnRemainingSeconds(remaining);
+      if (remaining > 0 || autoPlayed) return;
+      autoPlayed = true;
+
+      const move = getBasicAutomaticCheckersMove(turnState);
+      if (!move) return;
+      const playerId = turnState.currentTurn === "dark" ? "you" : "ai";
+      const applied = applyCheckersMove(turnState, playerId, move);
+      if (!applied.ok) return;
+
+      playMoveAudio(move);
+      setState(applied.state);
+      setSelected(null);
+      setHintMove(null);
+      setNote(`15 seconds elapsed. TRC auto-played ${move.notation}; the match continues.`);
+      if (applied.state.status === "active") soundEngine.playTurnNotify("normal");
+    };
+
+    tick();
+    const interval = window.setInterval(tick, 100);
+    return () => window.clearInterval(interval);
+  }, [state]);
 
   useEffect(() => {
     if (!state) return;
@@ -295,6 +332,12 @@ export function CheckersSoloView({
                       <span className="text-xs font-semibold text-[#D4A359]">{p.isBot && aiThinking ? "Thinking…" : "On Turn"}</span>
                     ) : null}
                   </div>
+                  <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2.5 text-xs">
+                    <span className="text-slate-400">Move clock · 15s</span>
+                    <strong className={onTurn && turnRemainingSeconds <= 5 ? "font-mono text-red-400" : "font-mono text-[#D4A359]"}>
+                      {onTurn ? `00:${String(turnRemainingSeconds).padStart(2, "0")}` : "—"}
+                    </strong>
+                  </div>
                   <div className="mt-3 grid grid-cols-3 gap-2 border-t border-white/10 pt-2.5 text-center font-mono text-xs">
                     <div>
                       <span className="block text-[10px] text-slate-400">Pieces</span>
@@ -369,6 +412,16 @@ export function CheckersSoloView({
                 onSquareClick={handleSquareClick}
               />
             )}
+
+            <div className="mx-auto flex max-w-[620px] flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D4A359]/25 bg-[#131820] px-4 py-2.5 text-xs">
+              <span className="font-semibold text-[#D4A359]">
+                {isMyTurn ? "YOUR TURN" : state.currentTurn === "light" ? "TRC COMPUTER TURN" : "GAME COMPLETE"}
+              </span>
+              <span className="font-mono text-white">00:{String(turnRemainingSeconds).padStart(2, "0")}</span>
+              <span className="w-full text-slate-400">
+                Each move has 15 seconds. On expiry, TRC makes a basic legal move; the game does not forfeit.
+              </span>
+            </div>
 
             {note || (isMyTurn && hasMandatoryCapture) ? (
               <div className="mx-auto max-w-[620px] rounded-lg border border-[#D4A359]/35 bg-[#131820] px-4 py-2 text-xs text-amber-100">

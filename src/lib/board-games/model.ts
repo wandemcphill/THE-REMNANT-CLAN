@@ -8,6 +8,9 @@ export type SettlementStatus = "none" | "pending" | "settled" | "refunded";
 export type EntryStatus = "pending" | "held" | "free" | "in_match" | "settled" | "refunded" | "failed";
 export type TicketStatus = "queued" | "matched" | "cancelled" | "expired";
 export type DisputeStatus = "open" | "reviewing" | "upheld" | "dismissed";
+export type BoardTournamentStatus = "registration" | "live" | "settling" | "completed" | "cancelled";
+export type BoardTournamentEntryStatus = "registered" | "active" | "eliminated" | "champion" | "withdrawn";
+export type BoardTournamentMatchStatus = "pending" | "ready" | "creating" | "live" | "completed" | "bye" | "cancelled";
 
 export interface GameSettings {
   game: GameId;
@@ -41,7 +44,7 @@ export interface RoomRow {
   name: string;
   hostId: string;
   visibility: RoomVisibility;
-  code: string;
+  code: string | null;
   entryFee: number;
   maxPlayers: number;
   ruleset: string;
@@ -143,7 +146,7 @@ export interface SpectatorRow {
 export interface EntryRow {
   id: string;
   userId: string;
-  sourceType: "room" | "queue";
+  sourceType: "room" | "queue" | "tournament";
   sourceId: string;
   stake: number;
   /** Funding split is fixed when the stake is escrowed. */
@@ -263,6 +266,63 @@ export interface SuspensionRow {
   untilAt: number | null;
   reason: string;
   createdAt: number;
+}
+
+export interface BoardTournamentRow {
+  id: string;
+  organiserUserId: string;
+  name: string;
+  visibility: RoomVisibility;
+  accessCode: string | null;
+  ruleset: string;
+  entryFee: number;
+  maxEntrants: number;
+  prizeFormula: PrizeFormula;
+  status: BoardTournamentStatus;
+  currentRound: number;
+  championUserId: string | null;
+  settlementStatus: "none" | "pending" | "settled";
+  createdAt: number;
+  startedAt: number | null;
+  completedAt: number | null;
+}
+
+export interface BoardTournamentEntryRow {
+  id: string;
+  tournamentId: string;
+  userId: string;
+  entryId: string;
+  seed: number;
+  rating: number;
+  status: BoardTournamentEntryStatus;
+  joinedAt: number;
+  finalPlace: number | null;
+}
+
+export interface BoardTournamentMatchRow {
+  id: string;
+  tournamentId: string;
+  matchKey: string;
+  roundNumber: number;
+  matchNumber: number;
+  label: string;
+  status: BoardTournamentMatchStatus;
+  slotOneUserId: string | null;
+  slotTwoUserId: string | null;
+  slotOneReady: boolean;
+  slotTwoReady: boolean;
+  winnerUserId: string | null;
+  loserUserId: string | null;
+  winnerNextMatchId: string | null;
+  winnerNextSlot: 1 | 2 | null;
+  loserNextMatchId: string | null;
+  loserNextSlot: 1 | 2 | null;
+  boardRoomId: string | null;
+  boardMatchId: string | null;
+  roomCode: string | null;
+  progressionAdvanced: boolean;
+  createdAt: number;
+  completedAt: number | null;
 }
 
 export interface RoomFilters {

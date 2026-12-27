@@ -2,6 +2,9 @@ import { createServiceRoleClient } from "@/lib/automation-auth";
 import { TrcFinanceError } from "@/lib/finance/ledger";
 import type { TrcCoinPostTransactionInput } from "@/lib/finance/types";
 import type {
+  BoardTournamentEntryRow,
+  BoardTournamentMatchRow,
+  BoardTournamentRow,
   DisputeRow,
   EntryRow,
   EventRow,
@@ -30,6 +33,7 @@ const toCamel = (key: string) => key.replace(/_([a-z0-9])/g, (_, letter: string)
 
 const STRING_COLS = new Set([
   "code",
+  "accessCode",
   "name",
   "roomName",
   "body",
@@ -462,6 +466,20 @@ export class SupabaseBoardStore implements BoardStore {
     return data ? fromDb(data as Record<string, unknown>) : null;
   }
 
+  async cancelQueuedTicket(ticketId: string, userId: string): Promise<TicketRow | null> {
+    if (!isUuid(ticketId) || !isUuid(userId)) return null;
+    const { data, error } = await db()
+      .from("trc_board_queue_tickets")
+      .update({ status: "cancelled" })
+      .eq("id", ticketId)
+      .eq("user_id", userId)
+      .eq("status", "queued")
+      .select("*")
+      .maybeSingle();
+    if (error) throw new TrcFinanceError(error.message);
+    return data ? fromDb(data as Record<string, unknown>) : null;
+  }
+
   async queuedInBucket(bucketKey: string): Promise<TicketRow[]> {
     const { data } = await db().from("trc_board_queue_tickets").select("*").eq("bucket_key", bucketKey).eq("status", "queued").order("enqueued_at");
     return ((data ?? []) as Array<Record<string, unknown>>).map((row) => fromDb(row));
@@ -489,6 +507,188 @@ export class SupabaseBoardStore implements BoardStore {
 
   async saveTicket(row: TicketRow): Promise<void> {
     await db().from("trc_board_queue_tickets").upsert(toDb(row));
+  }
+
+  async insertTournament(row: BoardTournamentRow): Promise<void> {
+    const { error } = await db().from("trc_board_tournaments").insert(toDb(row));
+    if (error) throw new TrcFinanceError(error.message);
+  }
+
+  async tournament(id: string): Promise<BoardTournamentRow | null> {
+    if (!isUuid(id)) return null;
+    const { data, error } = await db().from("trc_board_tournaments").select("*").eq("id", id).maybeSingle();
+    if (error) throw new TrcFinanceError(error.message);
+    return data ? fromDb(data as Record<string, unknown>) : null;
+  }
+
+  async listTournaments(): Promise<BoardTournamentRow[]> {
+    const { data, error } = await db()
+      .from("trc_board_tournaments")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(100);
+    if (error) throw new TrcFinanceError(error.message);
+    return ((data ?? []) as Array<Record<string, unknown>>).map((row) => fromDb(row));
+  }
+
+  async saveTournament(row: BoardTournamentRow): Promise<void> {
+    const { error } = await db().from("trc_board_tournaments").upsert(toDb(row));
+    if (error) throw new TrcFinanceError(error.message);
+  }
+
+  async claimTournamentStatus(
+    id: string,
+    from: BoardTournamentRow["status"],
+    to: BoardTournamentRow["status"],
+  ): Promise<boolean> {
+    const { data, error } = await db()
+      .from("trc_board_tournaments")
+      .update({ status: to })
+      .eq("id", id)
+      .eq("status", from)
+      .select("id")
+      .maybeSingle();
+    if (error) throw new TrcFinanceError(error.message);
+    return Boolean(data);
+  }
+
+  async registerTournamentEntry(
+    row: BoardTournamentEntryRow,
+    accessCode?: string | null,
+  ): Promise<{ ok: boolean; reason?: "closed" | "full" | "duplicate" | "code" }> {
+    const { data, error } = await db().rpc("trc_board_register_tournament_entry", {
+      p_tournament_id: row.tournamentId,
+      p_user_id: row.userId,
+      p_entry: toDb(row),
+      p_access_code: accessCode ?? null,
+    });
+    if (error) throw new TrcFinanceError(error.message);
+    return data as { ok: boolean; reason?: "closed" | "full" | "duplicate" | "code" };
+  }
+
+  async tournamentEntry(tournamentId: string, userId: string): Promise<BoardTournamentEntryRow | null> {
+    if (!isUuid(tournamentId) || !isUuid(userId)) return null;
+    const { data, error } = await db()
+      .from("trc_board_tournament_entries")
+      .select("*")
+      .eq("tournament_id", tournamentId)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (error) throw new TrcFinanceError(error.message);
+    return data ? fromDb(data as Record<string, unknown>) : null;
+  }
+
+  async tournamentEntries(tournamentId: string): Promise<BoardTournamentEntryRow[]> {
+    const { data, error } = await db()
+      .from("trc_board_tournament_entries")
+      .select("*")
+      .eq("tournament_id", tournamentId)
+      .order("seed");
+    if (error) throw new TrcFinanceError(error.message);
+    return ((data ?? []) as Array<Record<string, unknown>>).map((row) => fromDb(row));
+  }
+
+  async saveTournamentEntry(row: BoardTournamentEntryRow): Promise<void> {
+    const { error } = await db().from("trc_board_tournament_entries").upsert(toDb(row));
+    if (error) throw new TrcFinanceError(error.message);
+  }
+
+  async insertTournamentMatches(rows: BoardTournamentMatchRow[]): Promise<void> {
+    if (rows.length === 0) return;
+    const { error } = await db().from("trc_board_tournament_matches").insert(rows.map((row) => toDb(row)));
+    if (error) throw new TrcFinanceError(error.message);
+  }
+
+  async tournamentMatches(tournamentId: string): Promise<BoardTournamentMatchRow[]> {
+    const { data, error } = await db()
+      .from("trc_board_tournament_matches")
+      .select("*")
+      .eq("tournament_id", tournamentId)
+      .order("round_number")
+      .order("match_number");
+    if (error) throw new TrcFinanceError(error.message);
+    return ((data ?? []) as Array<Record<string, unknown>>).map((row) => fromDb(row));
+  }
+
+  async tournamentMatch(id: string): Promise<BoardTournamentMatchRow | null> {
+    if (!isUuid(id)) return null;
+    const { data, error } = await db().from("trc_board_tournament_matches").select("*").eq("id", id).maybeSingle();
+    if (error) throw new TrcFinanceError(error.message);
+    return data ? fromDb(data as Record<string, unknown>) : null;
+  }
+
+  async tournamentMatchByBoardMatch(boardMatchId: string): Promise<BoardTournamentMatchRow | null> {
+    if (!isUuid(boardMatchId)) return null;
+    const { data, error } = await db()
+      .from("trc_board_tournament_matches")
+      .select("*")
+      .eq("board_match_id", boardMatchId)
+      .maybeSingle();
+    if (error) throw new TrcFinanceError(error.message);
+    return data ? fromDb(data as Record<string, unknown>) : null;
+  }
+
+  async saveTournamentMatch(row: BoardTournamentMatchRow): Promise<void> {
+    const { error } = await db().from("trc_board_tournament_matches").upsert(toDb(row));
+    if (error) throw new TrcFinanceError(error.message);
+  }
+
+  async claimTournamentMatchStatus(
+    id: string,
+    from: BoardTournamentMatchRow["status"],
+    to: BoardTournamentMatchRow["status"],
+  ): Promise<boolean> {
+    const { data, error } = await db()
+      .from("trc_board_tournament_matches")
+      .update({ status: to })
+      .eq("id", id)
+      .eq("status", from)
+      .select("id")
+      .maybeSingle();
+    if (error) throw new TrcFinanceError(error.message);
+    return Boolean(data);
+  }
+
+  async completeTournamentMatchIfLive(
+    id: string,
+    winnerUserId: string,
+    loserUserId: string,
+    completedAt: number,
+  ): Promise<BoardTournamentMatchRow | null> {
+    const { data, error } = await db()
+      .from("trc_board_tournament_matches")
+      .update({
+        status: "completed",
+        winner_user_id: winnerUserId,
+        loser_user_id: loserUserId,
+        completed_at: new Date(completedAt).toISOString(),
+        progression_advanced: false,
+      })
+      .eq("id", id)
+      .eq("status", "live")
+      .select("*")
+      .maybeSingle();
+    if (error) throw new TrcFinanceError(error.message);
+    return data ? fromDb(data as Record<string, unknown>) : null;
+  }
+
+  async setTournamentMatchSlot(id: string, slot: 1 | 2, userId: string | null): Promise<boolean> {
+    const userColumn = slot === 1 ? "slot_one_user_id" : "slot_two_user_id";
+    const readyColumn = slot === 1 ? "slot_one_ready" : "slot_two_ready";
+    const { data, error } = await db()
+      .from("trc_board_tournament_matches")
+      .update({ [userColumn]: userId, [readyColumn]: true })
+      .eq("id", id)
+      .eq(readyColumn, false)
+      .select("id")
+      .maybeSingle();
+    if (error) throw new TrcFinanceError(error.message);
+    if (data) return true;
+    const current = await this.tournamentMatch(id);
+    if (!current) return false;
+    return slot === 1
+      ? current.slotOneReady && current.slotOneUserId === userId
+      : current.slotTwoReady && current.slotTwoUserId === userId;
   }
 
   async insertHistory(rows: HistoryRow[]): Promise<number> {

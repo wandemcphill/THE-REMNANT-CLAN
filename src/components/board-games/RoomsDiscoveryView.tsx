@@ -412,7 +412,7 @@ export function RoomsDiscoveryView({
             className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/15 bg-white/10 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/15"
           >
             <Swords className="h-3.5 w-3.5 text-[#D4A359]" />
-            <span>Find Match</span>
+            <span>{defaultGame === "checkers" ? "Quick Match" : "Find Match"}</span>
           </button>
           <button
             type="button"

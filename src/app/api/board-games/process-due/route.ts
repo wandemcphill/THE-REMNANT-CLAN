@@ -28,7 +28,9 @@ export async function POST(request: Request) {
   }
   try {
     const rt = getAdminBoardRuntime();
-    return NextResponse.json({ ok: true, ...(await rt.games.processDue()) });
+    const board = await rt.games.processDue();
+    const tournaments = await rt.tournaments?.processDue();
+    return NextResponse.json({ ok: true, ...board, tournaments: tournaments ?? null });
   } catch (err) {
     return NextResponse.json(
       { ok: false, error: err instanceof Error ? err.message : "Board games runtime unavailable" },

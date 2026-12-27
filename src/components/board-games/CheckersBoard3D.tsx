@@ -278,6 +278,8 @@ export function CheckersBoard3D({
 
       const selMoves = sel ? moves.filter((m) => m.from.row === sel.row && m.from.col === sel.col) : [];
       const destMap = new Map(selMoves.map((m) => [`${m.to.row},${m.to.col}`, m]));
+      const movableOriginSet = new Set(moves.map((m) => `${m.from.row},${m.from.col}`));
+      const mandatoryCaptureActive = moves.some((move) => move.captured.length > 0);
 
       for (let r = 0; r < sz; r++) {
         for (let c = 0; c < sz; c++) {
@@ -286,14 +288,18 @@ export function CheckersBoard3D({
           const dark = isDarkSquare(r, c);
           const key = `${r},${c}`;
           const targetMove = destMap.get(key);
+          const piece = curBoard[r]?.[c];
+          const isMovableOrigin = Boolean(piece && movableOriginSet.has(key));
 
           const mat = targetMove
             ? targetMove.captured.length > 0
               ? captureHighlightMat
               : highlightMat
-            : dark
-              ? darkSqMat
-              : lightSqMat;
+            : isMovableOrigin
+              ? highlightMat
+              : dark
+                ? darkSqMat
+                : lightSqMat;
 
           const sqMesh = new THREE.Mesh(sqGeo, mat);
           sqMesh.position.set(x, 0.03, z);
@@ -302,7 +308,6 @@ export function CheckersBoard3D({
           dynamicGroup.add(sqMesh);
           if (dark) clickables.push(sqMesh);
 
-          const piece = curBoard[r]?.[c];
           if (piece) {
             const pGroup = new THREE.Group();
             const isSel = sel?.row === r && sel?.col === c;
@@ -316,7 +321,13 @@ export function CheckersBoard3D({
             pGroup.add(body);
             clickables.push(body);
 
-            const ring = new THREE.Mesh(sharedRingGeo, piece.color === "dark" ? darkRingMat : lightRingMat);
+            const ring = new THREE.Mesh(
+              sharedRingGeo,
+              isMovableOrigin && !isSel
+                ? mandatoryCaptureActive ? captureHighlightMat : highlightMat
+                : piece.color === "dark" ? darkRingMat : lightRingMat,
+            );
+            if (isMovableOrigin && !isSel) ring.scale.setScalar(1.18);
             ring.rotation.x = Math.PI / 2;
             ring.position.y = 0.185;
             pGroup.add(ring);
@@ -484,7 +495,7 @@ export function CheckersBoard3D({
         aria-label="Interactive 3D Checkers tabletop"
       />
       <p className="mt-2 text-center text-[11px] text-slate-400">
-        3D Tabletop ({activeSkin.name}) · Click any piece or highlighted square to move · Drag to orbit camera
+        3D Tabletop ({activeSkin.name}) · Tap a highlighted piece, then a highlighted destination · Drag to orbit camera
       </p>
     </div>
   );

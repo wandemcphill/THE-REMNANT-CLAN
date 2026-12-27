@@ -93,6 +93,7 @@ export function CheckersBoard2D({
                   type="button"
                   disabled={!canInteract || !darkSq}
                   onClick={() => onSquareClick(r, c)}
+                  aria-pressed={isSelected}
                   aria-label={`Square ${files[c]}${boardSize - r}${
                     piece
                       ? `, ${piece.color} ${piece.isKing ? "king" : "piece"}`
@@ -170,7 +171,11 @@ export function CheckersBoard2D({
                       } ${isLastTo ? "animate-piece-land" : ""} ${
                         isSelected ? `scale-108 ${pal.selectedPieceRingClass}` : ""
                       } ${isHintFrom ? "ring-3 ring-sky-300" : ""} ${
-                        isMovableOrigin && hasMandatoryCapture && !isSelected ? "ring-2 ring-amber-400" : ""
+                        isMovableOrigin && !isSelected
+                          ? hasMandatoryCapture
+                            ? "ring-2 ring-amber-400 ring-offset-1 ring-offset-black/40"
+                            : "ring-2 ring-emerald-300/90 ring-offset-1 ring-offset-black/40"
+                          : ""
                       }`}
                     >
                       <div

@@ -360,15 +360,37 @@ try {
   assert.equal(await balance(w(C)), 1000);
   assert.equal((await balance(ESCROW)) - escrowBefore, 0);
 
-  // ── 3. Atomic room seat allocation (max_players & duplicate protection) ─────
+  // ── 3. Public rooms have no access codes; private rooms require one ─────────
   const roomId = M(1);
+  await rejects(
+    () => c.query(
+      `insert into public.trc_board_rooms (
+         id, game, name, host_id, visibility, code, entry_fee, max_players, ruleset,
+         turn_timer_seconds, match_duration_minutes, formula, status
+       ) values ($1, 'checkers', 'Public code must be null', $2, 'public', 'CHK999', 0, 2, 'english_american', 60, 20, '{"presetId":"winner_takes_all","firstPlacePercent":100,"secondPlaceEnabled":false,"secondPlacePercent":0,"thirdPlaceEnabled":false,"thirdPlacePercent":0}'::jsonb, 'open')`,
+      [M(90), A],
+    ),
+    /trc_board_rooms_visibility_code_check/,
+  );
+  await rejects(
+    () => c.query(
+      `insert into public.trc_board_rooms (
+         id, game, name, host_id, visibility, code, entry_fee, max_players, ruleset,
+         turn_timer_seconds, match_duration_minutes, formula, status
+       ) values ($1, 'checkers', 'Private code is required', $2, 'private', null, 0, 2, 'english_american', 60, 20, '{"presetId":"winner_takes_all","firstPlacePercent":100,"secondPlaceEnabled":false,"secondPlacePercent":0,"thirdPlaceEnabled":false,"thirdPlacePercent":0}'::jsonb, 'open')`,
+      [M(91), A],
+    ),
+    /trc_board_rooms_visibility_code_check/,
+  );
   await c.query(
     `insert into public.trc_board_rooms (
        id, game, name, host_id, visibility, code, entry_fee, max_players, ruleset,
        turn_timer_seconds, match_duration_minutes, formula, status
-     ) values ($1, 'checkers', 'Test 2P', $2, 'public', 'CHK999', 0, 2, 'english_american', 60, 20, '{"presetId":"winner_takes_all","firstPlacePercent":100,"secondPlaceEnabled":false,"secondPlacePercent":0,"thirdPlaceEnabled":false,"thirdPlacePercent":0}'::jsonb, 'open')`,
+     ) values ($1, 'checkers', 'Test 2P', $2, 'public', null, 0, 2, 'english_american', 60, 20, '{"presetId":"winner_takes_all","firstPlacePercent":100,"secondPlaceEnabled":false,"secondPlacePercent":0,"thirdPlaceEnabled":false,"thirdPlacePercent":0}'::jsonb, 'open')`,
     [roomId, A],
   );
+  const publicRoomCode = await c.query("select code from public.trc_board_rooms where id = $1", [roomId]);
+  assert.equal(publicRoomCode.rows[0].code, null);
   const s1 = (await c.query("select public.trc_board_take_room_seat($1,$2,$3,'Alice',1500,'hash1') as r", [roomId, A, M(10)])).rows[0].r;
   const dup = (await c.query("select public.trc_board_take_room_seat($1,$2,$3,'Alice',1500,'hash1b') as r", [roomId, A, M(11)])).rows[0].r;
   const s2 = (await c.query("select public.trc_board_take_room_seat($1,$2,$3,'Bob',1500,'hash2') as r", [roomId, B, M(12)])).rows[0].r;
@@ -379,6 +401,11 @@ try {
   assert.deepEqual(full, { ok: false, reason: "full" });
 
   // ── 4. Matchmaking claim checks mutually compatible rating bands ───────────
+  const queueClaimDefinition = await c.query(
+    "select pg_get_functiondef('public.trc_board_claim_queue(text, integer, uuid)'::regprocedure) as definition",
+  );
+  assert.match(queueClaimDefinition.rows[0].definition, /pg_advisory_xact_lock/);
+
   const bucket = "checkers|english_american|2|0";
   await c.query(
     `insert into public.trc_board_queue_tickets
@@ -414,9 +441,11 @@ try {
        turn_deadline_at, match_deadline_at, turn_timer_seconds, visibility, code
      ) values ($1, $2, 'CAS Checkers', 'checkers', 'english_american', '{}'::jsonb, 1, 0,
        '{"presetId":"winner_takes_all","firstPlacePercent":100,"secondPlaceEnabled":false,"secondPlacePercent":0,"thirdPlaceEnabled":false,"thirdPlacePercent":0}'::jsonb,
-       'active', 'none', now() + interval '60 seconds', now() + interval '20 minutes', 60, 'public', 'CAS1')`,
+       'active', 'none', now() + interval '60 seconds', now() + interval '20 minutes', 60, 'public', null)`,
     [matchId, roomId],
   );
+  const publicMatchCode = await c.query("select code from public.trc_board_matches where id = $1", [matchId]);
+  assert.equal(publicMatchCode.rows[0].code, null);
   const patchRow = {
     state: { turn: 2 },
     version: 2,

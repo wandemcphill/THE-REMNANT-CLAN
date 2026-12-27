@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { computeCheckersAIMoveWithReasoning } from "@/lib/games/checkers/ai";
 import type { AIReasoningReport } from "@/lib/games/checkers/ai-reasoning";
-import { applyCheckersDrawOffer, applyCheckersMove, applyCheckersResign, createCheckersGame } from "@/lib/games/checkers/engine";
+import { applyCheckersDrawOffer, applyCheckersMove, applyCheckersResign, createCheckersGame, getBasicAutomaticCheckersMove } from "@/lib/games/checkers/engine";
 import type { CheckersGameState } from "@/lib/games/checkers/types";
 import { computeScrabbleAIMove } from "@/lib/games/scrabble/ai";
 import { SCRABBLE_RULESETS } from "@/lib/games/scrabble/constants";
@@ -105,6 +105,8 @@ export interface QueueInput {
   playerCount?: number;
   ratingMin?: number | null;
   ratingMax?: number | null;
+  /** Defaults to Quick Match for Checkers; false opts into custom rules and rating filters. */
+  quickMatch?: boolean;
 }
 
 export interface MoveInput {
@@ -151,6 +153,11 @@ function clone<T>(value: T): T {
 
 export class BoardGameService {
   private solo = new Map<string, SoloSession>();
+  private tournamentMatchHandler: ((boardMatchId: string) => Promise<void>) | null = null;
+
+  setTournamentMatchHandler(handler: ((boardMatchId: string) => Promise<void>) | null): void {
+    this.tournamentMatchHandler = handler;
+  }
 
   constructor(
     private readonly store: BoardStore,
@@ -245,7 +252,7 @@ export class BoardGameService {
     return { ok: true };
   }
 
-  private async hydrateRoom(room: RoomRow, viewerId?: string, suppliedCode?: string): Promise<RoomView> {
+  private async hydrateRoom(room: RoomRow, viewerId?: string, suppliedCode?: string | null): Promise<RoomView> {
     const [host, seats, settings] = await Promise.all([
       this.store.profile(room.hostId),
       this.store.seats(room.id),
@@ -258,16 +265,16 @@ export class BoardGameService {
       ? await this.privateRoomAccess(room.game, room.id, viewerId)
       : false;
     const canSeeCode =
-      room.visibility === "public" ||
-      room.hostId === viewerId ||
-      isSeated ||
-      invited?.status === "accepted" ||
-      invited?.status === "pending" ||
-      approvedRequest ||
-      (suppliedCode != null && suppliedCode.toUpperCase() === room.code);
+      room.visibility === "private" &&
+      (room.hostId === viewerId ||
+        isSeated ||
+        invited?.status === "accepted" ||
+        invited?.status === "pending" ||
+        approvedRequest ||
+        (suppliedCode != null && suppliedCode.toUpperCase() === room.code));
     return {
       ...room,
-      code: canSeeCode ? room.code : null,
+      code: room.visibility === "private" && canSeeCode ? room.code : null,
       hostName: host.displayName,
       seated: seats.length,
       spectatorCount,
@@ -285,6 +292,7 @@ export class BoardGameService {
   async createRoom(userId: string, input: CreateRoomInput): Promise<Step<{ room: RoomRow; roomView: RoomView; seatToken: string; matchId: string | null }>> {
     const game = input.game;
     const entryFee = Math.floor(input.entryFee ?? 0);
+    // Preserve Public as the default. A room is private only when the creator selects it.
     const visibility = input.visibility === "private" ? "private" : "public";
     if (entryFee < 0) return fail(400, "STAKE", "Entry fee cannot be negative.");
     if (entryFee > 0 && input.termsAccepted !== true) {
@@ -301,9 +309,11 @@ export class BoardGameService {
     const rules = await this.rulesOk(game, input.ruleset, maxPlayers);
     if (!rules.ok) return rules;
     const settings = await this.store.settings(game);
-    const turn = input.turnTimerSeconds ?? (game === "scrabble" ? 90 : 60);
+    // Competitive Checkers and Draughts use a fixed 15-second per-move clock.
+    // A timeout auto-plays a basic legal move instead of forfeiting the match.
+    const turn = game === "checkers" ? 15 : input.turnTimerSeconds ?? 90;
     const duration = input.matchDurationMinutes ?? 30;
-    if (turn < settings.minTurnTimer || turn > settings.maxTurnTimer) {
+    if (game === "scrabble" && (turn < settings.minTurnTimer || turn > settings.maxTurnTimer)) {
       return fail(400, "TIMER", `Turn timer must be between ${settings.minTurnTimer}s and ${settings.maxTurnTimer}s.`);
     }
     if (duration < settings.minMatchMinutes || duration > settings.maxMatchMinutes) {
@@ -330,7 +340,7 @@ export class BoardGameService {
       name: input.name.trim().slice(0, 60) || (game === "scrabble" ? "Scrabble table" : "Checkers table"),
       hostId: userId,
       visibility,
-      code: randomBytes(3).toString("hex").toUpperCase(),
+      code: visibility === "private" ? randomBytes(3).toString("hex").toUpperCase() : null,
       entryFee,
       maxPlayers,
       ruleset: input.ruleset,
@@ -548,31 +558,35 @@ export class BoardGameService {
       return fail(400, "TERMS_REQUIRED", "Confirm the TRC Coin matchmaking buy-in is held in escrow and the platform deducts a fixed 10% commission before payouts.");
     }
     const playerCount = input.playerCount ?? 2;
+    // Quick Match uses a shared standard ruleset to avoid fragmenting the player pool.
+    // Custom matchmaking preserves the requested ruleset and rating filters.
+    const isCheckersQuickMatch = input.game === "checkers" && input.quickMatch !== false;
+    const ruleset = isCheckersQuickMatch ? "english_american" : input.ruleset;
     const gated = await this.gate(userId, input.game, stake);
     if (!gated.ok) return gated;
-    const rules = await this.rulesOk(input.game, input.ruleset, playerCount);
+    const rules = await this.rulesOk(input.game, ruleset, playerCount);
     if (!rules.ok) return rules;
     if (await this.store.activeTicket(userId)) return fail(409, "QUEUE", "You are already in the matchmaking queue.");
     const profile = await this.store.profile(userId);
-    const rating = await this.ratingFor(userId, input.game, input.ruleset);
+    const rating = await this.ratingFor(userId, input.game, ruleset);
     const ticketId = randomUUID();
     const entry = await openEntry(this.ledger(), { userId, sourceType: "queue", sourceId: ticketId, stake });
     if (!entry.ok) return entry;
     const now = this.now();
-    const key = bucketKey(input.game, input.ruleset, playerCount, stake);
+    const key = bucketKey(input.game, ruleset, playerCount, stake);
     try {
       await this.store.insertTicket({
         id: ticketId,
         userId,
         game: input.game,
-        ruleset: input.ruleset,
+        ruleset,
         playerCount,
         stake,
         bucketKey: key,
         entryId: entry.entry.id,
         rating,
-        ratingMin: input.ratingMin ?? null,
-        ratingMax: input.ratingMax ?? null,
+        ratingMin: isCheckersQuickMatch ? null : input.ratingMin ?? null,
+        ratingMax: isCheckersQuickMatch ? null : input.ratingMax ?? null,
         status: "queued",
         matchId: null,
         displayName: profile.displayName,
@@ -589,20 +603,40 @@ export class BoardGameService {
 
   async queueStatus(userId: string, ticketId?: string): Promise<Step<{ ticket: Awaited<ReturnType<BoardStore["ticketById"]>> }>> {
     await this.processDue();
-    if (ticketId) {
-      const ticket = await this.store.ticketById(ticketId);
-      if (!ticket || ticket.userId !== userId) return fail(404, "TICKET", "Queue ticket not found.");
-      return { ok: true, ticket };
+    const ticket = ticketId
+      ? await this.store.ticketById(ticketId)
+      : await this.store.activeTicket(userId);
+    if (ticketId && (!ticket || ticket.userId !== userId)) return fail(404, "TICKET", "Queue ticket not found.");
+
+    // Polling is also a recovery path: a ticket left queued after a concurrent
+    // claim attempt gets another chance to pair without waiting for a new user.
+    if (ticket?.status === "queued") {
+      await this.claimBucket(ticket.bucketKey, ticket.playerCount);
+      const refreshed = await this.store.ticketById(ticket.id);
+      return { ok: true, ticket: refreshed ?? ticket };
     }
-    return { ok: true, ticket: await this.store.activeTicket(userId) };
+    return { ok: true, ticket };
   }
 
   async cancelQueue(userId: string): Promise<Step> {
     const ticket = await this.store.activeTicket(userId);
     if (!ticket) return { ok: true };
-    ticket.status = "cancelled";
-    await this.store.saveTicket(ticket);
-    const refunded = await refundEntry(this.ledger(), ticket.entryId);
+
+    // Compare-and-set the status so a cancellation racing with a successful
+    // matchmaking claim cannot overwrite "matched" or refund an active match.
+    const cancelled = await this.store.cancelQueuedTicket(ticket.id, userId);
+    if (!cancelled) {
+      const latest = await this.store.ticketById(ticket.id);
+      if (latest?.status === "matched") {
+        return fail(409, "QUEUE_MATCHED", "An opponent was found just before cancellation. Opening your match now.");
+      }
+      if (latest?.status === "queued") {
+        return fail(409, "QUEUE", "The queue changed while cancelling. Please try again.");
+      }
+      return { ok: true };
+    }
+
+    const refunded = await refundEntry(this.ledger(), cancelled.entryId);
     if (!refunded.ok) return refunded;
     return { ok: true };
   }
@@ -620,7 +654,7 @@ export class BoardGameService {
       ruleset: picked[0].ruleset,
       stake: picked[0].stake,
       formula: WINNER_TAKES_ALL,
-      turnTimerSeconds: picked[0].game === "scrabble" ? 90 : 60,
+      turnTimerSeconds: picked[0].game === "scrabble" ? 90 : 15,
       matchDurationMinutes: 30,
       allowSpectators: settings.spectatorsEnabled,
       allowSpectatorChat: settings.spectatorsEnabled,
@@ -890,6 +924,7 @@ export class BoardGameService {
     }
     if (completed) await this.finish(next);
     const saved = (await this.store.match(match.id))!;
+    if (completed && this.tournamentMatchHandler) await this.tournamentMatchHandler(saved.id);
     this.onTick?.(match.id, saved.version);
     return {
       ok: true,
@@ -935,6 +970,9 @@ export class BoardGameService {
     await this.processDue();
     const match = await this.store.match(matchId);
     if (!match) return fail(404, "MATCH", "Match not found.");
+    if (match.status === "completed" && this.tournamentMatchHandler) {
+      await this.tournamentMatchHandler(match.id);
+    }
     const seated = await this.store.players(matchId);
     const mine = userId !== "guest" ? seated.find((player) => player.userId === userId) : undefined;
     if (mine && !opts?.spectate) {
@@ -1401,7 +1439,7 @@ export class BoardGameService {
       const state = createCheckersGame({
         matchId: `solo-${sessionId}`,
         rulesetId: input.ruleset,
-        turnTimerSeconds: 60,
+        turnTimerSeconds: 15,
         allowUndo: true,
         darkPlayer: { id: sessionId, displayName: "You", avatarInitials: "YO", avatarColor: COLORS[0], rating: 1500 },
         lightPlayer: {
@@ -1491,10 +1529,11 @@ export class BoardGameService {
     return { ok: true, state: sanitizeScrabbleStateForViewer(state, sessionId), ai };
   }
 
-  async processDue(): Promise<{ forfeits: number; refunds: number; settled: number; expiredRooms: number; expiredTickets: number }> {
+  async processDue(): Promise<{ forfeits: number; autoMoves: number; refunds: number; settled: number; expiredRooms: number; expiredTickets: number }> {
     try { await this.rentals.reconcileActive?.(); } catch (error) { console.error("[board-games] private room rental reconciliation failed", error); }
     const now = this.now();
     let forfeits = 0;
+    let autoMoves = 0;
     let refunds = 0;
     let settled = 0;
     let expiredRooms = 0;
@@ -1505,19 +1544,41 @@ export class BoardGameService {
       if (match.status !== "active") continue;
       const players = await this.store.players(match.id);
       const stale = players.length > 0 && players.every((player) => now - player.lastSeenAt > ABANDON_MS);
-      if (now >= match.turnDeadlineAt) {
-        const resigned = forfeitClock(match);
-        if (resigned) {
-          await this.persist(match, resigned.userId, `clock:${match.version}`, "timeout", resigned.state);
-          forfeits += 1;
+      const tournamentFixture = match.game === "checkers"
+        ? await this.store.tournamentMatchByBoardMatch(match.id)
+        : null;
+      // Never abandon a tournament fixture simply because both clients are
+      // temporarily away; preserve the bracket match so its players can resume.
+      if (stale && tournamentFixture) {
+        continue;
+      }
+      // All-away abandonment remains a separate safety rule for ordinary rooms.
+      if (stale) {
+        const refundedMatch = await this.abandon(match);
+        if (refundedMatch) refunds += 1;
+      } else if (now >= match.turnDeadlineAt) {
+        if (match.game === "checkers") {
+          const state = clone(match.state) as CheckersGameState;
+          const playerId = state.players.find((player) => player.color === state.currentTurn)?.id;
+          const move = getBasicAutomaticCheckersMove(state);
+          if (playerId && move) {
+            const applied = applyCheckersMove(state, playerId, move);
+            if (applied.ok) {
+              const saved = await this.persist(match, playerId, `clock:auto:${match.version}`, "auto_move", applied.state);
+              if (saved.ok) autoMoves += 1;
+            }
+          }
+        } else {
+          const resigned = forfeitClock(match);
+          if (resigned) {
+            await this.persist(match, resigned.userId, `clock:${match.version}`, "timeout", resigned.state);
+            forfeits += 1;
+          }
         }
       } else if (now >= match.matchDeadlineAt) {
         const ended = endByDuration(match);
-        await this.persist(match, "clock", `duration:${match.version}`, "duration", ended);
+        await this.persist(match, "clock:duration", `duration:${match.version}`, "duration", ended);
         forfeits += 1;
-      } else if (stale) {
-        const refundedMatch = await this.abandon(match);
-        if (refundedMatch) refunds += 1;
       }
     }
 
@@ -1558,7 +1619,7 @@ export class BoardGameService {
       if (r.ok) expiredTickets += 1;
     }
 
-    return { forfeits, refunds, settled, expiredRooms, expiredTickets };
+    return { forfeits, autoMoves, refunds, settled, expiredRooms, expiredTickets };
   }
 
   private async abandon(match: MatchRow): Promise<boolean> {

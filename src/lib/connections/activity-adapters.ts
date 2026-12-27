@@ -78,7 +78,9 @@ export async function launchConnectionsActivitySession(input: {
       allowSpectatorChat: false,
     });
     if (!created.ok) throw new Error(created.message);
-    const joined = await rt.games.joinRoom(recipientId, created.room.id, created.room.code);
+    const accessCode = created.room.code;
+    if (!accessCode) throw new Error("Private Connections room was created without an access code.");
+    const joined = await rt.games.joinRoom(recipientId, created.room.id, accessCode);
     if (!joined.ok) throw new Error(joined.message);
     return {
       arenaMatchId: null,

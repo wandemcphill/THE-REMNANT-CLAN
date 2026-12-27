@@ -19,6 +19,7 @@ interface MatchmakingModalProps {
 }
 
 const STAKE_PRESETS = [0, 100, 250, 500, 1000, 2500];
+const CHECKERS_QUICK_RULESET = "english_american";
 
 export function MatchmakingModal({
   defaultGame,
@@ -33,20 +34,21 @@ export function MatchmakingModal({
   const [game, setGame] = useState<GameId>(initialTicket?.game ?? defaultGame);
   const activeSettings = settings[game];
   const [ruleset, setRuleset] = useState(
-    initialTicket?.ruleset ?? (defaultGame === "scrabble" ? activeSettings.rulesets[0] ?? "standard_english" : activeSettings.rulesets[0] ?? "english_american"),
+    initialTicket?.ruleset ?? (defaultGame === "scrabble" ? activeSettings.rulesets[0] ?? "standard_english" : CHECKERS_QUICK_RULESET),
   );
   const [stake, setStake] = useState<number>(initialTicket?.stake ?? 0);
   const [customStake, setCustomStake] = useState("");
   const [playerCount, setPlayerCount] = useState<2 | 4>((initialTicket?.playerCount as 2 | 4) ?? 2);
   const [ratingBand, setRatingBand] = useState<"open" | "tight" | "wide">("open");
+  const [customCheckers, setCustomCheckers] = useState(false);
   const [ticket, setTicket] = useState<TicketRow | null>(initialTicket && initialTicket.status === "queued" ? initialTicket : null);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [wagerTermsAccepted, setWagerTermsAccepted] = useState(false);
 
-  const checkersRulesets = listEnabledCheckersRulesets();
   const wageringAllowed = realValueEnabled && activeSettings.wageringEnabled;
+  const checkersRulesets = listEnabledCheckersRulesets();
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -87,20 +89,23 @@ export function MatchmakingModal({
     setError(null);
     setBusy(true);
     setElapsedSec(0);
-    const ratingMin = ratingBand === "tight" ? Math.max(100, viewerRating - 150) : ratingBand === "wide" ? Math.max(100, viewerRating - 300) : null;
-    const ratingMax = ratingBand === "tight" ? viewerRating + 150 : ratingBand === "wide" ? viewerRating + 300 : null;
+    const isQuickCheckers = game === "checkers" && !customCheckers;
+    const selectedRuleset = isQuickCheckers ? CHECKERS_QUICK_RULESET : ruleset;
+    const ratingMin = isQuickCheckers ? null : ratingBand === "tight" ? Math.max(100, viewerRating - 150) : ratingBand === "wide" ? Math.max(100, viewerRating - 300) : null;
+    const ratingMax = isQuickCheckers ? null : ratingBand === "tight" ? viewerRating + 150 : ratingBand === "wide" ? viewerRating + 300 : null;
     try {
       const res = await fetch("/api/board-games/queue", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           game,
-          ruleset,
+          ruleset: selectedRuleset,
           entryFee: effectiveStake,
           termsAccepted: effectiveStake > 0 && wagerTermsAccepted,
           playerCount: game === "checkers" ? 2 : playerCount,
           ratingMin,
           ratingMax,
+          quickMatch: game === "checkers" ? !customCheckers : undefined,
         }),
       });
       const json = await res.json();
@@ -126,7 +131,7 @@ export function MatchmakingModal({
           id: json.ticketId,
           userId: "",
           game,
-          ruleset,
+          ruleset: selectedRuleset,
           playerCount: game === "checkers" ? 2 : playerCount,
           stake: effectiveStake,
           bucketKey: "",
@@ -149,14 +154,36 @@ export function MatchmakingModal({
 
   const handleCancelSearch = async () => {
     setBusy(true);
+    setError(null);
     try {
-      await fetch("/api/board-games/queue", {
+      const response = await fetch("/api/board-games/queue", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ action: "cancel" }),
       });
-      setTicket(null);
-      setElapsedSec(0);
+      const json = await response.json();
+      if (json.ok) {
+        setTicket(null);
+        setElapsedSec(0);
+        return;
+      }
+
+      // If matching won the race, take the player into the match instead of
+      // hiding the ticket or allowing a refund attempt against an active game.
+      if (json.code === "QUEUE_MATCHED" && ticket) {
+        const statusResponse = await fetch(
+          `/api/board-games/queue?ticketId=${encodeURIComponent(ticket.id)}`,
+          { cache: "no-store" },
+        );
+        const statusJson = await statusResponse.json();
+        if (statusJson.ok && statusJson.ticket?.status === "matched" && statusJson.ticket.matchId) {
+          onMatched(statusJson.ticket.game, statusJson.ticket.matchId);
+          return;
+        }
+      }
+      setError(json.error ?? "Could not cancel matchmaking.");
+    } catch {
+      setError("Network error while cancelling matchmaking. Your queue status has not been changed.");
     } finally {
       setBusy(false);
     }
@@ -173,10 +200,14 @@ export function MatchmakingModal({
         <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
           <div>
             <h2 id="matchmaking-title" className="font-display text-lg font-semibold text-white">
-              Automatic Matchmaking
+              {game === "checkers" ? (customCheckers ? "Custom Checkers Match" : "Checkers Quick Match") : "Automatic Matchmaking"}
             </h2>
             <p className="text-xs text-slate-400">
-              Pairs compatible TRC players with exact game, ruleset, seat count, and stake
+              {game === "checkers"
+                ? customCheckers
+                  ? "Custom Checkers matching uses your selected ruleset and rating range. Wagers only pair with the same stake."
+                  : "Find an opponent using standard English/American Checkers. Free games match free games; wagers match the same stake."
+                : "Pairs compatible TRC players with the same game, ruleset, seat count, and stake."}
             </p>
           </div>
           <button
@@ -213,7 +244,7 @@ export function MatchmakingModal({
                     disabled={!settings.checkers.enabled}
                     onClick={() => {
                       setGame("checkers");
-                      setRuleset(settings.checkers.rulesets[0] ?? "english_american");
+                      setRuleset(CHECKERS_QUICK_RULESET);
                       setPlayerCount(2);
                     }}
                     className={`rounded-md py-2 text-xs font-medium disabled:opacity-40 ${
@@ -225,49 +256,60 @@ export function MatchmakingModal({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="mm-ruleset" className="mb-1.5 block text-xs font-medium text-slate-300">
-                    Ruleset
-                  </label>
-                  <select
-                    id="mm-ruleset"
-                    value={ruleset}
-                    onChange={(e) => setRuleset(e.target.value)}
-                    className="w-full rounded-lg border border-white/10 bg-[#0B0E14] px-3 py-2 text-xs text-white"
-                  >
-                    {game === "scrabble"
-                      ? SCRABBLE_RULESETS.filter((r) => activeSettings.rulesets.includes(r.id)).map((r) => (
-                          <option key={r.id} value={r.id}>
-                            {r.name}
-                          </option>
-                        ))
-                      : checkersRulesets
-                          .filter((r) => activeSettings.rulesets.includes(r.id))
-                          .map((r) => (
-                            <option key={r.id} value={r.id}>
-                              {r.name}
-                            </option>
-                          ))}
-                  </select>
+              {game === "checkers" && !customCheckers ? (
+                <div className="rounded-lg border border-emerald-400/20 bg-emerald-400/5 px-3 py-2.5 text-xs text-slate-300">
+                  Standard English/American Checkers · 1 vs 1 · Open skill matching. You do not need to choose a ruleset or rating range.
                 </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="mm-ruleset" className="mb-1.5 block text-xs font-medium text-slate-300">
+                      Ruleset
+                    </label>
+                    <select
+                      id="mm-ruleset"
+                      value={ruleset}
+                      onChange={(e) => setRuleset(e.target.value)}
+                      className="w-full rounded-lg border border-white/10 bg-[#0B0E14] px-3 py-2 text-xs text-white"
+                    >
+                      {(game === "scrabble"
+                        ? SCRABBLE_RULESETS.filter((r) => activeSettings.rulesets.includes(r.id))
+                        : checkersRulesets.filter((r) => activeSettings.rulesets.includes(r.id))
+                      ).map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-                <div>
-                  <label htmlFor="mm-players" className="mb-1.5 block text-xs font-medium text-slate-300">
-                    Format
-                  </label>
-                  <select
-                    id="mm-players"
-                    value={playerCount}
-                    disabled={game === "checkers"}
-                    onChange={(e) => setPlayerCount(Number(e.target.value) as 2 | 4)}
-                    className="w-full rounded-lg border border-white/10 bg-[#0B0E14] px-3 py-2 text-xs text-white disabled:opacity-50"
-                  >
-                    <option value={2}>2 Players (Head-to-Head)</option>
-                    {game === "scrabble" ? <option value={4}>4 Players (Table)</option> : null}
-                  </select>
+                  <div>
+                    <label htmlFor="mm-players" className="mb-1.5 block text-xs font-medium text-slate-300">
+                      Format
+                    </label>
+                    <select
+                      id="mm-players"
+                      value={playerCount}
+                      disabled={game === "checkers"}
+                      onChange={(e) => setPlayerCount(Number(e.target.value) as 2 | 4)}
+                      className="w-full rounded-lg border border-white/10 bg-[#0B0E14] px-3 py-2 text-xs text-white disabled:opacity-50"
+                    >
+                      <option value={2}>2 Players (Head-to-Head)</option>
+                      <option value={4}>4 Players (Table)</option>
+                    </select>
+                  </div>
                 </div>
-              </div>
+              )}
+
+              {game === "checkers" ? (
+                <button
+                  type="button"
+                  onClick={() => setCustomCheckers((value) => !value)}
+                  className="w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/10"
+                >
+                  {customCheckers ? "← Back to Quick Match" : "Use Custom Match"}
+                </button>
+              ) : null}
 
               <div>
                 <div className="mb-1.5 flex items-center justify-between">
@@ -331,7 +373,7 @@ export function MatchmakingModal({
                   <span>I accept the {effectiveStake.toLocaleString()} TRC matchmaking buy-in. It is reserved in escrow and a fixed 10% commission is deducted before payouts. Cancellation refunds the reserved stake.</span>
                 </label>
               ) : null}
-              <div>
+              {game !== "checkers" || customCheckers ? (<div>
                 <label className="mb-1.5 block text-xs font-medium text-slate-300">Rating Range</label>
                 <div className="grid grid-cols-3 gap-1 rounded-lg border border-white/10 bg-[#0B0E14] p-1">
                   {[
@@ -349,7 +391,7 @@ export function MatchmakingModal({
                     </button>
                   ))}
                 </div>
-              </div>
+              </div>) : null}
 
               {error ? (
                 <div role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
@@ -364,7 +406,7 @@ export function MatchmakingModal({
                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#D4A359] px-4 py-3 text-sm font-semibold text-[#0C0F14] transition-colors hover:bg-[#E2B56E] disabled:opacity-50"
               >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-                <span>{busy ? "Entering Queue…" : "Find Match"}</span>
+                <span>{busy ? "Entering Queue…" : game === "checkers" && customCheckers ? "Find Custom Match" : game === "checkers" ? "Find Opponent" : "Find Match"}</span>
               </button>
             </>
           ) : (
@@ -375,8 +417,10 @@ export function MatchmakingModal({
               <div>
                 <h3 className="text-base font-semibold text-white">Searching TRC Matchmaking Queue…</h3>
                 <p className="mt-1 text-xs text-slate-400">
-                  {ticket.game === "scrabble" ? "Scrabble" : "Checkers"} · {ticket.ruleset.replace(/_/g, " ")} ·{" "}
-                  {ticket.stake > 0 ? `${ticket.stake.toLocaleString()} TRC Escrow Held` : "Free Ranked"} · {ticket.playerCount}P
+                  {ticket.game === "scrabble"
+                    ? `Scrabble · ${ticket.ruleset.replace(/_/g, " ")} · ${ticket.playerCount}P`
+                    : "Checkers · Standard rules · 1 vs 1"} ·{" "}
+                  {ticket.stake > 0 ? `${ticket.stake.toLocaleString()} TRC Escrow Held` : "Free Match"}
                 </p>
                 <p className="mt-1 font-mono text-xs tabular-nums text-slate-500">Elapsed: {elapsedSec}s</p>
               </div>

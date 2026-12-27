@@ -41,7 +41,7 @@ export function CreateRoomModal({
       ? activeSettings.rulesets[0] ?? "standard_english"
       : activeSettings.rulesets[0] ?? "english_american",
   );
-  const [turnTimerSeconds, setTurnTimerSeconds] = useState(defaultGame === "scrabble" ? 90 : 60);
+  const [turnTimerSeconds, setTurnTimerSeconds] = useState(defaultGame === "scrabble" ? 90 : 15);
   const [matchDurationMinutes, setMatchDurationMinutes] = useState(30);
   const [allowSpectators, setAllowSpectators] = useState(activeSettings.spectatorsEnabled);
   const [allowSpectatorChat, setAllowSpectatorChat] = useState(true);
@@ -88,7 +88,7 @@ export function CreateRoomModal({
     if (nextGame === "checkers") {
       setMaxPlayers(2);
       setRuleset(nextCfg.rulesets[0] ?? "english_american");
-      setTurnTimerSeconds(Math.max(nextCfg.minTurnTimer, Math.min(nextCfg.maxTurnTimer, 60)));
+      setTurnTimerSeconds(15);
       if (payoutPreset === "top_three_70_20_10") {
         setPayoutPreset("winner_takes_all");
         setFirstPct(100);
@@ -369,21 +369,38 @@ export function CreateRoomModal({
                   <Lock className="h-3.5 w-3.5" /> Private
                 </button>
               </div>
+              <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+                {visibility === "public"
+                  ? "Anyone can discover and join this room. Public rooms do not generate or use an access code."
+                  : "Private rooms are restricted. A unique access code is generated and is required unless someone is invited or approved."}
+              </p>
             </div>
 
             <div>
-              <label htmlFor="turn-timer" className="mb-1.5 block text-xs font-medium text-slate-300">
-                Turn Clock ({activeSettings.minTurnTimer}–{activeSettings.maxTurnTimer}s)
-              </label>
-              <input
-                id="turn-timer"
-                type="number"
-                min={activeSettings.minTurnTimer}
-                max={activeSettings.maxTurnTimer}
-                value={turnTimerSeconds}
-                onChange={(e) => setTurnTimerSeconds(Number(e.target.value))}
-                className="w-full rounded-lg border border-white/10 bg-[#0B0E14] px-3 py-2 font-mono text-sm tabular-nums text-white"
-              />
+              {game === "checkers" ? (
+                <>
+                  <span className="mb-1.5 block text-xs font-medium text-slate-300">Turn Clock</span>
+                  <div className="rounded-lg border border-[#D4A359]/25 bg-[#D4A359]/5 px-3 py-2 text-xs text-[#F2D399]">
+                    15 seconds per move
+                  </div>
+                  <p className="mt-1 text-[10px] text-slate-500">On expiry, TRC plays a basic legal move. The match continues.</p>
+                </>
+              ) : (
+                <>
+                  <label htmlFor="turn-timer" className="mb-1.5 block text-xs font-medium text-slate-300">
+                    Turn Clock ({activeSettings.minTurnTimer}–{activeSettings.maxTurnTimer}s)
+                  </label>
+                  <input
+                    id="turn-timer"
+                    type="number"
+                    min={activeSettings.minTurnTimer}
+                    max={activeSettings.maxTurnTimer}
+                    value={turnTimerSeconds}
+                    onChange={(e) => setTurnTimerSeconds(Number(e.target.value))}
+                    className="w-full rounded-lg border border-white/10 bg-[#0B0E14] px-3 py-2 font-mono text-sm tabular-nums text-white"
+                  />
+                </>
+              )}
             </div>
 
             <div>
