@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { computeCheckersAIMoveWithReasoning } from "@/lib/games/checkers/ai";
 import type { AIReasoningReport } from "@/lib/games/checkers/ai-reasoning";
-import { applyCheckersDrawOffer, applyCheckersMove, applyCheckersResign, createCheckersGame } from "@/lib/games/checkers/engine";
+import { applyCheckersDrawOffer, applyCheckersMove, applyCheckersResign, createCheckersGame, getBasicAutomaticCheckersMove } from "@/lib/games/checkers/engine";
 import type { CheckersGameState } from "@/lib/games/checkers/types";
 import { computeScrabbleAIMove } from "@/lib/games/scrabble/ai";
 import { SCRABBLE_RULESETS } from "@/lib/games/scrabble/constants";
@@ -309,7 +309,9 @@ export class BoardGameService {
     const rules = await this.rulesOk(game, input.ruleset, maxPlayers);
     if (!rules.ok) return rules;
     const settings = await this.store.settings(game);
-    const turn = input.turnTimerSeconds ?? (game === "scrabble" ? 90 : 60);
+    // Competitive Checkers and Draughts use a fixed 15-second per-move clock.
+    // A timeout auto-plays a basic legal move instead of forfeiting the match.
+    const turn = game === "checkers" ? 15 : input.turnTimerSeconds ?? 90;
     const duration = input.matchDurationMinutes ?? 30;
     if (turn < settings.minTurnTimer || turn > settings.maxTurnTimer) {
       return fail(400, "TIMER", `Turn timer must be between ${settings.minTurnTimer}s and ${settings.maxTurnTimer}s.`);
@@ -652,7 +654,7 @@ export class BoardGameService {
       ruleset: picked[0].ruleset,
       stake: picked[0].stake,
       formula: WINNER_TAKES_ALL,
-      turnTimerSeconds: picked[0].game === "scrabble" ? 90 : 60,
+      turnTimerSeconds: picked[0].game === "scrabble" ? 90 : 15,
       matchDurationMinutes: 30,
       allowSpectators: settings.spectatorsEnabled,
       allowSpectatorChat: settings.spectatorsEnabled,
@@ -1437,7 +1439,7 @@ export class BoardGameService {
       const state = createCheckersGame({
         matchId: `solo-${sessionId}`,
         rulesetId: input.ruleset,
-        turnTimerSeconds: 60,
+        turnTimerSeconds: 15,
         allowUndo: true,
         darkPlayer: { id: sessionId, displayName: "You", avatarInitials: "YO", avatarColor: COLORS[0], rating: 1500 },
         lightPlayer: {
@@ -1527,10 +1529,11 @@ export class BoardGameService {
     return { ok: true, state: sanitizeScrabbleStateForViewer(state, sessionId), ai };
   }
 
-  async processDue(): Promise<{ forfeits: number; refunds: number; settled: number; expiredRooms: number; expiredTickets: number }> {
+  async processDue(): Promise<{ forfeits: number; autoMoves: number; refunds: number; settled: number; expiredRooms: number; expiredTickets: number }> {
     try { await this.rentals.reconcileActive?.(); } catch (error) { console.error("[board-games] private room rental reconciliation failed", error); }
     const now = this.now();
     let forfeits = 0;
+    let autoMoves = 0;
     let refunds = 0;
     let settled = 0;
     let expiredRooms = 0;
@@ -1541,19 +1544,34 @@ export class BoardGameService {
       if (match.status !== "active") continue;
       const players = await this.store.players(match.id);
       const stale = players.length > 0 && players.every((player) => now - player.lastSeenAt > ABANDON_MS);
-      if (now >= match.turnDeadlineAt) {
-        const resigned = forfeitClock(match);
-        if (resigned) {
-          await this.persist(match, resigned.userId, `clock:${match.version}`, "timeout", resigned.state);
-          forfeits += 1;
+      // All-away abandonment remains a separate 90-second safety rule. A
+      // single player's 15-second thinking timeout never forfeits Checkers.
+      if (stale) {
+        const refundedMatch = await this.abandon(match);
+        if (refundedMatch) refunds += 1;
+      } else if (now >= match.turnDeadlineAt) {
+        if (match.game === "checkers") {
+          const state = clone(match.state) as CheckersGameState;
+          const playerId = state.players.find((player) => player.color === state.currentTurn)?.id;
+          const move = getBasicAutomaticCheckersMove(state);
+          if (playerId && move) {
+            const applied = applyCheckersMove(state, playerId, move);
+            if (applied.ok) {
+              const saved = await this.persist(match, playerId, `clock:auto:${match.version}`, "auto_move", applied.state);
+              if (saved.ok) autoMoves += 1;
+            }
+          }
+        } else {
+          const resigned = forfeitClock(match);
+          if (resigned) {
+            await this.persist(match, resigned.userId, `clock:${match.version}`, "timeout", resigned.state);
+            forfeits += 1;
+          }
         }
       } else if (now >= match.matchDeadlineAt) {
         const ended = endByDuration(match);
-        await this.persist(match, "clock", `duration:${match.version}`, "duration", ended);
+        await this.persist(match, "clock:duration", `duration:${match.version}`, "duration", ended);
         forfeits += 1;
-      } else if (stale) {
-        const refundedMatch = await this.abandon(match);
-        if (refundedMatch) refunds += 1;
       }
     }
 
@@ -1594,7 +1612,7 @@ export class BoardGameService {
       if (r.ok) expiredTickets += 1;
     }
 
-    return { forfeits, refunds, settled, expiredRooms, expiredTickets };
+    return { forfeits, autoMoves, refunds, settled, expiredRooms, expiredTickets };
   }
 
   private async abandon(match: MatchRow): Promise<boolean> {
