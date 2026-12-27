@@ -304,6 +304,7 @@ export function BoardMatchArena({
     [checkers, watching],
   );
   const hasMandatoryCapture = checkersMoves.some((m) => m.captured.length > 0);
+  const currentCheckersPlayer = checkers?.players.find((p) => p.color === checkers.currentTurn);
 
   const draftTileIds = useMemo(() => new Set(draft.map((p) => p.tile.id)), [draft]);
   const orderedRack = useMemo(() => {
@@ -518,7 +519,7 @@ export function BoardMatchArena({
         <div className="order-2 space-y-4 xl:order-1">
           <div className="space-y-2.5 rounded-xl border border-white/10 bg-[#131820] p-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-semibold text-slate-300">{checkers ? "Opponents" : "Scoreboard"}</h3>
+              <h3 className="text-xs font-semibold text-slate-300">{checkers ? "Players" : "Scoreboard"}</h3>
               <span className="font-mono text-xs tabular-nums text-slate-400">
                 Turn #{checkers?.turnNumber ?? scrabble?.turnNumber ?? 1}
               </span>
@@ -556,6 +557,11 @@ export function BoardMatchArena({
                           Rating {p.rating} · {p.connected ? "In seat" : "Away"}
                           {scrPlayer ? ` · ${scrPlayer.rackCount} tiles` : ""}
                         </p>
+                        {chkPlayer ? (
+                          <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-[#D4A359]">
+                            {p.userId === mine ? "YOU" : "OPPONENT"} · {chkPlayer.color} pieces
+                          </p>
+                        ) : null}
                       </div>
                     </div>
                     {scrPlayer ? (
@@ -585,7 +591,13 @@ export function BoardMatchArena({
                   ) : null}
 
                   <div className="mt-2 flex items-center justify-between text-[11px]">
-                    {activeTurn ? <span className="font-semibold text-[#D4A359]">On turn</span> : <span className="text-slate-500">Seat {p.seat + 1}</span>}
+                    {activeTurn ? (
+                      <span className="font-semibold text-[#D4A359]">
+                        {checkers && p.userId === mine ? "YOUR TURN" : "ON TURN"}
+                      </span>
+                    ) : (
+                      <span className="text-slate-500">Seat {p.seat + 1}</span>
+                    )}
                     {canSendGift && p.userId !== mine ? (
                       <button
                         type="button"
@@ -656,6 +668,29 @@ export function BoardMatchArena({
         {/* Center Board & Action Controls */}
         <div className="order-1 space-y-3 xl:order-2">
           <div className="relative mx-auto max-w-[660px]">
+            {checkers ? (
+              <div role="status" aria-live="polite" className="mb-3 rounded-xl border border-[#D4A359]/35 bg-[#D4A359]/10 px-4 py-3 text-center">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#F2D399]">
+                  {watching
+                    ? "Live Checkers Match"
+                    : payload.status !== "active"
+                      ? "Match Finished"
+                      : isMyTurn
+                        ? "YOUR TURN"
+                        : (currentCheckersPlayer?.displayName ?? "Opponent") + "’s turn"}
+                </p>
+                <p className="mt-1 text-[11px] text-slate-300">
+                  {!watching && myCheckersPlayer
+                    ? "You are playing " + myCheckersPlayer.color + " pieces. "
+                    : ""}
+                  {watching
+                    ? "You are watching both sides play."
+                    : isMyTurn
+                      ? "Tap one of your highlighted pieces, then tap a highlighted destination."
+                      : "Wait for the active player to complete their move."}
+                </p>
+              </div>
+            ) : null}
             {checkers ? (
               viewMode === "2d" ? (
                 <CheckersBoard2D
