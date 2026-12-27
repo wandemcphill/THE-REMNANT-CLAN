@@ -561,7 +561,9 @@ export function BoardMatchArena({
                         </p>
                         {chkPlayer ? (
                           <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-[#D4A359]">
-                            {p.userId === mine ? "YOU" : "OPPONENT"} · {chkPlayer.color} pieces
+                            {p.userId === mine
+                              ? `YOU ARE ${chkPlayer.color.toUpperCase()}`
+                              : `OPPONENT · ${chkPlayer.color.toUpperCase()}`}
                           </p>
                         ) : null}
                       </div>
@@ -595,8 +597,10 @@ export function BoardMatchArena({
                   <div className="mt-2 flex items-center justify-between text-[11px]">
                     {activeTurn ? (
                       <span className="font-semibold text-[#D4A359]">
-                        {checkers && p.userId === mine ? "YOUR TURN" : "ON TURN"}
+                        {checkers && p.userId === mine ? "YOUR TURN" : checkers ? "CURRENT TURN" : "ON TURN"}
                       </span>
+                    ) : checkers && p.userId === mine && payload.status === "active" ? (
+                      <span className="font-semibold text-slate-400">WAITING FOR OPPONENT</span>
                     ) : (
                       <span className="text-slate-500">Seat {p.seat + 1}</span>
                     )}
@@ -683,7 +687,7 @@ export function BoardMatchArena({
                 </p>
                 <p className="mt-1 text-[11px] text-slate-300">
                   {!watching && myCheckersPlayer
-                    ? "You are playing " + myCheckersPlayer.color + " pieces. "
+                    ? "YOU ARE " + myCheckersPlayer.color.toUpperCase() + ". "
                     : ""}
                   {watching
                     ? "You are watching both sides play."
