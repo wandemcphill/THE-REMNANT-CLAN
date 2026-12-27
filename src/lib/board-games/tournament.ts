@@ -122,6 +122,7 @@ export function planCheckersTournamentBracket(
       boardRoomId: null,
       boardMatchId: null,
       roomCode: null,
+      progressionAdvanced: false,
       createdAt: now,
       completedAt: null,
     };
