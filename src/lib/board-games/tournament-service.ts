@@ -364,7 +364,7 @@ export class BoardTournamentService {
     await this.deps.store.saveTournament(current);
 
     for (const match of plan.filter((row) => row.status === "bye" && row.winnerUserId)) {
-      await this.advanceWinner(match, match.winnerUserId!, null);
+      await this.advanceByeMatch(match);
     }
     const currentRows = await this.deps.store.tournamentMatches(tournamentId);
     for (const match of currentRows) {
@@ -392,7 +392,10 @@ export class BoardTournamentService {
             await this.deps.store.claimTournamentMatchStatus(match.id, "creating", "ready");
           }
           const latest = await this.deps.store.tournamentMatch(match.id);
-          if (latest?.status === "completed" && !latest.progressionAdvanced) {
+          if (latest?.status === "bye" && latest.winnerUserId && !latest.progressionAdvanced) {
+            await this.advanceByeMatch(latest);
+            advancedMatches += 1;
+          } else if (latest?.status === "completed" && !latest.progressionAdvanced) {
             await this.advanceCompletedMatch(latest);
             advancedMatches += 1;
           } else if (latest?.status === "live" && latest.boardMatchId) {
@@ -600,6 +603,19 @@ export class BoardTournamentService {
     );
     if (!latest) return;
     await this.advanceCompletedMatch(latest);
+  }
+
+  /** Idempotently propagate automatic byes, then mark their bracket progression durable. */
+  private async advanceByeMatch(match: BoardTournamentMatchRow): Promise<void> {
+    if (match.status !== "bye" || !match.winnerUserId) return;
+    if (!match.progressionAdvanced) {
+      await this.advanceWinner(match, match.winnerUserId, null);
+      const latest = await this.deps.store.tournamentMatch(match.id);
+      if (latest?.status === "bye" && !latest.progressionAdvanced) {
+        await this.deps.store.saveTournamentMatch({ ...latest, progressionAdvanced: true });
+      }
+    }
+    await this.syncCurrentRound(match.tournamentId);
   }
 
   /** Idempotently advance both winner/loser feeders, then mark the progression durable. */
