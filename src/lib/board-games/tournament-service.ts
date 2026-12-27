@@ -67,7 +67,6 @@ export interface BoardTournamentView {
 }
 
 const REGISTERED_STATUSES = new Set(["registered", "active", "eliminated", "champion"]);
-const SETTLED_ENTRY_STATUSES = new Set(["champion", "eliminated", "withdrawn"]);
 
 export class BoardTournamentService {
   constructor(
@@ -364,6 +363,60 @@ export class BoardTournamentService {
     return this.view(userId, tournamentId, current.accessCode);
   }
 
+  async processDue(): Promise<{ advancedMatches: number; settlementsRetried: number; refundsRetried: number }> {
+    let advancedMatches = 0;
+    let settlementsRetried = 0;
+    let refundsRetried = 0;
+    for (const tournament of await this.deps.store.listTournaments()) {
+      if (tournament.status === "settling") {
+        await this.settleTournament(tournament.id);
+        settlementsRetried += 1;
+      } else if (tournament.status === "cancelled" && tournament.settlementStatus === "pending") {
+        await this.retryCancelledRefunds(tournament.id);
+        refundsRetried += 1;
+      } else if (tournament.status === "live") {
+        const rows = await this.deps.store.tournamentMatches(tournament.id);
+        for (const match of rows) {
+          if (match.status === "creating" && match.createdAt + 30_000 <= this.now()) {
+            await this.deps.store.claimTournamentMatchStatus(match.id, "creating", "ready");
+          }
+          const latest = await this.deps.store.tournamentMatch(match.id);
+          if (latest?.status === "ready" || latest?.status === "pending") {
+            await this.resolveMatchReadiness(match.id);
+            advancedMatches += 1;
+          }
+        }
+        const refreshed = await this.deps.store.tournamentMatches(tournament.id);
+        const final = refreshed.find((row) => row.label === "Final");
+        const third = refreshed.find((row) => row.matchKey === "3P");
+        if (final?.status === "completed" && (!third || ["completed", "cancelled", "bye"].includes(third.status))) {
+          await this.settleTournament(tournament.id);
+          settlementsRetried += 1;
+        }
+      }
+    }
+    return { advancedMatches, settlementsRetried, refundsRetried };
+  }
+
+  private async retryCancelledRefunds(tournamentId: string): Promise<void> {
+    const tournament = await this.deps.store.tournament(tournamentId);
+    if (!tournament || tournament.status !== "cancelled" || tournament.settlementStatus !== "pending") return;
+    let allRefunded = true;
+    for (const entry of await this.deps.store.tournamentEntries(tournamentId)) {
+      if (entry.status === "withdrawn") continue;
+      const result = await refundEntry(this.ledger(), entry.entryId);
+      if (!result.ok) {
+        allRefunded = false;
+        continue;
+      }
+      await this.deps.store.saveTournamentEntry({ ...entry, status: "withdrawn" });
+    }
+    const latest = await this.deps.store.tournament(tournamentId);
+    if (latest && allRefunded) {
+      await this.deps.store.saveTournament({ ...latest, settlementStatus: "settled" });
+    }
+  }
+
   async cancel(userId: string, tournamentId: string): Promise<TournamentStep<{ refunded: number }>> {
     const tournament = await this.deps.store.tournament(tournamentId);
     if (!tournament) return fail(404, "TOURNAMENT_NOT_FOUND", "Tournament not found.");
@@ -372,15 +425,23 @@ export class BoardTournamentService {
       return fail(409, "ALREADY_STARTED", "A tournament can only be cancelled before it starts.");
     }
     let refunded = 0;
+    let allRefunded = true;
     for (const entry of await this.deps.store.tournamentEntries(tournamentId)) {
       if (!REGISTERED_STATUSES.has(entry.status)) continue;
       const res = await refundEntry(this.ledger(), entry.entryId);
-      if (!res.ok) continue; // the existing board-game sweeper can retry a pending ledger refund
+      if (!res.ok) {
+        allRefunded = false;
+        continue;
+      }
       refunded += res.entry.stake;
       await this.deps.store.saveTournamentEntry({ ...entry, status: "withdrawn" });
     }
     const latest = (await this.deps.store.tournament(tournamentId))!;
-    await this.deps.store.saveTournament({ ...latest, settlementStatus: "settled", completedAt: this.now() });
+    await this.deps.store.saveTournament({
+      ...latest,
+      settlementStatus: allRefunded ? "settled" : "pending",
+      completedAt: this.now(),
+    });
     return { ok: true, refunded };
   }
 
