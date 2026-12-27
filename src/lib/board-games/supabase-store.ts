@@ -33,6 +33,7 @@ const toCamel = (key: string) => key.replace(/_([a-z0-9])/g, (_, letter: string)
 
 const STRING_COLS = new Set([
   "code",
+  "accessCode",
   "name",
   "roomName",
   "body",
