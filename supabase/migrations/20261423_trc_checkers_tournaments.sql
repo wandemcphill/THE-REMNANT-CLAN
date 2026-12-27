@@ -118,10 +118,6 @@ declare
   v_tournament public.trc_board_tournaments%rowtype;
   v_count integer;
 begin
-  if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
-    raise exception 'service role required';
-  end if;
-
   select * into v_tournament
   from public.trc_board_tournaments
   where id = p_tournament_id
