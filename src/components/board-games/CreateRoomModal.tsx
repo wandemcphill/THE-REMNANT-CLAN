@@ -28,7 +28,7 @@ export function CreateRoomModal({
   const [name, setName] = useState(
     defaultGame === "scrabble" ? "TRC Scrabble Champions Table" : "TRC Checkers Arena Match",
   );
-  const [visibility, setVisibility] = useState<RoomVisibility>("private");
+  const [visibility, setVisibility] = useState<RoomVisibility>("public");
   const [rentalDurationHours, setRentalDurationHours] = useState<24 | 48>(24);
   const [rentalTermsAccepted, setRentalTermsAccepted] = useState(false);
   const [wagerTermsAccepted, setWagerTermsAccepted] = useState(false);
