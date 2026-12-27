@@ -401,6 +401,11 @@ try {
   assert.deepEqual(full, { ok: false, reason: "full" });
 
   // ── 4. Matchmaking claim checks mutually compatible rating bands ───────────
+  const queueClaimDefinition = await c.query(
+    "select pg_get_functiondef('public.trc_board_claim_queue(text, integer, uuid)'::regprocedure) as definition",
+  );
+  assert.match(queueClaimDefinition.rows[0].definition, /pg_advisory_xact_lock/);
+
   const bucket = "checkers|english_american|2|0";
   await c.query(
     `insert into public.trc_board_queue_tickets
