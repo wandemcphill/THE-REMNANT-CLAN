@@ -180,7 +180,7 @@ describe("Checkers tournament registration, access and prizes", () => {
     expect(bracket[0].slotTwoUserId).toBe(B);
 
     const boardMatch = await store.match(bracket[0].boardMatchId!);
-    expect(boardMatch?.turnTimerSeconds).toBe(15);
+    expect(boardMatch?.turnTimerSeconds).toBe(45);
     if (!boardMatch) return;
     const state = structuredClone(boardMatch.state) as CheckersGameState;
     state.board = emptyBoard();
