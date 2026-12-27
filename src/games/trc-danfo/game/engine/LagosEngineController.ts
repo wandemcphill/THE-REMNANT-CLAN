@@ -2057,7 +2057,7 @@ export class LagosEngineController {
     const isRaining = isHeavyRain || activeWeather === 'light_rain';
     const inFlood = Boolean(loc.nearestEdge.floodProne && isHeavyRain && loc.distanceToEdge < 11);
     this.roadNetworkRuntime?.updateWeather(isRaining, isHeavyRain);
-    if (activeQuality !== 'low' || this.frameCount % 4 === 0) {
+    if ((!this.isSoftwareGl && this.extState.settings.graphicsQuality !== 'low') || this.frameCount % 4 === 0) {
       this.urbanEnvRuntime?.updateLighting({
         elapsedSec: this.elapsedSec,
         streetlightsIntensity: lightParams.streetlightsIntensity,
