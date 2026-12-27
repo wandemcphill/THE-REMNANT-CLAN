@@ -115,6 +115,14 @@ export function CheckersTournamentsView({
     else void loadList();
   }, [tournamentId, initialCode, loadDetail, loadList]);
 
+  useEffect(() => {
+    if (!tournamentId) return;
+    const interval = window.setInterval(() => {
+      void loadDetail(tournamentId, code);
+    }, 5_000);
+    return () => window.clearInterval(interval);
+  }, [tournamentId, code, loadDetail]);
+
   const preview = useMemo(() => {
     if (!view || view.tournament.entryFee <= 0) return null;
     try {
