@@ -16,6 +16,7 @@ interface CheckersBoard3DProps {
   legalMoves: CheckersMove[];
   lastMove?: CheckersMove | null;
   orientation?: CheckersColor;
+  fullScreen?: boolean;
   hintMove?: CheckersMove | null;
   skinId?: BoardSkinId;
   canInteract: boolean;
@@ -65,6 +66,7 @@ export function CheckersBoard3D({
   legalMoves,
   lastMove = null,
   orientation = "dark",
+  fullScreen = false,
   hintMove = null,
   skinId = DEFAULT_BOARD_SKIN,
   canInteract,
@@ -502,6 +504,7 @@ export function CheckersBoard3D({
           legalMoves={legalMoves}
           lastMove={lastMove}
           flipped={orientation === "light"}
+          fullScreen={fullScreen}
           hintMove={hintMove}
           skinId={skinId}
           canInteract={canInteract}
@@ -515,12 +518,12 @@ export function CheckersBoard3D({
   }
 
   return (
-    <div className="relative mx-auto w-full max-w-[660px]">
+    <div className={`relative mx-auto w-full ${fullScreen ? "max-w-none" : "max-w-[660px]"}`}>
       <div
         ref={mountRef}
         data-testid="checkers-3d-canvas"
         data-skin={activeSkin.id}
-        className={`h-[380px] w-full overflow-hidden rounded-2xl border bg-[#0D1218] shadow-2xl transition-colors duration-200 sm:h-[480px] ${activeSkin.checkers3d.canvasBorderClass}`}
+        className={`w-full overflow-hidden rounded-2xl border bg-[#0D1218] shadow-2xl transition-colors duration-200 ${fullScreen ? "h-[min(66dvh,720px)] min-h-[260px]" : "h-[380px] sm:h-[480px]"} ${activeSkin.checkers3d.canvasBorderClass}`}
         aria-label="Interactive 3D Checkers tabletop"
       />
       <p className="mt-2 text-center text-[11px] text-slate-400">
