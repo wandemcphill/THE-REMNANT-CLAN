@@ -123,6 +123,14 @@ export function CheckersTournamentsView({
     return () => window.clearInterval(interval);
   }, [tournamentId, code, loadDetail]);
 
+  useEffect(() => {
+    if (tournamentId) return;
+    const interval = window.setInterval(() => {
+      void loadList();
+    }, 15_000);
+    return () => window.clearInterval(interval);
+  }, [tournamentId, loadList]);
+
   const preview = useMemo(() => {
     if (!view || view.tournament.entryFee <= 0) return null;
     try {
