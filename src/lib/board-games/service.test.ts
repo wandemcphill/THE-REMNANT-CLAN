@@ -262,15 +262,16 @@ describe("board game rooms, escrow, and matches", () => {
     expect(joined.ok && joined.matchId).toBeTruthy();
     if (!joined.ok || !joined.matchId) return;
 
+    const maintenanceSweep = vi.spyOn(games, "processDue");
     const opening = await games.snapshot(A, joined.matchId);
     expect(opening.ok).toBe(true);
     if (!opening.ok) return;
+    expect(maintenanceSweep).not.toHaveBeenCalled();
     const state = opening.state as CheckersGameState;
     const move = getLegalCheckersMoves(state.board, state.currentTurn, state.rulesetId)[0];
     expect(move).toBeTruthy();
     if (!move) return;
 
-    const maintenanceSweep = vi.spyOn(games, "processDue");
     advance(15_000);
     const lateMove = await games.act(A, joined.matchId, {
       expectedVersion: opening.version,
