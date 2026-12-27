@@ -853,7 +853,7 @@ export class BoardGameService {
       const deadline = await this.advanceCheckersDeadline(match);
       match = deadline.match;
       if (deadline.expired === "turn") {
-        return fail(409, "TURN_EXPIRED", "The 45-second move clock expired. TRC played a legal move; the board is being updated.");
+        return fail(409, "TURN_EXPIRED", `The ${match.turnTimerSeconds}-second move clock expired. TRC played a legal move; the board is being updated.`);
       }
       if (deadline.expired === "match") {
         return fail(409, "MATCH_EXPIRED", "The match time limit has expired.");
