@@ -313,7 +313,7 @@ export class BoardGameService {
     // A timeout auto-plays a basic legal move instead of forfeiting the match.
     const turn = game === "checkers" ? 15 : input.turnTimerSeconds ?? 90;
     const duration = input.matchDurationMinutes ?? 30;
-    if (turn < settings.minTurnTimer || turn > settings.maxTurnTimer) {
+    if (game === "scrabble" && (turn < settings.minTurnTimer || turn > settings.maxTurnTimer)) {
       return fail(400, "TIMER", `Turn timer must be between ${settings.minTurnTimer}s and ${settings.maxTurnTimer}s.`);
     }
     if (duration < settings.minMatchMinutes || duration > settings.maxMatchMinutes) {
