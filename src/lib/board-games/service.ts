@@ -153,6 +153,11 @@ function clone<T>(value: T): T {
 
 export class BoardGameService {
   private solo = new Map<string, SoloSession>();
+  private tournamentMatchHandler: ((boardMatchId: string) => Promise<void>) | null = null;
+
+  setTournamentMatchHandler(handler: ((boardMatchId: string) => Promise<void>) | null): void {
+    this.tournamentMatchHandler = handler;
+  }
 
   constructor(
     private readonly store: BoardStore,
@@ -917,6 +922,7 @@ export class BoardGameService {
     }
     if (completed) await this.finish(next);
     const saved = (await this.store.match(match.id))!;
+    if (completed && this.tournamentMatchHandler) await this.tournamentMatchHandler(saved.id);
     this.onTick?.(match.id, saved.version);
     return {
       ok: true,
@@ -962,6 +968,9 @@ export class BoardGameService {
     await this.processDue();
     const match = await this.store.match(matchId);
     if (!match) return fail(404, "MATCH", "Match not found.");
+    if (match.status === "completed" && this.tournamentMatchHandler) {
+      await this.tournamentMatchHandler(match.id);
+    }
     const seated = await this.store.players(matchId);
     const mine = userId !== "guest" ? seated.find((player) => player.userId === userId) : undefined;
     if (mine && !opts?.spectate) {
