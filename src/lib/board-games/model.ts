@@ -320,6 +320,7 @@ export interface BoardTournamentMatchRow {
   boardRoomId: string | null;
   boardMatchId: string | null;
   roomCode: string | null;
+  progressionAdvanced: boolean;
   createdAt: number;
   completedAt: number | null;
 }
