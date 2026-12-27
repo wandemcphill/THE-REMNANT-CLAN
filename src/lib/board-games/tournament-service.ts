@@ -360,6 +360,7 @@ export class BoardTournamentService {
     for (const match of currentRows) {
       await this.resolveMatchReadiness(match.id);
     }
+    await this.syncCurrentRound(tournamentId);
     return this.view(userId, tournamentId, current.accessCode);
   }
 
@@ -387,6 +388,7 @@ export class BoardTournamentService {
           }
         }
         const refreshed = await this.deps.store.tournamentMatches(tournament.id);
+        await this.syncCurrentRound(tournament.id);
         const final = refreshed.find((row) => row.label === "Final");
         const third = refreshed.find((row) => row.matchKey === "3P");
         if (final?.status === "completed" && (!third || ["completed", "cancelled", "bye"].includes(third.status))) {
@@ -396,6 +398,20 @@ export class BoardTournamentService {
       }
     }
     return { advancedMatches, settlementsRetried, refundsRetried };
+  }
+
+  private async syncCurrentRound(tournamentId: string): Promise<void> {
+    const tournament = await this.deps.store.tournament(tournamentId);
+    if (!tournament || tournament.status !== "live") return;
+    const matches = await this.deps.store.tournamentMatches(tournamentId);
+    const activeRounds = matches
+      .filter((match) => ["ready", "creating", "live"].includes(match.status))
+      .map((match) => match.roundNumber);
+    if (activeRounds.length === 0) return;
+    const currentRound = Math.max(tournament.currentRound, ...activeRounds);
+    if (currentRound !== tournament.currentRound) {
+      await this.deps.store.saveTournament({ ...tournament, currentRound });
+    }
   }
 
   private async retryCancelledRefunds(tournamentId: string): Promise<void> {
@@ -564,6 +580,7 @@ export class BoardTournamentService {
     latest.completedAt = this.now();
     await this.deps.store.saveTournamentMatch(latest);
     await this.advanceWinner(latest, winnerId, loserId);
+    await this.syncCurrentRound(latest.tournamentId);
 
     const tournament = await this.deps.store.tournament(latest.tournamentId);
     if (!tournament) return;
@@ -592,6 +609,22 @@ export class BoardTournamentService {
     const places = new Map<string, number>();
     for (const placement of placements) {
       places.set(placement.userId, Math.min(places.get(placement.userId) ?? placement.position, placement.position));
+    }
+    const maxPlaced = Math.max(0, ...places.values());
+    const tiedAtLastPlace = [...places.values()].filter((place) => place === maxPlaced).length;
+    let nextPlace = maxPlaced > 0 ? maxPlaced + tiedAtLastPlace : 1;
+    const eliminationRounds = [...new Set(
+      matches.filter((match) => match.status === "completed" && match.loserUserId).map((match) => match.roundNumber),
+    )].sort((a, b) => b - a);
+    for (const round of eliminationRounds) {
+      const newlyPlaced = [...new Set(
+        matches.filter((match) => match.status === "completed" && match.roundNumber === round && match.loserUserId)
+          .map((match) => match.loserUserId!)
+          .filter((userId) => !places.has(userId)),
+      )];
+      if (newlyPlaced.length === 0) continue;
+      for (const userId of newlyPlaced) places.set(userId, nextPlace);
+      nextPlace += newlyPlaced.length;
     }
     for (const entry of entries) {
       const place = places.get(entry.userId) ?? null;
@@ -659,6 +692,7 @@ export class BoardTournamentService {
     await this.deps.store.saveTournament({
       ...latest,
       status: "completed",
+      currentRound: Math.max(latest.currentRound, ...matches.map((match) => match.roundNumber)),
       championUserId: final.winnerUserId,
       settlementStatus: "settled",
       completedAt: this.now(),
