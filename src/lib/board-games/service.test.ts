@@ -148,6 +148,41 @@ describe("board game rooms, escrow, and matches", () => {
     if (otherStake.ok) expect(otherStake.matchId).toBeNull();
   });
 
+  it("keeps custom Checkers rulesets separate while preserving the selected rules", async () => {
+    const { games } = harness();
+    const first = await games.enqueue(A, {
+      game: "checkers",
+      ruleset: "international_draughts",
+      entryFee: 0,
+      quickMatch: false,
+    });
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    expect(first.matchId).toBeNull();
+
+    const otherRules = await games.enqueue(B, {
+      game: "checkers",
+      ruleset: "english_american",
+      entryFee: 0,
+      quickMatch: false,
+    });
+    expect(otherRules.ok).toBe(true);
+    if (!otherRules.ok) return;
+    expect(otherRules.matchId).toBeNull();
+
+    const partner = await games.enqueue(C, {
+      game: "checkers",
+      ruleset: "international_draughts",
+      entryFee: 0,
+      quickMatch: false,
+    });
+    expect(partner.ok).toBe(true);
+    if (!partner.ok || !partner.matchId) return;
+    const snapshot = await games.snapshot(A, partner.matchId);
+    expect(snapshot.ok).toBe(true);
+    if (snapshot.ok) expect((snapshot.state as CheckersGameState).rulesetId).toBe("international_draughts");
+  });
+
   it("retries a queued bucket during status polling so eligible players are not stranded", async () => {
     const { games, store } = harness();
     const realClaimQueue = store.claimQueue.bind(store);
@@ -170,6 +205,76 @@ describe("board game rooms, escrow, and matches", () => {
     expect(recovered.ok && recovered.ticket?.matchId).toBeTruthy();
     const partner = await games.queueStatus(B, second.ticketId);
     expect(partner.ok && partner.ticket?.status).toBe("matched");
+  });
+
+  it("assigns host Dark and enforces each player's turn in multiplayer Checkers", async () => {
+    const { games } = harness();
+    const room = await games.createRoom(A, {
+      game: "checkers",
+      name: "Turn order",
+      ruleset: "english_american",
+      visibility: "public",
+      entryFee: 0,
+    });
+    expect(room.ok).toBe(true);
+    if (!room.ok) return;
+    const joined = await games.joinRoom(B, room.room.id);
+    expect(joined.ok && joined.matchId).toBeTruthy();
+    if (!joined.ok || !joined.matchId) return;
+
+    const hostView = await games.snapshot(A, joined.matchId);
+    const opponentView = await games.snapshot(B, joined.matchId);
+    expect(hostView.ok && opponentView.ok).toBe(true);
+    if (!hostView.ok || !opponentView.ok) return;
+
+    const opening = hostView.state as CheckersGameState;
+    expect(opening.currentTurn).toBe("dark");
+    expect(opening.players.find((player) => player.id === A)?.color).toBe("dark");
+    expect(opening.players.find((player) => player.id === B)?.color).toBe("light");
+
+    const darkMove = getLegalCheckersMoves(opening.board, "dark", opening.rulesetId)[0];
+    expect(darkMove).toBeTruthy();
+    if (!darkMove) return;
+
+    const outOfTurn = await games.act(B, joined.matchId, {
+      expectedVersion: hostView.version,
+      clientActionId: "light-before-dark",
+      kind: "move",
+      from: darkMove.from,
+      to: darkMove.to,
+      path: darkMove.path,
+    });
+    expect(outOfTurn.ok).toBe(false);
+
+    const hostMove = await games.act(A, joined.matchId, {
+      expectedVersion: hostView.version,
+      clientActionId: "dark-opening",
+      kind: "move",
+      from: darkMove.from,
+      to: darkMove.to,
+      path: darkMove.path,
+    });
+    expect(hostMove.ok).toBe(true);
+    if (!hostMove.ok) return;
+
+    const afterDark = await games.snapshot(B, joined.matchId);
+    expect(afterDark.ok).toBe(true);
+    if (!afterDark.ok) return;
+    const lightState = afterDark.state as CheckersGameState;
+    expect(lightState.currentTurn).toBe("light");
+
+    const lightMove = getLegalCheckersMoves(lightState.board, "light", lightState.rulesetId)[0];
+    expect(lightMove).toBeTruthy();
+    if (!lightMove) return;
+    const opponentMove = await games.act(B, joined.matchId, {
+      expectedVersion: afterDark.version,
+      clientActionId: "light-reply",
+      kind: "move",
+      from: lightMove.from,
+      to: lightMove.to,
+      path: lightMove.path,
+    });
+    expect(opponentMove.ok).toBe(true);
   });
 
   it("keeps scrabble racks private, rejects illegal checkers moves, and ignores gifts", async () => {
