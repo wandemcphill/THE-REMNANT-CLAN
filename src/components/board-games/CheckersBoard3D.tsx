@@ -279,6 +279,7 @@ export function CheckersBoard3D({
       const selMoves = sel ? moves.filter((m) => m.from.row === sel.row && m.from.col === sel.col) : [];
       const destMap = new Map(selMoves.map((m) => [`${m.to.row},${m.to.col}`, m]));
       const movableOriginSet = new Set(moves.map((m) => `${m.from.row},${m.from.col}`));
+      const mandatoryCaptureActive = moves.some((move) => move.captured.length > 0);
 
       for (let r = 0; r < sz; r++) {
         for (let c = 0; c < sz; c++) {
@@ -323,7 +324,7 @@ export function CheckersBoard3D({
             const ring = new THREE.Mesh(
               sharedRingGeo,
               isMovableOrigin && !isSel
-                ? highlightMat
+                ? mandatoryCaptureActive ? captureHighlightMat : highlightMat
                 : piece.color === "dark" ? darkRingMat : lightRingMat,
             );
             if (isMovableOrigin && !isSel) ring.scale.setScalar(1.18);
