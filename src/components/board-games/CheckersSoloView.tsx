@@ -333,12 +333,12 @@ export function CheckersSoloView({
                     ) : null}
                   </div>
                   <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2.5 text-xs">
-                  <span className="text-slate-400">Move clock · 15s</span>
-                  <strong className={onTurn && turnRemainingSeconds <= 5 ? "font-mono text-red-400" : "font-mono text-[#D4A359]"}>
-                    {onTurn ? `00:${String(turnRemainingSeconds).padStart(2, "0")}` : "—"}
-                  </strong>
-                </div>
-                <div className="mt-3 grid grid-cols-3 gap-2 border-t border-white/10 pt-2.5 text-center font-mono text-xs">
+                    <span className="text-slate-400">Move clock · 15s</span>
+                    <strong className={onTurn && turnRemainingSeconds <= 5 ? "font-mono text-red-400" : "font-mono text-[#D4A359]"}>
+                      {onTurn ? `00:${String(turnRemainingSeconds).padStart(2, "0")}` : "—"}
+                    </strong>
+                  </div>
+                  <div className="mt-3 grid grid-cols-3 gap-2 border-t border-white/10 pt-2.5 text-center font-mono text-xs">
                     <div>
                       <span className="block text-[10px] text-slate-400">Pieces</span>
                       <strong className="text-base text-white">{p.piecesRemaining}</strong>
