@@ -837,11 +837,28 @@ export class BoardGameService {
     matchId: string,
     input: MoveInput,
   ): Promise<Step<{ version: number; state: unknown; role: "player"; payouts: Record<string, number> | null; settlementStatus: string }>> {
-    await this.processDue();
-    const match = await this.store.match(matchId);
+    let match = await this.store.match(matchId);
     if (!match) return fail(404, "MATCH", "Match not found.");
+    // Checkers moves must not wait for the global maintenance sweep (which scans
+    // every live match, settlements, expired rooms/queues and room rentals).
+    // Scrabble retains its existing timeout processing path.
+    if (match.game !== "checkers") {
+      await this.processDue();
+      match = await this.store.match(matchId);
+      if (!match) return fail(404, "MATCH", "Match not found.");
+    }
     const players = await this.store.players(matchId);
     if (!players.some((player) => player.userId === userId)) return fail(403, "SPECTATOR", "Spectators cannot move.");
+    if (match.status === "active" && match.game === "checkers") {
+      const deadline = await this.advanceCheckersDeadline(match);
+      match = deadline.match;
+      if (deadline.expired === "turn") {
+        return fail(409, "TURN_EXPIRED", "The 15-second move clock expired. TRC played a legal move; the board is being updated.");
+      }
+      if (deadline.expired === "match") {
+        return fail(409, "MATCH_EXPIRED", "The match time limit has expired.");
+      }
+    }
     if (match.status !== "active") {
       return {
         ok: true,
@@ -852,7 +869,7 @@ export class BoardGameService {
         settlementStatus: match.settlementStatus,
       };
     }
-    const duplicate = await this.findEvent(matchId, input.clientActionId);
+    const duplicate = await this.findEvent(match, input.clientActionId);
     if (duplicate) {
       return {
         ok: true,
@@ -869,9 +886,39 @@ export class BoardGameService {
     return this.persist(match, userId, input.clientActionId, input.kind, applied.state);
   }
 
-  private async findEvent(matchId: string, clientActionId: string): Promise<boolean> {
-    const probe = await this.store.commitMatch(matchId, -1, (await this.store.match(matchId))!, {
-      matchId,
+  private async advanceCheckersDeadline(
+    match: MatchRow,
+  ): Promise<{ match: MatchRow; expired: "turn" | "match" | null }> {
+    if (match.game !== "checkers" || match.status !== "active") return { match, expired: null };
+
+    const now = this.now();
+    if (now >= match.turnDeadlineAt) {
+      const state = clone(match.state) as CheckersGameState;
+      const playerId = state.players.find((player) => player.color === state.currentTurn)?.id;
+      const move = getBasicAutomaticCheckersMove(state);
+      if (playerId && move) {
+        const applied = applyCheckersMove(state, playerId, move);
+        if (applied.ok) {
+          await this.persist(match, playerId, `clock:auto:${match.version}`, "auto_move", applied.state);
+        }
+      }
+      const latest = await this.store.match(match.id);
+      return { match: latest ?? match, expired: "turn" };
+    }
+
+    if (now >= match.matchDeadlineAt) {
+      const ended = endByDuration(match);
+      await this.persist(match, "clock:duration", `duration:${match.version}`, "duration", ended);
+      const latest = await this.store.match(match.id);
+      return { match: latest ?? match, expired: "match" };
+    }
+
+    return { match, expired: null };
+  }
+
+  private async findEvent(match: MatchRow, clientActionId: string): Promise<boolean> {
+    const probe = await this.store.commitMatch(match.id, -1, match, {
+      matchId: match.id,
       clientActionId,
       version: -1,
       kind: "probe",
@@ -922,9 +969,12 @@ export class BoardGameService {
       }
       return fail(409, "VERSION", "The table moved. Refresh and try that action again.");
     }
-    if (completed) await this.finish(next);
-    const saved = (await this.store.match(match.id))!;
-    if (completed && this.tournamentMatchHandler) await this.tournamentMatchHandler(saved.id);
+    let saved = next;
+    if (completed) {
+      await this.finish(next);
+      saved = (await this.store.match(match.id)) ?? next;
+      if (this.tournamentMatchHandler) await this.tournamentMatchHandler(saved.id);
+    }
     this.onTick?.(match.id, saved.version);
     return {
       ok: true,
@@ -967,18 +1017,30 @@ export class BoardGameService {
       social: SocialRow[];
     }>
   > {
-    await this.processDue();
-    const match = await this.store.match(matchId);
+    let match = await this.store.match(matchId);
     if (!match) return fail(404, "MATCH", "Match not found.");
+    if (match.game === "checkers") {
+      const deadline = await this.advanceCheckersDeadline(match);
+      match = deadline.match;
+    } else {
+      await this.processDue();
+      match = (await this.store.match(matchId)) ?? match;
+    }
     if (match.status === "completed" && this.tournamentMatchHandler) {
       await this.tournamentMatchHandler(match.id);
     }
     const seated = await this.store.players(matchId);
     const mine = userId !== "guest" ? seated.find((player) => player.userId === userId) : undefined;
     if (mine && !opts?.spectate) {
-      mine.lastSeenAt = this.now();
-      mine.connected = true;
-      await this.store.savePlayer(mine);
+      const now = this.now();
+      // Faster Checkers refreshes should not turn into an equally fast stream of
+      // presence writes. Five seconds is comfortably inside the 90-second
+      // abandonment window while keeping reconnect state fresh.
+      if (!mine.connected || now - mine.lastSeenAt >= 5_000) {
+        mine.lastSeenAt = now;
+        mine.connected = true;
+        await this.store.savePlayer(mine);
+      }
       return this.present(match, userId, "player");
     }
     if (!match.allowSpectators) return fail(403, "SPECTATOR", "This match is not open to spectators.");

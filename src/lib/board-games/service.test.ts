@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { calculatePrizePool, WINNER_TAKES_ALL, validatePrizeFormula } from "./finance";
 import { MemoryBoardStore, MemoryCoinPoster } from "./memory-store";
 import { BoardGameService } from "./service";
@@ -245,6 +245,52 @@ describe("board game rooms, escrow, and matches", () => {
     expect(recovered.ok && recovered.ticket?.matchId).toBeTruthy();
     const partner = await games.queueStatus(B, second.ticketId);
     expect(partner.ok && partner.ticket?.status).toBe("matched");
+  });
+
+  it("keeps Checkers moves off the global maintenance sweep and auto-plays inline after expiry", async () => {
+    const { games, store, advance } = harness();
+    const room = await games.createRoom(A, {
+      game: "checkers",
+      name: "Fast clock test",
+      ruleset: "english_american",
+      visibility: "public",
+      entryFee: 0,
+    });
+    expect(room.ok).toBe(true);
+    if (!room.ok) return;
+    const joined = await games.joinRoom(B, room.room.id);
+    expect(joined.ok && joined.matchId).toBeTruthy();
+    if (!joined.ok || !joined.matchId) return;
+
+    const maintenanceSweep = vi.spyOn(games, "processDue");
+    const opening = await games.snapshot(A, joined.matchId);
+    expect(opening.ok).toBe(true);
+    if (!opening.ok) return;
+    expect(maintenanceSweep).not.toHaveBeenCalled();
+    const state = opening.state as CheckersGameState;
+    const move = getLegalCheckersMoves(state.board, state.currentTurn, state.rulesetId)[0];
+    expect(move).toBeTruthy();
+    if (!move) return;
+
+    advance(15_000);
+    const lateMove = await games.act(A, joined.matchId, {
+      expectedVersion: opening.version,
+      clientActionId: "late-checkers-move",
+      kind: "move",
+      from: move.from,
+      to: move.to,
+      path: move.path,
+    });
+
+    expect(maintenanceSweep).not.toHaveBeenCalled();
+    expect(lateMove.ok).toBe(false);
+    if (!lateMove.ok) expect(lateMove.code).toBe("TURN_EXPIRED");
+
+    const after = await store.match(joined.matchId);
+    expect(after?.version).toBe(opening.version + 1);
+    expect((after?.state as CheckersGameState).currentTurn).toBe("light");
+    expect((after?.state as CheckersGameState).history).toHaveLength(1);
+    expect((after?.state as CheckersGameState).history[0].playerId).toBe(A);
   });
 
   it("auto-plays a basic legal Checkers move after 15 seconds instead of forfeiting", async () => {

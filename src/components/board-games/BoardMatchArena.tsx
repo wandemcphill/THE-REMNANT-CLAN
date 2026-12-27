@@ -43,12 +43,12 @@ import { soundEngine } from "@/lib/board-games/sound-engine";
 import { QUICK_REACTION_EMOJIS, TABLE_STICKER_PRESETS } from "@/lib/board-games/reactions";
 import { liveCheckersToReplayPayload, liveScrabbleToReplayPayload } from "@/lib/board-games/replay-engine";
 import { createClient } from "@/lib/supabase/client";
-import { getLegalCheckersMoves } from "@/lib/games/checkers/engine";
+import { applyCheckersMove, getLegalCheckersMoves } from "@/lib/games/checkers/engine";
 import { getCheckersRuleset } from "@/lib/games/checkers/rulesets";
 import { MIN_BAG_FOR_EXCHANGE } from "@/lib/games/scrabble/constants";
 import { getScrabbleDictionary } from "@/lib/games/scrabble/dictionary";
 import { validateAndScoreMove } from "@/lib/games/scrabble/engine";
-import type { BoardCoord, CheckersGameState } from "@/lib/games/checkers/types";
+import type { BoardCoord, CheckersGameState, CheckersMove } from "@/lib/games/checkers/types";
 import type { PlacedTile, ScrabbleGameState, ScrabbleTile } from "@/lib/games/scrabble/types";
 import type { PrizeFormula } from "@/lib/board-games/finance";
 import type { GameId, SocialRow } from "@/lib/board-games/model";
@@ -152,6 +152,7 @@ export function BoardMatchArena({
   const initializedSocialRef = useRef(false);
   const prevVersionRef = useRef<number>(0);
   const prevStatusRef = useRef<string>("active");
+  const pendingMoveRef = useRef(false);
   const { skinId, skin, setSkinId } = useBoardSkin();
   const { reactions, cooldownActive, spawnReaction, tryTriggerCooldown } = useFloatingReactions();
 
@@ -170,6 +171,10 @@ export function BoardMatchArena({
       setConnected(true);
       setError(null);
       const snap = json as SnapshotPayload;
+      // A slow poll must never rewind a newer board, and an old response must
+      // not replace the local optimistic move while its POST is still pending.
+      if (snap.version < prevVersionRef.current) return;
+      if (pendingMoveRef.current && snap.version <= prevVersionRef.current) return;
       setPayload(snap);
       setTurnSec(snap.turnRemainingSeconds ?? 0);
       setMatchSec(snap.matchRemainingSeconds ?? 0);
@@ -226,9 +231,12 @@ export function BoardMatchArena({
 
   useEffect(() => {
     void pullSnapshot();
+    // Realtime broadcasts are the primary path. Keep a quick Checkers polling
+    // fallback so an opponent's move still appears promptly if a mobile browser
+    // temporarily drops the Realtime subscription.
     const poll = window.setInterval(() => {
       if (document.visibilityState === "visible") void pullSnapshot();
-    }, 2200);
+    }, game === "checkers" ? 700 : 2200);
 
     let teardownRealtime = () => {};
     try {
@@ -256,7 +264,7 @@ export function BoardMatchArena({
       window.clearInterval(tickSec);
       teardownRealtime();
     };
-  }, [matchId, pullSnapshot]);
+  }, [game, matchId, pullSnapshot]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -307,6 +315,11 @@ export function BoardMatchArena({
   const currentCheckersPlayer = checkers
     ? checkers.players.find((p) => p.color === checkers.currentTurn)
     : undefined;
+  const checkersClockPercent = checkers
+    ? Math.max(0, Math.min(100, (turnSec / Math.max(1, payload?.turnTimerSeconds ?? 15)) * 100))
+    : 0;
+  const checkersClockUrgent = Boolean(checkers && turnSec <= 5);
+  const checkersClockWarning = Boolean(checkers && turnSec > 5 && turnSec <= 10);
 
   const draftTileIds = useMemo(() => new Set(draft.map((p) => p.tile.id)), [draft]);
   const orderedRack = useMemo(() => {
@@ -324,10 +337,20 @@ export function BoardMatchArena({
     });
   }, [scrabble, draft, dictionary]);
 
-  async function sendMove(body: Record<string, unknown>) {
+  async function sendMove(body: Record<string, unknown>, optimisticCheckersState?: CheckersGameState) {
     if (!payload) return false;
     setBusyAction(true);
     setNote(null);
+    if (optimisticCheckersState) {
+      pendingMoveRef.current = true;
+      setPayload((current) =>
+        current
+          ? { ...current, state: optimisticCheckersState, status: optimisticCheckersState.status }
+          : current,
+      );
+      setTurnSec(optimisticCheckersState.status === "completed" ? 0 : payload.turnTimerSeconds);
+      setSelectedSq(null);
+    }
     try {
       const res = await fetch(`/api/board-games/matches/${encodeURIComponent(matchId)}`, {
         method: "POST",
@@ -336,9 +359,10 @@ export function BoardMatchArena({
       });
       const json = await res.json();
       if (!json.ok) {
+        pendingMoveRef.current = false;
         soundEngine.playError();
         setNote(json.error ?? "Action rejected.");
-        if (res.status === 409) void pullSnapshot();
+        if (optimisticCheckersState || res.status === 409) void pullSnapshot();
         return false;
       }
       setDraft([]);
@@ -346,11 +370,63 @@ export function BoardMatchArena({
       setSelectedSq(null);
       setExchangeMode(false);
       setExchangeIds([]);
-      await pullSnapshot();
+
+      // The Checkers move endpoint already returns the authoritative next state.
+      // Apply it directly instead of paying for a second GET round trip.
+      if (game === "checkers" && json.state) {
+        pendingMoveRef.current = false;
+        const nextState = json.state as CheckersGameState;
+        const nextVersion = typeof json.version === "number" ? json.version : payload.version;
+        if (nextVersion > prevVersionRef.current) {
+          const moved = optimisticCheckersState?.lastMove;
+          if (moved?.captured.length && moved.promotes) {
+            soundEngine.playCapture(moved.captured.length);
+            window.setTimeout(() => soundEngine.playKingCrown(), 180);
+          } else if (moved?.promotes) {
+            soundEngine.playKingCrown();
+          } else if (moved?.captured.length) {
+            soundEngine.playCapture(moved.captured.length);
+          } else if (moved) {
+            soundEngine.playPieceSlide();
+          }
+          prevVersionRef.current = nextVersion;
+          if (prevStatusRef.current === "active" && nextState.status === "completed") {
+            soundEngine.playVictory();
+          }
+        }
+        prevStatusRef.current = nextState.status;
+        setPayload((current) =>
+          current
+            ? {
+                ...current,
+                version: nextVersion,
+                state: nextState,
+                status: nextState.status,
+                payouts: json.payouts ?? current.payouts,
+                settlementStatus: json.settlementStatus ?? current.settlementStatus,
+              }
+            : current,
+        );
+        setTurnSec(nextState.status === "completed" ? 0 : optimisticCheckersState ? payload.turnTimerSeconds : turnSec);
+        onBalanceRefresh?.();
+      } else {
+        await pullSnapshot();
+      }
       return true;
     } finally {
       setBusyAction(false);
     }
+  }
+
+  function submitCheckersMove(move: CheckersMove) {
+    if (!checkers || !isMyTurn || busyAction) return;
+    const preview = applyCheckersMove(checkers, mine, move);
+    if (!preview.ok) {
+      soundEngine.playError();
+      setNote(preview.error);
+      return;
+    }
+    void sendMove({ kind: "move", from: move.from, to: move.to, path: move.path }, preview.state);
   }
 
   async function sendSocial(input: { kind: "chat" | "emoji" | "sticker"; body: string }) {
@@ -493,17 +569,27 @@ export function BoardMatchArena({
 
           <AudioControlsPopover />
 
-          <span
-            title="Turn clock / Match clock remaining"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#0B0E14] px-3 py-1.5 font-mono text-xs tabular-nums text-[#D4A359]"
-          >
-            <Clock className="h-3.5 w-3.5" />
-            {Math.floor(turnSec / 60)}:{String(turnSec % 60).padStart(2, "0")}
-            <span className="text-slate-600">/</span>
-            <span className="text-slate-400">
-              {Math.floor(matchSec / 60)}:{String(matchSec % 60).padStart(2, "0")}
+          {checkers ? (
+            <span
+              title="Match clock remaining"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#0B0E14] px-3 py-1.5 font-mono text-xs tabular-nums text-slate-300"
+            >
+              <Clock className="h-3.5 w-3.5" />
+              MATCH {Math.floor(matchSec / 60)}:{String(matchSec % 60).padStart(2, "0")}
             </span>
-          </span>
+          ) : (
+            <span
+              title="Turn clock / Match clock remaining"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#0B0E14] px-3 py-1.5 font-mono text-xs tabular-nums text-[#D4A359]"
+            >
+              <Clock className="h-3.5 w-3.5" />
+              {Math.floor(turnSec / 60)}:{String(turnSec % 60).padStart(2, "0")}
+              <span className="text-slate-600">/</span>
+              <span className="text-slate-400">
+                {Math.floor(matchSec / 60)}:{String(matchSec % 60).padStart(2, "0")}
+              </span>
+            </span>
+          )}
 
           <button
             type="button"
@@ -676,26 +762,76 @@ export function BoardMatchArena({
         <div className="order-1 space-y-3 xl:order-2">
           <div className="relative mx-auto max-w-[660px]">
             {checkers ? (
-              <div role="status" aria-live="polite" className="mb-3 rounded-xl border border-[#D4A359]/35 bg-[#D4A359]/10 px-4 py-3 text-center">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#F2D399]">
-                  {watching
-                    ? "Live Checkers Match"
-                    : payload.status !== "active"
-                      ? "Match Finished"
+              <div className="mb-3 space-y-2">
+                <div role="status" aria-live="polite" className="rounded-xl border border-[#D4A359]/35 bg-[#D4A359]/10 px-4 py-3 text-center">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#F2D399]">
+                    {watching
+                      ? "Live Checkers Match"
+                      : payload.status !== "active"
+                        ? "Match Finished"
+                        : isMyTurn
+                          ? "YOUR TURN"
+                          : (currentCheckersPlayer?.displayName ?? "Opponent") + "’s turn"}
+                  </p>
+                  <p className="mt-1 text-[11px] text-slate-300">
+                    {!watching && myCheckersPlayer
+                      ? "YOU ARE " + myCheckersPlayer.color.toUpperCase() + ". "
+                      : ""}
+                    {watching
+                      ? "You are watching both sides play."
                       : isMyTurn
-                        ? "YOUR TURN"
-                        : (currentCheckersPlayer?.displayName ?? "Opponent") + "’s turn"}
-                </p>
-                <p className="mt-1 text-[11px] text-slate-300">
-                  {!watching && myCheckersPlayer
-                    ? "YOU ARE " + myCheckersPlayer.color.toUpperCase() + ". "
-                    : ""}
-                  {watching
-                    ? "You are watching both sides play."
-                    : isMyTurn
-                      ? "Tap one of your highlighted pieces, then tap a highlighted destination."
-                      : "Wait for the active player to complete their move."}
-                </p>
+                        ? "Tap one of your highlighted pieces, then tap a highlighted destination."
+                        : "Wait for the active player to complete their move."}
+                  </p>
+                </div>
+
+                {payload.status === "active" ? (
+                  <div
+                    data-testid="checkers-turn-clock"
+                    className={`rounded-xl border px-4 py-3 shadow-lg ${checkersClockUrgent ? "border-rose-400/70 bg-rose-950/35" : checkersClockWarning ? "border-amber-400/60 bg-amber-950/25" : "border-[#D4A359]/45 bg-[#171A20]"}`}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className={`text-[11px] font-extrabold uppercase tracking-[0.18em] ${checkersClockUrgent ? "text-rose-200" : checkersClockWarning ? "text-amber-200" : "text-[#F2D399]"}`}>
+                          15-second move clock
+                        </p>
+                        <p className="mt-1 text-[11px] text-slate-300">
+                          {watching
+                            ? "Time remaining for the current player"
+                            : isMyTurn
+                              ? "Make your move before the countdown reaches zero"
+                              : "Opponent's move time"}
+                        </p>
+                      </div>
+                      <div
+                        role="timer"
+                        aria-live="off"
+                        aria-label={`${turnSec} seconds left in the current move`}
+                        className={`shrink-0 font-mono text-4xl font-black leading-none tabular-nums tracking-tight ${checkersClockUrgent ? "text-rose-300 animate-pulse" : checkersClockWarning ? "text-amber-200" : "text-white"}`}
+                      >
+                        00:{String(Math.max(0, turnSec)).padStart(2, "0")}
+                      </div>
+                    </div>
+                    <div
+                      role="progressbar"
+                      aria-label="Time remaining for this Checkers move"
+                      aria-valuemin={0}
+                      aria-valuemax={15}
+                      aria-valuenow={Math.max(0, Math.min(15, turnSec))}
+                      className="mt-3 h-3 overflow-hidden rounded-full bg-black/55"
+                    >
+                      <div
+                        className={`h-full rounded-full transition-[width] duration-300 ease-out ${checkersClockUrgent ? "bg-rose-400" : checkersClockWarning ? "bg-amber-400" : "bg-[#D4A359]"}`}
+                        style={{ width: `${checkersClockPercent}%` }}
+                      />
+                    </div>
+                    <p className="mt-2 text-[10px] font-medium text-slate-400">
+                      {checkersClockUrgent
+                        ? "Hurry — TRC will play a legal move when time expires."
+                        : "The clock resets to 15 seconds when the turn changes. At zero, TRC plays a legal move."}
+                    </p>
+                  </div>
+                ) : null}
               </div>
             ) : null}
             {checkers ? (
@@ -715,7 +851,7 @@ export function BoardMatchArena({
                         (m) => m.from.row === selectedSq.row && m.from.col === selectedSq.col && m.to.row === r && m.to.col === c,
                       );
                       if (mv) {
-                        void sendMove({ kind: "move", from: mv.from, to: mv.to, path: mv.path });
+                        submitCheckersMove(mv);
                         return;
                       }
                     }
@@ -750,7 +886,7 @@ export function BoardMatchArena({
                     const mv = checkersMoves.find(
                       (m) => m.from.row === selectedSq.row && m.from.col === selectedSq.col && m.to.row === r && m.to.col === c,
                     );
-                    if (mv) void sendMove({ kind: "move", from: mv.from, to: mv.to, path: mv.path });
+                    if (mv) submitCheckersMove(mv);
                     else if (checkersMoves.some((m) => m.from.row === r && m.from.col === c)) setSelectedSq({ row: r, col: c });
                     else setSelectedSq(null);
                   }}
