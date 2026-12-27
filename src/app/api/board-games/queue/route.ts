@@ -31,6 +31,7 @@ export async function POST(request: Request) {
       playerCount: num(body.playerCount),
       ratingMin: num(body.ratingMin) ?? null,
       ratingMax: num(body.ratingMax) ?? null,
+      quickMatch: body.quickMatch !== false,
     }));
   });
 }
