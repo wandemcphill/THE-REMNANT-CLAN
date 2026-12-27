@@ -6,6 +6,7 @@ import { resolveNextRequestArenaAuth, type ArenaRequestAuth } from "@/lib/arena/
 import { allowArenaRead, arenaReadKey } from "@/lib/arena/read-rate-limit";
 import { MemoryBoardStore } from "./memory-store";
 import { BoardGameService } from "./service";
+import { BoardTournamentService } from "./tournament-service";
 import { SupabaseBoardStore } from "./supabase-store";
 import type { Step } from "./service";
 
@@ -20,7 +21,23 @@ export const boardRealValueEnv = () => process.env.TRC_BOARD_GAMES_REAL_VALUE ==
 
 export interface BoardRuntime {
   games: BoardGameService;
+  tournaments?: BoardTournamentService;
   persistent: boolean;
+}
+
+function buildBoardRuntime(store: MemoryBoardStore | SupabaseBoardStore, persistent: boolean): BoardRuntime {
+  const realValue = () => persistent && boardRealValueEnv();
+  const games = new BoardGameService(
+    store,
+    Date.now,
+    realValue,
+    broadcastBoardTick,
+    persistent ? supabaseRoomRentalGateway : noOpRoomRentalGateway,
+    persistent ? hasApprovedPrivateRoomRequest : undefined,
+  );
+  const tournaments = new BoardTournamentService({ store, games, realValue });
+  games.setTournamentMatchHandler((boardMatchId) => tournaments.onMatchCompleted(boardMatchId));
+  return { games, tournaments, persistent };
 }
 
 let runtime: BoardRuntime | null = null;
@@ -51,10 +68,7 @@ export function getBoardRuntime(): BoardRuntime {
   const persistent = boardPersistentEnv();
   rehearsal ??= new MemoryBoardStore(null);
   const store = persistent ? new SupabaseBoardStore() : rehearsal;
-  runtime = {
-    games: new BoardGameService(store, Date.now, () => persistent && boardRealValueEnv(), broadcastBoardTick, persistent ? supabaseRoomRentalGateway : noOpRoomRentalGateway, persistent ? hasApprovedPrivateRoomRequest : undefined),
-    persistent,
-  };
+  runtime = buildBoardRuntime(store, persistent);
   return runtime;
 }
 
@@ -63,16 +77,10 @@ export function getAdminBoardRuntime(): BoardRuntime {
   if (runtime && runtime.persistent) return runtime;
   if (!boardPersistentEnv()) {
     rehearsal ??= new MemoryBoardStore(null);
-    adminRuntime ??= {
-      games: new BoardGameService(rehearsal, Date.now, () => false),
-      persistent: false,
-    };
+    adminRuntime ??= buildBoardRuntime(rehearsal, false);
     return adminRuntime;
   }
-  adminRuntime ??= {
-    games: new BoardGameService(new SupabaseBoardStore(), Date.now, () => boardRealValueEnv(), broadcastBoardTick, supabaseRoomRentalGateway, hasApprovedPrivateRoomRequest),
-    persistent: true,
-  };
+  adminRuntime ??= buildBoardRuntime(new SupabaseBoardStore(), true);
   return adminRuntime;
 }
 
