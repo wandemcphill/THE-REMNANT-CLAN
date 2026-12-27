@@ -499,6 +499,17 @@ export function BoardMatchArena({
     return () => document.removeEventListener("fullscreenchange", syncFullscreenState);
   }, []);
 
+  // Some mobile browsers do not expose element fullscreen. Use the same
+  // immersive layout as a safe fallback rather than disabling the control.
+  useEffect(() => {
+    if (!isFullscreen || document.fullscreenElement === shellRef.current) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isFullscreen]);
+
   const toggleFullscreen = async () => {
     const arena = shellRef.current;
     if (!arena) return;
@@ -507,14 +518,22 @@ export function BoardMatchArena({
         await document.exitFullscreen();
         return;
       }
-      if (document.fullscreenElement) await document.exitFullscreen();
-      if (typeof arena.requestFullscreen !== "function") {
-        setNote("Fullscreen is not supported by this browser. The game remains playable in the normal view.");
+      if (isFullscreen && !document.fullscreenElement) {
+        setIsFullscreen(false);
         return;
       }
-      await arena.requestFullscreen({ navigationUI: "hide" });
+      if (document.fullscreenElement) await document.exitFullscreen();
+      if (typeof arena.requestFullscreen === "function") {
+        try {
+          await arena.requestFullscreen({ navigationUI: "hide" });
+          return;
+        } catch {
+          // Continue with CSS fullscreen if the browser rejects the native API.
+        }
+      }
+      setIsFullscreen(true);
     } catch {
-      setNote("Fullscreen could not be opened. The game remains playable in the normal view.");
+      setIsFullscreen(true);
     }
   };
 
@@ -541,7 +560,7 @@ export function BoardMatchArena({
       data-fullscreen={isFullscreen ? "true" : "false"}
       aria-label={`${game === "checkers" ? "Checkers" : "Scrabble"} active match arena`}
       className={`relative min-w-0 bg-[#0C0F14] ${isFullscreen
-        ? "flex h-[100dvh] w-screen flex-col gap-2 overflow-y-auto overflow-x-hidden overscroll-contain rounded-none p-2 sm:gap-3 sm:p-3"
+        ? "fixed inset-0 z-[100] flex h-[100dvh] w-screen flex-col gap-2 overflow-y-auto overflow-x-hidden overscroll-contain rounded-none p-2 sm:gap-3 sm:p-3"
         : "space-y-4 rounded-2xl p-2 sm:p-4"}`}
     >
       <GiftStageOverlayHost matchId={matchId} giftContextType={game} />
