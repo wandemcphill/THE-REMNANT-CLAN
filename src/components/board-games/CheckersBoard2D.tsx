@@ -12,6 +12,7 @@ interface CheckersBoard2DProps {
   legalMoves: CheckersMove[];
   lastMove: CheckersMove | null;
   flipped?: boolean;
+  fullScreen?: boolean;
   hintMove?: CheckersMove | null;
   skinId?: BoardSkinId;
   canInteract: boolean;
@@ -25,6 +26,7 @@ export function CheckersBoard2D({
   legalMoves,
   lastMove,
   flipped = false,
+  fullScreen = false,
   hintMove = null,
   skinId = DEFAULT_BOARD_SKIN,
   canInteract,
@@ -59,7 +61,9 @@ export function CheckersBoard2D({
   const files = Array.from({ length: boardSize }, (_, i) => String.fromCharCode(97 + i));
 
   return (
-    <div className="mx-auto w-full max-w-[620px] select-none">
+    <div className={`mx-auto w-full select-none ${fullScreen
+      ? "max-w-[min(900px,calc(100vw-24px),calc(100dvh-240px))]"
+      : "max-w-[620px]"}`}>
       <div
         data-testid="checkers-2d-frame"
         data-skin={skin.id}
