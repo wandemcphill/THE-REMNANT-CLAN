@@ -407,7 +407,7 @@ export function BoardMatchArena({
               }
             : current,
         );
-        setTurnSec(nextState.status === "completed" ? 0 : payload.turnTimerSeconds);
+        setTurnSec(nextState.status === "completed" ? 0 : optimisticCheckersState ? payload.turnTimerSeconds : turnSec);
         onBalanceRefresh?.();
       } else {
         await pullSnapshot();
