@@ -338,6 +338,7 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
   const raceOdometerMRef = useRef<number>(0);
   const raceLastPosRef = useRef<{ x: number; z: number } | null>(null);
   const raceProgressInFlightRef = useRef<boolean>(false);
+  const raceMutationSeqRef = useRef<number>(0);
   const [boardingDeskOpen, setBoardingDeskOpen] = useState<boolean>(false);
   const [boardingDeskTab, setBoardingDeskTab] = useState<BoardingDeskTab>('boarding');
   const [serviceDeskOpen, setServiceDeskOpen] = useState<boolean>(false);
@@ -462,11 +463,12 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
   const refreshActiveRaceRoom = useCallback(async (roomCode?: string) => {
     const code = roomCode || activeRaceRoomRef.current?.roomCode;
     if (!code) return;
+    const seqAtStart = raceMutationSeqRef.current;
     try {
       const res = await fetch(`/api/danfo/races?roomCode=${encodeURIComponent(code)}`);
       if (!res.ok) return;
       const json = (await res.json()) as { room?: MultiplayerRaceRoom };
-      if (json.room) {
+      if (json.room && raceMutationSeqRef.current === seqAtStart) {
         setActiveRaceRoom(json.room);
       }
     } catch {
@@ -479,6 +481,7 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
       payload: Record<string, unknown>,
       opts?: { applyRoute?: boolean; resetOdometer?: boolean; clearOnSuccess?: boolean; successToast?: string },
     ) => {
+      raceMutationSeqRef.current += 1;
       setRaceBusy(true);
       setRaceError(null);
       try {
@@ -492,6 +495,7 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
           setRaceError(json.error || `Race request failed (${res.status})`);
           return;
         }
+        raceMutationSeqRef.current += 1;
         if (opts?.clearOnSuccess) {
           setActiveRaceRoom(null);
           raceOdometerMRef.current = 0;
@@ -554,6 +558,7 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
 
             if (!raceProgressInFlightRef.current) {
               raceProgressInFlightRef.current = true;
+              const seqAtStart = raceMutationSeqRef.current;
               try {
                 const distRem = Math.max(0, Math.round(totalDistM - raceOdometerMRef.current));
                 const pRes = await fetch('/api/danfo/races', {
@@ -570,7 +575,7 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
                     heading: Number(pose.heading.toFixed(3)),
                   }),
                 });
-                if (pRes.ok) {
+                if (pRes.ok && raceMutationSeqRef.current === seqAtStart) {
                   const pJson = (await pRes.json()) as { room?: MultiplayerRaceRoom };
                   if (pJson.room) {
                     setActiveRaceRoom(pJson.room);
@@ -2945,8 +2950,8 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
       {phase === 'playing' && activeRaceRoom && !mapModalOpen && !hubOpen && (
         <div
           data-testid="live-race-hud"
-          className="fixed top-20 right-4 z-30 w-64 rounded-lg border border-emerald-500/50 p-2.5 text-[11px] text-slate-100 shadow-xl space-y-1.5"
-          style={{ backgroundColor: 'rgba(9, 14, 22, 0.9)' }}
+          className="fixed bottom-[230px] right-4 z-30 w-64 rounded-lg border border-emerald-500/50 p-2.5 text-[11px] text-slate-100 shadow-xl space-y-1.5"
+          style={{ backgroundColor: 'rgba(9, 14, 22, 0.92)' }}
         >
           <div className="flex items-center justify-between gap-1 border-b border-slate-800 pb-1">
             <span className="font-mono font-bold text-amber-300">ROOM {activeRaceRoom.roomCode}</span>
