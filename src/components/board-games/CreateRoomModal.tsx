@@ -377,18 +377,30 @@ export function CreateRoomModal({
             </div>
 
             <div>
-              <label htmlFor="turn-timer" className="mb-1.5 block text-xs font-medium text-slate-300">
-                Turn Clock ({activeSettings.minTurnTimer}–{activeSettings.maxTurnTimer}s)
-              </label>
-              <input
-                id="turn-timer"
-                type="number"
-                min={activeSettings.minTurnTimer}
-                max={activeSettings.maxTurnTimer}
-                value={turnTimerSeconds}
-                onChange={(e) => setTurnTimerSeconds(Number(e.target.value))}
-                className="w-full rounded-lg border border-white/10 bg-[#0B0E14] px-3 py-2 font-mono text-sm tabular-nums text-white"
-              />
+              {game === "checkers" ? (
+                <>
+                  <span className="mb-1.5 block text-xs font-medium text-slate-300">Turn Clock</span>
+                  <div className="rounded-lg border border-[#D4A359]/25 bg-[#D4A359]/5 px-3 py-2 text-xs text-[#F2D399]">
+                    15 seconds per move
+                  </div>
+                  <p className="mt-1 text-[10px] text-slate-500">On expiry, TRC plays a basic legal move. The match continues.</p>
+                </>
+              ) : (
+                <>
+                  <label htmlFor="turn-timer" className="mb-1.5 block text-xs font-medium text-slate-300">
+                    Turn Clock ({activeSettings.minTurnTimer}–{activeSettings.maxTurnTimer}s)
+                  </label>
+                  <input
+                    id="turn-timer"
+                    type="number"
+                    min={activeSettings.minTurnTimer}
+                    max={activeSettings.maxTurnTimer}
+                    value={turnTimerSeconds}
+                    onChange={(e) => setTurnTimerSeconds(Number(e.target.value))}
+                    className="w-full rounded-lg border border-white/10 bg-[#0B0E14] px-3 py-2 font-mono text-sm tabular-nums text-white"
+                  />
+                </>
+              )}
             </div>
 
             <div>
