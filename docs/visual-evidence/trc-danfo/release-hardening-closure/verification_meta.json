@@ -1,0 +1,115 @@
+{
+  "timestamp": "2026-12-27T02:17:39.637Z",
+  "consoleErrorCount": 1,
+  "consoleErrors": [
+    "[B] Failed to load resource: the server responded with a status of 409 (Conflict)"
+  ],
+  "rlsChecks": {
+    "directInsertRaceBlocked": "42501",
+    "directUpdateRaceBlocked": "42501",
+    "directDeleteRaceBlocked": "42501",
+    "directInsertPartBlocked": "42501",
+    "directUpdatePartBlocked": "42501",
+    "directDeletePartBlocked": "42501",
+    "directSelectAllowed": false
+  },
+  "adversarialApiChecks": {
+    "invalidVehicleStatus": 400,
+    "nonHostStartStatus": 403,
+    "hostStartStatus": 200,
+    "outsiderProgressStatus": 409,
+    "teleportAndSpoofStatus": 422,
+    "disconnectedProgressStatus": 409
+  },
+  "perfPolished": {
+    "frames": 37,
+    "avgFps": 11.5,
+    "p50Ms": 83.4,
+    "p95Ms": 132.9,
+    "usedJsHeapMb": 111,
+    "drawCalls": 372,
+    "triangles": 915605,
+    "adaptiveScale": 0.72,
+    "pixelRatio": 0.72,
+    "canvasSize": [
+      917,
+      455
+    ],
+    "simMs": 1.8,
+    "renderMsEma": 18.8,
+    "frameMsEma": 86.9,
+    "skinnedMeshCount": 176,
+    "groupMeshCounts": {
+      "road": 0,
+      "urban": 27,
+      "tile": 78,
+      "billboard": 0,
+      "traffic": 4,
+      "suppliedProp": 0,
+      "other": 273
+    },
+    "speedKmh": 32.4,
+    "urbanEnvAudit": {
+      "streetlightCount": 379,
+      "powerPoleCount": 1284,
+      "powerCableSpanCount": 896,
+      "trafficLightCount": 84,
+      "gantrySignCount": 6,
+      "kioskCount": 271,
+      "marketStallCount": 47,
+      "compoundWallCount": 398,
+      "checkpointBoothCount": 2,
+      "treeCount": 336,
+      "roadClearanceViolations": 0,
+      "obstacleBoxCount": 718,
+      "drawCallCount": 26,
+      "totalTriangles": 192648
+    }
+  },
+  "raceJourney": {
+    "roomCode": "AH7T4R",
+    "roomId": "race_83457_903",
+    "totalDistM": 5800,
+    "spectatorModeObserved": "READ-ONLY SPECTATOR CAMERA",
+    "spectatorControlsLocked": true,
+    "spectatorMutatedDriver": false,
+    "finishStatusLog": [
+      {
+        "player": "B",
+        "try": 7,
+        "status": 500,
+        "err": "{\"error\":\"TypeError: fetch failed\"}"
+      },
+      {
+        "player": "A",
+        "status": 200,
+        "finished": true,
+        "tries": 25
+      }
+    ],
+    "finalStatus": "racing",
+    "finalRankings": [
+      {
+        "rank": 1,
+        "driverName": "Tunde QA",
+        "distanceRemainingM": 0,
+        "finished": true,
+        "isSimulatedAi": false
+      },
+      {
+        "rank": 2,
+        "driverName": "Danfo QA Rival",
+        "distanceRemainingM": 4270,
+        "finished": false,
+        "isSimulatedAi": false
+      }
+    ],
+    "deleteStatus": 409,
+    "getAfterDeleteStatus": 200
+  },
+  "walletsUnchanged": {
+    "a": true,
+    "b": true,
+    "c": true
+  }
+}

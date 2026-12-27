@@ -80,4 +80,13 @@ flowchart LR
 - `TOMTOM_API_KEY` / `NEXT_PUBLIC_MAPBOX_TOKEN` / `OPENWEATHER_API_KEY`: not configured in `.env.local`; adapters return honest `SIMULATED` feeds with separate game-clock vs wall-clock timestamps.
 - Waze for Cities: requires municipal data-sharing agreement.
 - Google Maps Platform: not blended into custom Three.js geometry due to ToS.
-- Supabase migration `20261393_trc_danfo_multiplayer_and_ads.sql`: untracked local SQL file; verified read-only before relying on live DB tables (race room API supports graceful in-memory/fallback error reporting when unapplied).
+- Supabase migration `20261393_trc_danfo_multiplayer_and_ads.sql`: untracked local SQL file; verified read-only before relying on live DB tables. (Durable Road Challenge tables `trc_danfo_races` & `trc_danfo_race_participants` were subsequently applied via `20261401_trc_danfo_races.sql` and hardened to server-authoritative `service_role` writes via `20261402_trc_danfo_races_hardening.sql`.)
+
+## 6. Release Integration & Hardening Closure (2026-12-27)
+
+Completed closure phases following `785fa81`:
+- **Closure P2 (`823e4de`):** Revoked all direct `authenticated` write grants/policies on `trc_danfo_races` & `trc_danfo_race_participants`; added `pos_x/pos_y/pos_z/heading`; moved all mutations server-side behind `createDanfoRaceAdminClient()` with anti-teleport (`422`), disconnect (`409`), vehicle allowlist (`400`), host-only start (`403`), and `7` adversarial tests.
+- **Closure P1 & P3 (`f22b424`, `05882f3`):** Connected real `/api/danfo/races` UI (create/join/start/disconnect/reconnect/delete + `2s` progress sync + live HUD) and read-only 3D spectator camera (`READ-ONLY SPECTATOR CAMERA` vs `LIVE TELEMETRY VIEWER`).
+- **Closure P4 (`d2e8743`, `2e13f61`, `eb42811`):** Subsystem profiling + wall-clock `frameMsEma` dynamic resolution scaling (`0.72`) + `SkinnedMesh` cull tightening (`8.5 → 11.5 FPS`, `p50 116.7 → 83.4 ms` on `Intel HD Graphics 620`; `30 FPS` target remains open due to `176` `SkinnedMesh`es / `915k` tris).
+- **Closure P5 (`0ef5dcc`):** Upgraded flat kiosk/stall/tree placeholders into textured rolling-shutter Lagos shopfronts, 4-post striped market stalls, sandcrete block walls with piers/coping, hazard-striped checkpoint kiosks, and 5-lobe organic trees (`0` road-clearance violations, `26` draw calls).
+- **Closure P6:** 3-account live E2E evidence saved separately in `docs/visual-evidence/trc-danfo/release-hardening-closure/` while preserving historical `batching-races-menus/verification_meta.json` intact.
