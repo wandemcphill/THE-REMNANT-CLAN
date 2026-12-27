@@ -77,7 +77,7 @@ describe("board game rooms, escrow, and matches", () => {
 
   it("rejects a short balance and does not open a seat", async () => {
     const { games, poster } = harness({ [A]: 50 });
-    const created = await games.createRoom(A, { game: "checkers", name: "Too rich", ruleset: "english_american", entryFee: 500, termsAccepted: true });
+    const created = await games.createRoom(A, { game: "checkers", name: "Too rich", ruleset: "english_american", entryFee: 500, termsAccepted: true, visibility: "public" });
     expect(created.ok).toBe(false);
     if (!created.ok) expect(created.code).toBe("INSUFFICIENT_FUNDS");
     expect(await games.listRooms({})).toHaveLength(0);
@@ -87,7 +87,7 @@ describe("board game rooms, escrow, and matches", () => {
   it("holds a stake once, refunds a cancel, and pays the verified winner once", async () => {
     const { games, poster } = harness({ [A]: 5000, [B]: 5000 });
     const room = await games.createRoom(A, { game: "checkers", name: "Stakes", ruleset: "english_american", entryFee: 1000,
-      termsAccepted: true, spectatorDelaySeconds: 30, turnTimerSeconds: 120 });
+      termsAccepted: true, visibility: "public", spectatorDelaySeconds: 30, turnTimerSeconds: 120 });
     expect(room.ok).toBe(true);
     if (!room.ok) return;
     const again = await games.joinRoom(A, room.room.id, undefined, true);
@@ -114,7 +114,7 @@ describe("board game rooms, escrow, and matches", () => {
   it("refunds a cancelled room in full", async () => {
     const { games, poster } = harness({ [A]: 2000, [B]: 2000 });
     const room = await games.createRoom(A, { game: "scrabble", name: "Cancel me", ruleset: "standard_english", entryFee: 500,
-      termsAccepted: true, maxPlayers: 4 });
+      termsAccepted: true, maxPlayers: 4, visibility: "public" });
     expect(room.ok).toBe(true);
     if (!room.ok) return;
     await games.joinRoom(B, room.room.id, undefined, true);
@@ -175,7 +175,7 @@ describe("board game rooms, escrow, and matches", () => {
   it("keeps scrabble racks private, rejects illegal checkers moves, and ignores gifts", async () => {
     const { games } = harness();
     const room = await games.createRoom(A, { game: "scrabble", name: "Letters", ruleset: "standard_english", entryFee: 0,
-      termsAccepted: true, allowSpectators: true });
+      termsAccepted: true, allowSpectators: true, visibility: "public" });
     expect(room.ok).toBe(true);
     if (!room.ok) return;
     const joined = await games.joinRoom(B, room.room.id, undefined, true);
@@ -189,7 +189,7 @@ describe("board game rooms, escrow, and matches", () => {
     expect(seen.players.every((player) => player.rack.length === 0)).toBe(true);
     expect(seen.players.every((player) => player.rackCount === 7)).toBe(true);
 
-    const checkers = await games.createRoom(C, { game: "checkers", name: "Board", ruleset: "english_american", entryFee: 0 });
+    const checkers = await games.createRoom(C, { game: "checkers", name: "Board", ruleset: "english_american", entryFee: 0, visibility: "public" });
     expect(checkers.ok).toBe(true);
     if (!checkers.ok) return;
     const seated = await games.joinRoom(D, checkers.room.id, undefined, true);
@@ -207,6 +207,24 @@ describe("board game rooms, escrow, and matches", () => {
     expect(chat.version).toBe(before.version);
     const after = await games.snapshot(C, seated.matchId);
     expect(after.ok && after.version).toBe(before.version);
+  });
+
+  it("defaults omitted room visibility to private and requires access", async () => {
+    const { games } = harness();
+    const room = await games.createRoom(A, {
+      game: "checkers",
+      name: "Friend table",
+      ruleset: "english_american",
+      entryFee: 0,
+    });
+    expect(room.ok).toBe(true);
+    if (!room.ok) return;
+    expect(room.room.visibility).toBe("private");
+    expect(room.room.code).toBeTruthy();
+    const withoutCode = await games.joinRoom(B, room.room.id, undefined, true);
+    expect(withoutCode.ok).toBe(false);
+    const withCode = await games.joinRoom(B, room.room.id, room.room.code ?? undefined);
+    expect(withCode.ok).toBe(true);
   });
 
   it("lets a private room be joined with a code and records no solo result", async () => {
@@ -237,6 +255,7 @@ describe("board game rooms, escrow, and matches", () => {
       ruleset: "english_american",
       entryFee: 100,
       termsAccepted: true,
+      visibility: "public",
       spectatorDelaySeconds: 30,
       turnTimerSeconds: 180,
     });
