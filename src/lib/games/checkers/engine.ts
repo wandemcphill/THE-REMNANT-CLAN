@@ -314,6 +314,16 @@ function findCaptureSequences(
  * - Enforces mandatory captures when any capture exists.
  * - Enforces mandatory maximum-capture law in International Draughts.
  */
+/**
+ * Deterministic timeout fallback. This deliberately selects the first legal
+ * move in engine order; it performs no search, scoring, look-ahead or AI
+ * evaluation, so running out of time does not grant players a strong helper.
+ */
+export function getBasicAutomaticCheckersMove(state: Pick<CheckersGameState, "board" | "currentTurn" | "rulesetId" | "status">): CheckersMove | null {
+  if (state.status !== "active") return null;
+  return getLegalCheckersMoves(state.board, state.currentTurn, state.rulesetId)[0] ?? null;
+}
+
 export function getLegalCheckersMoves(
   board: Array<Array<CheckersPiece | null>>,
   color: CheckersColor,
