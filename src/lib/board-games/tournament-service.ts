@@ -382,7 +382,14 @@ export class BoardTournamentService {
             await this.deps.store.claimTournamentMatchStatus(match.id, "creating", "ready");
           }
           const latest = await this.deps.store.tournamentMatch(match.id);
-          if (latest?.status === "ready" || latest?.status === "pending") {
+          if (latest?.status === "live" && latest.boardMatchId) {
+            const boardMatch = await this.deps.store.match(latest.boardMatchId);
+            if (boardMatch?.status === "completed") {
+              // Recover if a committed board result outlived a failed hook call.
+              await this.onMatchCompleted(boardMatch.id);
+              advancedMatches += 1;
+            }
+          } else if (latest?.status === "ready" || latest?.status === "pending") {
             await this.resolveMatchReadiness(match.id);
             advancedMatches += 1;
           }
