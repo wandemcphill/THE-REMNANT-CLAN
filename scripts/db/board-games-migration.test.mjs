@@ -439,6 +439,8 @@ try {
        'active', 'none', now() + interval '60 seconds', now() + interval '20 minutes', 60, 'public', null)`,
     [matchId, roomId],
   );
+  const publicMatchCode = await c.query("select code from public.trc_board_matches where id = $1", [matchId]);
+  assert.equal(publicMatchCode.rows[0].code, null);
   const patchRow = {
     state: { turn: 2 },
     version: 2,
