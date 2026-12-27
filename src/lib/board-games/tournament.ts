@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { singleElimination } from "@/lib/tournaments/brackets";
-import type { BoardTournamentMatchRow } from "./model";
+import type { BoardTournamentMatchRow, BoardTournamentMatchStatus } from "./model";
 
 export const MIN_CHECKERS_TOURNAMENT_ENTRANTS = 2;
 export const MAX_CHECKERS_TOURNAMENT_ENTRANTS = 64;
@@ -21,12 +21,13 @@ export function planCheckersTournamentBracket(
 
   const nodes = singleElimination(seededUserIds, false, thirdPlace);
   const idByKey = new Map(nodes.map((node) => [node.key, randomUUID()]));
-  const byKey = new Map<string, (typeof nodes)[number] & { status: BoardTournamentMatchRow["status"] }>(
+  type PlannedNode = Omit<(typeof nodes)[number], "status"> & { status: BoardTournamentMatchStatus };
+  const byKey = new Map<string, PlannedNode>(
     nodes.map((node) => [node.key, {
       ...node,
-      status: node.status as BoardTournamentMatchRow["status"],
+      status: node.status as BoardTournamentMatchStatus,
       slots: node.slots.map((slot) => ({ ...slot })),
-    }] as const),
+    }]),
   );
 
   // Initial planner resolves first-round byes. Resolve every later bye as
