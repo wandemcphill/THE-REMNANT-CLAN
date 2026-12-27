@@ -96,6 +96,43 @@ describe("Checkers tournament registration, access and prizes", () => {
     expect(accepted.ok).toBe(true);
   });
 
+  it("recovers bracket progression from a persisted completed Checkers match when its callback was missed", async () => {
+    const { store, tournaments } = harness();
+    const created = await tournaments.create(A, {
+      name: "Callback Recovery Cup",
+      visibility: "public",
+      ruleset: "english_american",
+      maxEntrants: 2,
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const id = created.view.tournament.id;
+    await tournaments.register(A, id);
+    await tournaments.register(B, id);
+    const started = await tournaments.start(A, id);
+    expect(started.ok).toBe(true);
+    if (!started.ok) return;
+
+    const bracket = await store.tournamentMatches(id);
+    const boardMatch = await store.match(bracket[0].boardMatchId!);
+    expect(boardMatch).toBeTruthy();
+    if (!boardMatch) return;
+    const completedState = structuredClone(boardMatch.state) as CheckersGameState;
+    completedState.status = "completed";
+    completedState.winnerId = A;
+    completedState.winnerColor = "dark";
+    completedState.isDraw = false;
+    completedState.endReason = "Verified fixture result";
+    await store.insertMatch({ ...boardMatch, state: completedState, status: "completed", completedAt: Date.now() });
+
+    // No direct onMatchCompleted callback: the durable worker recovers it.
+    const due = await tournaments.processDue();
+    expect(due.advancedMatches).toBe(1);
+    const final = await store.tournament(id);
+    expect(final?.status).toBe("completed");
+    expect(final?.championUserId).toBe(A);
+  });
+
   it("runs a real 1v1 bracket match and settles the tournament escrow to the verified champion", async () => {
     const { store, poster, games, tournaments } = harness({ [A]: 1000, [B]: 1000 });
     const created = await tournaments.create(A, {
