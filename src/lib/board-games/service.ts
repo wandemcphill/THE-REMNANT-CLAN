@@ -245,7 +245,7 @@ export class BoardGameService {
     return { ok: true };
   }
 
-  private async hydrateRoom(room: RoomRow, viewerId?: string, suppliedCode?: string): Promise<RoomView> {
+  private async hydrateRoom(room: RoomRow, viewerId?: string, suppliedCode?: string | null): Promise<RoomView> {
     const [host, seats, settings] = await Promise.all([
       this.store.profile(room.hostId),
       this.store.seats(room.id),
@@ -258,16 +258,16 @@ export class BoardGameService {
       ? await this.privateRoomAccess(room.game, room.id, viewerId)
       : false;
     const canSeeCode =
-      room.visibility === "public" ||
-      room.hostId === viewerId ||
-      isSeated ||
-      invited?.status === "accepted" ||
-      invited?.status === "pending" ||
-      approvedRequest ||
-      (suppliedCode != null && suppliedCode.toUpperCase() === room.code);
+      room.visibility === "private" &&
+      (room.hostId === viewerId ||
+        isSeated ||
+        invited?.status === "accepted" ||
+        invited?.status === "pending" ||
+        approvedRequest ||
+        (suppliedCode != null && suppliedCode.toUpperCase() === room.code));
     return {
       ...room,
-      code: canSeeCode ? room.code : null,
+      code: room.visibility === "private" && canSeeCode ? room.code : null,
       hostName: host.displayName,
       seated: seats.length,
       spectatorCount,
@@ -330,7 +330,7 @@ export class BoardGameService {
       name: input.name.trim().slice(0, 60) || (game === "scrabble" ? "Scrabble table" : "Checkers table"),
       hostId: userId,
       visibility,
-      code: randomBytes(3).toString("hex").toUpperCase(),
+      code: visibility === "private" ? randomBytes(3).toString("hex").toUpperCase() : null,
       entryFee,
       maxPlayers,
       ruleset: input.ruleset,
@@ -548,31 +548,34 @@ export class BoardGameService {
       return fail(400, "TERMS_REQUIRED", "Confirm the TRC Coin matchmaking buy-in is held in escrow and the platform deducts a fixed 10% commission before payouts.");
     }
     const playerCount = input.playerCount ?? 2;
+    // Checkers Quick Match always uses one shared ruleset so a small player pool
+    // is not fragmented between English/American and International variants.
+    const ruleset = input.game === "checkers" ? "english_american" : input.ruleset;
     const gated = await this.gate(userId, input.game, stake);
     if (!gated.ok) return gated;
-    const rules = await this.rulesOk(input.game, input.ruleset, playerCount);
+    const rules = await this.rulesOk(input.game, ruleset, playerCount);
     if (!rules.ok) return rules;
     if (await this.store.activeTicket(userId)) return fail(409, "QUEUE", "You are already in the matchmaking queue.");
     const profile = await this.store.profile(userId);
-    const rating = await this.ratingFor(userId, input.game, input.ruleset);
+    const rating = await this.ratingFor(userId, input.game, ruleset);
     const ticketId = randomUUID();
     const entry = await openEntry(this.ledger(), { userId, sourceType: "queue", sourceId: ticketId, stake });
     if (!entry.ok) return entry;
     const now = this.now();
-    const key = bucketKey(input.game, input.ruleset, playerCount, stake);
+    const key = bucketKey(input.game, ruleset, playerCount, stake);
     try {
       await this.store.insertTicket({
         id: ticketId,
         userId,
         game: input.game,
-        ruleset: input.ruleset,
+        ruleset,
         playerCount,
         stake,
         bucketKey: key,
         entryId: entry.entry.id,
         rating,
-        ratingMin: input.ratingMin ?? null,
-        ratingMax: input.ratingMax ?? null,
+        ratingMin: input.game === "checkers" ? null : input.ratingMin ?? null,
+        ratingMax: input.game === "checkers" ? null : input.ratingMax ?? null,
         status: "queued",
         matchId: null,
         displayName: profile.displayName,
@@ -589,12 +592,19 @@ export class BoardGameService {
 
   async queueStatus(userId: string, ticketId?: string): Promise<Step<{ ticket: Awaited<ReturnType<BoardStore["ticketById"]>> }>> {
     await this.processDue();
-    if (ticketId) {
-      const ticket = await this.store.ticketById(ticketId);
-      if (!ticket || ticket.userId !== userId) return fail(404, "TICKET", "Queue ticket not found.");
-      return { ok: true, ticket };
+    const ticket = ticketId
+      ? await this.store.ticketById(ticketId)
+      : await this.store.activeTicket(userId);
+    if (ticketId && (!ticket || ticket.userId !== userId)) return fail(404, "TICKET", "Queue ticket not found.");
+
+    // Polling is also a recovery path: a ticket left queued after a concurrent
+    // claim attempt gets another chance to pair without waiting for a new user.
+    if (ticket?.status === "queued") {
+      await this.claimBucket(ticket.bucketKey, ticket.playerCount);
+      const refreshed = await this.store.ticketById(ticket.id);
+      return { ok: true, ticket: refreshed ?? ticket };
     }
-    return { ok: true, ticket: await this.store.activeTicket(userId) };
+    return { ok: true, ticket };
   }
 
   async cancelQueue(userId: string): Promise<Step> {
