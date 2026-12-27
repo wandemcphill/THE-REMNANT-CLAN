@@ -148,6 +148,46 @@ describe("board game rooms, escrow, and matches", () => {
     if (otherStake.ok) expect(otherStake.matchId).toBeNull();
   });
 
+  it("does not refund a queue entry when cancellation races with a successful match", async () => {
+    const { games, poster, store } = harness({ [A]: 2000, [B]: 2000 });
+    const first = await games.enqueue(A, {
+      game: "checkers",
+      ruleset: "english_american",
+      entryFee: 500,
+      termsAccepted: true,
+    });
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    expect(poster.balance(`user:${A}:trc_coin`)).toBe(1500);
+
+    const readActiveTicket = store.activeTicket.bind(store);
+    let injectPartner = true;
+    store.activeTicket = async (userId) => {
+      const staleTicket = await readActiveTicket(userId);
+      if (userId === A && injectPartner && staleTicket) {
+        injectPartner = false;
+        const partner = await games.enqueue(B, {
+          game: "checkers",
+          ruleset: "english_american",
+          entryFee: 500,
+          termsAccepted: true,
+        });
+        expect(partner.ok && partner.matchId).toBeTruthy();
+      }
+      return staleTicket;
+    };
+
+    const cancelled = await games.cancelQueue(A);
+    expect(cancelled.ok).toBe(false);
+    if (!cancelled.ok) expect(cancelled.code).toBe("QUEUE_MATCHED");
+
+    const ticket = await store.ticketById(first.ticketId);
+    expect(ticket?.status).toBe("matched");
+    expect(ticket?.matchId).toBeTruthy();
+    expect(poster.balance(`user:${A}:trc_coin`)).toBe(1500);
+    expect(poster.balance("platform:trc_coin:board_escrow")).toBe(1000);
+  });
+
   it("keeps custom Checkers rulesets separate while preserving the selected rules", async () => {
     const { games } = harness();
     const first = await games.enqueue(A, {
