@@ -1501,7 +1501,7 @@ export class BoardGameService {
       const state = createCheckersGame({
         matchId: `solo-${sessionId}`,
         rulesetId: input.ruleset,
-        turnTimerSeconds: 15,
+        turnTimerSeconds: 45,
         allowUndo: true,
         darkPlayer: { id: sessionId, displayName: "You", avatarInitials: "YO", avatarColor: COLORS[0], rating: 1500 },
         lightPlayer: {
