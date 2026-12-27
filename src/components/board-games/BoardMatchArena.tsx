@@ -537,7 +537,7 @@ export function BoardMatchArena({
                 ? `${payload.stake.toLocaleString()} TRC Buy-in (${(payload.commissionBps / 100).toFixed(1).replace(/\.0$/, "")}% fee)`
                 : "Free Ranked Table"}
               {scrabble ? ` · Dict ${scrabble.dictionaryVersion} · ${scrabble.tileBagCount} tiles left` : ""}
-              {checkers ? " · 45s per move; timeout auto-plays a basic legal move" : ""}
+              {checkers ? ` · ${payload.turnTimerSeconds}s per move; timeout auto-plays a basic legal move` : ""}
             </p>
           </div>
         </div>
@@ -841,7 +841,7 @@ export function BoardMatchArena({
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <p className={`text-[11px] font-extrabold uppercase tracking-[0.18em] ${checkersClockUrgent ? "text-rose-200" : checkersClockWarning ? "text-amber-200" : "text-[#F2D399]"}`}>
-                          45-second move clock
+                          {checkersClockMax}-second move clock
                         </p>
                         <p className="mt-1 text-[11px] text-slate-300">
                           {watching
@@ -876,7 +876,7 @@ export function BoardMatchArena({
                     <p className="mt-2 text-[10px] font-medium text-slate-400">
                       {checkersClockUrgent
                         ? "Hurry — TRC will play a legal move when time expires."
-                        : "The clock resets to 45 seconds when the turn changes. At zero, TRC plays a legal move."}
+                        : `The clock resets to ${checkersClockMax} seconds when the turn changes. At zero, TRC plays a legal move.`}
                     </p>
                   </div>
                 ) : null}
