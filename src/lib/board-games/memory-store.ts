@@ -531,7 +531,9 @@ export class MemoryBoardStore implements BoardStore {
     const activeEntries = this.tournamentEntriesRows.filter((entry) =>
       entry.tournamentId === row.tournamentId && entry.status !== "withdrawn");
     if (activeEntries.length >= tournament.maxEntrants) return { ok: false, reason: "full" };
-    const nextSeed = Math.max(0, ...activeEntries.map((entry) => entry.seed)) + 1;
+    const nextSeed = Math.max(0, ...this.tournamentEntriesRows
+      .filter((entry) => entry.tournamentId === row.tournamentId)
+      .map((entry) => entry.seed)) + 1;
     this.tournamentEntriesRows.push(structuredClone({ ...row, seed: nextSeed }));
     return { ok: true };
   }
