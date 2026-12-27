@@ -148,6 +148,7 @@ export interface BoardStore {
   tournamentMatchByBoardMatch(boardMatchId: string): Promise<BoardTournamentMatchRow | null>;
   saveTournamentMatch(row: BoardTournamentMatchRow): Promise<void>;
   claimTournamentMatchStatus(id: string, from: BoardTournamentMatchRow["status"], to: BoardTournamentMatchRow["status"]): Promise<boolean>;
+  completeTournamentMatchIfLive(id: string, winnerUserId: string, loserUserId: string, completedAt: number): Promise<BoardTournamentMatchRow | null>;
   setTournamentMatchSlot(id: string, slot: 1 | 2, userId: string | null): Promise<boolean>;
   saveEntry(row: EntryRow): Promise<void>;
   putLedger(row: LedgerRefRow): Promise<{ row: LedgerRefRow; inserted: boolean }>;
@@ -594,6 +595,22 @@ export class MemoryBoardStore implements BoardStore {
     if (!row || row.status !== from) return false;
     row.status = to;
     return true;
+  }
+
+  async completeTournamentMatchIfLive(
+    id: string,
+    winnerUserId: string,
+    loserUserId: string,
+    completedAt: number,
+  ): Promise<BoardTournamentMatchRow | null> {
+    const row = this.tournamentMatchesRows.find((entry) => entry.id === id && entry.status === "live");
+    if (!row) return null;
+    row.status = "completed";
+    row.winnerUserId = winnerUserId;
+    row.loserUserId = loserUserId;
+    row.completedAt = completedAt;
+    row.progressionAdvanced = false;
+    return structuredClone(row);
   }
 
   async setTournamentMatchSlot(id: string, slot: 1 | 2, userId: string | null): Promise<boolean> {
