@@ -137,6 +137,7 @@ export interface BoardStore {
   insertTicket(row: TicketRow): Promise<void>;
   ticketById(id: string): Promise<TicketRow | null>;
   activeTicket(userId: string): Promise<TicketRow | null>;
+  cancelQueuedTicket(ticketId: string, userId: string): Promise<TicketRow | null>;
   queuedInBucket(bucketKey: string): Promise<TicketRow[]>;
   claimQueue(bucketKey: string, count: number, matchId: string, now: number): Promise<TicketRow[]>;
   expiredQueueTickets(now: number): Promise<TicketRow[]>;
@@ -502,6 +503,13 @@ export class MemoryBoardStore implements BoardStore {
   async activeTicket(userId: string): Promise<TicketRow | null> {
     const row = this.tickets.find((item) => item.userId === userId && item.status === "queued");
     return row ? structuredClone(row) : null;
+  }
+
+  async cancelQueuedTicket(ticketId: string, userId: string): Promise<TicketRow | null> {
+    const ticket = this.tickets.find((item) => item.id === ticketId && item.userId === userId && item.status === "queued");
+    if (!ticket) return null;
+    ticket.status = "cancelled";
+    return structuredClone(ticket);
   }
 
   async queuedInBucket(bucketKey: string): Promise<TicketRow[]> {
