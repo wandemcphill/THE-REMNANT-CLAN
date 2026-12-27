@@ -491,12 +491,30 @@ export function BoardMatchArena({
     setSelectedTileId(null);
   };
 
-  const toggleFullscreen = () => {
-    if (!shellRef.current) return;
-    if (!document.fullscreenElement) {
-      shellRef.current.requestFullscreen?.().then(() => setIsFullscreen(true)).catch(() => {});
-    } else {
-      document.exitFullscreen?.().then(() => setIsFullscreen(false)).catch(() => {});
+  useEffect(() => {
+    const syncFullscreenState = () => {
+      setIsFullscreen(document.fullscreenElement === shellRef.current);
+    };
+    document.addEventListener("fullscreenchange", syncFullscreenState);
+    return () => document.removeEventListener("fullscreenchange", syncFullscreenState);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    const arena = shellRef.current;
+    if (!arena) return;
+    try {
+      if (document.fullscreenElement === arena) {
+        await document.exitFullscreen();
+        return;
+      }
+      if (document.fullscreenElement) await document.exitFullscreen();
+      if (typeof arena.requestFullscreen !== "function") {
+        setNote("Fullscreen is not supported by this browser. The game remains playable in the normal view.");
+        return;
+      }
+      await arena.requestFullscreen({ navigationUI: "hide" });
+    } catch {
+      setNote("Fullscreen could not be opened. The game remains playable in the normal view.");
     }
   };
 
@@ -517,11 +535,19 @@ export function BoardMatchArena({
     giftOptions.find((g) => g.userId === giftRecipientId) ?? giftOptions[0] ?? { userId: "", name: "Player" };
 
   return (
-    <div ref={shellRef} className="relative space-y-4 rounded-2xl bg-[#0C0F14] p-2 sm:p-4">
+    <div
+      ref={shellRef}
+      data-testid="board-match-arena-root"
+      data-fullscreen={isFullscreen ? "true" : "false"}
+      aria-label={`${game === "checkers" ? "Checkers" : "Scrabble"} active match arena`}
+      className={`relative min-w-0 bg-[#0C0F14] ${isFullscreen
+        ? "flex h-[100dvh] w-screen flex-col gap-2 overflow-y-auto overflow-x-hidden overscroll-contain rounded-none p-2 sm:gap-3 sm:p-3"
+        : "space-y-4 rounded-2xl p-2 sm:p-4"}`}
+    >
       <GiftStageOverlayHost matchId={matchId} giftContextType={game} />
 
       {/* Broadcast & Table Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#131820] px-4 py-3">
+      <div className={`sticky top-0 z-30 flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#131820]/95 px-4 py-3 backdrop-blur ${isFullscreen ? "shadow-xl" : ""}`}>
         <div className="flex items-center gap-3">
           <Link
             href={`/games/${game}/rooms`}
@@ -621,7 +647,11 @@ export function BoardMatchArena({
             type="button"
             onClick={toggleFullscreen}
             aria-label="Toggle fullscreen broadcast"
-            className="rounded-lg bg-white/5 p-2 text-slate-300 hover:bg-white/10 hover:text-white"
+            aria-pressed={isFullscreen}
+            aria-label={isFullscreen ? "Exit fullscreen match" : "Expand match to fullscreen"}
+            title={isFullscreen ? "Exit fullscreen" : "Fullscreen match"}
+            data-testid="board-match-fullscreen-toggle"
+            className="rounded-lg bg-white/5 p-2 text-slate-300 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D4A359]"
           >
             {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           </button>
@@ -629,7 +659,9 @@ export function BoardMatchArena({
       </div>
 
       {/* 3-Column Arena */}
-      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[270px_1fr_300px]">
+      <div className={`grid min-w-0 grid-cols-1 items-start gap-4 ${isFullscreen
+        ? "flex-1 xl:grid-cols-[minmax(200px,240px)_minmax(0,1fr)_minmax(240px,280px)] xl:gap-3"
+        : "xl:grid-cols-[270px_minmax(0,1fr)_300px]"}`}>
         {/* Left Column: Players & Move Log */}
         <div className="order-2 space-y-4 xl:order-1">
           <div className="space-y-2.5 rounded-xl border border-white/10 bg-[#131820] p-4">
@@ -785,8 +817,8 @@ export function BoardMatchArena({
         </div>
 
         {/* Center Board & Action Controls */}
-        <div className="order-1 space-y-3 xl:order-2">
-          <div className="relative mx-auto max-w-[660px]">
+        <div className="order-1 min-w-0 space-y-3 xl:order-2">
+          <div className={`relative mx-auto w-full ${isFullscreen ? "max-w-none" : "max-w-[660px]"}`}>
             {checkers ? (
               <div className="mb-3 space-y-2">
                 <div role="status" aria-live="polite" className="rounded-xl border border-[#D4A359]/35 bg-[#D4A359]/10 px-4 py-3 text-center">
@@ -888,6 +920,7 @@ export function BoardMatchArena({
                   board={checkers.board}
                   boardSize={checkers.boardSize}
                   flipped={boardFlipped}
+                  fullScreen={isFullscreen}
                   selectedCoord={selectedSq}
                   legalMoves={isMyTurn ? checkersMoves : []}
                   lastMove={checkers.lastMove}
@@ -923,6 +956,7 @@ export function BoardMatchArena({
                   board={checkers.board}
                   boardSize={checkers.boardSize}
                   orientation={boardFlipped ? "light" : "dark"}
+                  fullScreen={isFullscreen}
                   selectedCoord={selectedSq}
                   legalMoves={isMyTurn ? checkersMoves : []}
                   lastMove={checkers.lastMove}
@@ -945,6 +979,7 @@ export function BoardMatchArena({
             ) : scrabble ? (
               <ScrabbleBoard
                 board={scrabble.board}
+                fullScreen={isFullscreen}
                 draftPlacements={draft}
                 lastTurnPlacements={scrabble.lastTurnPlacements}
                 skinId={skinId}
