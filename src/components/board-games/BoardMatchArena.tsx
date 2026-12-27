@@ -304,7 +304,9 @@ export function BoardMatchArena({
     [checkers, watching],
   );
   const hasMandatoryCapture = checkersMoves.some((m) => m.captured.length > 0);
-  const currentCheckersPlayer = checkers?.players.find((p) => p.color === checkers.currentTurn);
+  const currentCheckersPlayer = checkers
+    ? checkers.players.find((p) => p.color === checkers.currentTurn)
+    : undefined;
 
   const draftTileIds = useMemo(() => new Set(draft.map((p) => p.tile.id)), [draft]);
   const orderedRack = useMemo(() => {
