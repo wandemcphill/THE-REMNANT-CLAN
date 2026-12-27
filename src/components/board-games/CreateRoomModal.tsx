@@ -41,7 +41,7 @@ export function CreateRoomModal({
       ? activeSettings.rulesets[0] ?? "standard_english"
       : activeSettings.rulesets[0] ?? "english_american",
   );
-  const [turnTimerSeconds, setTurnTimerSeconds] = useState(defaultGame === "scrabble" ? 90 : 60);
+  const [turnTimerSeconds, setTurnTimerSeconds] = useState(defaultGame === "scrabble" ? 90 : 15);
   const [matchDurationMinutes, setMatchDurationMinutes] = useState(30);
   const [allowSpectators, setAllowSpectators] = useState(activeSettings.spectatorsEnabled);
   const [allowSpectatorChat, setAllowSpectatorChat] = useState(true);
@@ -88,7 +88,7 @@ export function CreateRoomModal({
     if (nextGame === "checkers") {
       setMaxPlayers(2);
       setRuleset(nextCfg.rulesets[0] ?? "english_american");
-      setTurnTimerSeconds(Math.max(nextCfg.minTurnTimer, Math.min(nextCfg.maxTurnTimer, 60)));
+      setTurnTimerSeconds(15);
       if (payoutPreset === "top_three_70_20_10") {
         setPayoutPreset("winner_takes_all");
         setFirstPct(100);
