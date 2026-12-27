@@ -363,7 +363,7 @@ export function MatchmakingModal({
                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#D4A359] px-4 py-3 text-sm font-semibold text-[#0C0F14] transition-colors hover:bg-[#E2B56E] disabled:opacity-50"
               >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-                <span>{busy ? "Entering Queue…" : "Find Match"}</span>
+                <span>{busy ? "Entering Queue…" : game === "checkers" ? "Find Opponent" : "Find Match"}</span>
               </button>
             </>
           ) : (
