@@ -381,6 +381,7 @@ export class LagosEngineController {
   private adaptiveScale = 1.0;
   private appliedPixelRatio = 1.0;
   private renderMsEma = 16.7;
+  private frameMsEma = 16.7;
   private simMsLast = 0;
   private resizeObserver: ResizeObserver;
 
@@ -1995,6 +1996,9 @@ export class LagosEngineController {
     const dt = Math.min(rawDt, 0.05);
     this.elapsedSec += dt;
     this.simTickCounter += 1;
+    if (!this.tabHidden && rawDt > 0.001 && rawDt < 0.4) {
+      this.frameMsEma = this.frameMsEma * 0.88 + Math.min(250, rawDt * 1000) * 0.12;
+    }
 
     const isPaused = this.extState.phase === 'paused';
     const isPlaying = this.extState.phase === 'playing';
@@ -2771,18 +2775,18 @@ export class LagosEngineController {
     const renderMs = performance.now() - tRenderStart;
     this.renderMsEma = this.renderMsEma * 0.88 + renderMs * 0.12;
 
-    if (!this.isSoftwareGl && this.frameCount > 24 && this.frameCount % 16 === 0) {
-      const floorScale = activeQuality === 'low' ? 0.62 : activeQuality === 'medium' ? 0.78 : 0.85;
+    if (!this.isSoftwareGl && this.frameCount > 18 && this.frameCount % 12 === 0) {
+      const floorScale = activeQuality === 'low' ? 0.55 : activeQuality === 'medium' ? 0.72 : 0.85;
       let nextScale = this.adaptiveScale;
-      if (this.renderMsEma > 40 && nextScale > floorScale) {
-        nextScale = Math.max(floorScale, Number((nextScale - 0.08).toFixed(2)));
-      } else if (this.renderMsEma < 20 && nextScale < 1.0) {
+      if (this.frameMsEma > 38 && nextScale > floorScale) {
+        nextScale = Math.max(floorScale, Number((nextScale - 0.10).toFixed(2)));
+      } else if (this.frameMsEma < 20 && nextScale < 1.0) {
         nextScale = Math.min(1.0, Number((nextScale + 0.05).toFixed(2)));
       }
       if (Math.abs(nextScale - this.adaptiveScale) >= 0.04) {
         this.adaptiveScale = nextScale;
         const maxPr = activeQuality === 'low' ? 1.0 : activeQuality === 'medium' ? 1.25 : 1.75;
-        const targetPr = Math.max(0.58, Math.min(window.devicePixelRatio || 1, maxPr) * nextScale);
+        const targetPr = Math.max(0.55, Math.min(window.devicePixelRatio || 1, maxPr) * nextScale);
         this.appliedPixelRatio = targetPr;
         this.renderer.setPixelRatio(targetPr);
       }
@@ -2799,6 +2803,7 @@ export class LagosEngineController {
         simMs: Number(this.simMsLast.toFixed(1)),
         renderMs: Number(renderMs.toFixed(1)),
         renderMsEma: Number(this.renderMsEma.toFixed(1)),
+        frameMsEma: Number(this.frameMsEma.toFixed(1)),
         tickMs: Number((performance.now() - now).toFixed(1)),
         quality: activeQuality,
         pixelRatio: Number(this.renderer.getPixelRatio().toFixed(2)),
@@ -2867,6 +2872,7 @@ export class LagosEngineController {
             canvasSize: [this.renderer.domElement.width, this.renderer.domElement.height],
             simMs: Number(this.simMsLast.toFixed(1)),
             renderMsEma: Number(this.renderMsEma.toFixed(1)),
+            frameMsEma: Number(this.frameMsEma.toFixed(1)),
             totalRenderedTriangles: this.renderer.info.render.triangles,
             activeCameraPosition: [
               Number(this.camera.position.x.toFixed(2)),

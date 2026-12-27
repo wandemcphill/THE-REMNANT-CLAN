@@ -1465,7 +1465,7 @@ export function createTrafficAndPedestrianSystem(
           }
           continue;
         }
-        if (pax.state === 'waiting' && Math.hypot(playerX - pax.x, playerZ - pax.z) > 55) {
+        if (pax.state === 'waiting' && Math.hypot(playerX - pax.x, playerZ - pax.z) > 38) {
           pax.rig.root.visible = false;
           if (pax.mixamoRig) pax.mixamoRig.root.visible = false;
           if (pax.ual) pax.ual.root.visible = false;
@@ -1614,7 +1614,7 @@ export function createTrafficAndPedestrianSystem(
       for (const npc of roadsideNpcs) {
         const dist = Math.hypot(playerX - npc.x, playerZ - npc.z);
         if (npc.ual) {
-          const inRange = dist < 65;
+          const inRange = dist < 44;
           npc.ual.root.visible = inRange;
           npc.rig.root.visible = false;
           if (npc.mixamoRig) npc.mixamoRig.root.visible = false;
@@ -1623,9 +1623,9 @@ export function createTrafficAndPedestrianSystem(
           }
           continue;
         }
-        npc.rig.root.visible = dist < 65;
+        npc.rig.root.visible = dist < 48;
         if (!npc.mixamoRig) continue;
-        if (dist < 85) {
+        if (dist < 48) {
           stepMixamoCharacter(npc.mixamoRig, npc.action, dt);
         }
       }
