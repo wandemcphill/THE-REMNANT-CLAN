@@ -485,9 +485,9 @@ export class BoardTournamentService {
       maxPlayers: 2,
       ruleset: tournament.ruleset,
       turnTimerSeconds: 15,
-      matchDurationMinutes: Math.min(60, Math.max(10, settings.maxMatchMinutes)),
-      allowSpectators: true,
-      allowSpectatorChat: true,
+      matchDurationMinutes: Math.min(settings.maxMatchMinutes, Math.max(settings.minMatchMinutes, 60)),
+      allowSpectators: settings.spectatorsEnabled,
+      allowSpectatorChat: settings.spectatorsEnabled,
       spectatorDelaySeconds: 0,
       formula: WINNER_TAKES_ALL,
     });
