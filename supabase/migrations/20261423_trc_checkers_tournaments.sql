@@ -145,6 +145,10 @@ begin
     return jsonb_build_object('ok', false, 'reason', 'full');
   end if;
 
+  select (coalesce(max(seed), 0) + 1)::smallint into v_seed
+  from public.trc_board_tournament_entries
+  where tournament_id = p_tournament_id;
+
   insert into public.trc_board_tournament_entries (
     id, tournament_id, user_id, entry_id, seed, rating, status, joined_at, final_place
   )
