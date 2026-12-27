@@ -1544,8 +1544,15 @@ export class BoardGameService {
       if (match.status !== "active") continue;
       const players = await this.store.players(match.id);
       const stale = players.length > 0 && players.every((player) => now - player.lastSeenAt > ABANDON_MS);
-      // All-away abandonment remains a separate 90-second safety rule. A
-      // single player's 15-second thinking timeout never forfeits Checkers.
+      const tournamentFixture = match.game === "checkers"
+        ? await this.store.tournamentMatchByBoardMatch(match.id)
+        : null;
+      // Never abandon a tournament fixture simply because both clients are
+      // temporarily away; preserve the bracket match so its players can resume.
+      if (stale && tournamentFixture) {
+        continue;
+      }
+      // All-away abandonment remains a separate safety rule for ordinary rooms.
       if (stale) {
         const refundedMatch = await this.abandon(match);
         if (refundedMatch) refunds += 1;
