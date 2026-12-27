@@ -392,7 +392,10 @@ export class BoardTournamentService {
             await this.deps.store.claimTournamentMatchStatus(match.id, "creating", "ready");
           }
           const latest = await this.deps.store.tournamentMatch(match.id);
-          if (latest?.status === "live" && latest.boardMatchId) {
+          if (latest?.status === "completed" && !latest.progressionAdvanced) {
+            await this.advanceCompletedMatch(latest);
+            advancedMatches += 1;
+          } else if (latest?.status === "live" && latest.boardMatchId) {
             const boardMatch = await this.deps.store.match(latest.boardMatchId);
             if (boardMatch?.status === "completed") {
               // Recover if a committed board result outlived a failed hook call.
@@ -589,17 +592,29 @@ export class BoardTournamentService {
       return;
     }
 
-    if (!(await this.deps.store.claimTournamentMatchStatus(match.id, "live", "completed"))) return;
-    const latest = (await this.deps.store.tournamentMatch(match.id))!;
-    const loserId = winnerId === latest.slotOneUserId ? latest.slotTwoUserId : latest.slotOneUserId;
-    latest.winnerUserId = winnerId;
-    latest.loserUserId = loserId;
-    latest.completedAt = this.now();
-    await this.deps.store.saveTournamentMatch(latest);
-    await this.advanceWinner(latest, winnerId, loserId);
-    await this.syncCurrentRound(latest.tournamentId);
+    const latest = await this.deps.store.completeTournamentMatchIfLive(
+      match.id,
+      winnerId,
+      winnerId === match.slotOneUserId ? match.slotTwoUserId! : match.slotOneUserId!,
+      this.now(),
+    );
+    if (!latest) return;
+    await this.advanceCompletedMatch(latest);
+  }
 
-    const tournament = await this.deps.store.tournament(latest.tournamentId);
+  /** Idempotently advance both winner/loser feeders, then mark the progression durable. */
+  private async advanceCompletedMatch(match: BoardTournamentMatchRow): Promise<void> {
+    if (match.status !== "completed" || !match.winnerUserId || !match.loserUserId) return;
+    if (!match.progressionAdvanced) {
+      await this.advanceWinner(match, match.winnerUserId, match.loserUserId);
+      const latest = await this.deps.store.tournamentMatch(match.id);
+      if (latest?.status === "completed" && !latest.progressionAdvanced) {
+        await this.deps.store.saveTournamentMatch({ ...latest, progressionAdvanced: true });
+      }
+    }
+    await this.syncCurrentRound(match.tournamentId);
+
+    const tournament = await this.deps.store.tournament(match.tournamentId);
     if (!tournament) return;
     const allMatches = await this.deps.store.tournamentMatches(tournament.id);
     const final = allMatches.find((row) => row.label === "Final");
