@@ -849,6 +849,16 @@ export class BoardGameService {
     }
     const players = await this.store.players(matchId);
     if (!players.some((player) => player.userId === userId)) return fail(403, "SPECTATOR", "Spectators cannot move.");
+    if (match.status === "active" && match.game === "checkers") {
+      const deadline = await this.advanceCheckersDeadline(match);
+      match = deadline.match;
+      if (deadline.expired === "turn") {
+        return fail(409, "TURN_EXPIRED", "The 15-second move clock expired. TRC played a legal move; the board is being updated.");
+      }
+      if (deadline.expired === "match") {
+        return fail(409, "MATCH_EXPIRED", "The match time limit has expired.");
+      }
+    }
     if (match.status !== "active") {
       return {
         ok: true,
@@ -858,24 +868,6 @@ export class BoardGameService {
         payouts: match.payouts,
         settlementStatus: match.settlementStatus,
       };
-    }
-    if (match.game === "checkers" && this.now() >= match.turnDeadlineAt) {
-      const state = clone(match.state) as CheckersGameState;
-      const playerId = state.players.find((player) => player.color === state.currentTurn)?.id;
-      const move = getBasicAutomaticCheckersMove(state);
-      if (playerId && move) {
-        const applied = applyCheckersMove(state, playerId, move);
-        if (applied.ok) {
-          const advanced = await this.persist(match, playerId, `clock:auto:${match.version}`, "auto_move", applied.state);
-          if (!advanced.ok) return advanced;
-        }
-      }
-      return fail(409, "TURN_EXPIRED", "The 15-second move clock expired. TRC played a legal move; the board is being updated.");
-    }
-    if (match.game === "checkers" && this.now() >= match.matchDeadlineAt) {
-      const ended = endByDuration(match);
-      const result = await this.persist(match, "clock:duration", `duration:${match.version}`, "duration", ended);
-      return result.ok ? fail(409, "MATCH_EXPIRED", "The match time limit has expired.") : result;
     }
     const duplicate = await this.findEvent(match, input.clientActionId);
     if (duplicate) {
@@ -892,6 +884,36 @@ export class BoardGameService {
     const applied = applyHuman(match, userId, input);
     if (!applied.ok) return fail(400, "ILLEGAL", applied.error);
     return this.persist(match, userId, input.clientActionId, input.kind, applied.state);
+  }
+
+  private async advanceCheckersDeadline(
+    match: MatchRow,
+  ): Promise<{ match: MatchRow; expired: "turn" | "match" | null }> {
+    if (match.game !== "checkers" || match.status !== "active") return { match, expired: null };
+
+    const now = this.now();
+    if (now >= match.turnDeadlineAt) {
+      const state = clone(match.state) as CheckersGameState;
+      const playerId = state.players.find((player) => player.color === state.currentTurn)?.id;
+      const move = getBasicAutomaticCheckersMove(state);
+      if (playerId && move) {
+        const applied = applyCheckersMove(state, playerId, move);
+        if (applied.ok) {
+          await this.persist(match, playerId, `clock:auto:${match.version}`, "auto_move", applied.state);
+        }
+      }
+      const latest = await this.store.match(match.id);
+      return { match: latest ?? match, expired: "turn" };
+    }
+
+    if (now >= match.matchDeadlineAt) {
+      const ended = endByDuration(match);
+      await this.persist(match, "clock:duration", `duration:${match.version}`, "duration", ended);
+      const latest = await this.store.match(match.id);
+      return { match: latest ?? match, expired: "match" };
+    }
+
+    return { match, expired: null };
   }
 
   private async findEvent(match: MatchRow, clientActionId: string): Promise<boolean> {
@@ -995,9 +1017,15 @@ export class BoardGameService {
       social: SocialRow[];
     }>
   > {
-    await this.processDue();
-    const match = await this.store.match(matchId);
+    let match = await this.store.match(matchId);
     if (!match) return fail(404, "MATCH", "Match not found.");
+    if (match.game === "checkers") {
+      const deadline = await this.advanceCheckersDeadline(match);
+      match = deadline.match;
+    } else {
+      await this.processDue();
+      match = (await this.store.match(matchId)) ?? match;
+    }
     if (match.status === "completed" && this.tournamentMatchHandler) {
       await this.tournamentMatchHandler(match.id);
     }
