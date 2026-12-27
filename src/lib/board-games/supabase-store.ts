@@ -649,6 +649,29 @@ export class SupabaseBoardStore implements BoardStore {
     return Boolean(data);
   }
 
+  async completeTournamentMatchIfLive(
+    id: string,
+    winnerUserId: string,
+    loserUserId: string,
+    completedAt: number,
+  ): Promise<BoardTournamentMatchRow | null> {
+    const { data, error } = await db()
+      .from("trc_board_tournament_matches")
+      .update({
+        status: "completed",
+        winner_user_id: winnerUserId,
+        loser_user_id: loserUserId,
+        completed_at: new Date(completedAt).toISOString(),
+        progression_advanced: false,
+      })
+      .eq("id", id)
+      .eq("status", "live")
+      .select("*")
+      .maybeSingle();
+    if (error) throw new TrcFinanceError(error.message);
+    return data ? fromDb(data as Record<string, unknown>) : null;
+  }
+
   async setTournamentMatchSlot(id: string, slot: 1 | 2, userId: string | null): Promise<boolean> {
     const userColumn = slot === 1 ? "slot_one_user_id" : "slot_two_user_id";
     const readyColumn = slot === 1 ? "slot_one_ready" : "slot_two_ready";
