@@ -209,22 +209,24 @@ describe("board game rooms, escrow, and matches", () => {
     expect(after.ok && after.version).toBe(before.version);
   });
 
-  it("defaults omitted room visibility to private and requires access", async () => {
+  it("defaults omitted room visibility to public and allows joining without a code", async () => {
     const { games } = harness();
     const room = await games.createRoom(A, {
       game: "checkers",
-      name: "Friend table",
+      name: "Open table",
       ruleset: "english_american",
       entryFee: 0,
     });
     expect(room.ok).toBe(true);
     if (!room.ok) return;
-    expect(room.room.visibility).toBe("private");
-    expect(room.room.code).toBeTruthy();
-    const withoutCode = await games.joinRoom(B, room.room.id, undefined, true);
-    expect(withoutCode.ok).toBe(false);
-    const withCode = await games.joinRoom(B, room.room.id, room.room.code ?? undefined);
-    expect(withCode.ok).toBe(true);
+    expect(room.room.visibility).toBe("public");
+    expect(room.room.code).toBeNull();
+    expect(room.roomView.code).toBeNull();
+    const details = await games.roomDetail(B, room.room.id);
+    expect(details.ok).toBe(true);
+    if (details.ok) expect(details.room.code).toBeNull();
+    const joined = await games.joinRoom(B, room.room.id, undefined, true);
+    expect(joined.ok).toBe(true);
   });
 
   it("lets a private room be joined with a code and records no solo result", async () => {
