@@ -117,6 +117,7 @@ as $$
 declare
   v_tournament public.trc_board_tournaments%rowtype;
   v_count integer;
+  v_seed smallint;
 begin
   select * into v_tournament
   from public.trc_board_tournaments
