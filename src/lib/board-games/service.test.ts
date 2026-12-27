@@ -315,7 +315,7 @@ describe("board game rooms, escrow, and matches", () => {
   });
 
   it("defaults omitted room visibility to public and allows joining without a code", async () => {
-    const { games } = harness();
+    const { games, store } = harness();
     const room = await games.createRoom(A, {
       game: "checkers",
       name: "Open table",
@@ -332,6 +332,11 @@ describe("board game rooms, escrow, and matches", () => {
     if (details.ok) expect(details.room.code).toBeNull();
     const joined = await games.joinRoom(B, room.room.id, undefined, true);
     expect(joined.ok).toBe(true);
+    if (!joined.ok || !joined.matchId) return;
+    expect(joined.roomView.code).toBeNull();
+    const match = await store.match(joined.matchId);
+    expect(match?.visibility).toBe("public");
+    expect(match?.code).toBeNull();
   });
 
   it("lets a private room be joined with a code and records no solo result", async () => {
@@ -344,6 +349,11 @@ describe("board game rooms, escrow, and matches", () => {
     expect(blocked.ok).toBe(false);
     const joined = await games.joinRoom(B, room.room.id, room.room.code ?? undefined);
     expect(joined.ok).toBe(true);
+    if (joined.ok && joined.matchId) {
+      const match = await store.match(joined.matchId);
+      expect(match?.visibility).toBe("private");
+      expect(match?.code).toBe(room.room.code);
+    }
     const solo = await games.startSolo("solo-1", { ruleset: "standard_english", difficulty: "beginner" });
     expect(solo.ok).toBe(true);
     if (!solo.ok) return;
