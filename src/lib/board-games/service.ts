@@ -614,9 +614,22 @@ export class BoardGameService {
   async cancelQueue(userId: string): Promise<Step> {
     const ticket = await this.store.activeTicket(userId);
     if (!ticket) return { ok: true };
-    ticket.status = "cancelled";
-    await this.store.saveTicket(ticket);
-    const refunded = await refundEntry(this.ledger(), ticket.entryId);
+
+    // Compare-and-set the status so a cancellation racing with a successful
+    // matchmaking claim cannot overwrite "matched" or refund an active match.
+    const cancelled = await this.store.cancelQueuedTicket(ticket.id, userId);
+    if (!cancelled) {
+      const latest = await this.store.ticketById(ticket.id);
+      if (latest?.status === "matched") {
+        return fail(409, "QUEUE_MATCHED", "An opponent was found just before cancellation. Opening your match now.");
+      }
+      if (latest?.status === "queued") {
+        return fail(409, "QUEUE", "The queue changed while cancelling. Please try again.");
+      }
+      return { ok: true };
+    }
+
+    const refunded = await refundEntry(this.ledger(), cancelled.entryId);
     if (!refunded.ok) return refunded;
     return { ok: true };
   }
