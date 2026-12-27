@@ -105,6 +105,8 @@ export interface QueueInput {
   playerCount?: number;
   ratingMin?: number | null;
   ratingMax?: number | null;
+  /** Defaults to Quick Match for Checkers; false opts into custom rules and rating filters. */
+  quickMatch?: boolean;
 }
 
 export interface MoveInput {
@@ -549,9 +551,10 @@ export class BoardGameService {
       return fail(400, "TERMS_REQUIRED", "Confirm the TRC Coin matchmaking buy-in is held in escrow and the platform deducts a fixed 10% commission before payouts.");
     }
     const playerCount = input.playerCount ?? 2;
-    // Checkers Quick Match always uses one shared ruleset so a small player pool
-    // is not fragmented between English/American and International variants.
-    const ruleset = input.game === "checkers" ? "english_american" : input.ruleset;
+    // Quick Match uses a shared standard ruleset to avoid fragmenting the player pool.
+    // Custom matchmaking preserves the requested ruleset and rating filters.
+    const isCheckersQuickMatch = input.game === "checkers" && input.quickMatch !== false;
+    const ruleset = isCheckersQuickMatch ? "english_american" : input.ruleset;
     const gated = await this.gate(userId, input.game, stake);
     if (!gated.ok) return gated;
     const rules = await this.rulesOk(input.game, ruleset, playerCount);
@@ -575,8 +578,8 @@ export class BoardGameService {
         bucketKey: key,
         entryId: entry.entry.id,
         rating,
-        ratingMin: input.game === "checkers" ? null : input.ratingMin ?? null,
-        ratingMax: input.game === "checkers" ? null : input.ratingMax ?? null,
+        ratingMin: isCheckersQuickMatch ? null : input.ratingMin ?? null,
+        ratingMax: isCheckersQuickMatch ? null : input.ratingMax ?? null,
         status: "queued",
         matchId: null,
         displayName: profile.displayName,
