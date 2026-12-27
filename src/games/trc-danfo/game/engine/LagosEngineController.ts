@@ -377,6 +377,11 @@ export class LagosEngineController {
   private lastTimestamp = 0;
   private elapsedSec = 0;
   private lastHudEmitSec = 0;
+  private frameCount = 0;
+  private adaptiveScale = 1.0;
+  private appliedPixelRatio = 1.0;
+  private renderMsEma = 16.7;
+  private simMsLast = 0;
   private resizeObserver: ResizeObserver;
 
   constructor(
@@ -404,9 +409,9 @@ export class LagosEngineController {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.94;
-    this.renderer.setPixelRatio(
-      this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, initMaxPr),
-    );
+    const initPr = this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, initMaxPr);
+    this.appliedPixelRatio = initPr;
+    this.renderer.setPixelRatio(initPr);
     this.renderer.shadowMap.enabled = !this.isSoftwareGl && initQuality === 'high';
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
@@ -554,11 +559,15 @@ export class LagosEngineController {
     this.billboards.updateCampaigns(next.adCampaigns, this.lastV5District);
     const q = this.isSoftwareGl ? 'low' : next.settings.graphicsQuality;
     const maxPr = q === 'low' ? 1.0 : q === 'medium' ? 1.25 : 1.75;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPr));
+    const nextPr = Math.max(0.58, Math.min(window.devicePixelRatio || 1, maxPr) * this.adaptiveScale);
+    if (Math.abs(nextPr - this.appliedPixelRatio) >= 0.04) {
+      this.appliedPixelRatio = nextPr;
+      this.renderer.setPixelRatio(nextPr);
+    }
     this.renderer.shadowMap.enabled = q === 'high';
     this.sunLight.castShadow = q === 'high';
     this.scene.environment = q === 'low' ? null : this.envMapTexture;
-    const nextFar = q === 'low' ? 360 : q === 'medium' ? 480 : 620;
+    const nextFar = q === 'low' ? 320 : q === 'medium' ? 460 : 620;
     if (this.camera.far !== nextFar) {
       this.camera.far = nextFar;
       this.camera.updateProjectionMatrix();
@@ -2048,11 +2057,13 @@ export class LagosEngineController {
     const isRaining = isHeavyRain || activeWeather === 'light_rain';
     const inFlood = Boolean(loc.nearestEdge.floodProne && isHeavyRain && loc.distanceToEdge < 11);
     this.roadNetworkRuntime?.updateWeather(isRaining, isHeavyRain);
-    this.urbanEnvRuntime?.updateLighting({
-      elapsedSec: this.elapsedSec,
-      streetlightsIntensity: lightParams.streetlightsIntensity,
-      isRaining,
-    });
+    if (activeQuality !== 'low' || this.frameCount % 4 === 0) {
+      this.urbanEnvRuntime?.updateLighting({
+        elapsedSec: this.elapsedSec,
+        streetlightsIntensity: lightParams.streetlightsIntensity,
+        isRaining,
+      });
+    }
 
     if (isPlaying && simDt > 0) {
       const throttleKey =
@@ -2696,19 +2707,21 @@ export class LagosEngineController {
       this.billboards.updateCampaigns(this.extState.adCampaigns, currentV5District);
     }
 
-    this.billboards.tick({
-      elapsedSec: this.elapsedSec,
-      dt: simDt,
-      playerX: px,
-      playerZ: pz,
-      playerSpeedKmh: Math.abs(this.physics.speedMps) * 3.6,
-      billboardEmissive: lightParams.billboardEmissive,
-      timePhase: lightParams.timePhase,
-      trafficDensity: this.extState.settings.trafficDensity,
-      onImpressionEstimate: (campaignId, billboardId, impressions, videoPlays) => {
-        this.callbacks.onAdImpressionEstimate(campaignId, billboardId, impressions, videoPlays);
-      },
-    });
+    if (activeQuality !== 'low' || this.frameCount % 3 === 0) {
+      this.billboards.tick({
+        elapsedSec: this.elapsedSec,
+        dt: simDt,
+        playerX: px,
+        playerZ: pz,
+        playerSpeedKmh: Math.abs(this.physics.speedMps) * 3.6,
+        billboardEmissive: lightParams.billboardEmissive,
+        timePhase: lightParams.timePhase,
+        trafficDensity: this.extState.settings.trafficDensity,
+        onImpressionEstimate: (campaignId, billboardId, impressions, videoPlays) => {
+          this.callbacks.onAdImpressionEstimate(campaignId, billboardId, impressions, videoPlays);
+        },
+      });
+    }
 
     // 7. Update Procedural Audio
     this.audio.updateContinuous({
@@ -2750,10 +2763,31 @@ export class LagosEngineController {
 
     this.updateCamera(dt);
 
-    // 9. Render Scene
+    // 9. Render Scene & Adaptive Dynamic Resolution Scaling
+    this.frameCount += 1;
     const tRenderStart = performance.now();
+    this.simMsLast = tRenderStart - now;
     this.renderer.render(this.scene, this.camera);
     const renderMs = performance.now() - tRenderStart;
+    this.renderMsEma = this.renderMsEma * 0.88 + renderMs * 0.12;
+
+    if (!this.isSoftwareGl && this.frameCount > 24 && this.frameCount % 16 === 0) {
+      const floorScale = activeQuality === 'low' ? 0.62 : activeQuality === 'medium' ? 0.78 : 0.85;
+      let nextScale = this.adaptiveScale;
+      if (this.renderMsEma > 40 && nextScale > floorScale) {
+        nextScale = Math.max(floorScale, Number((nextScale - 0.08).toFixed(2)));
+      } else if (this.renderMsEma < 20 && nextScale < 1.0) {
+        nextScale = Math.min(1.0, Number((nextScale + 0.05).toFixed(2)));
+      }
+      if (Math.abs(nextScale - this.adaptiveScale) >= 0.04) {
+        this.adaptiveScale = nextScale;
+        const maxPr = activeQuality === 'low' ? 1.0 : activeQuality === 'medium' ? 1.25 : 1.75;
+        const targetPr = Math.max(0.58, Math.min(window.devicePixelRatio || 1, maxPr) * nextScale);
+        this.appliedPixelRatio = targetPr;
+        this.renderer.setPixelRatio(targetPr);
+      }
+    }
+
     if (typeof window !== 'undefined' && this.elapsedSec - this.lastHudEmitSec >= 0.12) {
       const stats = this.oshodiStreamer.getStats();
       const win = window as unknown as Record<string, unknown>;
@@ -2762,10 +2796,15 @@ export class LagosEngineController {
         triangles: this.renderer.info.render.triangles,
         geometries: this.renderer.info.memory.geometries,
         textures: this.renderer.info.memory.textures,
+        simMs: Number(this.simMsLast.toFixed(1)),
         renderMs: Number(renderMs.toFixed(1)),
+        renderMsEma: Number(this.renderMsEma.toFixed(1)),
         tickMs: Number((performance.now() - now).toFixed(1)),
         quality: activeQuality,
-        pixelRatio: this.renderer.getPixelRatio(),
+        pixelRatio: Number(this.renderer.getPixelRatio().toFixed(2)),
+        adaptiveScale: this.adaptiveScale,
+        canvasWidth: this.renderer.domElement.width,
+        canvasHeight: this.renderer.domElement.height,
         shadowEnabled: this.renderer.shadowMap.enabled,
         ...stats,
       };
@@ -2773,12 +2812,36 @@ export class LagosEngineController {
         win.__danfoInspect = () => {
           let visibleMeshCount = 0;
           let visibleBuildingCount = 0;
+          let skinnedMeshCount = 0;
+          const groupMeshCounts: Record<string, number> = {
+            road: 0,
+            urban: 0,
+            tile: 0,
+            billboard: 0,
+            traffic: 0,
+            suppliedProp: 0,
+            other: 0,
+          };
           this.scene.traverseVisible((obj) => {
             if ((obj as THREE.Mesh).isMesh) {
               visibleMeshCount += 1;
+              if ((obj as THREE.SkinnedMesh).isSkinnedMesh) skinnedMeshCount += 1;
               if (obj.name.includes('Bldg') || obj.name.includes('Terminal')) {
                 visibleBuildingCount += 1;
               }
+              let cur: THREE.Object3D | null = obj;
+              let bucket = 'other';
+              while (cur) {
+                const nm = cur.name || '';
+                if (nm.includes('LagosRoadNetwork')) { bucket = 'road'; break; }
+                if (nm.includes('LagosUrbanEnvironment')) { bucket = 'urban'; break; }
+                if (nm.includes('OshodiV5') || nm.includes('Tile_')) { bucket = 'tile'; break; }
+                if (nm.includes('Billboard')) { bucket = 'billboard'; break; }
+                if (nm.includes('Traffic') || nm.includes('Pedestrian')) { bucket = 'traffic'; break; }
+                if (nm.includes('Supplied') || nm.includes('surulere') || nm.includes('garage')) { bucket = 'suppliedProp'; break; }
+                cur = cur.parent;
+              }
+              groupMeshCounts[bucket] += 1;
             }
           });
           const s = this.oshodiStreamer.getStats();
@@ -2797,6 +2860,13 @@ export class LagosEngineController {
             loadedBuildingTileCount: s.activeTiles,
             visibleMeshCount,
             visibleBuildingCount,
+            skinnedMeshCount,
+            groupMeshCounts,
+            adaptiveScale: this.adaptiveScale,
+            pixelRatio: Number(this.renderer.getPixelRatio().toFixed(2)),
+            canvasSize: [this.renderer.domElement.width, this.renderer.domElement.height],
+            simMs: Number(this.simMsLast.toFixed(1)),
+            renderMsEma: Number(this.renderMsEma.toFixed(1)),
             totalRenderedTriangles: this.renderer.info.render.triangles,
             activeCameraPosition: [
               Number(this.camera.position.x.toFixed(2)),
