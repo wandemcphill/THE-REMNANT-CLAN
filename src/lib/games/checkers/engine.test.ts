@@ -4,6 +4,7 @@ import {
   applyCheckersDrawOffer,
   applyCheckersMove,
   createCheckersGame,
+  getBasicAutomaticCheckersMove,
   getLegalCheckersMoves,
 } from './engine';
 import { computeCheckersAIMove } from './ai';
@@ -101,6 +102,23 @@ test('International Draughts supports backward man captures, flying kings, and m
   b3[5][4] = { id: 'DK', color: 'dark', isKing: true };
   const flyingMoves = getLegalCheckersMoves(b3, 'dark', 'international_draughts');
   assert.ok(flyingMoves.length > 10); // Long-range movement along all 4 diagonals
+});
+
+test('15-second timeout fallback chooses one deterministic legal move without running the strategic AI', () => {
+  const game = createCheckersGame({
+    matchId: 'chk_clock_fallback',
+    rulesetId: 'english_american',
+    turnTimerSeconds: 15,
+    darkPlayer: { id: 'd', displayName: 'Dark', avatarInitials: 'DK', avatarColor: '#111', rating: 1600 },
+    lightPlayer: { id: 'l', displayName: 'Light', avatarInitials: 'LT', avatarColor: '#eee', rating: 1600 },
+  });
+  const expected = getLegalCheckersMoves(game.board, game.currentTurn, game.rulesetId)[0];
+  const fallback = getBasicAutomaticCheckersMove(game);
+  assert.equal(game.players[0].timeRemainingSeconds, 150);
+  assert.equal(fallback?.notation, expected.notation);
+  assert.ok(fallback);
+  const applied = applyCheckersMove(game, 'd', fallback!);
+  assert.equal(applied.ok, true);
 });
 
 test('Victory detection, illegal move rejection, draw offers, and AI across both variants', () => {
