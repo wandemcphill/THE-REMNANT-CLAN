@@ -124,6 +124,7 @@ export function BoardMatchArena({
   // Checkers UI states
   const { mode: viewMode, choose: setViewMode } = useGameViewPreference(game === "checkers" ? "checkers" : "scrabble", "2d");
   const [selectedSq, setSelectedSq] = useState<BoardCoord | null>(null);
+  const [boardFlipped, setBoardFlipped] = useState(false);
 
   // Scrabble UI states
   const [selectedTileId, setSelectedTileId] = useState<string | null>(null);
@@ -175,10 +176,7 @@ export function BoardMatchArena({
       // not replace the local optimistic move while its POST is still pending.
       if (snap.version < prevVersionRef.current) return;
       if (pendingMoveRef.current && snap.version <= prevVersionRef.current) return;
-      setPayload(snap);
-      setTurnSec(snap.turnRemainingSeconds ?? 0);
-      setMatchSec(snap.matchRemainingSeconds ?? 0);
-
+      let hasNewSocial = false;
       // Process incoming social reactions
       if (!initializedSocialRef.current) {
         initializedSocialRef.current = true;
@@ -187,6 +185,7 @@ export function BoardMatchArena({
         for (const s of snap.social ?? []) {
           if (seenSocialRef.current.has(s.id)) continue;
           seenSocialRef.current.add(s.id);
+          hasNewSocial = true;
           if (s.kind === "emoji") {
             spawnReaction({ id: s.id, emoji: s.body, senderName: s.senderName, senderRole: s.senderRole });
           } else if (s.kind === "sticker") {
@@ -195,6 +194,15 @@ export function BoardMatchArena({
           }
         }
       }
+
+      if (snap.version === prevVersionRef.current && !hasNewSocial) {
+        setTurnSec(snap.turnRemainingSeconds ?? 0);
+        setMatchSec(snap.matchRemainingSeconds ?? 0);
+        return;
+      }
+      setPayload(snap);
+      setTurnSec(snap.turnRemainingSeconds ?? 0);
+      setMatchSec(snap.matchRemainingSeconds ?? 0);
 
       if (prevVersionRef.current > 0 && snap.version > prevVersionRef.current) {
         setDraft([]);
@@ -236,7 +244,7 @@ export function BoardMatchArena({
     // temporarily drops the Realtime subscription.
     const poll = window.setInterval(() => {
       if (document.visibilityState === "visible") void pullSnapshot();
-    }, game === "checkers" ? 700 : 2200);
+    }, game === "checkers" ? 500 : 2200);
 
     let teardownRealtime = () => {};
     try {
@@ -284,6 +292,10 @@ export function BoardMatchArena({
   const myCheckersPlayer = useMemo(() => checkers?.players.find((p) => p.id === mine), [checkers, mine]);
 
   useEffect(() => {
+    if (myCheckersPlayer) setBoardFlipped(myCheckersPlayer.color === "light");
+  }, [myCheckersPlayer?.color]);
+
+  useEffect(() => {
     if (!myScrabblePlayer) return;
     const ids = myScrabblePlayer.rack.map((t) => t.id);
     setRackOrder((prev) => {
@@ -315,8 +327,10 @@ export function BoardMatchArena({
   const currentCheckersPlayer = checkers
     ? checkers.players.find((p) => p.color === checkers.currentTurn)
     : undefined;
+  const checkersClockMax = Math.max(1, payload?.turnTimerSeconds ?? 45);
+  const lastCheckersMove = checkers?.history[checkers.history.length - 1] ?? null;
   const checkersClockPercent = checkers
-    ? Math.max(0, Math.min(100, (turnSec / Math.max(1, payload?.turnTimerSeconds ?? 15)) * 100))
+    ? Math.max(0, Math.min(100, (turnSec / checkersClockMax) * 100))
     : 0;
   const checkersClockUrgent = Boolean(checkers && turnSec <= 5);
   const checkersClockWarning = Boolean(checkers && turnSec > 5 && turnSec <= 10);
@@ -523,7 +537,7 @@ export function BoardMatchArena({
                 ? `${payload.stake.toLocaleString()} TRC Buy-in (${(payload.commissionBps / 100).toFixed(1).replace(/\.0$/, "")}% fee)`
                 : "Free Ranked Table"}
               {scrabble ? ` · Dict ${scrabble.dictionaryVersion} · ${scrabble.tileBagCount} tiles left` : ""}
-              {checkers ? " · 15s per move; timeout auto-plays a basic legal move" : ""}
+              {checkers ? " · 45s per move; timeout auto-plays a basic legal move" : ""}
             </p>
           </div>
         </div>
@@ -565,6 +579,18 @@ export function BoardMatchArena({
                 <Box className="h-3.5 w-3.5" /> 3D
               </button>
             </div>
+          ) : null}
+
+          {checkers ? (
+            <button
+              type="button"
+              onClick={() => setBoardFlipped((flipped) => !flipped)}
+              aria-label="Flip Checkers board orientation"
+              title="Flip the board to the opposite player's side"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#0B0E14] px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:border-[#D4A359]/50 hover:text-white"
+            >
+              <RotateCcw className="h-3.5 w-3.5" /> Flip board
+            </button>
           ) : null}
 
           <AudioControlsPopover />
@@ -785,6 +811,28 @@ export function BoardMatchArena({
                   </p>
                 </div>
 
+                {lastCheckersMove?.captured.length ? (
+                  <div
+                    data-testid="checkers-capture-event"
+                    role="status"
+                    aria-live="polite"
+                    className="rounded-xl border border-rose-400/45 bg-rose-950/25 px-4 py-3 shadow-lg"
+                  >
+                    <div className="flex flex-wrap items-center justify-center gap-2 text-center">
+                      <span className="rounded-full bg-rose-400/15 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-rose-200">
+                        Capture
+                      </span>
+                      <p className="text-xs font-semibold text-white">
+                        {lastCheckersMove.playerName} captured {lastCheckersMove.captured.length} {lastCheckersMove.captured.length === 1 ? "piece" : "pieces"}
+                      </p>
+                      <span className="font-mono text-xs font-bold text-rose-200">{lastCheckersMove.notation}</span>
+                    </div>
+                    <p className="mt-1 text-center text-[10px] text-slate-400">
+                      This capture is visible to both players in the live match.
+                    </p>
+                  </div>
+                ) : null}
+
                 {payload.status === "active" ? (
                   <div
                     data-testid="checkers-turn-clock"
@@ -793,7 +841,7 @@ export function BoardMatchArena({
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <p className={`text-[11px] font-extrabold uppercase tracking-[0.18em] ${checkersClockUrgent ? "text-rose-200" : checkersClockWarning ? "text-amber-200" : "text-[#F2D399]"}`}>
-                          15-second move clock
+                          45-second move clock
                         </p>
                         <p className="mt-1 text-[11px] text-slate-300">
                           {watching
@@ -816,8 +864,8 @@ export function BoardMatchArena({
                       role="progressbar"
                       aria-label="Time remaining for this Checkers move"
                       aria-valuemin={0}
-                      aria-valuemax={15}
-                      aria-valuenow={Math.max(0, Math.min(15, turnSec))}
+                      aria-valuemax={checkersClockMax}
+                      aria-valuenow={Math.max(0, Math.min(checkersClockMax, turnSec))}
                       className="mt-3 h-3 overflow-hidden rounded-full bg-black/55"
                     >
                       <div
@@ -828,7 +876,7 @@ export function BoardMatchArena({
                     <p className="mt-2 text-[10px] font-medium text-slate-400">
                       {checkersClockUrgent
                         ? "Hurry — TRC will play a legal move when time expires."
-                        : "The clock resets to 15 seconds when the turn changes. At zero, TRC plays a legal move."}
+                        : "The clock resets to 45 seconds when the turn changes. At zero, TRC plays a legal move."}
                     </p>
                   </div>
                 ) : null}
@@ -839,6 +887,7 @@ export function BoardMatchArena({
                 <CheckersBoard2D
                   board={checkers.board}
                   boardSize={checkers.boardSize}
+                  flipped={boardFlipped}
                   selectedCoord={selectedSq}
                   legalMoves={isMyTurn ? checkersMoves : []}
                   lastMove={checkers.lastMove}
@@ -873,6 +922,7 @@ export function BoardMatchArena({
                 <CheckersBoard3D
                   board={checkers.board}
                   boardSize={checkers.boardSize}
+                  orientation={boardFlipped ? "light" : "dark"}
                   selectedCoord={selectedSq}
                   legalMoves={isMyTurn ? checkersMoves : []}
                   lastMove={checkers.lastMove}
