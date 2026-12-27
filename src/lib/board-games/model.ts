@@ -41,7 +41,7 @@ export interface RoomRow {
   name: string;
   hostId: string;
   visibility: RoomVisibility;
-  code: string;
+  code: string | null;
   entryFee: number;
   maxPlayers: number;
   ruleset: string;
