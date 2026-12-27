@@ -58,6 +58,13 @@ describe("board game rooms, escrow, and matches", () => {
     const created = await games.createRoom(A, { game: "checkers", name: "Five hundred", ruleset: "english_american", entryFee: 500,
       termsAccepted: true, visibility: "public" });
     expect(created.ok).toBe(true);
+    if (created.ok) {
+      expect(created.room.code).toBeNull();
+      expect(created.roomView.code).toBeNull();
+      const publicDetails = await games.roomDetail(B, created.room.id);
+      expect(publicDetails.ok).toBe(true);
+      if (publicDetails.ok) expect(publicDetails.room.code).toBeNull();
+    }
     await games.createRoom(A, { game: "scrabble", name: "Hidden", ruleset: "standard_english", entryFee: 0,
       termsAccepted: true, visibility: "private" });
     const listed = await games.listRooms({ game: "checkers", wagered: true, minBuyIn: 100, maxBuyIn: 500, available: true, spectators: true });
@@ -117,20 +124,52 @@ describe("board game rooms, escrow, and matches", () => {
     expect(poster.balance(`user:${B}:trc_coin`)).toBe(2000);
   });
 
-  it("does not pair different stakes or rulesets, and blocks a second queue ticket", async () => {
+  it("matches Checkers Quick Match across ruleset preferences but keeps wager stakes separate", async () => {
     const { games } = harness({ [A]: 5000, [B]: 5000, [C]: 5000 });
     const first = await games.enqueue(A, { game: "checkers", ruleset: "english_american", entryFee: 500, termsAccepted: true });
-    const other = await games.enqueue(B, { game: "checkers", ruleset: "international_draughts", entryFee: 500, termsAccepted: true });
-    expect(first.ok && other.ok).toBe(true);
-    if (!first.ok || !other.ok) return;
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
     expect(first.matchId).toBeNull();
-    expect(other.matchId).toBeNull();
+
     const duplicate = await games.enqueue(A, { game: "checkers", ruleset: "english_american", entryFee: 500, termsAccepted: true });
     expect(duplicate.ok).toBe(false);
-    const partner = await games.enqueue(C, { game: "checkers", ruleset: "english_american", entryFee: 500, termsAccepted: true });
+
+    // Quick Match ignores the submitted variant and puts both players on the
+    // common English/American ruleset instead of splitting the queue.
+    const partner = await games.enqueue(B, { game: "checkers", ruleset: "international_draughts", entryFee: 500, termsAccepted: true });
     expect(partner.ok).toBe(true);
-    if (!partner.ok) return;
-    expect(partner.matchId).toBeTruthy();
+    if (!partner.ok || !partner.matchId) return;
+    const snapshot = await games.snapshot(A, partner.matchId);
+    expect(snapshot.ok).toBe(true);
+    if (snapshot.ok) expect((snapshot.state as CheckersGameState).rulesetId).toBe("english_american");
+
+    const otherStake = await games.enqueue(C, { game: "checkers", ruleset: "international_draughts", entryFee: 1000, termsAccepted: true });
+    expect(otherStake.ok).toBe(true);
+    if (otherStake.ok) expect(otherStake.matchId).toBeNull();
+  });
+
+  it("retries a queued bucket during status polling so eligible players are not stranded", async () => {
+    const { games, store } = harness();
+    const realClaimQueue = store.claimQueue.bind(store);
+    let attempts = 0;
+    store.claimQueue = async (bucketKey, count, matchId, now) => {
+      attempts += 1;
+      if (attempts <= 2) return [];
+      return realClaimQueue(bucketKey, count, matchId, now);
+    };
+
+    const first = await games.enqueue(A, { game: "checkers", ruleset: "english_american", entryFee: 0 });
+    const second = await games.enqueue(B, { game: "checkers", ruleset: "international_draughts", entryFee: 0 });
+    expect(first.ok && second.ok).toBe(true);
+    if (!first.ok || !second.ok) return;
+    expect(first.matchId).toBeNull();
+    expect(second.matchId).toBeNull();
+
+    const recovered = await games.queueStatus(A, first.ticketId);
+    expect(recovered.ok && recovered.ticket?.status).toBe("matched");
+    expect(recovered.ok && recovered.ticket?.matchId).toBeTruthy();
+    const partner = await games.queueStatus(B, second.ticketId);
+    expect(partner.ok && partner.ticket?.status).toBe("matched");
   });
 
   it("keeps scrabble racks private, rejects illegal checkers moves, and ignores gifts", async () => {
@@ -175,9 +214,10 @@ describe("board game rooms, escrow, and matches", () => {
     const room = await games.createRoom(A, { game: "checkers", name: "Quiet", ruleset: "international_draughts", visibility: "private", entryFee: 0 });
     expect(room.ok).toBe(true);
     if (!room.ok) return;
+    expect(room.room.code).toBeTruthy();
     const blocked = await games.joinRoom(B, room.room.id, undefined, true);
     expect(blocked.ok).toBe(false);
-    const joined = await games.joinRoom(B, room.room.id, room.room.code);
+    const joined = await games.joinRoom(B, room.room.id, room.room.code ?? undefined);
     expect(joined.ok).toBe(true);
     const solo = await games.startSolo("solo-1", { ruleset: "standard_english", difficulty: "beginner" });
     expect(solo.ok).toBe(true);
