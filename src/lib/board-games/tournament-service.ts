@@ -53,7 +53,7 @@ export interface BoardTournamentCard {
 
 export interface BoardTournamentView {
   tournament: BoardTournamentRow;
-  entrants: Array<BoardTournamentEntryRow & { displayName: string; username: string }>;
+  entrants: Array<Omit<BoardTournamentEntryRow, "entryId"> & { displayName: string; username: string }>;
   matches: Array<BoardTournamentMatchRow & {
     slotOneName: string | null;
     slotTwoName: string | null;
@@ -207,7 +207,8 @@ export class BoardTournamentService {
     const hydratedEntries = [];
     for (const entry of entries) {
       const profile = await this.deps.store.profile(entry.userId);
-      hydratedEntries.push({ ...entry, displayName: profile.displayName, username: profile.username });
+      const { entryId: _ledgerEntryId, ...publicEntry } = entry;
+      hydratedEntries.push({ ...publicEntry, displayName: profile.displayName, username: profile.username });
     }
     const hydratedMatches = [];
     for (const match of matches) {
