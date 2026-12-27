@@ -1032,9 +1032,15 @@ export class BoardGameService {
     const seated = await this.store.players(matchId);
     const mine = userId !== "guest" ? seated.find((player) => player.userId === userId) : undefined;
     if (mine && !opts?.spectate) {
-      mine.lastSeenAt = this.now();
-      mine.connected = true;
-      await this.store.savePlayer(mine);
+      const now = this.now();
+      // Faster Checkers refreshes should not turn into an equally fast stream of
+      // presence writes. Five seconds is comfortably inside the 90-second
+      // abandonment window while keeping reconnect state fresh.
+      if (!mine.connected || now - mine.lastSeenAt >= 5_000) {
+        mine.lastSeenAt = now;
+        mine.connected = true;
+        await this.store.savePlayer(mine);
+      }
       return this.present(match, userId, "player");
     }
     if (!match.allowSpectators) return fail(403, "SPECTATOR", "This match is not open to spectators.");
