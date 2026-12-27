@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { Coins, Loader2, Search, ShieldCheck, X } from "lucide-react";
 import { SCRABBLE_RULESETS } from "@/lib/games/scrabble/constants";
-import { listEnabledCheckersRulesets } from "@/lib/games/checkers/rulesets";
 import type { GameId, GameSettings, TicketRow } from "@/lib/board-games/model";
 import { MANDATORY_HOUSE_COMMISSION_BPS } from "@/lib/board-games/finance";
 
@@ -46,7 +45,6 @@ export function MatchmakingModal({
   const [error, setError] = useState<string | null>(null);
   const [wagerTermsAccepted, setWagerTermsAccepted] = useState(false);
 
-  const checkersRulesets = listEnabledCheckersRulesets();
   const wageringAllowed = realValueEnabled && activeSettings.wageringEnabled;
 
   useEffect(() => {
