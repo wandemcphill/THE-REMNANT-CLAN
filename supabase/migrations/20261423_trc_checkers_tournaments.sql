@@ -157,7 +157,7 @@ begin
     p_tournament_id,
     p_user_id,
     (p_entry->>'entry_id')::uuid,
-    (p_entry->>'seed')::smallint,
+    v_seed,
     coalesce((p_entry->>'rating')::integer, 1500),
     coalesce(p_entry->>'status', 'registered'),
     coalesce((p_entry->>'joined_at')::timestamptz, now()),
