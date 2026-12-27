@@ -7,6 +7,14 @@ update public.trc_board_rooms
 set code = null
 where visibility = 'public';
 
+-- Older public rooms copied their unnecessary access code onto the match row.
+-- Remove those historic copies as well; private match codes remain unchanged.
+update public.trc_board_matches m
+set code = null
+from public.trc_board_rooms r
+where m.room_id = r.id
+  and r.visibility = 'public';
+
 do $$
 begin
   if not exists (
