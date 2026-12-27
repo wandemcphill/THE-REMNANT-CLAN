@@ -2,6 +2,9 @@ import { randomUUID } from "node:crypto";
 import type { TrcCoinPostTransactionInput } from "@/lib/finance/types";
 import {
   defaultSettings,
+  type BoardTournamentEntryRow,
+  type BoardTournamentMatchRow,
+  type BoardTournamentRow,
   type DisputeRow,
   type EntryRow,
   type EventRow,
@@ -130,6 +133,22 @@ export interface BoardStore {
   entriesForSource(sourceType: EntryRow["sourceType"], sourceId: string): Promise<EntryRow[]>;
   entriesForMatch(matchId: string): Promise<EntryRow[]>;
   heldEntries(): Promise<EntryRow[]>;
+  insertTournament(row: BoardTournamentRow): Promise<void>;
+  tournament(id: string): Promise<BoardTournamentRow | null>;
+  listTournaments(): Promise<BoardTournamentRow[]>;
+  saveTournament(row: BoardTournamentRow): Promise<void>;
+  claimTournamentStatus(id: string, from: BoardTournamentRow["status"], to: BoardTournamentRow["status"]): Promise<boolean>;
+  registerTournamentEntry(row: BoardTournamentEntryRow, accessCode?: string | null): Promise<{ ok: boolean; reason?: "closed" | "full" | "duplicate" | "code" }>;
+  tournamentEntry(tournamentId: string, userId: string): Promise<BoardTournamentEntryRow | null>;
+  tournamentEntries(tournamentId: string): Promise<BoardTournamentEntryRow[]>;
+  saveTournamentEntry(row: BoardTournamentEntryRow): Promise<void>;
+  insertTournamentMatches(rows: BoardTournamentMatchRow[]): Promise<void>;
+  tournamentMatches(tournamentId: string): Promise<BoardTournamentMatchRow[]>;
+  tournamentMatch(id: string): Promise<BoardTournamentMatchRow | null>;
+  tournamentMatchByBoardMatch(boardMatchId: string): Promise<BoardTournamentMatchRow | null>;
+  saveTournamentMatch(row: BoardTournamentMatchRow): Promise<void>;
+  claimTournamentMatchStatus(id: string, from: BoardTournamentMatchRow["status"], to: BoardTournamentMatchRow["status"]): Promise<boolean>;
+  setTournamentMatchSlot(id: string, slot: 1 | 2, userId: string | null): Promise<boolean>;
   saveEntry(row: EntryRow): Promise<void>;
   putLedger(row: LedgerRefRow): Promise<{ row: LedgerRefRow; inserted: boolean }>;
   ledgerForMatch(matchId: string): Promise<LedgerRefRow[]>;
@@ -189,6 +208,9 @@ export class MemoryBoardStore implements BoardStore {
   private social: SocialRow[] = [];
   private disputes: DisputeRow[] = [];
   private suspensions: SuspensionRow[] = [];
+  private tournaments = new Map<string, BoardTournamentRow>();
+  private tournamentEntriesRows: BoardTournamentEntryRow[] = [];
+  private tournamentMatchesRows: BoardTournamentMatchRow[] = [];
 
   constructor(poster: CoinPoster | null = null, now = Date.now()) {
     this.poster = poster;
@@ -463,6 +485,128 @@ export class MemoryBoardStore implements BoardStore {
   async saveEntry(row: EntryRow): Promise<void> {
     const index = this.entries.findIndex((item) => item.id === row.id);
     if (index >= 0) this.entries[index] = structuredClone(row);
+  }
+
+  async insertTournament(row: BoardTournamentRow): Promise<void> {
+    if (this.tournaments.has(row.id)) throw new StoreConflictError();
+    this.tournaments.set(row.id, structuredClone(row));
+  }
+
+  async tournament(id: string): Promise<BoardTournamentRow | null> {
+    const row = this.tournaments.get(id);
+    return row ? structuredClone(row) : null;
+  }
+
+  async listTournaments(): Promise<BoardTournamentRow[]> {
+    return [...this.tournaments.values()]
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .map((row) => structuredClone(row));
+  }
+
+  async saveTournament(row: BoardTournamentRow): Promise<void> {
+    this.tournaments.set(row.id, structuredClone(row));
+  }
+
+  async claimTournamentStatus(
+    id: string,
+    from: BoardTournamentRow["status"],
+    to: BoardTournamentRow["status"],
+  ): Promise<boolean> {
+    const row = this.tournaments.get(id);
+    if (!row || row.status !== from) return false;
+    row.status = to;
+    return true;
+  }
+
+  async registerTournamentEntry(
+    row: BoardTournamentEntryRow,
+    accessCode?: string | null,
+  ): Promise<{ ok: boolean; reason?: "closed" | "full" | "duplicate" | "code" }> {
+    const tournament = this.tournaments.get(row.tournamentId);
+    if (!tournament || tournament.status !== "registration") return { ok: false, reason: "closed" };
+    if (tournament.visibility === "private" && accessCode?.toUpperCase() !== tournament.accessCode) return { ok: false, reason: "code" };
+    if (this.tournamentEntriesRows.some((entry) => entry.tournamentId === row.tournamentId && entry.userId === row.userId)) {
+      return { ok: false, reason: "duplicate" };
+    }
+    const count = this.tournamentEntriesRows.filter((entry) =>
+      entry.tournamentId === row.tournamentId && entry.status !== "withdrawn").length;
+    if (count >= tournament.maxEntrants) return { ok: false, reason: "full" };
+    this.tournamentEntriesRows.push(structuredClone(row));
+    return { ok: true };
+  }
+
+  async tournamentEntry(tournamentId: string, userId: string): Promise<BoardTournamentEntryRow | null> {
+    const row = this.tournamentEntriesRows.find((entry) => entry.tournamentId === tournamentId && entry.userId === userId);
+    return row ? structuredClone(row) : null;
+  }
+
+  async tournamentEntries(tournamentId: string): Promise<BoardTournamentEntryRow[]> {
+    return this.tournamentEntriesRows
+      .filter((row) => row.tournamentId === tournamentId)
+      .sort((a, b) => a.seed - b.seed)
+      .map((row) => structuredClone(row));
+  }
+
+  async saveTournamentEntry(row: BoardTournamentEntryRow): Promise<void> {
+    const index = this.tournamentEntriesRows.findIndex((entry) => entry.id === row.id);
+    if (index >= 0) this.tournamentEntriesRows[index] = structuredClone(row);
+    else this.tournamentEntriesRows.push(structuredClone(row));
+  }
+
+  async insertTournamentMatches(rows: BoardTournamentMatchRow[]): Promise<void> {
+    const ids = new Set(this.tournamentMatchesRows.map((row) => row.id));
+    if (rows.some((row) => ids.has(row.id))) throw new StoreConflictError();
+    this.tournamentMatchesRows.push(...rows.map((row) => structuredClone(row)));
+  }
+
+  async tournamentMatches(tournamentId: string): Promise<BoardTournamentMatchRow[]> {
+    return this.tournamentMatchesRows
+      .filter((row) => row.tournamentId === tournamentId)
+      .sort((a, b) => a.roundNumber - b.roundNumber || a.matchNumber - b.matchNumber)
+      .map((row) => structuredClone(row));
+  }
+
+  async tournamentMatch(id: string): Promise<BoardTournamentMatchRow | null> {
+    const row = this.tournamentMatchesRows.find((entry) => entry.id === id);
+    return row ? structuredClone(row) : null;
+  }
+
+  async tournamentMatchByBoardMatch(boardMatchId: string): Promise<BoardTournamentMatchRow | null> {
+    const row = this.tournamentMatchesRows.find((entry) => entry.boardMatchId === boardMatchId);
+    return row ? structuredClone(row) : null;
+  }
+
+  async saveTournamentMatch(row: BoardTournamentMatchRow): Promise<void> {
+    const index = this.tournamentMatchesRows.findIndex((entry) => entry.id === row.id);
+    if (index >= 0) this.tournamentMatchesRows[index] = structuredClone(row);
+    else this.tournamentMatchesRows.push(structuredClone(row));
+  }
+
+  async claimTournamentMatchStatus(
+    id: string,
+    from: BoardTournamentMatchRow["status"],
+    to: BoardTournamentMatchRow["status"],
+  ): Promise<boolean> {
+    const row = this.tournamentMatchesRows.find((entry) => entry.id === id);
+    if (!row || row.status !== from) return false;
+    row.status = to;
+    return true;
+  }
+
+  async setTournamentMatchSlot(id: string, slot: 1 | 2, userId: string | null): Promise<boolean> {
+    const row = this.tournamentMatchesRows.find((entry) => entry.id === id);
+    if (!row) return false;
+    const ready = slot === 1 ? row.slotOneReady : row.slotTwoReady;
+    const existing = slot === 1 ? row.slotOneUserId : row.slotTwoUserId;
+    if (ready) return existing === userId;
+    if (slot === 1) {
+      row.slotOneUserId = userId;
+      row.slotOneReady = true;
+    } else {
+      row.slotTwoUserId = userId;
+      row.slotTwoReady = true;
+    }
+    return true;
   }
 
   async putLedger(row: LedgerRefRow): Promise<{ row: LedgerRefRow; inserted: boolean }> {
