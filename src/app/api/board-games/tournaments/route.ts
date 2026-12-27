@@ -4,7 +4,7 @@ import { WINNER_TAKES_ALL, type PrizeFormula } from "@/lib/board-games/finance";
 
 export const runtime = "nodejs";
 
-function resultResponse(result: { ok: boolean; status?: number; code?: string; message?: string; [key: string]: unknown }) {
+function resultResponse(result: { ok: boolean; status?: number; code?: string; message?: string }) {
   return result.ok
     ? NextResponse.json(result)
     : NextResponse.json({ ok: false, code: result.code, error: result.message }, { status: result.status ?? 400 });
