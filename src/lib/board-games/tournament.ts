@@ -21,10 +21,13 @@ export function planCheckersTournamentBracket(
 
   const nodes = singleElimination(seededUserIds, false, thirdPlace);
   const idByKey = new Map(nodes.map((node) => [node.key, randomUUID()]));
-  const byKey = new Map(nodes.map((node) => [node.key, {
-    ...node,
-    slots: node.slots.map((slot) => ({ ...slot })),
-  }]));
+  const byKey = new Map<string, (typeof nodes)[number] & { status: BoardTournamentMatchRow["status"] }>(
+    nodes.map((node) => [node.key, {
+      ...node,
+      status: node.status as BoardTournamentMatchRow["status"],
+      slots: node.slots.map((slot) => ({ ...slot })),
+    }] as const),
+  );
 
   // Initial planner resolves first-round byes. Resolve every later bye as
   // feeder results become known, so 5/9/17/... entrants cannot stall in round 2+.
