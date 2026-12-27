@@ -247,6 +247,38 @@ describe("board game rooms, escrow, and matches", () => {
     expect(partner.ok && partner.ticket?.status).toBe("matched");
   });
 
+  it("auto-plays a basic legal Checkers move after 15 seconds instead of forfeiting", async () => {
+    const { games, store, advance } = harness();
+    const room = await games.createRoom(A, {
+      game: "checkers",
+      name: "Clock test",
+      ruleset: "english_american",
+      visibility: "public",
+      entryFee: 0,
+      turnTimerSeconds: 90,
+    });
+    expect(room.ok).toBe(true);
+    if (!room.ok) return;
+    const joined = await games.joinRoom(B, room.room.id);
+    expect(joined.ok && joined.matchId).toBeTruthy();
+    if (!joined.ok || !joined.matchId) return;
+
+    const before = await store.match(joined.matchId);
+    expect(before?.turnTimerSeconds).toBe(15);
+    advance(14_999);
+    const early = await games.processDue();
+    expect(early.autoMoves).toBe(0);
+
+    advance(1);
+    const timed = await games.processDue();
+    expect(timed.autoMoves).toBe(1);
+    expect(timed.forfeits).toBe(0);
+    const after = await store.match(joined.matchId);
+    expect(after?.status).toBe("active");
+    expect((after?.state as CheckersGameState).currentTurn).toBe("light");
+    expect((after?.state as CheckersGameState).history).toHaveLength(1);
+  });
+
   it("assigns host Dark and enforces each player's turn in multiplayer Checkers", async () => {
     const { games } = harness();
     const room = await games.createRoom(A, {
