@@ -63,6 +63,24 @@ describe("Checkers tournament bracket planning", () => {
 });
 
 describe("Checkers tournament registration, access and prizes", () => {
+  it("assigns unique monotonically increasing seeds under concurrent registration", async () => {
+    const { tournaments, store } = harness();
+    const created = await tournaments.create(A, {
+      name: "Concurrent Registration Cup",
+      visibility: "public",
+      ruleset: "english_american",
+      maxEntrants: 8,
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+
+    await Promise.all([A, B, C, D, E].map((userId) => tournaments.register(userId, created.view.tournament.id)));
+    const entries = await store.tournamentEntries(created.view.tournament.id);
+    expect(entries).toHaveLength(5);
+    expect(entries.map((entry) => entry.seed)).toEqual([1, 2, 3, 4, 5]);
+    expect(new Set(entries.map((entry) => entry.seed)).size).toBe(5);
+  });
+
   it("keeps public tournaments code-free and requires a code for private registration", async () => {
     const { tournaments } = harness();
     const publicResult = await tournaments.create(A, {
