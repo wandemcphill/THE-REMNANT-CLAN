@@ -11,6 +11,7 @@ interface CheckersBoard2DProps {
   selectedCoord: BoardCoord | null;
   legalMoves: CheckersMove[];
   lastMove: CheckersMove | null;
+  flipped?: boolean;
   hintMove?: CheckersMove | null;
   skinId?: BoardSkinId;
   canInteract: boolean;
@@ -23,6 +24,7 @@ export function CheckersBoard2D({
   selectedCoord,
   legalMoves,
   lastMove,
+  flipped = false,
   hintMove = null,
   skinId = DEFAULT_BOARD_SKIN,
   canInteract,
@@ -70,6 +72,7 @@ export function CheckersBoard2D({
           style={{
             gridTemplateColumns: `repeat(${boardSize}, minmax(0, 1fr))`,
             gridTemplateRows: `repeat(${boardSize}, minmax(0, 1fr))`,
+            transform: flipped ? "rotate(180deg)" : undefined,
           }}
         >
           {board.map((rowArr, r) =>
@@ -93,6 +96,7 @@ export function CheckersBoard2D({
                   type="button"
                   disabled={!canInteract || !darkSq}
                   onClick={() => onSquareClick(r, c)}
+                  style={{ transform: flipped ? "rotate(180deg)" : undefined }}
                   aria-pressed={isSelected}
                   aria-label={`Square ${files[c]}${boardSize - r}${
                     piece
@@ -139,7 +143,7 @@ export function CheckersBoard2D({
                   {wasCaptured && !piece ? (
                     <span
                       key={`cap_${lastToKey}_${key}`}
-                      className="h-5 w-5 rounded-full border-2 border-rose-400/80 animate-capture-burst"
+                      className="h-7 w-7 rounded-full border-[3px] border-rose-300/95 bg-rose-400/10 shadow-[0_0_18px_rgba(251,113,133,0.7)] animate-capture-burst"
                     />
                   ) : null}
 
