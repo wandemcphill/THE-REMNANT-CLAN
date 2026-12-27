@@ -21,22 +21,85 @@ export function planCheckersTournamentBracket(
 
   const nodes = singleElimination(seededUserIds, false, thirdPlace);
   const idByKey = new Map(nodes.map((node) => [node.key, randomUUID()]));
-  return nodes.map((node) => {
-    const previousByes = nodes.filter(
-      (candidate) => candidate.status === "bye" && candidate.winnerNextKey === node.key,
+  const byKey = new Map(nodes.map((node) => [node.key, {
+    ...node,
+    slots: node.slots.map((slot) => ({ ...slot })),
+  }]));
+
+  // Initial planner resolves first-round byes. Resolve every later bye as
+  // feeder results become known, so 5/9/17/... entrants cannot stall in round 2+.
+  const lastRound = Math.max(...nodes.map((node) => node.round));
+  for (let round = 2; round <= lastRound; round += 1) {
+    for (const original of nodes.filter((node) => node.round === round)) {
+      const node = byKey.get(original.key)!;
+      const resolveSlot = (slot: 1 | 2) => {
+        const winnerFeeders = nodes.filter((source) =>
+          source.winnerNextKey === node.key && source.winnerNextSlot === slot,
+        );
+        const loserFeeders = nodes.filter((source) =>
+          source.loserNextKey === node.key && source.loserNextSlot === slot,
+        );
+        const feeders = [...winnerFeeders.map((source) => ({ source, kind: "winner" as const })), ...loserFeeders.map((source) => ({ source, kind: "loser" as const }))];
+        if (feeders.length === 0) return { ready: node.slots[slot - 1].participantId !== null };
+        const resolved = feeders.every(({ source }) => {
+          const live = byKey.get(source.key);
+          return Boolean(live && ["bye", "completed", "cancelled"].includes(live.status));
+        });
+        if (resolved) {
+          const participant = feeders
+            .map(({ source, kind }) => {
+              const live = byKey.get(source.key)!;
+              return kind === "winner" ? live.winnerId : live.loserId;
+            })
+            .find((id): id is string => Boolean(id));
+          node.slots[slot - 1].participantId = participant ?? null;
+        }
+        return { ready: resolved };
+      };
+
+      const one = resolveSlot(1);
+      const two = resolveSlot(2);
+      if (!one.ready || !two.ready) {
+        node.status = "pending";
+        continue;
+      }
+
+      const players = node.slots.map((slot) => slot.participantId).filter((id): id is string => Boolean(id));
+      if (players.length === 2) {
+        node.status = "ready";
+      } else if (players.length === 1) {
+        node.status = "bye";
+        node.winnerId = players[0];
+        node.loserId = null;
+        if (node.winnerNextKey && node.winnerNextSlot) {
+          const next = byKey.get(node.winnerNextKey);
+          if (next) next.slots[node.winnerNextSlot - 1].participantId = players[0];
+        }
+      } else {
+        node.status = "cancelled";
+      }
+    }
+  }
+
+  return [...byKey.values()].map((node) => {
+    const previousWinnerByes = nodes.filter((candidate) =>
+      candidate.status === "bye" && candidate.winnerNextKey === node.key,
     );
-    const slotOneReady =
-      node.round === 1 ||
-      previousByes.some((candidate) => candidate.winnerNextSlot === 1);
-    const slotTwoReady =
-      node.round === 1 ||
-      previousByes.some((candidate) => candidate.winnerNextSlot === 2);
-    const status =
-      node.status === "bye"
-        ? "bye"
-        : node.status === "ready" && slotOneReady && slotTwoReady
-          ? "ready"
-          : "pending";
+    const previousLoserByes = nodes.filter((candidate) =>
+      candidate.status === "bye" && candidate.loserNextKey === node.key,
+    );
+    const slotOneReady = node.round === 1 || previousWinnerByes.some((candidate) => candidate.winnerNextSlot === 1) ||
+      previousLoserByes.some((candidate) => candidate.loserNextSlot === 1) ||
+      nodes.filter((candidate) => candidate.winnerNextKey === node.key && candidate.winnerNextSlot === 1)
+        .every((candidate) => ["bye", "completed", "cancelled"].includes(byKey.get(candidate.key)!.status)) &&
+      nodes.filter((candidate) => candidate.loserNextKey === node.key && candidate.loserNextSlot === 1)
+        .every((candidate) => ["bye", "completed", "cancelled"].includes(byKey.get(candidate.key)!.status));
+    const slotTwoReady = node.round === 1 || previousWinnerByes.some((candidate) => candidate.winnerNextSlot === 2) ||
+      previousLoserByes.some((candidate) => candidate.loserNextSlot === 2) ||
+      nodes.filter((candidate) => candidate.winnerNextKey === node.key && candidate.winnerNextSlot === 2)
+        .every((candidate) => ["bye", "completed", "cancelled"].includes(byKey.get(candidate.key)!.status)) &&
+      nodes.filter((candidate) => candidate.loserNextKey === node.key && candidate.loserNextSlot === 2)
+        .every((candidate) => ["bye", "completed", "cancelled"].includes(byKey.get(candidate.key)!.status));
 
     return {
       id: idByKey.get(node.key)!,
@@ -45,7 +108,7 @@ export function planCheckersTournamentBracket(
       roundNumber: node.round,
       matchNumber: node.position + 1,
       label: node.label ?? (node.round === Math.log2(Math.pow(2, Math.ceil(Math.log2(seededUserIds.length)))) ? "Final" : `Round ${node.round}`),
-      status,
+      status: node.status === "ready" && slotOneReady && slotTwoReady ? "ready" : node.status,
       slotOneUserId: node.slots[0]?.participantId ?? null,
       slotTwoUserId: node.slots[1]?.participantId ?? null,
       slotOneReady,
