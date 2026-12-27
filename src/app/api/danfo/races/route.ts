@@ -1,16 +1,21 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { createDanfoRaceAdminClient } from '@/lib/danfo/raceStoreAdmin';
 import {
   createRaceRoom,
+  isAllowedRaceVehicle,
   joinRaceRoom,
   markParticipantDisconnected,
   rankParticipants,
   startRaceRoom,
-  submitRaceProgress,
+  validateAndApplyRaceProgress,
   type MultiplayerRaceRoom,
   type RaceParticipant,
 } from '@/games/trc-danfo/game/challenge/multiplayerRaceService';
 import type { VehicleClassId, WeatherType } from '@/games/trc-danfo/types';
+
+type AdminClient = ReturnType<typeof createDanfoRaceAdminClient>;
+type UserClient = Awaited<ReturnType<typeof createClient>>;
 
 interface RaceRow {
   room_id: string;
@@ -45,13 +50,17 @@ interface ParticipantRow {
   last_sync_at: string;
   finished_at: string | null;
   rank: number | null;
+  pos_x: number | null;
+  pos_y: number | null;
+  pos_z: number | null;
+  heading: number | null;
 }
 
 function hydrateRoom(row: RaceRow, pRows: ParticipantRow[]): MultiplayerRaceRoom {
   const participants: RaceParticipant[] = pRows.map((p) => ({
     playerId: p.player_id,
     driverName: p.driver_name,
-    vehicleClass: (p.vehicle_class as VehicleClassId) || 'yellow_danfo',
+    vehicleClass: isAllowedRaceVehicle(p.vehicle_class) ? p.vehicle_class : 'yellow_danfo',
     routeLabel: p.route_label,
     distanceRemainingM: Number(p.distance_remaining_m) || 0,
     etaMinutes: Number(p.eta_minutes) || 0,
@@ -62,6 +71,10 @@ function hydrateRoom(row: RaceRow, pRows: ParticipantRow[]): MultiplayerRaceRoom
     lastSyncAtIso: p.last_sync_at,
     finishedAtIso: p.finished_at,
     rank: p.rank,
+    posX: p.pos_x,
+    posY: p.pos_y,
+    posZ: p.pos_z,
+    heading: p.heading,
   }));
   return {
     roomId: row.room_id,
@@ -84,19 +97,17 @@ function hydrateRoom(row: RaceRow, pRows: ParticipantRow[]): MultiplayerRaceRoom
 }
 
 async function fetchRoomByIdOrCode(
-  supabase: Awaited<ReturnType<typeof createClient>>,
+  client: UserClient | AdminClient,
   roomId: string,
   roomCode: string,
 ): Promise<MultiplayerRaceRoom | null> {
-  const q = supabase
-    .from('trc_danfo_races')
-    .select('*');
+  const q = client.from('trc_danfo_races').select('*');
   const { data: row, error } = roomId
     ? await q.eq('room_id', roomId).maybeSingle()
     : await q.eq('room_code', roomCode).maybeSingle();
   if (error || !row) return null;
 
-  const { data: pRows } = await supabase
+  const { data: pRows } = await client
     .from('trc_danfo_race_participants')
     .select('*')
     .eq('room_id', row.room_id);
@@ -104,38 +115,38 @@ async function fetchRoomByIdOrCode(
 }
 
 async function persistRoomState(
-  supabase: Awaited<ReturnType<typeof createClient>>,
+  admin: AdminClient,
   room: MultiplayerRaceRoom,
   targetPlayerId?: string,
   isNewRoom = false,
 ): Promise<void> {
-  const racePayload = {
-    room_id: room.roomId,
-    room_code: room.roomCode,
-    preset_id: room.presetId,
-    title: room.title,
-    from_node_id: room.fromNodeId,
-    to_node_id: room.toNodeId,
-    host_player_id: room.hostPlayerId,
-    seed: room.seed,
-    weather: room.weather,
-    season_label: room.seasonLabel,
-    status: room.status,
-    total_distance_m: room.totalDistanceM,
-    starts_at: room.startsAtIso,
-    updated_at: new Date().toISOString(),
-  };
+  const nowIso = new Date().toISOString();
 
   if (isNewRoom) {
-    const { error } = await supabase.from('trc_danfo_races').insert(racePayload);
+    const { error } = await admin.from('trc_danfo_races').insert({
+      room_id: room.roomId,
+      room_code: room.roomCode,
+      preset_id: room.presetId,
+      title: room.title,
+      from_node_id: room.fromNodeId,
+      to_node_id: room.toNodeId,
+      host_player_id: room.hostPlayerId,
+      seed: room.seed,
+      weather: room.weather,
+      season_label: room.seasonLabel,
+      status: room.status,
+      total_distance_m: room.totalDistanceM,
+      starts_at: room.startsAtIso,
+      updated_at: nowIso,
+    });
     if (error) throw new Error(error.message);
   } else {
-    const { error } = await supabase
+    const { error } = await admin
       .from('trc_danfo_races')
       .update({
         status: room.status,
         starts_at: room.startsAtIso,
-        updated_at: racePayload.updated_at,
+        updated_at: nowIso,
       })
       .eq('room_id', room.roomId);
     if (error) throw new Error(error.message);
@@ -146,41 +157,44 @@ async function persistRoomState(
     : room.participants;
 
   for (const p of rowsToWrite) {
-    const pPayload = {
-      room_id: room.roomId,
-      player_id: p.playerId,
-      auth_user_id: p.isSimulatedAi ? null : p.playerId,
-      driver_name: p.driverName,
-      vehicle_class: p.vehicleClass,
-      route_label: p.routeLabel,
-      distance_remaining_m: p.distanceRemainingM,
-      eta_minutes: p.etaMinutes,
-      speed_kmh: p.speedKmh,
-      connected: p.connected,
-      is_simulated_ai: p.isSimulatedAi,
-      joined_at: p.joinedAtIso,
-      last_sync_at: p.lastSyncAtIso,
-      finished_at: p.finishedAtIso,
-      rank: p.rank,
-    };
-    const { error } = await supabase
+    const { error } = await admin
       .from('trc_danfo_race_participants')
-      .upsert(pPayload, { onConflict: 'room_id,player_id' });
+      .upsert(
+        {
+          room_id: room.roomId,
+          player_id: p.playerId,
+          auth_user_id: p.isSimulatedAi ? null : p.playerId,
+          driver_name: p.driverName,
+          vehicle_class: p.vehicleClass,
+          route_label: p.routeLabel,
+          distance_remaining_m: p.distanceRemainingM,
+          eta_minutes: p.etaMinutes,
+          speed_kmh: p.speedKmh,
+          connected: p.connected,
+          is_simulated_ai: p.isSimulatedAi,
+          joined_at: p.joinedAtIso,
+          last_sync_at: p.lastSyncAtIso,
+          finished_at: p.finishedAtIso,
+          rank: p.rank,
+          pos_x: Number.isFinite(p.posX) ? Number(p.posX) : null,
+          pos_y: Number.isFinite(p.posY) ? Number(p.posY) : null,
+          pos_z: Number.isFinite(p.posZ) ? Number(p.posZ) : null,
+          heading: Number.isFinite(p.heading) ? Number(p.heading) : null,
+        },
+        { onConflict: 'room_id,player_id' },
+      );
     if (error) throw new Error(error.message);
   }
 
-  // Update ranks cleanly via UPDATE (never cross-user INSERT/UPSERT under RLS)
-  if (!isNewRoom) {
-    for (const p of room.participants) {
-      if (p.rank === null) continue;
-      if (!targetPlayerId || p.playerId === targetPlayerId || room.hostPlayerId === targetPlayerId) {
-        await supabase
-          .from('trc_danfo_race_participants')
-          .update({ rank: p.rank })
-          .eq('room_id', room.roomId)
-          .eq('player_id', p.playerId);
-      }
-    }
+  // Server-authoritative rank synchronization across all participants via service_role
+  for (const p of room.participants) {
+    if (p.rank === null) continue;
+    const { error } = await admin
+      .from('trc_danfo_race_participants')
+      .update({ rank: p.rank })
+      .eq('room_id', room.roomId)
+      .eq('player_id', p.playerId);
+    if (error) throw new Error(error.message);
   }
 }
 
@@ -191,6 +205,7 @@ export async function GET(request: Request) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Sign in required' }, { status: 401 });
 
+  // GET uses the caller's authenticated JWT so RLS SELECT permissions are enforced natively.
   const roomCode = new URL(request.url).searchParams.get('roomCode')?.toUpperCase() || '';
   if (roomCode) {
     const match = await fetchRoomByIdOrCode(supabase, '', roomCode);
@@ -225,6 +240,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  // Step 1: Verify caller identity strictly from Supabase Auth cookie/session.
   const supabase = await createClient();
   const {
     data: { user },
@@ -235,37 +251,82 @@ export async function POST(request: Request) {
   if (!body) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
   const action = String(body.action || '');
 
+  // Step 2: All mutations execute server-side through service_role after strict validation.
+  let admin: AdminClient;
+  try {
+    admin = createDanfoRaceAdminClient();
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Race store unavailable' },
+      { status: 503 },
+    );
+  }
+
   try {
     if (action === 'create') {
-      const created = createRaceRoom({
-        presetId: String(body.presetId || 'ikorodu_yaba'),
-        hostPlayerId: user.id,
-        hostDriverName: String(body.driverName || 'TRC Driver').slice(0, 48),
-        vehicleClass: (body.vehicleClass as VehicleClassId) || 'yellow_danfo',
-        weather: (body.weather as WeatherType) || 'clear',
-        seasonLabel: String(body.seasonLabel || 'Dry Season').slice(0, 32),
-        includeSimulatedAi: Boolean(body.includeSimulatedAi),
-      });
-      if (!created) return NextResponse.json({ error: 'Invalid race preset' }, { status: 400 });
-      const room: MultiplayerRaceRoom = { ...created, persistenceMode: 'supabase_postgres' };
-      await persistRoomState(supabase, room, undefined, true);
-      const fresh = await fetchRoomByIdOrCode(supabase, room.roomId, '');
-      return NextResponse.json({ room: fresh ?? room });
+      const vehicleRaw = String(body.vehicleClass || 'yellow_danfo');
+      if (!isAllowedRaceVehicle(vehicleRaw)) {
+        return NextResponse.json({ error: `Unsupported vehicle class: ${vehicleRaw}` }, { status: 400 });
+      }
+      // Strictly ignore any client-supplied hostPlayerId, seed, status, rank, finishedAtIso or isSimulatedAi.
+      let created: MultiplayerRaceRoom | null = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const candidate = createRaceRoom({
+          presetId: String(body.presetId || 'ikorodu_yaba'),
+          hostPlayerId: user.id,
+          hostDriverName: String(body.driverName || user.email?.split('@')[0] || 'TRC Driver').slice(0, 48),
+          vehicleClass: vehicleRaw as VehicleClassId,
+          weather: (body.weather as WeatherType) || 'clear',
+          seasonLabel: String(body.seasonLabel || 'Dry Season').slice(0, 32),
+          includeSimulatedAi: Boolean(body.includeSimulatedAi),
+          nowMs: Date.now() + attempt * 17,
+        });
+        if (!candidate) {
+          return NextResponse.json({ error: 'Invalid race preset or vehicle class' }, { status: 400 });
+        }
+        try {
+          const room: MultiplayerRaceRoom = { ...candidate, persistenceMode: 'supabase_postgres' };
+          await persistRoomState(admin, room, undefined, true);
+          created = room;
+          break;
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          if (!msg.includes('duplicate key') && attempt === 0) throw err;
+          if (attempt === 2) throw err;
+        }
+      }
+      if (!created) return NextResponse.json({ error: 'Could not allocate unique room code' }, { status: 500 });
+      const fresh = await fetchRoomByIdOrCode(admin, created.roomId, '');
+      return NextResponse.json({ room: fresh ?? created });
     }
 
     const roomId = String(body.roomId || '');
     const roomCode = String(body.roomCode || '').toUpperCase();
-    const existing = await fetchRoomByIdOrCode(supabase, roomId, roomCode);
+    const existing = await fetchRoomByIdOrCode(admin, roomId, roomCode);
     if (!existing) return NextResponse.json({ error: 'Race room not found' }, { status: 404 });
 
     if (action === 'join' || action === 'reconnect') {
+      const vehicleRaw = body.vehicleClass !== undefined ? String(body.vehicleClass) : 'yellow_danfo';
+      if (!isAllowedRaceVehicle(vehicleRaw)) {
+        return NextResponse.json({ error: `Unsupported vehicle class: ${vehicleRaw}` }, { status: 400 });
+      }
+      const existingPart = existing.participants.find((p) => p.playerId === user.id);
+      if (existingPart?.isSimulatedAi) {
+        return NextResponse.json({ error: 'Cannot impersonate a simulated AI participant' }, { status: 403 });
+      }
+      if (!existingPart && existing.status === 'completed') {
+        return NextResponse.json({ error: 'Cannot join a completed race room' }, { status: 409 });
+      }
+      if (!existingPart && existing.participants.length >= 8) {
+        return NextResponse.json({ error: 'Race room is full (max 8 participants)' }, { status: 409 });
+      }
       const next = joinRaceRoom(existing, {
         playerId: user.id,
-        driverName: String(body.driverName || 'TRC Driver').slice(0, 48),
-        vehicleClass: (body.vehicleClass as VehicleClassId) || 'yellow_danfo',
+        driverName: String(body.driverName || user.email?.split('@')[0] || 'TRC Driver').slice(0, 48),
+        vehicleClass: vehicleRaw as VehicleClassId,
       });
-      await persistRoomState(supabase, next, user.id, false);
-      const fresh = await fetchRoomByIdOrCode(supabase, existing.roomId, '');
+      await persistRoomState(admin, next, user.id, false);
+      const fresh = await fetchRoomByIdOrCode(admin, existing.roomId, '');
       return NextResponse.json({ room: fresh ?? next });
     }
 
@@ -273,30 +334,61 @@ export async function POST(request: Request) {
       if (existing.hostPlayerId !== user.id) {
         return NextResponse.json({ error: 'Only host can start race' }, { status: 403 });
       }
+      if (existing.status !== 'lobby') {
+        return NextResponse.json({ error: `Race cannot start from status ${existing.status}` }, { status: 409 });
+      }
       const next = startRaceRoom(existing, user.id, 3);
-      await persistRoomState(supabase, next, existing.hostPlayerId, false);
-      const fresh = await fetchRoomByIdOrCode(supabase, existing.roomId, '');
+      await persistRoomState(admin, next, existing.hostPlayerId, false);
+      const fresh = await fetchRoomByIdOrCode(admin, existing.roomId, '');
       return NextResponse.json({ room: fresh ?? next });
     }
 
     if (action === 'progress') {
-      const next = submitRaceProgress(existing, {
+      // Strictly reject any spoofed ownership/target fields by always binding playerId to authenticated user.id.
+      const distNum = Number(body.distanceRemainingM);
+      const speedNum = Number(body.speedKmh ?? 0);
+      if (!Number.isFinite(distNum) || !Number.isFinite(speedNum)) {
+        return NextResponse.json({ error: 'Invalid numeric progress values' }, { status: 400 });
+      }
+      const result = validateAndApplyRaceProgress(existing, {
         playerId: user.id,
-        distanceRemainingM: Number(body.distanceRemainingM ?? existing.totalDistanceM),
-        etaMinutes: Number(body.etaMinutes ?? 0),
-        speedKmh: Number(body.speedKmh ?? 0),
+        distanceRemainingM: distNum,
+        speedKmh: speedNum,
         routeLabel: body.routeLabel ? String(body.routeLabel).slice(0, 64) : undefined,
+        posX: body.posX !== undefined && Number.isFinite(Number(body.posX)) ? Number(body.posX) : undefined,
+        posY: body.posY !== undefined && Number.isFinite(Number(body.posY)) ? Number(body.posY) : undefined,
+        posZ: body.posZ !== undefined && Number.isFinite(Number(body.posZ)) ? Number(body.posZ) : undefined,
+        heading: body.heading !== undefined && Number.isFinite(Number(body.heading)) ? Number(body.heading) : undefined,
       });
-      await persistRoomState(supabase, next, user.id, false);
-      const fresh = await fetchRoomByIdOrCode(supabase, existing.roomId, '');
-      return NextResponse.json({ room: fresh ?? next });
+      if (!result.ok || !result.room) {
+        return NextResponse.json({ error: result.error ?? 'Progress rejected' }, { status: result.httpStatus });
+      }
+      await persistRoomState(admin, result.room, user.id, false);
+      const fresh = await fetchRoomByIdOrCode(admin, existing.roomId, '');
+      return NextResponse.json({ room: fresh ?? result.room });
     }
 
     if (action === 'leave') {
+      const part = existing.participants.find((p) => p.playerId === user.id);
+      if (!part) {
+        return NextResponse.json({ error: 'Not a participant in this race' }, { status: 403 });
+      }
       const next = markParticipantDisconnected(existing, user.id);
-      await persistRoomState(supabase, next, user.id, false);
-      const fresh = await fetchRoomByIdOrCode(supabase, existing.roomId, '');
+      await persistRoomState(admin, next, user.id, false);
+      const fresh = await fetchRoomByIdOrCode(admin, existing.roomId, '');
       return NextResponse.json({ room: fresh ?? next });
+    }
+
+    if (action === 'delete') {
+      if (existing.hostPlayerId !== user.id) {
+        return NextResponse.json({ error: 'Only host can remove this race room' }, { status: 403 });
+      }
+      if (existing.status === 'racing') {
+        return NextResponse.json({ error: 'Cannot delete an active racing room' }, { status: 409 });
+      }
+      const { error } = await admin.from('trc_danfo_races').delete().eq('room_id', existing.roomId);
+      if (error) throw new Error(error.message);
+      return NextResponse.json({ deleted: true, roomId: existing.roomId });
     }
 
     return NextResponse.json({ error: 'Unsupported race action' }, { status: 400 });
