@@ -447,6 +447,7 @@ export function BoardMatchArena({
                 ? `${payload.stake.toLocaleString()} TRC Buy-in (${(payload.commissionBps / 100).toFixed(1).replace(/\.0$/, "")}% fee)`
                 : "Free Ranked Table"}
               {scrabble ? ` · Dict ${scrabble.dictionaryVersion} · ${scrabble.tileBagCount} tiles left` : ""}
+              {checkers ? " · 15s per move; timeout auto-plays a basic legal move" : ""}
             </p>
           </div>
         </div>
