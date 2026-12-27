@@ -142,6 +142,15 @@ import { DriverSetupModal } from './ui/DriverSetupModal';
 import { DrivingHUD } from './ui/DrivingHUD';
 import { EncounterModal } from './ui/EncounterModal';
 import { OperationsHub, type HubTabId } from './ui/OperationsHub';
+import {
+  buildLagosRoadsideEvent,
+  createDecisionQueue,
+  enqueueDecision,
+  resolveActiveDecision,
+  type DecisionQueueState,
+} from './game/encounters/decisionQueue';
+import { SpectatorPanel, type SpectatorSessionCard } from './ui/SpectatorPanel';
+import type { MultiplayerRaceRoom } from './game/challenge/multiplayerRaceService';
 import { InteractiveLagosMapModal } from './ui/InteractiveLagosMapModal';
 import { evaluateLagosCalendar } from './game/clock/lagosCalendar';
 import { buildSimulatedTrafficFeed } from './game/traffic/trafficProvider';
@@ -313,6 +322,11 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
   const [savedCareer, setSavedCareer] = useState<CareerSaveData | null>(null);
   const [hubOpen, setHubOpen] = useState<boolean>(false);
   const [hubTab, setHubTab] = useState<HubTabId>('garage');
+  const [decisionQueue, setDecisionQueue] = useState<DecisionQueueState>(() => createDecisionQueue());
+  const [spectatorPanelOpen, setSpectatorPanelOpen] = useState<boolean>(false);
+  const [liveSpectatorCards, setLiveSpectatorCards] = useState<SpectatorSessionCard[]>([]);
+  const [liveRaceRooms, setLiveRaceRooms] = useState<MultiplayerRaceRoom[]>([]);
+  const [watchedSessionId, setWatchedSessionId] = useState<string | null>(null);
   const [boardingDeskOpen, setBoardingDeskOpen] = useState<boolean>(false);
   const [boardingDeskTab, setBoardingDeskTab] = useState<BoardingDeskTab>('boarding');
   const [serviceDeskOpen, setServiceDeskOpen] = useState<boolean>(false);
@@ -3224,6 +3238,43 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
             setSpectatorSessionIndex(idx);
             setPhase('spectating');
           }}
+          onOpenEventsPanel={() => {
+            const eventKinds = [
+              'police_checkpoint',
+              'traffic_incident',
+              'roadside_seller',
+              'flood_closure',
+              'fuel_shortage',
+              'unusual_passenger',
+              'breakdown',
+            ] as const;
+            const picked = eventKinds[Math.floor(Math.random() * eventKinds.length)];
+            const nowSec = Math.floor(Date.now() / 1000);
+            const ev = buildLagosRoadsideEvent(picked, telemetry.currentDistrictName || 'Oshodi', nowSec);
+            setDecisionQueue((prev) => enqueueDecision(prev, ev, nowSec, 0));
+            showToast(`Roadside event queued: ${ev.title}`);
+          }}
+          onOpenSpectatorPanel={() => {
+            setSpectatorPanelOpen(true);
+            void (async () => {
+              try {
+                const [sRes, rRes] = await Promise.all([
+                  fetch('/api/danfo/sessions'),
+                  fetch('/api/danfo/races'),
+                ]);
+                if (sRes.ok) {
+                  const sj = (await sRes.json()) as { sessions?: SpectatorSessionCard[] };
+                  setLiveSpectatorCards(sj.sessions ?? []);
+                }
+                if (rRes.ok) {
+                  const rj = (await rRes.json()) as { rooms?: MultiplayerRaceRoom[] };
+                  setLiveRaceRooms(rj.rooms ?? []);
+                }
+              } catch {
+                // Non-fatal offline
+              }
+            })();
+          }}
           onUpdateSettings={(patch) => setSettings((s) => ({ ...s, ...patch }))}
           onSetWeather={(w) => {
             if (bridge.mode === 'trc_production') return;
@@ -3242,6 +3293,93 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
             handleStartNewCareer();
           }}
           onMixamoAssetLoaded={handleMixamoAssetLoaded}
+        />
+      )}
+
+      {/* 6b. UNIFIED SINGLE-MODAL CONTEXTUAL DECISION QUEUE */}
+      {phase === 'playing' && !activeEncounter && decisionQueue.active && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center p-4"
+          style={{ backgroundColor: 'rgba(8, 10, 14, 0.78)' }}
+        >
+          <div
+            className="w-full max-w-md rounded-xl border border-amber-500/45 p-5 text-slate-100 shadow-2xl space-y-4"
+            style={{ backgroundColor: '#12161f' }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
+                Roadside Event · Priority {decisionQueue.active.priority}
+                {decisionQueue.pending.length > 0 ? ` (+${decisionQueue.pending.length} queued)` : ''}
+              </span>
+            </div>
+            <h3 className="font-display text-xl font-extrabold text-white">
+              {decisionQueue.active.title}
+            </h3>
+            <p className="text-sm text-slate-300 leading-relaxed">{decisionQueue.active.message}</p>
+            <div className="flex flex-col gap-2">
+              {decisionQueue.active.options.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    const ev = decisionQueue.active!;
+                    if (opt.id === 'buy_refreshments') {
+                      const res = recordOperatingExpense(
+                        economy,
+                        500,
+                        'parts',
+                        'Chilled water & snacks for passengers',
+                        formatWorldClock(worldTimeRef.current),
+                        true,
+                      );
+                      if (res.ok) {
+                        setEconomy(res.economy);
+                        showToast('Bought refreshments (₦500) — cabin mood boosted!');
+                      } else {
+                        showToast(res.reason || 'Not enough funds.');
+                      }
+                    } else if (opt.id === 'reroute_safe' || opt.id === 'reroute_around') {
+                      setMapModalOpen(true);
+                      showToast(`Choose detour around ${ev.title}.`);
+                    } else if (opt.id === 'call_mechanic') {
+                      setForcedWorkshopId(null);
+                      setServiceDeskOpen(true);
+                    } else {
+                      showToast(`${ev.title}: ${opt.label}`);
+                    }
+                    setDecisionQueue((prev) => resolveActiveDecision(prev, Math.floor(Date.now() / 1000)));
+                  }}
+                  className={`w-full py-2.5 px-3 rounded text-xs font-bold cursor-pointer ${
+                    opt.tone === 'primary'
+                      ? 'bg-[#f4b806] hover:bg-[#ffca28] text-neutral-950'
+                      : opt.tone === 'danger'
+                        ? 'bg-red-900/80 hover:bg-red-800 text-red-100 border border-red-500/30'
+                        : 'bg-neutral-800 hover:bg-neutral-700 text-neutral-100 border border-white/10'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 6c. READ-ONLY LIVE SPECTATOR & ROAD CHALLENGES PANEL */}
+      {spectatorPanelOpen && (
+        <SpectatorPanel
+          activeSession={liveSpectatorCards.find((s) => s.sessionId === watchedSessionId) ?? null}
+          availableSessions={liveSpectatorCards}
+          activeRaces={liveRaceRooms}
+          onWatchSession={(sid) => {
+            setWatchedSessionId(sid);
+            showToast('Spectator camera locked (read-only).');
+          }}
+          onExitSpectator={() => {
+            setSpectatorPanelOpen(false);
+            setWatchedSessionId(null);
+            if (phase === 'spectating') setPhase('playing');
+          }}
         />
       )}
 
@@ -3279,6 +3417,34 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
                 className="w-full py-2.5 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-100 font-semibold text-sm cursor-pointer"
               >
                 Operations & Garage
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPhase('playing');
+                  setSpectatorPanelOpen(true);
+                  void (async () => {
+                    try {
+                      const [sRes, rRes] = await Promise.all([
+                        fetch('/api/danfo/sessions'),
+                        fetch('/api/danfo/races'),
+                      ]);
+                      if (sRes.ok) {
+                        const sj = (await sRes.json()) as { sessions?: SpectatorSessionCard[] };
+                        setLiveSpectatorCards(sj.sessions ?? []);
+                      }
+                      if (rRes.ok) {
+                        const rj = (await rRes.json()) as { rooms?: MultiplayerRaceRoom[] };
+                        setLiveRaceRooms(rj.rooms ?? []);
+                      }
+                    } catch {
+                      // Non-fatal
+                    }
+                  })();
+                }}
+                className="w-full py-2.5 rounded bg-sky-900/80 hover:bg-sky-800 text-sky-100 font-semibold text-sm border border-sky-500/30 cursor-pointer"
+              >
+                Watch Live &amp; Races
               </button>
               <button
                 type="button"

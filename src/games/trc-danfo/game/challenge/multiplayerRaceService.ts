@@ -41,7 +41,7 @@ export interface MultiplayerRaceRoom {
   createdAtIso: string;
   startsAtIso: string | null;
   participants: RaceParticipant[];
-  persistenceMode: 'server_memory';
+  persistenceMode: 'supabase_postgres' | 'server_memory';
 }
 
 function makeRoomCode(seed: number): string {

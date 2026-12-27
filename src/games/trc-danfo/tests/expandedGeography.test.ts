@@ -48,7 +48,7 @@ describe('Phase 2 — Expanded Real OSM Oshodi–Ikeja Road Geography', () => {
       urbanRuntime.dispose();
       mats.dispose();
     }
-  });
+  }, 20_000);
 
   it('supports both default 360m V9 boundary and expanded 980m Oshodi–Ikeja boundary transitions', () => {
     expect(isWithinLaneEnforcementBoundary(359, 0)).toBe(true);

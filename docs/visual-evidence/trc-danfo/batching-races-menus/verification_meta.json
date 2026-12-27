@@ -1,0 +1,36 @@
+{
+  "timestamp": "2026-12-27T00:29:53.091Z",
+  "consoleErrorCount": 0,
+  "consoleErrors": [],
+  "batchAudit": {
+    "drawCalls": 223,
+    "triangles": 490127,
+    "baseMeshCount": 58,
+    "batchedFromMeshes": 539,
+    "batchedDrawCalls": 50,
+    "speedKmh": 3.3
+  },
+  "perfBatched": {
+    "frames": 22,
+    "avgFps": 8.5,
+    "p50Ms": 116.7,
+    "p95Ms": 150.1,
+    "usedJsHeapMb": 104
+  },
+  "twoAccountRace": {
+    "roomCode": "AH7TM5",
+    "persistenceMode": "supabase_postgres",
+    "nonHostStartStatus": 403,
+    "hostStartStatus": 500,
+    "participantCountAfterJoin": 2,
+    "disconnectedOk": true,
+    "reconnectedOk": true,
+    "midRaceGetStatus": "racing",
+    "finalRankings": [],
+    "cleanedUpTestRoom": true
+  },
+  "walletsUnchanged": {
+    "accountA": true,
+    "accountB": true
+  }
+}

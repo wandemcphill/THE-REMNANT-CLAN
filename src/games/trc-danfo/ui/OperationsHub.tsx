@@ -93,6 +93,8 @@ interface OperationsHubProps {
   onClearAdCampaign?: (billboardId: string) => void;
   onStartLocalDuel: () => void;
   onJoinSpectator: (sessionIndex: number) => void;
+  onOpenEventsPanel?: () => void;
+  onOpenSpectatorPanel?: () => void;
   onUpdateSettings: (patch: Partial<GameSettings>) => void;
   onSetWeather: (w: WeatherType) => void;
   onToggleScarcity: () => void;
@@ -146,6 +148,8 @@ export const OperationsHub: React.FC<OperationsHubProps> = ({
   onClearAdCampaign,
   onStartLocalDuel,
   onJoinSpectator,
+  onOpenEventsPanel,
+  onOpenSpectatorPanel,
   onUpdateSettings,
   onSetWeather,
   onToggleScarcity,
@@ -321,8 +325,8 @@ export const OperationsHub: React.FC<OperationsHubProps> = ({
 
   return (
     <div
-      className="absolute inset-0 z-30 flex items-center justify-center p-3 sm:p-6"
-      style={{ backgroundColor: 'rgba(8, 10, 14, 0.84)' }}
+      className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-6"
+      style={{ backgroundColor: 'rgba(8, 10, 14, 0.88)' }}
     >
       <div
         className="w-full max-w-5xl h-[86vh] rounded border border-white/15 flex flex-col overflow-hidden text-neutral-100"
@@ -1214,9 +1218,37 @@ export const OperationsHub: React.FC<OperationsHubProps> = ({
                   </div>
 
                   <div className="p-4 rounded bg-neutral-900 border border-white/10 space-y-2.5 text-xs">
-                    <h4 className="font-display text-lg font-bold uppercase text-white">
-                      Spectator Mode (Observe Live Lagos Traffic)
-                    </h4>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h4 className="font-display text-lg font-bold uppercase text-white">
+                        Spectator Mode (Observe Live Lagos Traffic)
+                      </h4>
+                      <div className="flex gap-1.5">
+                        {onOpenSpectatorPanel && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onOpenSpectatorPanel();
+                              onClose();
+                            }}
+                            className="px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white font-bold text-[11px] cursor-pointer"
+                          >
+                            Watch Live &amp; Races
+                          </button>
+                        )}
+                        {onOpenEventsPanel && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onOpenEventsPanel();
+                              onClose();
+                            }}
+                            className="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-500 text-neutral-950 font-bold text-[11px] cursor-pointer"
+                          >
+                            Roadside Events
+                          </button>
+                        )}
+                      </div>
+                    </div>
                     <div className="space-y-1.5">
                       {spectatorSessions.length === 0 && (
                         <p className="text-neutral-400">

@@ -10,6 +10,7 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { DistrictId } from '../../types';
 import type { MaterialLibrary, V5MaterialSet } from '../assets/proceduralMaterials';
 
@@ -59,7 +60,7 @@ export interface QualityStreamingConfig {
 }
 
 export const QUALITY_STREAMING_PRESETS: Record<'low' | 'medium' | 'high', QualityStreamingConfig> = {
-  low: { lod0RadiusM: 260, lod1RadiusM: 600, unloadRadiusM: 760, maxConcurrentLoads: 1 },
+  low: { lod0RadiusM: 220, lod1RadiusM: 480, unloadRadiusM: 640, maxConcurrentLoads: 1 },
   medium: { lod0RadiusM: 420, lod1RadiusM: 920, unloadRadiusM: 1150, maxConcurrentLoads: 2 },
   high: { lod0RadiusM: 760, lod1RadiusM: 1750, unloadRadiusM: 2100, maxConcurrentLoads: 3 },
 };
@@ -134,6 +135,8 @@ export interface OshodiTileStreamer {
     lod0Count: number;
     lod1Count: number;
     totalTriangles: number;
+    batchedFromMeshes: number;
+    batchedDrawCalls: number;
   };
   getNavData: () => V5NavData | null;
   dispose: () => void;
@@ -196,6 +199,105 @@ function ensureWorldBoxUVs(geo: THREE.BufferGeometry, uvScale: number): void {
     }
   }
   geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+}
+
+/**
+ * Merges static meshes sharing the same material into a single draw call.
+ * Preserves excluded meshes (e.g. toggleable road ribbons) untouched.
+ */
+export function batchStaticMeshesByMaterial(
+  root: THREE.Object3D,
+  options?: {
+    namePrefix?: string;
+    exclude?: (obj: THREE.Object3D) => boolean;
+    castShadow?: boolean;
+    receiveShadow?: boolean;
+  },
+): {
+  group: THREE.Group;
+  originalMeshCount: number;
+  batchedMeshCount: number;
+} {
+  root.updateMatrixWorld(true);
+  const buckets = new Map<string, { mat: THREE.Material; geos: THREE.BufferGeometry[] }>();
+  const kept: THREE.Mesh[] = [];
+  const toDispose: THREE.BufferGeometry[] = [];
+  let originalMeshCount = 0;
+
+  root.traverse((obj) => {
+    if (!(obj as THREE.Mesh).isMesh) return;
+    const mesh = obj as THREE.Mesh;
+    if (Array.isArray(mesh.material)) {
+      kept.push(mesh);
+      return;
+    }
+    if (options?.exclude?.(mesh)) {
+      kept.push(mesh);
+      return;
+    }
+    const rawGeo = mesh.geometry;
+    if (!rawGeo || !rawGeo.getAttribute('position')) return;
+    originalMeshCount += 1;
+
+    // Normalize attributes so mergeGeometries never fails on index or extra attribute mismatch
+    const g = rawGeo.index ? rawGeo.toNonIndexed() : rawGeo.clone();
+    g.applyMatrix4(mesh.matrixWorld);
+    if (!g.getAttribute('normal')) {
+      g.computeVertexNormals();
+    }
+    if (!g.getAttribute('uv')) {
+      ensureWorldBoxUVs(g, 0.08);
+    }
+    for (const attrName of Object.keys(g.attributes)) {
+      if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv') {
+        g.deleteAttribute(attrName);
+      }
+    }
+
+    const mat = mesh.material;
+    const key = mat.uuid;
+    let bucket = buckets.get(key);
+    if (!bucket) {
+      bucket = { mat, geos: [] };
+      buckets.set(key, bucket);
+    }
+    bucket.geos.push(g);
+    toDispose.push(rawGeo);
+  });
+
+  const out = new THREE.Group();
+  out.name = options?.namePrefix ?? 'BatchedGroup';
+  let batchedMeshCount = 0;
+
+  for (const [key, bucket] of buckets.entries()) {
+    const merged = bucket.geos.length === 1 ? bucket.geos[0] : mergeGeometries(bucket.geos, false);
+    if (bucket.geos.length > 1) {
+      for (const g of bucket.geos) g.dispose();
+    }
+    if (!merged) continue;
+    merged.computeBoundingBox();
+    merged.computeBoundingSphere();
+    const m = new THREE.Mesh(merged, bucket.mat);
+    m.name = `${out.name}_${key.slice(0, 8)}`;
+    m.castShadow = Boolean(options?.castShadow);
+    m.receiveShadow = Boolean(options?.receiveShadow);
+    m.frustumCulled = true;
+    out.add(m);
+    batchedMeshCount += 1;
+  }
+
+  for (const old of kept) {
+    // Preserve world transform when reparenting excluded toggleable meshes
+    old.updateMatrixWorld(true);
+    const cloned = old.clone();
+    cloned.matrix.copy(old.matrixWorld);
+    cloned.matrix.decompose(cloned.position, cloned.quaternion, cloned.scale);
+    cloned.visible = old.visible;
+    out.add(cloned);
+  }
+
+  for (const g of toDispose) g.dispose();
+  return { group: out, originalMeshCount, batchedMeshCount };
 }
 
 function resolveV5Material(
@@ -533,6 +635,8 @@ export function createOshodiTileStreamer(scene: THREE.Scene, mats?: MaterialLibr
 
   let baseLoaded = false;
   let baseMeshCount = 0;
+  let batchedFromMeshes = 0;
+  let batchedDrawCalls = 0;
   let v5Bbox: [number, number, number, number, number, number] | null = null;
   let baseObject: THREE.Object3D | null = null;
   let suppressBaseRoadRibbons = false;
@@ -603,6 +707,15 @@ export function createOshodiTileStreamer(scene: THREE.Scene, mats?: MaterialLibr
           baseObject = gltf.scene;
           baseObject.name = 'OshodiV5CoreBase';
           applyV5Materials(baseObject);
+          const batchedBase = batchStaticMeshesByMaterial(baseObject, {
+            namePrefix: 'OshodiBaseBatched',
+            exclude: (o) => isLegacyBaseRoadRibbon(o.name || ''),
+            castShadow: false,
+            receiveShadow: true,
+          });
+          baseObject = batchedBase.group;
+          batchedFromMeshes += batchedBase.originalMeshCount;
+          batchedDrawCalls += batchedBase.batchedMeshCount;
           applyBaseRoadRibbonSuppression();
           let meshes = 0;
           baseObject.traverse((o) => {
@@ -659,15 +772,16 @@ export function createOshodiTileStreamer(scene: THREE.Scene, mats?: MaterialLibr
         const grp = gltf.scene;
         grp.name = `Tile_${rec.entry.id}_${targetLod}`;
         applyV5Materials(grp);
-        grp.traverse((o) => {
-          if ((o as THREE.Mesh).isMesh) {
-            o.castShadow = targetLod === 'lod0' && currentQuality === 'high';
-            o.receiveShadow = currentQuality !== 'low';
-          }
+        const batchedTile = batchStaticMeshesByMaterial(grp, {
+          namePrefix: `Tile_${rec.entry.id}_${targetLod}`,
+          castShadow: targetLod === 'lod0' && currentQuality === 'high',
+          receiveShadow: currentQuality !== 'low',
         });
-        rec.group = grp;
+        batchedFromMeshes += batchedTile.originalMeshCount;
+        batchedDrawCalls += batchedTile.batchedMeshCount;
+        rec.group = batchedTile.group;
         rec.activeLod = targetLod;
-        rootGroup.add(grp);
+        rootGroup.add(batchedTile.group);
       },
       undefined,
       () => {
@@ -768,7 +882,17 @@ export function createOshodiTileStreamer(scene: THREE.Scene, mats?: MaterialLibr
         }
       }
     }
-    return { baseLoaded, baseMeshCount, v5Bbox, activeTiles, lod0Count, lod1Count, totalTriangles };
+    return {
+      baseLoaded,
+      baseMeshCount,
+      v5Bbox,
+      activeTiles,
+      lod0Count,
+      lod1Count,
+      totalTriangles,
+      batchedFromMeshes,
+      batchedDrawCalls,
+    };
   }
 
   function dispose(): void {

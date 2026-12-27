@@ -2812,6 +2812,8 @@ export class LagosEngineController {
             baseMeshCount: s.baseMeshCount,
             lod0Count: s.lod0Count,
             lod1Count: s.lod1Count,
+            batchedFromMeshes: s.batchedFromMeshes,
+            batchedDrawCalls: s.batchedDrawCalls,
             speedKmh: Number((Math.abs(this.physics.speedMps) * 3.6).toFixed(1)),
             vehicleClass: this.currentVehicleClass,
             drivingMode: this.drivingMode,
