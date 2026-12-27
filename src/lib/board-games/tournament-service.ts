@@ -207,7 +207,16 @@ export class BoardTournamentService {
     const hydratedEntries = [];
     for (const entry of entries) {
       const profile = await this.deps.store.profile(entry.userId);
-      const { entryId: _ledgerEntryId, ...publicEntry } = entry;
+      const publicEntry: Omit<BoardTournamentEntryRow, "entryId"> = {
+        id: entry.id,
+        tournamentId: entry.tournamentId,
+        userId: entry.userId,
+        seed: entry.seed,
+        rating: entry.rating,
+        status: entry.status,
+        joinedAt: entry.joinedAt,
+        finalPlace: entry.finalPlace,
+      };
       hydratedEntries.push({ ...publicEntry, displayName: profile.displayName, username: profile.username });
     }
     const hydratedMatches = [];
