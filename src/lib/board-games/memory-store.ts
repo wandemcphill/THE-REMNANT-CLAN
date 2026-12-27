@@ -528,10 +528,11 @@ export class MemoryBoardStore implements BoardStore {
     if (this.tournamentEntriesRows.some((entry) => entry.tournamentId === row.tournamentId && entry.userId === row.userId)) {
       return { ok: false, reason: "duplicate" };
     }
-    const count = this.tournamentEntriesRows.filter((entry) =>
-      entry.tournamentId === row.tournamentId && entry.status !== "withdrawn").length;
-    if (count >= tournament.maxEntrants) return { ok: false, reason: "full" };
-    this.tournamentEntriesRows.push(structuredClone(row));
+    const activeEntries = this.tournamentEntriesRows.filter((entry) =>
+      entry.tournamentId === row.tournamentId && entry.status !== "withdrawn");
+    if (activeEntries.length >= tournament.maxEntrants) return { ok: false, reason: "full" };
+    const nextSeed = Math.max(0, ...activeEntries.map((entry) => entry.seed)) + 1;
+    this.tournamentEntriesRows.push(structuredClone({ ...row, seed: nextSeed }));
     return { ok: true };
   }
 
