@@ -149,8 +149,8 @@ import {
   resolveActiveDecision,
   type DecisionQueueState,
 } from './game/encounters/decisionQueue';
-import { SpectatorPanel, type SpectatorSessionCard } from './ui/SpectatorPanel';
-import type { MultiplayerRaceRoom } from './game/challenge/multiplayerRaceService';
+import { SpectatorPanel, type SpectatorSessionCard, type WatchedRaceParticipant } from './ui/SpectatorPanel';
+import type { MultiplayerRaceRoom, RaceParticipant } from './game/challenge/multiplayerRaceService';
 import { InteractiveLagosMapModal } from './ui/InteractiveLagosMapModal';
 import { evaluateLagosCalendar } from './game/clock/lagosCalendar';
 import { buildSimulatedTrafficFeed } from './game/traffic/trafficProvider';
@@ -327,6 +327,17 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
   const [liveSpectatorCards, setLiveSpectatorCards] = useState<SpectatorSessionCard[]>([]);
   const [liveRaceRooms, setLiveRaceRooms] = useState<MultiplayerRaceRoom[]>([]);
   const [watchedSessionId, setWatchedSessionId] = useState<string | null>(null);
+  const [watchedRaceParticipant, setWatchedRaceParticipant] = useState<WatchedRaceParticipant | null>(null);
+  const watchedRaceParticipantRef = useRef<WatchedRaceParticipant | null>(null);
+  watchedRaceParticipantRef.current = watchedRaceParticipant;
+  const [spectatorLastPollIso, setSpectatorLastPollIso] = useState<string | null>(null);
+  const [activeRaceRoom, setActiveRaceRoom] = useState<MultiplayerRaceRoom | null>(null);
+  const [raceBusy, setRaceBusy] = useState<boolean>(false);
+  const [raceError, setRaceError] = useState<string | null>(null);
+  const activeRaceRoomRef = useRef<MultiplayerRaceRoom | null>(null);
+  const raceOdometerMRef = useRef<number>(0);
+  const raceLastPosRef = useRef<{ x: number; z: number } | null>(null);
+  const raceProgressInFlightRef = useRef<boolean>(false);
   const [boardingDeskOpen, setBoardingDeskOpen] = useState<boolean>(false);
   const [boardingDeskTab, setBoardingDeskTab] = useState<BoardingDeskTab>('boarding');
   const [serviceDeskOpen, setServiceDeskOpen] = useState<boolean>(false);
@@ -383,6 +394,7 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
   const lastVehicleSaveMsRef = useRef(0);
   const worldPoseRef = useRef({ x: 3.4, z: -174, heading: 0 });
   const latestTelemetryRef = useRef<HUDTelemetrySnapshot>(telemetry);
+  activeRaceRoomRef.current = activeRaceRoom;
 
   const activeVehicle = useMemo(
     () => ownedVehicles.find((v) => v.instanceId === activeVehicleInstanceId) || null,
@@ -419,6 +431,165 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
     window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => setToast(null), 4200);
   }, []);
+
+  const applyRaceRoute = useCallback(
+    (room: MultiplayerRaceRoom) => {
+      const route = computeRoutePlan({
+        fromNodeId: room.fromNodeId,
+        toNodeId: room.toNodeId,
+        vehicleClass: activeVehicleRef.current?.classId || 'yellow_danfo',
+        weather: room.weather || weatherRef.current,
+        rushHourMultiplier: 1.0,
+      });
+      if (route) {
+        setActiveRoute(route);
+      }
+    },
+    [],
+  );
+
+  const fetchOpenRaces = useCallback(async () => {
+    try {
+      const res = await fetch('/api/danfo/races');
+      if (!res.ok) return;
+      const json = (await res.json()) as { rooms?: MultiplayerRaceRoom[] };
+      setLiveRaceRooms(json.rooms ?? []);
+    } catch {
+      // Non-fatal offline
+    }
+  }, []);
+
+  const refreshActiveRaceRoom = useCallback(async (roomCode?: string) => {
+    const code = roomCode || activeRaceRoomRef.current?.roomCode;
+    if (!code) return;
+    try {
+      const res = await fetch(`/api/danfo/races?roomCode=${encodeURIComponent(code)}`);
+      if (!res.ok) return;
+      const json = (await res.json()) as { room?: MultiplayerRaceRoom };
+      if (json.room) {
+        setActiveRaceRoom(json.room);
+      }
+    } catch {
+      // Non-fatal transient network drop
+    }
+  }, []);
+
+  const runRaceAction = useCallback(
+    async (
+      payload: Record<string, unknown>,
+      opts?: { applyRoute?: boolean; resetOdometer?: boolean; clearOnSuccess?: boolean; successToast?: string },
+    ) => {
+      setRaceBusy(true);
+      setRaceError(null);
+      try {
+        const res = await fetch('/api/danfo/races', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const json = (await res.json().catch(() => ({}))) as { room?: MultiplayerRaceRoom; error?: string; deleted?: boolean };
+        if (!res.ok) {
+          setRaceError(json.error || `Race request failed (${res.status})`);
+          return;
+        }
+        if (opts?.clearOnSuccess) {
+          setActiveRaceRoom(null);
+          raceOdometerMRef.current = 0;
+          raceLastPosRef.current = null;
+          if (opts.successToast) showToast(opts.successToast);
+          void fetchOpenRaces();
+          return;
+        }
+        if (json.room) {
+          if (opts?.resetOdometer) {
+            raceOdometerMRef.current = 0;
+            raceLastPosRef.current = { x: worldPoseRef.current.x, z: worldPoseRef.current.z };
+          }
+          setActiveRaceRoom(json.room);
+          if (opts?.applyRoute) applyRaceRoute(json.room);
+          if (opts?.successToast) showToast(opts.successToast);
+        }
+      } catch (err) {
+        setRaceError(err instanceof Error ? err.message : 'Network error');
+      } finally {
+        setRaceBusy(false);
+      }
+    },
+    [applyRaceRoute, fetchOpenRaces, showToast],
+  );
+
+  // Fetch open lobbies whenever Map / Multiplayer dialog opens
+  useEffect(() => {
+    if (mapModalOpen) {
+      void fetchOpenRaces();
+    }
+  }, [mapModalOpen, fetchOpenRaces]);
+
+  // Poll active multiplayer race room every 2s & submit validated driving progress when racing
+  useEffect(() => {
+    if (!activeRaceRoom || activeRaceRoom.status === 'completed') return;
+    const roomId = activeRaceRoom.roomId;
+    const roomCode = activeRaceRoom.roomCode;
+    const totalDistM = activeRaceRoom.totalDistanceM;
+
+    const timer = window.setInterval(() => {
+      void (async () => {
+        const cur = activeRaceRoomRef.current;
+        if (!cur || cur.roomId !== roomId) return;
+
+        // Track real driven distance (scaled 3x so races progress briskly while staying below server 4.5x cap)
+        const pose = worldPoseRef.current;
+        const speedKmh = latestTelemetryRef.current.speedKmh || 0;
+        if (cur.status === 'racing') {
+          const startsMs = cur.startsAtIso ? Date.parse(cur.startsAtIso) : 0;
+          const myPart = cur.participants.find((p) => p.playerId === player.playerId);
+          if (Date.now() >= startsMs && myPart && myPart.connected && !myPart.finishedAtIso && phase === 'playing') {
+            if (raceLastPosRef.current) {
+              const stepM = Math.hypot(pose.x - raceLastPosRef.current.x, pose.z - raceLastPosRef.current.z);
+              if (stepM > 0.25 && stepM < 120) {
+                raceOdometerMRef.current += stepM * 3.0;
+              }
+            }
+            raceLastPosRef.current = { x: pose.x, z: pose.z };
+
+            if (!raceProgressInFlightRef.current) {
+              raceProgressInFlightRef.current = true;
+              try {
+                const distRem = Math.max(0, Math.round(totalDistM - raceOdometerMRef.current));
+                const pRes = await fetch('/api/danfo/races', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    action: 'progress',
+                    roomId,
+                    distanceRemainingM: distRem,
+                    speedKmh: Number(speedKmh.toFixed(1)),
+                    posX: Number(pose.x.toFixed(2)),
+                    posY: 0,
+                    posZ: Number(pose.z.toFixed(2)),
+                    heading: Number(pose.heading.toFixed(3)),
+                  }),
+                });
+                if (pRes.ok) {
+                  const pJson = (await pRes.json()) as { room?: MultiplayerRaceRoom };
+                  if (pJson.room) {
+                    setActiveRaceRoom(pJson.room);
+                    return;
+                  }
+                }
+              } catch {
+                // Transient error; next poll recovers cleanly
+              } finally {
+                raceProgressInFlightRef.current = false;
+              }
+            }
+          }
+        }
+        await refreshActiveRaceRoom(roomCode);
+      })();
+    }, 2000);
+    return () => window.clearInterval(timer);
+  }, [activeRaceRoom?.roomId, activeRaceRoom?.roomCode, activeRaceRoom?.status, activeRaceRoom?.totalDistanceM, phase, player.playerId, refreshActiveRaceRoom]);
 
   // Build snapshot payload for saving
   const buildCurrentSave = useCallback(
@@ -1453,11 +1624,76 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
     };
   }, [bridge, phase, activeVehicleClass, player.playerId, player.displayName, driver.name]);
 
+  // Live Spectator Panel polling (2.5s) for real race rooms & active drivers
+  useEffect(() => {
+    if (!spectatorPanelOpen) return;
+    let cancelled = false;
+    const pollSpectatorFeeds = async () => {
+      try {
+        const [sRes, rRes] = await Promise.all([
+          fetch('/api/danfo/sessions'),
+          fetch('/api/danfo/races'),
+        ]);
+        if (cancelled) return;
+        if (sRes.ok) {
+          const sj = (await sRes.json()) as { sessions?: SpectatorSessionCard[] };
+          setLiveSpectatorCards(sj.sessions ?? []);
+        }
+        if (rRes.ok) {
+          const rj = (await rRes.json()) as { rooms?: MultiplayerRaceRoom[] };
+          const rooms = rj.rooms ?? [];
+          setLiveRaceRooms(rooms);
+          setSpectatorLastPollIso(new Date().toISOString());
+
+          const curWatch = watchedRaceParticipantRef.current;
+          if (curWatch) {
+            const room = rooms.find((r) => r.roomId === curWatch.roomId);
+            const p = room?.participants.find((pt) => pt.playerId === curWatch.participant.playerId);
+            if (room && p) {
+              setWatchedRaceParticipant({
+                roomId: room.roomId,
+                roomCode: room.roomCode,
+                roomStatus: room.status,
+                participant: p,
+              });
+              if (Number.isFinite(p.posX) && Number.isFinite(p.posZ)) {
+                engineRef.current?.setRemoteSpectatorTarget({
+                  sessionId: `race_${room.roomId}_${p.playerId}`,
+                  driverName: p.driverName,
+                  vehicleClass: p.vehicleClass,
+                  x: Number(p.posX),
+                  y: Number(p.posY ?? 0),
+                  z: Number(p.posZ),
+                  heading: Number(p.heading ?? 0),
+                  speedKmh: p.speedKmh,
+                });
+              }
+            }
+          }
+        }
+      } catch {
+        // Non-fatal offline
+      }
+    };
+    void pollSpectatorFeeds();
+    const timer = window.setInterval(() => void pollSpectatorFeeds(), 2500);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [spectatorPanelOpen]);
+
   // Live Multiplayer Spectator Discovery, Realtime Sync, Reconnect & Cleanup
   useEffect(() => {
     if (phase !== 'spectating') {
-      engineRef.current?.setRemoteSpectatorTarget(null);
+      if (!watchedRaceParticipantRef.current) {
+        engineRef.current?.setRemoteSpectatorTarget(null);
+      }
       setLiveSpectatorTelemetry(null);
+      return;
+    }
+    if (watchedRaceParticipantRef.current) {
+      // Locked onto a real server-polled race participant — do not overwrite with lobby session discovery.
       return;
     }
 
@@ -2634,7 +2870,110 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
           }}
           gameTimeLabel={telemetry.worldTimeLabel}
           mappedNetwork={engineRef.current?.getLaneNetworkData() ?? null}
+          currentPlayerId={player.playerId}
+          isAuthenticated={Boolean(player.isAuthenticatedByTRC && !player.isDevelopmentIdentity)}
+          activeRaceRoom={activeRaceRoom}
+          availableRaceRooms={liveRaceRooms}
+          raceBusy={raceBusy}
+          raceError={raceError}
+          onCreateRaceRoom={(presetId, includeSimulatedAi) => {
+            const cal = evaluateLagosCalendar(economy.currentDay, worldTimeMinutes);
+            void runRaceAction(
+              {
+                action: 'create',
+                presetId,
+                driverName: driver.name,
+                vehicleClass: activeVehicle?.classId || 'yellow_danfo',
+                weather,
+                seasonLabel: cal.seasonLabel,
+                includeSimulatedAi,
+              },
+              { applyRoute: true, resetOdometer: true, successToast: 'Online race room created! Share the 6-char code.' },
+            );
+          }}
+          onJoinRaceRoom={(roomCode) => {
+            void runRaceAction(
+              {
+                action: 'join',
+                roomCode,
+                driverName: driver.name,
+                vehicleClass: activeVehicle?.classId || 'yellow_danfo',
+              },
+              { applyRoute: true, resetOdometer: true, successToast: `Joined room ${roomCode}!` },
+            );
+          }}
+          onStartRaceRoom={() => {
+            if (!activeRaceRoom) return;
+            void runRaceAction(
+              { action: 'start', roomId: activeRaceRoom.roomId },
+              { resetOdometer: true, successToast: 'Race starting! 3-second synced countdown.' },
+            );
+          }}
+          onReconnectRaceRoom={() => {
+            if (!activeRaceRoom) return;
+            void runRaceAction(
+              {
+                action: 'reconnect',
+                roomId: activeRaceRoom.roomId,
+                driverName: driver.name,
+                vehicleClass: activeVehicle?.classId || 'yellow_danfo',
+              },
+              { successToast: 'Reconnected to race room!' },
+            );
+          }}
+          onLeaveRaceRoom={() => {
+            if (!activeRaceRoom) return;
+            void runRaceAction(
+              { action: 'leave', roomId: activeRaceRoom.roomId },
+              { successToast: 'Disconnected from race room.' },
+            );
+          }}
+          onRefreshRaceRoom={() => {
+            void refreshActiveRaceRoom();
+          }}
+          onDeleteRaceRoom={() => {
+            if (!activeRaceRoom) return;
+            void runRaceAction(
+              { action: 'delete', roomId: activeRaceRoom.roomId },
+              { clearOnSuccess: true, successToast: 'Race room closed and removed.' },
+            );
+          }}
         />
+      )}
+
+      {/* 3a. COMPACT LIVE MULTIPLAYER RACE HUD (while driving) */}
+      {phase === 'playing' && activeRaceRoom && !mapModalOpen && !hubOpen && (
+        <div
+          data-testid="live-race-hud"
+          className="fixed top-20 right-4 z-30 w-64 rounded-lg border border-emerald-500/50 p-2.5 text-[11px] text-slate-100 shadow-xl space-y-1.5"
+          style={{ backgroundColor: 'rgba(9, 14, 22, 0.9)' }}
+        >
+          <div className="flex items-center justify-between gap-1 border-b border-slate-800 pb-1">
+            <span className="font-mono font-bold text-amber-300">ROOM {activeRaceRoom.roomCode}</span>
+            <span className="rounded bg-emerald-600/25 border border-emerald-500/40 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-200">
+              {activeRaceRoom.status}
+            </span>
+          </div>
+          {activeRaceRoom.participants.slice(0, 4).map((p) => (
+            <div key={p.playerId} className="flex items-center justify-between text-[10px]">
+              <span className="truncate">
+                <b className="text-amber-300">#{p.rank ?? '-'}</b> {p.driverName}{' '}
+                <span className={p.isSimulatedAi ? 'text-amber-400' : 'text-emerald-400'}>
+                  {p.isSimulatedAi ? '[AI]' : '[LIVE]'}
+                </span>
+                {!p.connected && <span className="text-red-400 ml-1">[OFF]</span>}
+              </span>
+              <span className="font-mono shrink-0 ml-1">{p.distanceRemainingM}m</span>
+            </div>
+          ))}
+          <button
+            type="button"
+            onClick={() => setMapModalOpen(true)}
+            className="w-full rounded border border-slate-700 bg-slate-800/80 py-1 text-[10px] font-bold uppercase text-sky-200 hover:bg-slate-700 cursor-pointer"
+          >
+            Open Race Controls
+          </button>
+        </div>
       )}
 
       {/* 3b. INTERACTIVE PASSENGER BOARDING & CONDUCTOR FARE COLLECTION HUD OVERLAY */}
@@ -3369,15 +3708,61 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
       {spectatorPanelOpen && (
         <SpectatorPanel
           activeSession={liveSpectatorCards.find((s) => s.sessionId === watchedSessionId) ?? null}
+          watchedRaceParticipant={watchedRaceParticipant}
           availableSessions={liveSpectatorCards}
           activeRaces={liveRaceRooms}
+          lastPollIso={spectatorLastPollIso}
           onWatchSession={(sid) => {
+            setWatchedRaceParticipant(null);
             setWatchedSessionId(sid);
-            showToast('Spectator camera locked (read-only).');
+            const card = liveSpectatorCards.find((s) => s.sessionId === sid);
+            if (card && Number.isFinite(card.posX) && Number.isFinite(card.posZ)) {
+              engineRef.current?.setRemoteSpectatorTarget({
+                sessionId: card.sessionId,
+                driverName: card.driverName,
+                vehicleClass: (card.vehicleClass as VehicleClassId) || 'yellow_danfo',
+                x: Number(card.posX),
+                y: Number(card.posY ?? 0),
+                z: Number(card.posZ),
+                heading: Number(card.heading ?? 0),
+                speedKmh: card.speedKmh,
+              });
+              setPhase('spectating');
+              showToast(`Spectating ${card.driverName} (read-only camera).`);
+            } else {
+              showToast('Viewing live driver telemetry (read-only).');
+            }
+          }}
+          onWatchRaceParticipant={(room, participant) => {
+            setWatchedSessionId(null);
+            setWatchedRaceParticipant({
+              roomId: room.roomId,
+              roomCode: room.roomCode,
+              roomStatus: room.status,
+              participant,
+            });
+            if (Number.isFinite(participant.posX) && Number.isFinite(participant.posZ)) {
+              engineRef.current?.setRemoteSpectatorTarget({
+                sessionId: `race_${room.roomId}_${participant.playerId}`,
+                driverName: participant.driverName,
+                vehicleClass: participant.vehicleClass,
+                x: Number(participant.posX),
+                y: Number(participant.posY ?? 0),
+                z: Number(participant.posZ),
+                heading: Number(participant.heading ?? 0),
+                speedKmh: participant.speedKmh,
+              });
+              setPhase('spectating');
+              showToast(`Locked onto ${participant.driverName} (read-only spectator camera).`);
+            } else {
+              showToast(`Watching ${participant.driverName} telemetry (awaiting 3D coords).`);
+            }
           }}
           onExitSpectator={() => {
             setSpectatorPanelOpen(false);
             setWatchedSessionId(null);
+            setWatchedRaceParticipant(null);
+            engineRef.current?.setRemoteSpectatorTarget(null);
             if (phase === 'spectating') setPhase('playing');
           }}
         />

@@ -1,13 +1,14 @@
 /**
  * TRC Danfo — Interactive Lagos Map & Route Planner Modal
  *
- * Fast SVG rendering over the real connected V9 road graph (zero extra WebGL context!).
+ * Fast SVG rendering over the real connected V9 & expanded OSM road graphs (zero extra WebGL context!).
  * Features:
  * - Destination search & origin/destination selection
  * - Fastest, Shortest, and Low-Traffic / Shortcut route comparison
  * - Toggleable overlays: Traffic, Potholes/Roadworks, Flooding/Closures
  * - Honest TRAFFIC SOURCE badge (SIMULATED / HISTORICAL / LIVE) with real vs game-clock timestamps
- * - Lagos Road Challenge race launcher with live player vs opponent ETAs
+ * - Real server-authoritative Multiplayer Road Challenge rooms (`/api/danfo/races`)
+ *   plus clearly labelled Solo vs SIMULATED AI quick-race launcher.
  */
 
 import React, { useMemo, useState } from 'react';
@@ -16,7 +17,9 @@ import {
   CloudRain,
   Flag,
   Navigation,
+  RefreshCw,
   Search,
+  Users,
   X,
   Zap,
 } from 'lucide-react';
@@ -32,6 +35,7 @@ import type {
   WeatherType,
 } from '../types';
 import type { RealLaneNetworkData } from '../game/roads/laneNetwork';
+import type { MultiplayerRaceRoom } from '../game/challenge/multiplayerRaceService';
 import { LAGOS_ROAD_CHALLENGE_PRESETS } from '../game/challenge/roadChallengeService';
 import {
   computeAlternativeRoutes,
@@ -61,6 +65,20 @@ interface InteractiveLagosMapModalProps {
   onStopChallenge: () => void;
   gameTimeLabel: string;
   mappedNetwork?: RealLaneNetworkData | null;
+  // Real server-authoritative multiplayer room props
+  currentPlayerId?: string;
+  isAuthenticated?: boolean;
+  activeRaceRoom?: MultiplayerRaceRoom | null;
+  availableRaceRooms?: MultiplayerRaceRoom[];
+  raceBusy?: boolean;
+  raceError?: string | null;
+  onCreateRaceRoom?: (presetId: string, includeSimulatedAi: boolean) => void;
+  onJoinRaceRoom?: (roomCode: string) => void;
+  onStartRaceRoom?: () => void;
+  onReconnectRaceRoom?: () => void;
+  onLeaveRaceRoom?: () => void;
+  onRefreshRaceRoom?: () => void;
+  onDeleteRaceRoom?: () => void;
 }
 
 const MAP_W = 460;
@@ -92,6 +110,19 @@ export const InteractiveLagosMapModal: React.FC<InteractiveLagosMapModalProps> =
   onStopChallenge,
   gameTimeLabel,
   mappedNetwork,
+  currentPlayerId,
+  isAuthenticated = false,
+  activeRaceRoom = null,
+  availableRaceRooms = [],
+  raceBusy = false,
+  raceError = null,
+  onCreateRaceRoom,
+  onJoinRaceRoom,
+  onStartRaceRoom,
+  onReconnectRaceRoom,
+  onLeaveRaceRoom,
+  onRefreshRaceRoom,
+  onDeleteRaceRoom,
 }) => {
   const [search, setSearch] = useState('');
   const [fromId, setFromId] = useState(nearestNodeId || 'ojota_park');
@@ -101,6 +132,9 @@ export const InteractiveLagosMapModal: React.FC<InteractiveLagosMapModalProps> =
   const [showFloods, setShowFloods] = useState(true);
   const [mapViewMode, setMapViewMode] = useState<'macro' | 'osm'>('macro');
   const [routePref, setRoutePref] = useState<RoutePreference>('fastest');
+  const [selectedPresetId, setSelectedPresetId] = useState(LAGOS_ROAD_CHALLENGE_PRESETS[0].id);
+  const [includeAiInRoom, setIncludeAiInRoom] = useState(false);
+  const [joinCodeInput, setJoinCodeInput] = useState('');
 
   const filteredNodes = useMemo(
     () =>
@@ -137,15 +171,21 @@ export const InteractiveLagosMapModal: React.FC<InteractiveLagosMapModalProps> =
         ? 'bg-sky-600/25 text-sky-300 border-sky-500/40'
         : 'bg-amber-600/25 text-amber-300 border-amber-500/40';
 
+  const isHost = Boolean(activeRaceRoom && currentPlayerId && activeRaceRoom.hostPlayerId === currentPlayerId);
+  const myParticipant = activeRaceRoom?.participants.find((p) => p.playerId === currentPlayerId);
+  const joinableRooms = availableRaceRooms.filter(
+    (r) => r.status === 'lobby' && r.roomId !== activeRaceRoom?.roomId,
+  );
+
   return (
     <div
       role="dialog"
       aria-label="Interactive Lagos Map"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      style={{ backgroundColor: 'rgba(6, 9, 15, 0.9)' }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto"
+      style={{ backgroundColor: 'rgba(6, 9, 15, 0.92)' }}
     >
       <div
-        className="w-full max-w-5xl rounded-xl border border-amber-500/40 text-slate-100 shadow-2xl overflow-hidden"
+        className="w-full max-w-5xl max-h-[92vh] overflow-y-auto rounded-xl border border-amber-500/40 text-slate-100 shadow-2xl"
         style={{ backgroundColor: '#10151f' }}
       >
         {/* Header */}
@@ -170,7 +210,7 @@ export const InteractiveLagosMapModal: React.FC<InteractiveLagosMapModalProps> =
               type="button"
               aria-label="Close Map"
               onClick={onClose}
-              className="rounded-lg border border-slate-700 bg-slate-800 p-1.5 text-slate-200 hover:bg-slate-700"
+              className="rounded-lg border border-slate-700 bg-slate-800 p-1.5 text-slate-200 hover:bg-slate-700 cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
@@ -184,7 +224,7 @@ export const InteractiveLagosMapModal: React.FC<InteractiveLagosMapModalProps> =
               <button
                 type="button"
                 onClick={() => setMapViewMode('macro')}
-                className={`rounded border px-2.5 py-1 font-semibold ${
+                className={`rounded border px-2.5 py-1 font-semibold cursor-pointer ${
                   mapViewMode === 'macro' ? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-200' : 'border-slate-700 bg-slate-900 text-slate-400'
                 }`}
               >
@@ -194,7 +234,7 @@ export const InteractiveLagosMapModal: React.FC<InteractiveLagosMapModalProps> =
                 <button
                   type="button"
                   onClick={() => setMapViewMode('osm')}
-                  className={`rounded border px-2.5 py-1 font-semibold ${
+                  className={`rounded border px-2.5 py-1 font-semibold cursor-pointer ${
                     mapViewMode === 'osm' ? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-200' : 'border-slate-700 bg-slate-900 text-slate-400'
                   }`}
                 >
@@ -204,7 +244,7 @@ export const InteractiveLagosMapModal: React.FC<InteractiveLagosMapModalProps> =
               <button
                 type="button"
                 onClick={() => setShowTraffic((v) => !v)}
-                className={`rounded border px-2.5 py-1 font-semibold ${
+                className={`rounded border px-2.5 py-1 font-semibold cursor-pointer ${
                   showTraffic ? 'border-amber-500/60 bg-amber-500/20 text-amber-200' : 'border-slate-700 bg-slate-900 text-slate-400'
                 }`}
               >
@@ -213,7 +253,7 @@ export const InteractiveLagosMapModal: React.FC<InteractiveLagosMapModalProps> =
               <button
                 type="button"
                 onClick={() => setShowDefects((v) => !v)}
-                className={`rounded border px-2.5 py-1 font-semibold ${
+                className={`rounded border px-2.5 py-1 font-semibold cursor-pointer ${
                   showDefects ? 'border-orange-500/60 bg-orange-500/20 text-orange-200' : 'border-slate-700 bg-slate-900 text-slate-400'
                 }`}
               >
@@ -222,7 +262,7 @@ export const InteractiveLagosMapModal: React.FC<InteractiveLagosMapModalProps> =
               <button
                 type="button"
                 onClick={() => setShowFloods((v) => !v)}
-                className={`rounded border px-2.5 py-1 font-semibold ${
+                className={`rounded border px-2.5 py-1 font-semibold cursor-pointer ${
                   showFloods ? 'border-sky-500/60 bg-sky-500/20 text-sky-200' : 'border-slate-700 bg-slate-900 text-slate-400'
                 }`}
               >
@@ -276,81 +316,76 @@ export const InteractiveLagosMapModal: React.FC<InteractiveLagosMapModalProps> =
                   })()}
                 </svg>
               ) : (
-              <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} className="h-[340px] w-full">
-                {/* Lagos Lagoon band */}
-                <rect x={0} y={248} width={MAP_W} height={74} fill="#10293d" opacity={0.85} />
-                <text x={MAP_W - 12} y={290} textAnchor="end" fontSize="10" fill="#5da0c9" fontWeight="700">
-                  LAGOS LAGOON
-                </text>
+                <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} className="h-[340px] w-full">
+                  <rect x={0} y={248} width={MAP_W} height={74} fill="#10293d" opacity={0.85} />
+                  <text x={MAP_W - 12} y={290} textAnchor="end" fontSize="10" fill="#5da0c9" fontWeight="700">
+                    LAGOS LAGOON
+                  </text>
 
-                {/* Road edges */}
-                {LAGOS_ROAD_EDGES.map((edge) => {
-                  const a = NODE_MAP[edge.from];
-                  const b = NODE_MAP[edge.to];
-                  if (!a || !b) return null;
-                  const [x1, y1] = toSvg(a.x, a.z);
-                  const [x2, y2] = toSvg(b.x, b.z);
-                  const isActive = activeRoute?.steps.some((s) => s.edgeId === edge.id);
-                  const cong = trafficSegments[edge.id]?.congestion ?? edge.baseTraffic;
-                  const flooded = roadDefects.some(
-                    (d) => d.edgeId === edge.id && (d.kind === 'flooded_road' || d.kind === 'temp_closure'),
-                  );
-                  let stroke = '#475569';
-                  if (showFloods && flooded) stroke = '#38bdf8';
-                  else if (isActive) stroke = '#f4b806';
-                  else if (showTraffic) stroke = cong >= 0.72 ? '#ef4444' : cong >= 0.5 ? '#f59e0b' : '#22c55e';
-                  return (
-                    <line
-                      key={edge.id}
-                      x1={x1}
-                      y1={y1}
-                      x2={x2}
-                      y2={y2}
-                      stroke={stroke}
-                      strokeWidth={isActive ? 5.5 : 3}
-                      strokeLinecap="round"
-                      opacity={isActive ? 1 : 0.78}
-                    />
-                  );
-                })}
-
-                {/* Pothole / roadwork markers */}
-                {showDefects &&
-                  roadDefects
-                    .filter((d) => d.kind === 'pothole' || d.kind === 'damaged_surface' || d.kind === 'roadworks')
-                    .map((d) => {
-                      const [dx, dy] = toSvg(d.x, d.z);
-                      return (
-                        <g key={d.id}>
-                          <circle cx={dx} cy={dy} r={6} fill={d.kind === 'roadworks' ? '#f97316' : '#f59e0b'} stroke="#0f172a" strokeWidth="1.5" />
-                        </g>
-                      );
-                    })}
-
-                {/* Road nodes */}
-                {LAGOS_ROAD_NODES.map((n) => {
-                  const [nx, ny] = toSvg(n.x, n.z);
-                  const isSel = n.id === toId;
-                  return (
-                    <g key={n.id} className="cursor-pointer" onClick={() => setToId(n.id)}>
-                      <circle
-                        cx={nx}
-                        cy={ny}
-                        r={isSel ? 7 : 5}
-                        fill={isSel ? '#f4b806' : n.id === fromId ? '#22c55e' : '#e2e8f0'}
-                        stroke="#0f172a"
-                        strokeWidth="2"
+                  {LAGOS_ROAD_EDGES.map((edge) => {
+                    const a = NODE_MAP[edge.from];
+                    const b = NODE_MAP[edge.to];
+                    if (!a || !b) return null;
+                    const [x1, y1] = toSvg(a.x, a.z);
+                    const [x2, y2] = toSvg(b.x, b.z);
+                    const isActive = activeRoute?.steps.some((s) => s.edgeId === edge.id);
+                    const cong = trafficSegments[edge.id]?.congestion ?? edge.baseTraffic;
+                    const flooded = roadDefects.some(
+                      (d) => d.edgeId === edge.id && (d.kind === 'flooded_road' || d.kind === 'temp_closure'),
+                    );
+                    let stroke = '#475569';
+                    if (showFloods && flooded) stroke = '#38bdf8';
+                    else if (isActive) stroke = '#f4b806';
+                    else if (showTraffic) stroke = cong >= 0.72 ? '#ef4444' : cong >= 0.5 ? '#f59e0b' : '#22c55e';
+                    return (
+                      <line
+                        key={edge.id}
+                        x1={x1}
+                        y1={y1}
+                        x2={x2}
+                        y2={y2}
+                        stroke={stroke}
+                        strokeWidth={isActive ? 5.5 : 3}
+                        strokeLinecap="round"
+                        opacity={isActive ? 1 : 0.78}
                       />
-                      <text x={nx + 8} y={ny + 3} fontSize="9.5" fill={isSel ? '#f4b806' : '#cbd5e1'} fontWeight="700">
-                        {n.name.split('(')[0].trim()}
-                      </text>
-                    </g>
-                  );
-                })}
+                    );
+                  })}
 
-                {/* Live player position marker */}
-                <circle cx={px} cy={pz} r={7} fill="#38bdf8" stroke="#ffffff" strokeWidth="2.5" />
-              </svg>
+                  {showDefects &&
+                    roadDefects
+                      .filter((d) => d.kind === 'pothole' || d.kind === 'damaged_surface' || d.kind === 'roadworks')
+                      .map((d) => {
+                        const [dx, dy] = toSvg(d.x, d.z);
+                        return (
+                          <g key={d.id}>
+                            <circle cx={dx} cy={dy} r={6} fill={d.kind === 'roadworks' ? '#f97316' : '#f59e0b'} stroke="#0f172a" strokeWidth="1.5" />
+                          </g>
+                        );
+                      })}
+
+                  {LAGOS_ROAD_NODES.map((n) => {
+                    const [nx, ny] = toSvg(n.x, n.z);
+                    const isSel = n.id === toId;
+                    return (
+                      <g key={n.id} className="cursor-pointer" onClick={() => setToId(n.id)}>
+                        <circle
+                          cx={nx}
+                          cy={ny}
+                          r={isSel ? 7 : 5}
+                          fill={isSel ? '#f4b806' : n.id === fromId ? '#22c55e' : '#e2e8f0'}
+                          stroke="#0f172a"
+                          strokeWidth="2"
+                        />
+                        <text x={nx + 8} y={ny + 3} fontSize="9.5" fill={isSel ? '#f4b806' : '#cbd5e1'} fontWeight="700">
+                          {n.name.split('(')[0].trim()}
+                        </text>
+                      </g>
+                    );
+                  })}
+
+                  <circle cx={px} cy={pz} r={7} fill="#38bdf8" stroke="#ffffff" strokeWidth="2.5" />
+                </svg>
               )}
             </div>
             <p className="text-[11px] text-slate-400">
@@ -359,7 +394,7 @@ export const InteractiveLagosMapModal: React.FC<InteractiveLagosMapModalProps> =
             </p>
           </div>
 
-          {/* Search, Routes & Lagos Road Challenge */}
+          {/* Search, Routes & Online Multiplayer Road Challenge */}
           <div className="lg:col-span-2 flex flex-col gap-3">
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
@@ -378,7 +413,7 @@ export const InteractiveLagosMapModal: React.FC<InteractiveLagosMapModalProps> =
                   key={pref}
                   type="button"
                   onClick={() => setRoutePref(pref)}
-                  className={`rounded border px-2 py-1 font-bold uppercase tracking-wide ${
+                  className={`rounded border px-2 py-1 font-bold uppercase tracking-wide cursor-pointer ${
                     routePref === pref
                       ? 'border-amber-400 bg-amber-500/25 text-amber-200'
                       : 'border-slate-700 bg-slate-900 text-slate-400'
@@ -415,7 +450,7 @@ export const InteractiveLagosMapModal: React.FC<InteractiveLagosMapModalProps> =
               </label>
             </div>
 
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-1.5">
               <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                 Route Options (Replan Safely Anytime)
               </div>
@@ -427,7 +462,7 @@ export const InteractiveLagosMapModal: React.FC<InteractiveLagosMapModalProps> =
                     onSelectRoute(route);
                     onClose();
                   }}
-                  className="flex flex-col gap-0.5 rounded-lg border border-slate-700 bg-slate-900/90 p-2.5 text-left transition hover:border-amber-400"
+                  className="flex flex-col gap-0.5 rounded-lg border border-slate-700 bg-slate-900/90 p-2 text-left transition hover:border-amber-400 cursor-pointer"
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-amber-300">{label}</span>
@@ -443,52 +478,231 @@ export const InteractiveLagosMapModal: React.FC<InteractiveLagosMapModalProps> =
               ))}
             </div>
 
-            {/* Lagos Road Challenge */}
+            {/* Online Server-Authoritative Multiplayer Road Challenge */}
+            <div className="rounded-lg border border-emerald-500/40 bg-slate-900/80 p-2.5 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-xs font-bold text-emerald-300">
+                  <Users className="h-3.5 w-3.5" /> Online Multiplayer Race
+                </span>
+                <span className="rounded border border-emerald-500/40 bg-emerald-600/20 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-200">
+                  LIVE SERVER
+                </span>
+              </div>
+
+              {raceError && (
+                <div className="rounded border border-red-500/40 bg-red-950/60 px-2 py-1 text-[10px] text-red-200">
+                  {raceError}
+                </div>
+              )}
+
+              {activeRaceRoom ? (
+                <div className="space-y-2 text-[11px]">
+                  <div className="flex items-center justify-between gap-2 rounded bg-slate-950/80 px-2 py-1.5">
+                    <div>
+                      <div className="font-bold text-white">{activeRaceRoom.title}</div>
+                      <div className="text-[10px] text-slate-400">
+                        Room: <span className="font-mono font-bold text-amber-300" data-testid="race-room-code">{activeRaceRoom.roomCode}</span> ·{' '}
+                        <span className="uppercase font-semibold text-sky-300" data-testid="race-room-status">{activeRaceRoom.status}</span> ·{' '}
+                        {activeRaceRoom.totalDistanceM}m
+                      </div>
+                    </div>
+                    {onRefreshRaceRoom && (
+                      <button
+                        type="button"
+                        onClick={onRefreshRaceRoom}
+                        disabled={raceBusy}
+                        aria-label="Refresh race room"
+                        className="rounded border border-slate-700 bg-slate-800 p-1 text-slate-200 hover:bg-slate-700 cursor-pointer"
+                      >
+                        <RefreshCw className="h-3 w-3" />
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="space-y-1 max-h-28 overflow-y-auto" data-testid="race-participants">
+                    {activeRaceRoom.participants.map((p) => (
+                      <div key={p.playerId} className="flex items-center justify-between rounded border border-slate-800 bg-slate-950/60 px-2 py-1 text-[10px]">
+                        <div className="min-w-0 truncate">
+                          <span className="font-bold text-amber-300 mr-1">#{p.rank ?? '-'}</span>
+                          <span className="text-white font-semibold">{p.driverName}</span>
+                          <span
+                            className={`ml-1 rounded px-1 py-0.2 text-[8px] font-bold uppercase ${
+                              p.isSimulatedAi
+                                ? 'bg-amber-600/30 text-amber-300'
+                                : 'bg-emerald-600/30 text-emerald-300'
+                            }`}
+                          >
+                            {p.isSimulatedAi ? 'SIMULATED AI' : 'LIVE PLAYER'}
+                          </span>
+                          {!p.connected && (
+                            <span className="ml-1 rounded bg-red-600/30 px-1 text-[8px] font-bold uppercase text-red-300">
+                              OFFLINE
+                            </span>
+                          )}
+                        </div>
+                        <span className="font-mono text-slate-300 shrink-0 ml-1">
+                          {p.distanceRemainingM}m · {Math.round(p.speedKmh)}km/h
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {isHost && activeRaceRoom.status === 'lobby' && onStartRaceRoom && (
+                      <button
+                        type="button"
+                        onClick={onStartRaceRoom}
+                        disabled={raceBusy}
+                        className="rounded bg-emerald-500 px-2.5 py-1 text-[10px] font-extrabold uppercase text-slate-950 hover:bg-emerald-400 cursor-pointer"
+                      >
+                        Start Race (Host)
+                      </button>
+                    )}
+                    {myParticipant && !myParticipant.connected && onReconnectRaceRoom && (
+                      <button
+                        type="button"
+                        onClick={onReconnectRaceRoom}
+                        disabled={raceBusy}
+                        className="rounded bg-sky-500 px-2.5 py-1 text-[10px] font-extrabold uppercase text-slate-950 hover:bg-sky-400 cursor-pointer"
+                      >
+                        Reconnect
+                      </button>
+                    )}
+                    {myParticipant && myParticipant.connected && activeRaceRoom.status !== 'completed' && onLeaveRaceRoom && (
+                      <button
+                        type="button"
+                        onClick={onLeaveRaceRoom}
+                        disabled={raceBusy}
+                        className="rounded border border-amber-500/40 bg-amber-950/60 px-2 py-1 text-[10px] font-bold uppercase text-amber-200 hover:bg-amber-900/60 cursor-pointer"
+                      >
+                        Disconnect
+                      </button>
+                    )}
+                    {isHost && activeRaceRoom.status !== 'racing' && onDeleteRaceRoom && (
+                      <button
+                        type="button"
+                        onClick={onDeleteRaceRoom}
+                        disabled={raceBusy}
+                        className="rounded border border-red-500/40 bg-red-950/60 px-2 py-1 text-[10px] font-bold uppercase text-red-200 hover:bg-red-900/60 cursor-pointer"
+                      >
+                        Close Room
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2 text-[11px]">
+                  {!isAuthenticated && (
+                    <p className="text-[10px] text-amber-300">
+                      Sign in with your TRC account to host or join live server-authoritative races.
+                    </p>
+                  )}
+                  <div className="flex flex-col gap-1.5">
+                    <select
+                      aria-label="Race Route Preset"
+                      value={selectedPresetId}
+                      onChange={(e) => setSelectedPresetId(e.target.value)}
+                      className="rounded border border-slate-700 bg-slate-950 px-2 py-1 text-[11px] text-white"
+                    >
+                      {LAGOS_ROAD_CHALLENGE_PRESETS.slice(0, 4).map((p) => (
+                        <option key={p.id} value={p.id}>{p.title}</option>
+                      ))}
+                    </select>
+                    <label className="flex items-center gap-1.5 text-[10px] text-slate-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={includeAiInRoom}
+                        onChange={(e) => setIncludeAiInRoom(e.target.checked)}
+                      />
+                      Include 1 SIMULATED AI pace car
+                    </label>
+                    {onCreateRaceRoom && (
+                      <button
+                        type="button"
+                        disabled={raceBusy || !isAuthenticated}
+                        onClick={() => onCreateRaceRoom(selectedPresetId, includeAiInRoom)}
+                        className="rounded bg-emerald-500 px-2.5 py-1.5 text-[11px] font-extrabold uppercase text-slate-950 hover:bg-emerald-400 disabled:opacity-40 cursor-pointer"
+                      >
+                        {raceBusy ? 'Working...' : 'Create Online Race Room'}
+                      </button>
+                    )}
+                  </div>
+
+                  {onJoinRaceRoom && (
+                    <div className="flex gap-1.5 pt-1 border-t border-slate-800">
+                      <input
+                        type="text"
+                        maxLength={6}
+                        value={joinCodeInput}
+                        onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+                        placeholder="ROOM CODE"
+                        aria-label="Join Race Room Code"
+                        className="flex-1 rounded border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-[11px] uppercase text-white placeholder-slate-500"
+                      />
+                      <button
+                        type="button"
+                        disabled={raceBusy || !isAuthenticated || joinCodeInput.length !== 6}
+                        onClick={() => onJoinRaceRoom(joinCodeInput)}
+                        className="rounded border border-sky-500/60 bg-sky-600/30 px-2.5 py-1 text-[10px] font-extrabold uppercase text-sky-200 hover:bg-sky-600/50 disabled:opacity-40 cursor-pointer"
+                      >
+                        Join
+                      </button>
+                    </div>
+                  )}
+
+                  {joinableRooms.length > 0 && onJoinRaceRoom && (
+                    <div className="pt-1 border-t border-slate-800 space-y-1">
+                      <div className="text-[9px] font-bold uppercase text-slate-400">Open Lobbies</div>
+                      {joinableRooms.slice(0, 2).map((r) => (
+                        <button
+                          key={r.roomId}
+                          type="button"
+                          onClick={() => onJoinRaceRoom(r.roomCode)}
+                          className="w-full flex items-center justify-between rounded border border-slate-700 bg-slate-950 px-2 py-1 text-[10px] hover:border-sky-400 cursor-pointer"
+                        >
+                          <span className="truncate">{r.title}</span>
+                          <span className="font-mono text-amber-300 ml-1">{r.roomCode}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Solo vs SIMULATED AI Challenge (Explicitly labelled) */}
             <div className="rounded-lg border border-slate-700 bg-slate-900/70 p-2.5">
               <div className="mb-1.5 flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-xs font-bold text-amber-400">
-                  <Flag className="h-3.5 w-3.5" /> Lagos Road Challenge
+                <span className="flex items-center gap-1.5 text-[11px] font-bold text-amber-400">
+                  <Flag className="h-3 w-3" /> Solo Quick Race
+                  <span className="rounded bg-amber-600/25 border border-amber-500/40 px-1 text-[8px] uppercase text-amber-300">
+                    SIMULATED AI
+                  </span>
                 </span>
                 {roadChallenge && (
                   <button
                     type="button"
                     onClick={onStopChallenge}
-                    className="text-[10px] font-semibold text-red-400 hover:underline"
+                    className="text-[10px] font-semibold text-red-400 hover:underline cursor-pointer"
                   >
-                    Exit Race
+                    Exit Solo
                   </button>
                 )}
               </div>
               {roadChallenge ? (
-                <div className="space-y-1 text-[11px]">
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-white">{roadChallenge.title}</span>
-                    <span
-                      className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
-                        roadChallenge.opponentKind === 'live_player'
-                          ? 'bg-emerald-600/30 text-emerald-300 border border-emerald-500/50'
-                          : 'bg-amber-600/30 text-amber-300 border border-amber-500/50'
-                      }`}
-                    >
-                      {roadChallenge.opponentKind === 'live_player' ? 'LIVE PLAYER' : 'SIMULATED AI'}
-                    </span>
-                  </div>
+                <div className="space-y-1 text-[10px]">
                   <div className="flex justify-between text-emerald-300">
                     <span>You</span>
-                    <span>
-                      {roadChallenge.playerEtaMinutes} min ETA · {(roadChallenge.playerDistanceRemainingM / 1000).toFixed(1)} km
-                    </span>
+                    <span>{roadChallenge.playerEtaMinutes}m · {(roadChallenge.playerDistanceRemainingM / 1000).toFixed(1)}km</span>
                   </div>
                   <div className="flex justify-between text-sky-300">
                     <span>{roadChallenge.opponentName}</span>
-                    <span>
-                      {roadChallenge.opponentEtaMinutes} min ETA · {(roadChallenge.opponentDistanceRemainingM / 1000).toFixed(1)} km
-                    </span>
+                    <span>{roadChallenge.opponentEtaMinutes}m · {(roadChallenge.opponentDistanceRemainingM / 1000).toFixed(1)}km</span>
                   </div>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-1">
-                  {LAGOS_ROAD_CHALLENGE_PRESETS.slice(0, 3).map((p) => (
+                  {LAGOS_ROAD_CHALLENGE_PRESETS.slice(0, 2).map((p) => (
                     <button
                       key={p.id}
                       type="button"
@@ -496,7 +710,7 @@ export const InteractiveLagosMapModal: React.FC<InteractiveLagosMapModalProps> =
                         onStartChallenge(p.id);
                         onClose();
                       }}
-                      className="flex items-center justify-between rounded border border-slate-700 bg-slate-800/80 px-2 py-1 text-left text-[11px] text-slate-200 hover:border-amber-400"
+                      className="flex items-center justify-between rounded border border-slate-700 bg-slate-800/80 px-2 py-1 text-left text-[10px] text-slate-200 hover:border-amber-400 cursor-pointer"
                     >
                       <span>{p.title}</span>
                       <Zap className="h-3 w-3 text-amber-400" />
