@@ -5,7 +5,7 @@ export const runtime = "nodejs";
 
 type Context = { params: Promise<{ tournamentId: string }> };
 
-function resultResponse(result: { ok: boolean; status?: number; code?: string; message?: string; [key: string]: unknown }) {
+function resultResponse(result: { ok: boolean; status?: number; code?: string; message?: string }) {
   return result.ok
     ? NextResponse.json(result)
     : NextResponse.json({ ok: false, code: result.code, error: result.message }, { status: result.status ?? 400 });
