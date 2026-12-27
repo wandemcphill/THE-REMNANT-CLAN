@@ -215,7 +215,7 @@ export function CheckersBoard3D({
     const boardSpan = 8.0;
     // Share board geometry across rebuilds. Previously a fresh square geometry
     // was allocated every time a player selected a piece, increasing GPU churn.
-    const sharedSquareGeo = new THREE.BoxGeometry((boardSpan / 8) * 0.99, 0.06, (boardSpan / 8) * 0.99);
+    const sharedSquareGeo = new THREE.BoxGeometry(0.99, 0.06, 0.99);
     const sharedCaptureRingGeo = new THREE.RingGeometry(0.28, 0.43, 24);
     const frameMesh = new THREE.Mesh(new THREE.BoxGeometry(boardSpan + 0.9, 0.32, boardSpan + 0.9), frameMat);
     frameMesh.position.y = -0.16;
@@ -314,6 +314,7 @@ export function CheckersBoard3D({
                 : lightSqMat;
 
           const sqMesh = new THREE.Mesh(sharedSquareGeo, mat);
+          sqMesh.scale.set(cellSize, 1, cellSize);
           sqMesh.position.set(x, 0.03, z);
           sqMesh.receiveShadow = true;
           sqMesh.userData = { row: r, col: c };
