@@ -285,7 +285,7 @@ export class BoardGameService {
   async createRoom(userId: string, input: CreateRoomInput): Promise<Step<{ room: RoomRow; roomView: RoomView; seatToken: string; matchId: string | null }>> {
     const game = input.game;
     const entryFee = Math.floor(input.entryFee ?? 0);
-    const visibility = input.visibility === "private" ? "private" : "public";
+    const visibility = input.visibility === "public" ? "public" : "private";
     if (entryFee < 0) return fail(400, "STAKE", "Entry fee cannot be negative.");
     if (entryFee > 0 && input.termsAccepted !== true) {
       return fail(400, "TERMS_REQUIRED", "Confirm the TRC buy-in, escrow and fixed 10% platform commission before creating this room.");
