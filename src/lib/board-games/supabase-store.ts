@@ -462,6 +462,20 @@ export class SupabaseBoardStore implements BoardStore {
     return data ? fromDb(data as Record<string, unknown>) : null;
   }
 
+  async cancelQueuedTicket(ticketId: string, userId: string): Promise<TicketRow | null> {
+    if (!isUuid(ticketId) || !isUuid(userId)) return null;
+    const { data, error } = await db()
+      .from("trc_board_queue_tickets")
+      .update({ status: "cancelled" })
+      .eq("id", ticketId)
+      .eq("user_id", userId)
+      .eq("status", "queued")
+      .select("*")
+      .maybeSingle();
+    if (error) throw new TrcFinanceError(error.message);
+    return data ? fromDb(data as Record<string, unknown>) : null;
+  }
+
   async queuedInBucket(bucketKey: string): Promise<TicketRow[]> {
     const { data } = await db().from("trc_board_queue_tickets").select("*").eq("bucket_key", bucketKey).eq("status", "queued").order("enqueued_at");
     return ((data ?? []) as Array<Record<string, unknown>>).map((row) => fromDb(row));
