@@ -154,14 +154,36 @@ export function MatchmakingModal({
 
   const handleCancelSearch = async () => {
     setBusy(true);
+    setError(null);
     try {
-      await fetch("/api/board-games/queue", {
+      const response = await fetch("/api/board-games/queue", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ action: "cancel" }),
       });
-      setTicket(null);
-      setElapsedSec(0);
+      const json = await response.json();
+      if (json.ok) {
+        setTicket(null);
+        setElapsedSec(0);
+        return;
+      }
+
+      // If matching won the race, take the player into the match instead of
+      // hiding the ticket or allowing a refund attempt against an active game.
+      if (json.code === "QUEUE_MATCHED" && ticket) {
+        const statusResponse = await fetch(
+          `/api/board-games/queue?ticketId=${encodeURIComponent(ticket.id)}`,
+          { cache: "no-store" },
+        );
+        const statusJson = await statusResponse.json();
+        if (statusJson.ok && statusJson.ticket?.status === "matched" && statusJson.ticket.matchId) {
+          onMatched(statusJson.ticket.game, statusJson.ticket.matchId);
+          return;
+        }
+      }
+      setError(json.error ?? "Could not cancel matchmaking.");
+    } catch {
+      setError("Network error while cancelling matchmaking. Your queue status has not been changed.");
     } finally {
       setBusy(false);
     }
