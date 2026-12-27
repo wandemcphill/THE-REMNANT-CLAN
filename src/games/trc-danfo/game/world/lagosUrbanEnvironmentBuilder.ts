@@ -236,27 +236,236 @@ function makeShopFasciaAtlas(): THREE.CanvasTexture | null {
   const ctx = c.getContext('2d');
   if (!ctx) return null;
   const bands = [
-    { bg: '#eab308', fg: '#111827', text: 'POS CASH · AIRTIME' },
-    { bg: '#15803d', fg: '#ffffff', text: 'PHARMACY · CHEMIST' },
-    { bg: '#1d4ed8', fg: '#ffffff', text: 'PHONES & ELECTRONICS' },
-    { bg: '#b91c1c', fg: '#ffffff', text: 'PROVISIONS · SUPERMARKET' },
+    { bg: '#eab308', stripe: '#111827', fg: '#111827', l1: 'POS CASH', l2: 'AIRTIME · TRANSFER' },
+    { bg: '#15803d', stripe: '#f8fafc', fg: '#ffffff', l1: 'PHARMACY', l2: 'CHEMIST · DRUGS' },
+    { bg: '#1d4ed8', stripe: '#facc15', fg: '#ffffff', l1: 'PHONES & TECH', l2: 'REPAIR · ACCESS.' },
+    { bg: '#b91c1c', stripe: '#f8fafc', fg: '#ffffff', l1: 'PROVISIONS', l2: 'SUPERMARKET · COLD' },
   ];
   bands.forEach((b, i) => {
     const x = i * 128;
     ctx.fillStyle = b.bg;
     ctx.fillRect(x, 0, 128, 128);
-    ctx.fillStyle = 'rgba(0,0,0,0.22)';
-    ctx.fillRect(x, 82, 128, 46);
+    // Striped lower awning fringe
+    for (let sx = 0; sx < 128; sx += 16) {
+      ctx.fillStyle = (sx / 16) % 2 === 0 ? b.stripe : b.bg;
+      ctx.fillRect(x + sx, 84, 16, 44);
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(x + 4, 4, 120, 76);
     ctx.fillStyle = b.fg;
     ctx.font = '800 13px Arial, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(b.text.split(' · ')[0], x + 64, 48);
-    ctx.font = '700 10px Arial, sans-serif';
-    ctx.fillText(b.text.split(' · ')[1] || 'LAGOS', x + 64, 68);
+    ctx.fillText(b.l1, x + 64, 38);
+    ctx.font = '700 9.5px Arial, sans-serif';
+    ctx.fillText(b.l2, x + 64, 60);
   });
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
+}
+
+/**
+ * Procedural Lagos plastered shopfront texture (roller shutter slats, security window
+ * grille, weathered plaster grain, concrete plinth dado & subtle stain streaks).
+ */
+function makeShopfrontWallTexture(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  if (!ctx) return null;
+  // Base warm cement plaster (multiplied cleanly by instanceColor tint)
+  ctx.fillStyle = '#e8e2d5';
+  ctx.fillRect(0, 0, 256, 256);
+  // Subtle plaster trowel mottling
+  for (let i = 0; i < 650; i++) {
+    const px = (i * 73) % 256;
+    const py = (i * 137) % 256;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(0,0,0,0.035)' : 'rgba(255,255,255,0.05)';
+    ctx.fillRect(px, py, 6, 4);
+  }
+  // Upper parapet cornice shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.fillRect(0, 0, 256, 26);
+  ctx.fillStyle = 'rgba(255,255,255,0.25)';
+  ctx.fillRect(0, 26, 256, 6);
+  // Lower concrete dado / splash band
+  ctx.fillStyle = '#5c5852';
+  ctx.fillRect(0, 206, 256, 50);
+  ctx.fillStyle = 'rgba(0,0,0,0.2)';
+  ctx.fillRect(0, 202, 256, 5);
+  // Rolling metal shutter door (left-center)
+  ctx.fillStyle = '#475569';
+  ctx.fillRect(24, 88, 108, 152);
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(24, 88, 108, 152);
+  for (let y = 96; y < 238; y += 8) {
+    ctx.fillStyle = y % 16 === 0 ? '#64748b' : '#334155';
+    ctx.fillRect(26, y, 104, 4);
+  }
+  // Shutter handle & padlock bar
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(62, 212, 32, 6);
+  // Display window with burglar-proof iron grille (right)
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(154, 96, 78, 72);
+  ctx.fillStyle = '#384b61';
+  ctx.fillRect(160, 102, 66, 60);
+  // Interior warm shop glow
+  ctx.fillStyle = 'rgba(254, 240, 138, 0.32)';
+  ctx.fillRect(164, 106, 58, 52);
+  // Security bars
+  ctx.fillStyle = '#0f172a';
+  for (let gx = 166; gx < 224; gx += 12) ctx.fillRect(gx, 98, 2, 68);
+  for (let gy = 114; gy < 164; gy += 16) ctx.fillRect(156, gy, 74, 2);
+  // Sill
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillRect(150, 168, 86, 8);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeStripedCanopyTexture(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 128;
+  const ctx = c.getContext('2d');
+  if (!ctx) return null;
+  for (let x = 0; x < 256; x += 32) {
+    ctx.fillStyle = (x / 32) % 2 === 0 ? '#f8fafc' : '#cbd5e1';
+    ctx.fillRect(x, 0, 32, 128);
+    ctx.fillStyle = 'rgba(0,0,0,0.08)';
+    ctx.fillRect(x + 15, 0, 2, 128);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeBlockWallTexture(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 128;
+  const ctx = c.getContext('2d');
+  if (!ctx) return null;
+  ctx.fillStyle = '#dfd6c8';
+  ctx.fillRect(0, 0, 256, 128);
+  ctx.strokeStyle = 'rgba(80,72,62,0.28)';
+  ctx.lineWidth = 2;
+  for (let y = 0; y < 128; y += 16) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(256, y);
+    ctx.stroke();
+    const off = (y / 16) % 2 === 0 ? 0 : 16;
+    for (let x = off; x < 256; x += 32) {
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x, y + 16);
+      ctx.stroke();
+    }
+  }
+  // Damp base weathering
+  ctx.fillStyle = 'rgba(55,60,50,0.22)';
+  ctx.fillRect(0, 102, 256, 26);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.repeat.set(3, 1);
+  return tex;
+}
+
+function makeCheckpointTexture(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  if (!ctx) return null;
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(0, 0, 256, 256);
+  // Blue/yellow LASTMA-inspired upper band & service window
+  ctx.fillStyle = '#facc15';
+  ctx.fillRect(0, 0, 256, 48);
+  ctx.fillStyle = '#0f172a';
+  ctx.font = '900 22px Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('TRAFFIC POST', 128, 32);
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(36, 72, 184, 72);
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(44, 80, 168, 56);
+  // Diagonal black/yellow hazard base band
+  ctx.fillStyle = '#facc15';
+  ctx.fillRect(0, 178, 256, 78);
+  ctx.fillStyle = '#111827';
+  for (let x = -40; x < 280; x += 48) {
+    ctx.beginPath();
+    ctx.moveTo(x, 256);
+    ctx.lineTo(x + 24, 256);
+    ctx.lineTo(x + 56, 178);
+    ctx.lineTo(x + 32, 178);
+    ctx.closePath();
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Lightweight non-indexed BufferGeometry merger for multi-part instanced props
+ * (zero extra draw calls, works cleanly in Node/Vitest without DOM).
+ */
+function mergeSimpleGeometries(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const nonIndexed = parts.map((g) => (g.index ? g.toNonIndexed() : g));
+  let totalVerts = 0;
+  let hasUv = true;
+  for (const g of nonIndexed) {
+    totalVerts += g.getAttribute('position').count;
+    if (!g.getAttribute('uv')) hasUv = false;
+  }
+  const positions = new Float32Array(totalVerts * 3);
+  const normals = new Float32Array(totalVerts * 3);
+  const uvs = hasUv ? new Float32Array(totalVerts * 2) : null;
+  let offset = 0;
+  for (const g of nonIndexed) {
+    const pos = g.getAttribute('position');
+    let norm = g.getAttribute('normal');
+    if (!norm) {
+      g.computeVertexNormals();
+      norm = g.getAttribute('normal');
+    }
+    const uv = g.getAttribute('uv');
+    for (let i = 0; i < pos.count; i++) {
+      const pi = (offset + i) * 3;
+      positions[pi] = pos.getX(i);
+      positions[pi + 1] = pos.getY(i);
+      positions[pi + 2] = pos.getZ(i);
+      normals[pi] = norm.getX(i);
+      normals[pi + 1] = norm.getY(i);
+      normals[pi + 2] = norm.getZ(i);
+      if (uvs && uv) {
+        const ui = (offset + i) * 2;
+        uvs[ui] = uv.getX(i);
+        uvs[ui + 1] = uv.getY(i);
+      }
+    }
+    offset += pos.count;
+    if (g !== parts[nonIndexed.indexOf(g)]) g.dispose();
+  }
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  if (uvs) merged.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  parts.forEach((p) => p.dispose());
+  return merged;
 }
 
 function fillInstanced(
@@ -363,8 +572,9 @@ export function buildLagosUrbanEnvironment(
   const treeTrunks: PlacementTransform[] = [];
   const treeCanopies: PlacementTransform[] = [];
 
-  const stallColors = [0x1d4ed8, 0xeab308, 0xc2410c, 0x15803d, 0x991b1b, 0x0e7490];
-  const kioskColors = [0xfacc15, 0x15803d, 0x1e40af, 0xb91c1c, 0xea580c, 0xf3f4f6, 0xd97706];
+  const stallColors = [0x1d4ed8, 0xd97706, 0xc2410c, 0x15803d, 0x991b1b, 0x0e7490];
+  // Authentic Lagos painted plaster hues (warm cream, ochre, muted sage, sky tint, sandstone, off-white)
+  const kioskColors = [0xede0c8, 0xe8d5b0, 0xcbd5c0, 0xdce4ec, 0xe5c9b0, 0xf2ede4, 0xd9cba8];
   const wallColors = [0xd4c7b4, 0xc7bba8, 0xb7afa4, 0xd8c3a5, 0xb8c0b4];
   const canopyColors = [0x2f6d31, 0x3b7a38, 0x285c2d, 0x45853b];
 
@@ -710,40 +920,106 @@ export function buildLagosUrbanEnvironment(
   const tlGreenMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 0.15, roughness: 0.2 });
 
   const fasciaTex = makeShopFasciaAtlas();
-  if (fasciaTex) disposables.push(fasciaTex);
-  const kioskGeo = new THREE.BoxGeometry(4.2, 3.2, 3.2);
-  const kioskMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    roughness: 0.78,
-    metalness: 0.08,
+  const shopWallTex = makeShopfrontWallTexture();
+  const stripedCanopyTex = makeStripedCanopyTexture();
+  const blockWallTex = makeBlockWallTexture();
+  const checkpointTex = makeCheckpointTexture();
+  [fasciaTex, shopWallTex, stripedCanopyTex, blockWallTex, checkpointTex].forEach((t) => {
+    if (t) disposables.push(t);
   });
-  const roofGeo = new THREE.BoxGeometry(4.7, 0.28, 3.7);
-  const roofMat = new THREE.MeshStandardMaterial({ color: 0x5c6470, roughness: 0.62, metalness: 0.42 });
-  const awningGeo = new THREE.BoxGeometry(4.2, 0.62, 0.85);
+
+  // Multi-part Lagos Shopfront (main plaster block + concrete verandah step + front side pilasters + upper cornice)
+  const kioskBody = new THREE.BoxGeometry(4.2, 3.2, 3.2);
+  const kioskStep = new THREE.BoxGeometry(4.35, 0.24, 0.72);
+  kioskStep.translate(0, -1.48, 1.85);
+  const kioskCornice = new THREE.BoxGeometry(4.42, 0.26, 3.44);
+  kioskCornice.translate(0, 1.56, 0.04);
+  const kioskPillarL = new THREE.BoxGeometry(0.24, 3.2, 0.26);
+  kioskPillarL.translate(-2.0, 0, 1.56);
+  const kioskPillarR = new THREE.BoxGeometry(0.24, 3.2, 0.26);
+  kioskPillarR.translate(2.0, 0, 1.56);
+  const kioskGeo = mergeSimpleGeometries([kioskBody, kioskStep, kioskCornice, kioskPillarL, kioskPillarR]);
+  const kioskMat = new THREE.MeshStandardMaterial({
+    ...(shopWallTex ? { map: shopWallTex } : {}),
+    color: 0xffffff,
+    roughness: 0.84,
+    metalness: 0.06,
+  });
+  const roofGeo = new THREE.BoxGeometry(4.7, 0.28, 3.85);
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.58, metalness: 0.45 });
+  // Sloped cantilevered shopfront awning & signboard fascia
+  const awningFace = new THREE.BoxGeometry(4.2, 0.68, 0.14);
+  awningFace.translate(0, 0.24, 0.18);
+  const awningSlope = new THREE.BoxGeometry(4.2, 0.12, 1.25);
+  awningSlope.rotateX(0.32);
+  awningSlope.translate(0, -0.18, 0.35);
+  const awningGeo = mergeSimpleGeometries([awningFace, awningSlope]);
   const awningMat = new THREE.MeshStandardMaterial({
     ...(fasciaTex ? { map: fasciaTex } : {}),
     color: 0xffffff,
-    roughness: 0.6,
+    roughness: 0.55,
     metalness: 0.08,
   });
 
-  const stallGeo = new THREE.BoxGeometry(2.6, 1.9, 2.0);
-  const stallMat = new THREE.MeshStandardMaterial({ color: 0x7c5334, roughness: 0.9, metalness: 0.02 });
-  const canopyGeo = new THREE.ConeGeometry(2.3, 0.85, 4);
-  canopyGeo.rotateY(Math.PI * 0.25);
-  const canopyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0.02 });
+  // Real 4-post timber Market Stall with open leg frame, counter plank & produce crates
+  const stallLegGeo = () => new THREE.BoxGeometry(0.14, 2.2, 0.14);
+  const legFL = stallLegGeo(); legFL.translate(-1.2, 0.15, 0.85);
+  const legFR = stallLegGeo(); legFR.translate(1.2, 0.15, 0.85);
+  const legBL = stallLegGeo(); legBL.translate(-1.2, 0.15, -0.85);
+  const legBR = stallLegGeo(); legBR.translate(1.2, 0.15, -0.85);
+  const counterTop = new THREE.BoxGeometry(2.65, 0.14, 1.65); counterTop.translate(0, -0.05, 0);
+  const counterApron = new THREE.BoxGeometry(2.5, 0.52, 0.12); counterApron.translate(0, -0.32, 0.72);
+  const crateA = new THREE.BoxGeometry(0.55, 0.34, 0.48); crateA.translate(-0.72, 0.19, 0.05);
+  const crateB = new THREE.BoxGeometry(0.58, 0.42, 0.52); crateB.translate(0.05, 0.23, -0.12);
+  const crateC = new THREE.BoxGeometry(0.52, 0.30, 0.44); crateC.translate(0.76, 0.17, 0.14);
+  const stallGeo = mergeSimpleGeometries([legFL, legFR, legBL, legBR, counterTop, counterApron, crateA, crateB, crateC]);
+  const stallMat = new THREE.MeshStandardMaterial({ color: 0x8b5e3c, roughness: 0.9, metalness: 0.02 });
+  const canopyGeo = new THREE.BoxGeometry(3.25, 0.12, 2.75);
+  canopyGeo.rotateX(0.16);
+  const canopyMat = new THREE.MeshStandardMaterial({
+    ...(stripedCanopyTex ? { map: stripedCanopyTex } : {}),
+    color: 0xffffff,
+    roughness: 0.78,
+    metalness: 0.04,
+  });
 
-  const wallGeo = new THREE.BoxGeometry(0.45, 2.1, 9.5);
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0.02 });
+  // Sandcrete block compound wall with concrete coping cap & gate pillars
+  const wallMain = new THREE.BoxGeometry(0.38, 2.0, 9.5);
+  const wallCap = new THREE.BoxGeometry(0.52, 0.16, 9.6); wallCap.translate(0, 1.04, 0);
+  const pierA = new THREE.BoxGeometry(0.68, 2.38, 0.68); pierA.translate(0, 0.14, -4.55);
+  const pierB = new THREE.BoxGeometry(0.68, 2.38, 0.68); pierB.translate(0, 0.14, 0);
+  const pierC = new THREE.BoxGeometry(0.68, 2.38, 0.68); pierC.translate(0, 0.14, 4.55);
+  const wallGeo = mergeSimpleGeometries([wallMain, wallCap, pierA, pierB, pierC]);
+  const wallMat = new THREE.MeshStandardMaterial({
+    ...(blockWallTex ? { map: blockWallTex } : {}),
+    color: 0xffffff,
+    roughness: 0.92,
+    metalness: 0.02,
+  });
 
-  const boothGeo = new THREE.BoxGeometry(2.4, 2.9, 2.4);
-  const boothMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.55, metalness: 0.12 });
+  // LASTMA / Police Traffic Post kiosk with roof overhang & painted hazard fascia
+  const boothCore = new THREE.BoxGeometry(2.3, 2.75, 2.3);
+  const boothRoof = new THREE.BoxGeometry(2.9, 0.24, 2.9); boothRoof.translate(0, 1.44, 0);
+  const boothPlinth = new THREE.BoxGeometry(2.6, 0.22, 2.6); boothPlinth.translate(0, -1.34, 0);
+  const boothGeo = mergeSimpleGeometries([boothCore, boothRoof, boothPlinth]);
+  const boothMat = new THREE.MeshStandardMaterial({
+    ...(checkpointTex ? { map: checkpointTex } : {}),
+    color: 0xffffff,
+    roughness: 0.55,
+    metalness: 0.12,
+  });
   const coneGeo = new THREE.ConeGeometry(0.24, 0.72, 6);
   const coneMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5, metalness: 0.05 });
 
-  const trunkGeo = new THREE.CylinderGeometry(0.18, 0.3, 6.5, 5);
+  const trunkGeo = new THREE.CylinderGeometry(0.14, 0.28, 6.5, 6);
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4f3a, roughness: 0.92, metalness: 0.0 });
-  const treeCanopyGeo = new THREE.OctahedronGeometry(2.6, 0);
+  // Multi-lobe organic tropical canopy (replaces single flat diamond octahedron!)
+  const lobeC = new THREE.DodecahedronGeometry(1.85, 0); lobeC.translate(0, 0.55, 0);
+  const lobeA = new THREE.DodecahedronGeometry(1.45, 0); lobeA.translate(-1.35, -0.05, 0.65);
+  const lobeB = new THREE.DodecahedronGeometry(1.5, 0); lobeB.translate(1.3, -0.1, -0.55);
+  const lobeD = new THREE.DodecahedronGeometry(1.3, 0); lobeD.translate(0.25, 0.1, 1.25);
+  const lobeE = new THREE.DodecahedronGeometry(1.35, 0); lobeE.translate(-0.5, 0.05, -1.25);
+  const treeCanopyGeo = mergeSimpleGeometries([lobeC, lobeA, lobeB, lobeD, lobeE]);
   const treeCanopyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, metalness: 0.0 });
 
   disposables.push(
