@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Award, CheckCircle2, Clock3, Crown, Eye, LockKeyhole, Plus, ShieldCheck, Swords, Trophy, Users } from "lucide-react";
 import { calculatePrizePool, WINNER_TAKES_ALL, type PrizeFormula } from "@/lib/board-games/finance";
@@ -37,6 +38,10 @@ const SPLITS: Array<{ value: PrizeFormula["presetId"]; label: string; formula: P
 
 function money(value: number): string {
   return `${Math.floor(value).toLocaleString()} TRC`;
+}
+
+function prizeLabel(formula: PrizeFormula): string {
+  return SPLITS.find((row) => row.value === formula.presetId)?.label ?? "Custom prize split";
 }
 
 function statusLabel(status: string): string {
@@ -124,7 +129,7 @@ export function CheckersTournamentsView({
     }
   }, [view]);
 
-  async function createTournament(event: React.FormEvent<HTMLFormElement>) {
+  async function createTournament(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!signedIn) {
       router.push(`/auth?mode=login&next=${encodeURIComponent(`${base}/tournaments`)}`);
@@ -215,7 +220,6 @@ export function CheckersTournamentsView({
     const tournament = view?.tournament;
     const registeredCount = view?.entrants.filter((entry) => entry.status !== "withdrawn").length ?? 0;
     const rounds = view ? [...new Set(view.matches.map((match) => match.roundNumber))].sort((a, b) => a - b) : [];
-    const viewerIsPlayer = Boolean(view?.entrants.some((entry) => entry.userId === viewerId && ["registered", "active", "eliminated", "champion"].includes(entry.status)));
     const viewerHasCode = Boolean(view?.accessCode);
 
     return (
@@ -276,7 +280,7 @@ export function CheckersTournamentsView({
                     <span className="text-slate-400">Fixed 10% platform commission · {money(preview?.houseCommissionAmount ?? Math.floor(tournament.entryFee * registeredCount * 0.1))}</span>
                     <strong className="text-emerald-300">Estimated net prizes · {money(preview?.netPrizePool ?? 0)}</strong>
                   </div>
-                  <p className="mt-1 text-[10px] text-slate-500">{selectedSplit.label} is shown at creation; this tournament's payout formula is locked.</p>
+                  <p className="mt-1 text-[10px] text-slate-500">{prizeLabel(tournament.prizeFormula)} was locked when registration opened.</p>
                 </div>
               ) : (
                 <p className="mt-4 text-xs text-slate-400">Free entry · No TRC is reserved or deducted.</p>
@@ -358,7 +362,7 @@ export function CheckersTournamentsView({
                     {view.entrants.filter((entry) => entry.status !== "withdrawn").map((entry) => (
                       <div key={entry.id} className="flex items-center justify-between gap-2 rounded-lg bg-[#0B0E14] px-3 py-2">
                         <div className="min-w-0"><p className="truncate text-xs font-semibold text-white">#{entry.seed} · {entry.displayName}</p><p className="text-[10px] text-slate-500">Rating {entry.rating}</p></div>
-                        <span className="shrink-0 text-[10px] text-slate-400">{statusLabel(entry.status)}</span>
+                        <span className="shrink-0 text-right text-[10px] text-slate-400">{entry.finalPlace ? `Place ${entry.finalPlace}` : statusLabel(entry.status)}</span>
                       </div>
                     ))}
                     {view.entrants.filter((entry) => entry.status !== "withdrawn").length === 0 ? <p className="text-xs text-slate-500">No entrants yet.</p> : null}
