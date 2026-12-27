@@ -74,6 +74,7 @@ create table if not exists public.trc_board_tournament_matches (
   board_room_id uuid references public.trc_board_rooms(id) on delete set null,
   board_match_id uuid unique references public.trc_board_matches(id) on delete set null,
   room_code text,
+  progression_advanced boolean not null default false,
   created_at timestamptz not null default now(),
   completed_at timestamptz,
   unique (tournament_id, match_key),
