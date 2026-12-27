@@ -238,7 +238,7 @@ export function BoardGamesClient({
                   }}
                   className="inline-flex items-center gap-2 rounded-full bg-[#D4A359] px-5 py-2.5 text-sm font-bold text-[#0C0F14] transition hover:bg-[#E2B56E]"
                 >
-                  <Swords className="h-4 w-4" /> Find Match
+                  <Swords className="h-4 w-4" /> {game === "checkers" ? "Quick Match" : "Find Match"}
                 </button>
                 <button
                   type="button"
