@@ -369,6 +369,11 @@ export function CreateRoomModal({
                   <Lock className="h-3.5 w-3.5" /> Private
                 </button>
               </div>
+              <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+                {visibility === "public"
+                  ? "Anyone can discover and join this room. Public rooms do not generate or use an access code."
+                  : "Private rooms are restricted. A unique access code is generated and is required unless someone is invited or approved."}
+              </p>
             </div>
 
             <div>
