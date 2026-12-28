@@ -23,8 +23,10 @@ def main():
     active = bpy.context.view_layer.objects.active
     if active is None or active.type != "MESH":
         fail("The saved workspace does not open with a target mesh active.")
-    if "boxer" not in active.name.lower() or "base" in active.name.lower():
-        fail("The active paint target is not the high-detail alternative boxer.")
+    # Blender's glTF importer may rename the mesh node (for example to
+    # "boxer" or "char1"), so identify the high-detail target by its vertex
+    # count, retained experimental groups and armature modifier below rather
+    # than assuming the original GLB node label survives import.
     if len(active.data.vertices) < 100000:
         fail(
             "The active paint target has only {} vertices; expected the high-detail alternative mesh.".format(
