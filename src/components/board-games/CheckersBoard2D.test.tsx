@@ -63,6 +63,32 @@ describe("CheckersBoard2D multiplayer interactions", () => {
     expect(onSquareClick).toHaveBeenLastCalledWith(move.to.row, move.to.col);
   });
 
+  it("expands for fullscreen while keeping Checkers squares interactive", () => {
+    const { board, boardSize, legalMoves, move } = setup();
+    const onSquareClick = vi.fn();
+    render(
+      <CheckersBoard2D
+        board={board}
+        boardSize={boardSize}
+        selectedCoord={null}
+        legalMoves={legalMoves}
+        lastMove={null}
+        fullScreen
+        canInteract
+        onSquareClick={onSquareClick}
+      />,
+    );
+
+    const frame = screen.getByTestId("checkers-2d-frame");
+    expect(frame.parentElement?.className).toContain("max-w-[min(900px,calc(100vw-24px),calc(100dvh-240px))]");
+    const origin = screen.getByRole("button", {
+      name: `Square ${String.fromCharCode(97 + move.from.col)}${boardSize - move.from.row}, dark piece`,
+    });
+    expect(origin).toBeEnabled();
+    fireEvent.click(origin);
+    expect(onSquareClick).toHaveBeenCalledWith(move.from.row, move.from.col);
+  });
+
   it("disables pieces and destinations while the opponent owns the turn", () => {
     const { board, boardSize, legalMoves, move, squareName } = setup();
     render(
