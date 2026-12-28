@@ -730,6 +730,12 @@ export class BoxingMatchEngine {
     this.moveInputX = 0;
     this.moveInputZ = 0;
     this.guardHeld = false;
+    // Clear every manual and assisted guard when focus/visibility is lost.
+    // Otherwise a held body-guard zone can remain active after all keys are up.
+    this.player.guardZones = [];
+    this.playerAutoGuardForStrike = null;
+    this.playerAutoGuardZone = null;
+    this.playerAutoGuardUntil = 0;
     this.bufferedAction = null;
   }
 
