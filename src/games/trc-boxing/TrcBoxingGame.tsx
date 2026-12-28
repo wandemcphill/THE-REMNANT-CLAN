@@ -293,19 +293,32 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
     });
     resizeObs.observe(container);
 
-    // Event-driven highlight snapshot capture (NEVER stalls every frame like old 280ms toDataURL!)
+    // Event-driven highlight snapshot capture. Canvas readback is asynchronous:
+    // synchronous toDataURL() can stall the combat RAF while the browser drains
+    // the WebGL command queue, especially on mobile and software renderers.
     let pendingHighlightSnap = false;
     let lastHighlightSnapSec = -10;
     const captureHighlightFrame = () => {
-      if (!renderer) return;
+      const canvas = renderer?.domElement;
+      if (!canvas) return;
       try {
-        const frameUrl = renderer.domElement.toDataURL("image/jpeg", 0.52);
-        replayFramesRef.current.push(frameUrl);
-        if (replayFramesRef.current.length > 24) {
-          replayFramesRef.current.shift();
-        }
+        canvas.toBlob((blob) => {
+          if (!blob || disposed) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            if (disposed || typeof reader.result !== "string") return;
+            replayFramesRef.current.push(reader.result);
+            if (replayFramesRef.current.length > 24) {
+              replayFramesRef.current.shift();
+            }
+          };
+          reader.onerror = () => {
+            // Highlight capture is best-effort and must never affect combat.
+          };
+          reader.readAsDataURL(blob);
+        }, "image/jpeg", 0.52);
       } catch {
-        // Ignore canvas readback restriction gracefully
+        // Ignore canvas readback restriction gracefully.
       }
     };
 
