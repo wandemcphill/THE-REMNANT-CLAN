@@ -539,7 +539,6 @@ def transfer_hand_weights(target_mesh, armature, side, weighted_source_names,
     target_hand_group.remove(target_indices)
     bucket_group_assignments(target_hand_group, hand_assignments)
     for name, group in target_groups.items():
-        group.remove(target_indices)
         bucket_group_assignments(group, finger_assignments[name])
 
     distance_samples.sort()
