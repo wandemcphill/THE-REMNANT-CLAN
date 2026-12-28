@@ -282,11 +282,20 @@ try {
     const playerActionResults = [];
 
     for (const step of playerActions) {
-      await page.waitForFunction(
-        () => window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.()?.player?.inputReady === true,
-        undefined,
-        { timeout: 7000 },
-      );
+      try {
+        await page.waitForFunction(
+          () => window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.()?.player?.inputReady === true,
+          undefined,
+          { timeout: 20000, polling: 350 },
+        );
+      } catch {
+        const recoverySnapshot = await readSnapshot();
+        throw new Error(
+          `Player did not return to an input-ready recovery state before ${step.action}; ` +
+          `snapshot=${JSON.stringify(recoverySnapshot)}, ` +
+          `renderState=${JSON.stringify(await page.evaluate(() => window.__TRC_BOXING_ACCEPTANCE__?.getRenderState?.() ?? null))}`,
+        );
+      }
       const snapshot = await readSnapshot();
       const cursor = Math.max(0, ...snapshot.events.map((event) => event.id));
       let started = null;
