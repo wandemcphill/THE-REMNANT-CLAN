@@ -689,13 +689,13 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
         KeyH: "power_punch",
         KeyQ: "slip_left",
         KeyE: "slip_right",
-        KeyC: "lean_back",
+        KeyV: "lean_back",
         ShiftLeft: "bob_weave",
         Digit1: "technique_0",
         Digit2: "technique_1",
         Digit3: "technique_2",
       };
-      if (e.code === "Space" || e.code === "KeyC" || map[e.code]) e.preventDefault();
+      if (e.code === "Space" || e.code === "KeyC" || e.code === "KeyV" || map[e.code]) e.preventDefault();
       if (map[e.code]) {
         eng.triggerPlayerAction(map[e.code]);
       }
