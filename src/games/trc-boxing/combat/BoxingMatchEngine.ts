@@ -1070,7 +1070,9 @@ export class BoxingMatchEngine {
         ? [...defender.guardZones, assistedGuardZone]
         : defender.guardZones,
       faceGuardHeld: defender.side === "player" && this.guardHeld && defender.guard > 12,
-      cpuGuardActive: defender.side !== "cpu" || this.simTime < defender.aiGuardUntil,
+      cpuGuardActive:
+        defender.side !== "cpu" ||
+        (this.simTime < defender.aiGuardUntil && defender.guard > 12),
       skillGuardZone: defender.skillGuardZone,
       skillGuardActive: this.simTime < defender.skillGuardUntil,
     });
@@ -1476,6 +1478,7 @@ export class BoxingMatchEngine {
           cpu.stamina,
           cpu.attrs.evasionSlip,
           sequence,
+          cpu.guard,
         );
         cpu.aiDefendedStrike = incoming;
         cpu.aiNextThinkAt = Math.max(cpu.aiNextThinkAt, this.simTime + 0.2);
