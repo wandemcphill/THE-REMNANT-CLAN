@@ -1,40 +1,31 @@
 # TRC Danfo — Known Limitations & External Dependencies
 
-**Updated:** 2026-12-27 (Release Hardening Closure)
+**Updated:** 2026-12-28 (Multiplayer Completion Reliability & Character LOD Closure)
 
-## 1. Performance on Low-End Integrated Graphics (Honest Status)
+## 1. Performance Target Status on Low-End Integrated Graphics (Honest Report)
 
-- **Target:** `30 FPS` minimum on supported baseline hardware, `45–60 FPS` on desktop GPUs.
-- **Measured Result on Test Hardware (`Intel(R) Core(TM) i3-7020U @ 2.30 GHz`, `2C/4T`, `Intel(R) HD Graphics 620`, `1 GB` shared VRAM, `7.9 GB RAM`):**
-  - Pre-batching (`a7af2e7`): `9.4–10.1 FPS` (`100–116.6 ms` p50, `783` draw calls, `944k` tris).
-  - Post-batching (`785fa81`): `8.5 FPS` (`116.7 ms` p50, `223` draw calls, `490k` tris).
-  - Post-closure (`eb42811` / `05882f3` with adaptive resolution scaling `0.72` + `SkinnedMesh` cull tightening + upgraded Phase 5 shopfronts/stalls/trees): **`10.3–11.5 avg FPS` (`83.4–99.5 ms` p50, `917×455`–`955×474` WebGL backing buffer, `111–116 MB` JS heap)**.
-- **Root Cause Identified:** Profiling via `window.__danfoInspect()` showed **`simMs: 1.8 ms`** and **`renderMsEma: 18.8 ms`**, while wall-clock **`frameMsEma` was `86.9 ms`** — proving the HD 620 is hardware-bound on **`915,605` triangles + `176` `SkinnedMesh`es** inside the `other` scene group (Mixamo/UAL character skeletons and geometry inside range). Lowering pixel ratio alone (`0.72`) raised FPS ~`+35%` (`8.5 → 11.5 FPS`) but **cannot reach 30 FPS** until character skeletal meshes are swapped to GPU-instanced static/LOD proxies beyond `~20 m` and V9 building LOD geometry is further decimated.
-- **Recommended Next Optimization:** Replace Mixamo/UAL multi-submesh `SkinnedMesh`es beyond `20 m` with a single-mesh low-poly instanced crowd LOD, and add an explicit `Ultra-Low` mobile preset disabling UAL skeletal actors completely.
+- **Target:** `30 FPS` minimum on supported baseline hardware; `45–60 FPS` on suitable desktop GPUs.
+- **Test Hardware Measured:** `Intel(R) Core(TM) i3-7020U @ 2.30 GHz` (`2C/4T`, 15W ULV), `Intel(R) HD Graphics 620` (`1 GB` shared VRAM), `7.9 GB RAM`. *(No discrete desktop GPU is attached to this local test machine, so desktop GPU 45–60 FPS could not be directly benchmarked here.)*
+- **What Improved Significantly:**
+  - Active `SkinnedMesh`es reduced **`176 → 0`** (-100%) on `Ultra-Low` and **`176 → 21`** (-88%) on `Low` / `Medium` / `High` via hysteresis distance-based Character LOD (`near_skinned` → `medium_rig` → 2-draw-call GPU `InstancedCrowdProxyPool`).
+  - Scene draw calls reduced **`372 → 186–192`** (-50%) on `Ultra-Low` and **`205–231`** on `Low–High`.
+  - Rendered triangles reduced **`915,605 → 573,909`** (-37%) on `Ultra-Low` (`631k–655k` on `Low–High`).
+- **What Remains Below Target (Honest Verdict):**
+  - Actual authenticated moving gameplay on this 2016 24-EU `Intel HD Graphics 620` still measures **`6.4–10.9 avg FPS` (`83.4–116.5 ms` p50)** across presets (`Ultra-Low: 6.4–9.5 FPS`, `Low: 9.6–10.2 FPS`, `Medium: 10.9 FPS`, `High: 10.7 FPS`), **short of the `30 FPS` target**.
+  - **Root Cause Proven by Profiling:** Even with **`0` `SkinnedMesh`es**, **`186` draw calls**, and **`866×429` canvas**, the remaining **`~574,000` static triangles** (V9 tile buildings + `482`-segment OSM road/urban geometry rendered with PBR `MeshStandardMaterial` + `ACESFilmicToneMapping`) saturate the HD 620 vertex/fragment pipeline at ~`85–100 ms/frame`.
+  - **Recommended Next Step for True 30 FPS on Low-End iGPU/Mobile:** Add a `MeshLambertMaterial` (non-PBR) shader path on `Ultra-Low`/`Low` + bake/decimate V9 tile building geometry (`574k → <150k` triangles) and disable `ACESFilmicToneMapping` on `Ultra-Low`.
 
-## 2. Historical Evidence Discrepancy Preserved Intentionally
+## 2. Historical Evidence Preserved Untouched
 
-- `docs/visual-evidence/trc-danfo/batching-races-menus/verification_meta.json` records **`hostStartStatus: 500`** and **empty `finalRankings`** from an earlier pre-fix run caused by cross-user RLS participant upsert. That file has **not** been rewritten.
-- Fresh post-hardening 3-account verification lives separately in `docs/visual-evidence/trc-danfo/release-hardening-closure/` (`hostStartStatus: 200`, `400/403/409/422` adversarial enforcement verified, `READ-ONLY SPECTATOR CAMERA` verified).
+- `docs/visual-evidence/trc-danfo/batching-races-menus/verification_meta.json` (`hostStartStatus: 500`, empty rankings) and `docs/visual-evidence/trc-danfo/release-hardening-closure/verification_meta.json` (Player B tick-7 `fetch failed` leaving `finalStatus: "racing"`) are both preserved untouched as honest historical checkpoints.
+- Full 3-account completion evidence lives separately in `docs/visual-evidence/trc-danfo/reliability-and-perf-closure/` (`AH7TEJ`: both humans finished, `persistedDbStatus: "completed"`, `#1 Danfo QA Rival`, `#2 Tunde QA`, `leftoverDbRowsCount: 0`).
 
-## 3. Multiplayer & Spectator Notes
+## 3. UI & Spectator Notes
 
-- **Authoritative Write Path:** Direct `authenticated` SQL `INSERT`/`UPDATE`/`DELETE` on `public.trc_danfo_races` and `public.trc_danfo_race_participants` are **completely revoked (`42501`)** by `20261402_trc_danfo_races_hardening.sql`. All mutations run server-side via `service_role` in `/api/danfo/races` after `supabase.auth.getUser()`.
-- **Visual vs Telemetry Spectator:** `SpectatorPanel.tsx` honestly switches between **`READ-ONLY SPECTATOR CAMERA`** (when live `posX/posZ/heading` coordinates are present and the 3D chase camera locks behind the remote racer) and **`LIVE TELEMETRY VIEWER`** (when coordinates are absent). Real remote video streaming is not used; it renders the watched player's server-polled 3D vehicle pose in the spectator's local WebGL scene.
-- **Polling Cadence & Minor HUD Overlap:** Race room and spectator updates poll every `2.0–2.5 s` (no WebSocket binary frame stream yet). On `1280×720` viewports embedded beneath the TRC top navbar, the compact `ROOM` live-race overlay currently clips slightly across the upper-right `Parts [U]` / `Auto Shop [G]` toolbar buttons — queued for a CSS layout nudge in the next polish pass.
-- **Transient Network Result in Final Run:** During `finish_closure_journey.mjs`, Player A finished cleanly (`#1`, `0m`, `finished: true`, 25 paced ticks). Player B hit a single transient `TypeError: fetch failed` on tick 7 to `eu-west-1` Supabase, so the raw recorded `finalStatus` is `"racing"` (not `"completed"`), and `DELETE` correctly returned **`409`** refusing mid-race removal. Earlier unit tests (`multiplayerRace.test.ts`, `raceSecurityAdversarial.test.ts`) and API run `AH7TXC` verified `completed` state transitions when both humans reach `0m`.
+- **Local 3D Pose Rendering vs Video Streaming:** `SpectatorPanel.tsx` renders watched drivers using local Three.js 3D pose interpolation synced every `1.5 s` via `/api/danfo/races` (explicitly labelled `Local 3D pose rendering (server-synced · not video stream)`). True WebRTC/video streaming is not used.
+- **Minor HUD Overlap on Embedded `1280×720`:** Moving the compact live-race `ROOM` card to `left-4 top-[235px]` cleared all upper-right toolbar buttons (`Parts [U]`, `Auto Shop [G]`), though inside the TRC site shell it currently sits over the top-left `OSHODI INTERCHANGE` header card (`top-[285px]` or docking it inside the HUD container would eliminate that overlap).
 
-## 4. External API Keys & Partnerships (Non-Blocking)
+## 4. External API Keys & Pre-Existing Dirty Working Tree
 
-| Integration | Status | Required Action | Current Behaviour |
-|---|---|---|---|
-| TomTom Traffic Flow API | `KEY_REQUIRED` | Set `TOMTOM_API_KEY` server-side | Honest `SIMULATED` diurnal Lagos traffic via `/api/danfo/conditions` |
-| OpenWeather Current Weather | `KEY_REQUIRED` | Set `OPENWEATHER_API_KEY` server-side | Honest `SIMULATED` seasonal Lagos weather |
-| Mapbox Vector/Matrix | `KEY_REQUIRED` | Set `NEXT_PUBLIC_MAPBOX_TOKEN` | Custom SVG + Three.js EPSG:32631 maps operate offline |
-| Waze for Cities | `PARTNERSHIP_REQUIRED` | Municipal data-sharing approval | Not connected |
-| Google Maps Platform | `RESTRICTED_TOS` | Excluded for ToS compliance | Not blended into custom 3D world |
-
-## 5. Geography & Pre-Existing Dirty Working Tree
-
-- Expanded real OSM road coverage remains **`±1,000 m` (`4.0 km²`, `482` segments, `67.38 km` measured EPSG:32631)**. Outer corridors remain on the calibrated macro schematic.
+- `TOMTOM_API_KEY`, `OPENWEATHER_API_KEY`, `NEXT_PUBLIC_MAPBOX_TOKEN`: not configured in `.env.local`; `/api/danfo/conditions` continues returning honestly labelled `SIMULATED` data. Waze for Cities requires a municipal partnership; Google Maps is excluded for ToS compliance.
 - Pre-existing unrelated dirty working-tree files (`oshodi_v5/`, `oshodi_v6/`, `DanfoGameClient.tsx`, `TRCPlatformBridge.ts`, `worldClock.ts`, `gameData.ts`, `autoPartsService.ts`, `maintenanceService.ts`, `productionBridge.ts`, `realtimeSync.ts`, `src/app/api/danfo/ads/`, `src/app/api/danfo/sessions/`, `20261393_trc_danfo_multiplayer_and_ads.sql`, and unrelated `trc-boxing` changes) remain strictly untouched and unstaged.

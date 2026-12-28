@@ -1,0 +1,203 @@
+{
+  "timestamp": "2026-12-28T04:47:14.958Z",
+  "consoleErrorCount": 1,
+  "consoleErrors": [
+    "[B] Failed to load resource: the server responded with a status of 409 (Conflict)"
+  ],
+  "rlsChecks": {
+    "directInsertRaceBlocked": "42501",
+    "directUpdateRaceBlocked": "42501",
+    "directDeleteRaceBlocked": "42501",
+    "directInsertPartBlocked": "42501",
+    "directUpdatePartBlocked": "42501",
+    "directDeletePartBlocked": "42501",
+    "directRpcExecuteBlocked": "42501",
+    "directSelectAllowed": true
+  },
+  "adversarialApiChecks": {
+    "invalidVehicleStatus": 400,
+    "nonHostStartStatus": 403,
+    "hostStartStatus": 200,
+    "teleportStatus": 200,
+    "offRoadStatus": 422,
+    "stationaryDistanceClaimStatus": 422,
+    "disconnectedProgressStatus": 409,
+    "spectatorMutateStatus": 403,
+    "validAnchorStatus": 200,
+    "idempotentReplayStatus": 200,
+    "idempotentReplayFlag": true,
+    "duplicateFinishStatus": 200,
+    "duplicateFinishIdempotent": true
+  },
+  "presetBenchmarks": {
+    "ultra_low": {
+      "preset": "ultra_low",
+      "frames": 24,
+      "avgFps": 6.4,
+      "p50Ms": 99.9,
+      "p95Ms": 449.6,
+      "drawCalls": 192,
+      "triangles": 573909,
+      "skinnedMeshCount": 0,
+      "characterLodStats": {
+        "activeSkinnedActors": 0,
+        "mediumRigActors": 0,
+        "instancedCrowdProxies": 0,
+        "culledActors": 28,
+        "worldNpcCrowdProxies": 0
+      },
+      "usedJsHeapMb": 118,
+      "adaptiveScale": 0.8,
+      "pixelRatio": 0.68,
+      "canvasSize": [
+        866,
+        429
+      ],
+      "simMs": 49.8,
+      "renderMsEma": 77.7,
+      "frameMsEma": 102.3,
+      "speedKmh": 20.9
+    },
+    "low": {
+      "preset": "low",
+      "frames": 32,
+      "avgFps": 9.6,
+      "p50Ms": 116.5,
+      "p95Ms": 166.7,
+      "drawCalls": 205,
+      "triangles": 631959,
+      "skinnedMeshCount": 21,
+      "characterLodStats": {
+        "activeSkinnedActors": 0,
+        "mediumRigActors": 0,
+        "instancedCrowdProxies": 0,
+        "culledActors": 28,
+        "worldNpcCrowdProxies": 0
+      },
+      "usedJsHeapMb": 108,
+      "adaptiveScale": 0.7,
+      "pixelRatio": 0.7,
+      "canvasSize": [
+        891,
+        442
+      ],
+      "simMs": 4.5,
+      "renderMsEma": 22.3,
+      "frameMsEma": 93,
+      "speedKmh": 25.3
+    },
+    "medium": {
+      "preset": "medium",
+      "frames": 35,
+      "avgFps": 10.9,
+      "p50Ms": 83.4,
+      "p95Ms": 117.2,
+      "drawCalls": 228,
+      "triangles": 635011,
+      "skinnedMeshCount": 21,
+      "characterLodStats": {
+        "activeSkinnedActors": 0,
+        "mediumRigActors": 0,
+        "instancedCrowdProxies": 0,
+        "culledActors": 28,
+        "worldNpcCrowdProxies": 1
+      },
+      "usedJsHeapMb": 115,
+      "adaptiveScale": 0.72,
+      "pixelRatio": 0.72,
+      "canvasSize": [
+        917,
+        455
+      ],
+      "simMs": 2,
+      "renderMsEma": 15.5,
+      "frameMsEma": 88.5,
+      "speedKmh": 32.5
+    },
+    "high": {
+      "preset": "high",
+      "frames": 35,
+      "avgFps": 10.7,
+      "p50Ms": 83.9,
+      "p95Ms": 184.1,
+      "drawCalls": 224,
+      "triangles": 654725,
+      "skinnedMeshCount": 21,
+      "characterLodStats": {
+        "activeSkinnedActors": 0,
+        "mediumRigActors": 0,
+        "instancedCrowdProxies": 4,
+        "culledActors": 24,
+        "worldNpcCrowdProxies": 1
+      },
+      "usedJsHeapMb": 112,
+      "adaptiveScale": 0.85,
+      "pixelRatio": 0.85,
+      "canvasSize": [
+        1082,
+        537
+      ],
+      "simMs": 3.1,
+      "renderMsEma": 23.8,
+      "frameMsEma": 95.3,
+      "speedKmh": 27.3
+    }
+  },
+  "spectatorFreshness": {
+    "badgeA": "LIVE (4s)",
+    "badgeB": "LAGGING (6s)",
+    "coordsBefore": "Tracking 3D world coords (-148.0, 84.1)",
+    "coordsAfter": "Tracking 3D world coords (-148.0, 84.1)",
+    "coordsChanged": false,
+    "showsLocal3dPoseLabel": true,
+    "controlsLocked": true
+  },
+  "completedRaceJourney": {
+    "roomCode": "AH7TEJ",
+    "roomId": "race_45943_436",
+    "totalDistM": 5800,
+    "finB": {
+      "player": "B",
+      "finished": true,
+      "tries": 32,
+      "rank": 1,
+      "finishedAtIso": "2026-12-28T04:44:34.321685+00:00",
+      "roomStatusAfter": "racing"
+    },
+    "finA": {
+      "player": "A",
+      "finished": true,
+      "tries": 29,
+      "rank": 2,
+      "finishedAtIso": "2026-12-28T04:47:00.253551+00:00",
+      "roomStatusAfter": "completed"
+    },
+    "persistedDbStatus": "completed",
+    "persistedDbRankings": [
+      {
+        "rank": 1,
+        "driverName": "Danfo QA Rival",
+        "distanceRemainingM": 0,
+        "finishedAt": "2026-12-28T04:44:34.321685+00:00",
+        "lastProgressSeq": 91,
+        "isSimulatedAi": false
+      },
+      {
+        "rank": 2,
+        "driverName": "Tunde QA",
+        "distanceRemainingM": 0,
+        "finishedAt": "2026-12-28T04:47:00.253551+00:00",
+        "lastProgressSeq": 40,
+        "isSimulatedAi": false
+      }
+    ],
+    "deleteStatus": 200,
+    "getAfterDeleteStatus": 404,
+    "leftoverDbRowsCount": 0
+  },
+  "walletsUnchanged": {
+    "a": true,
+    "b": true,
+    "c": true
+  }
+}

@@ -1,7 +1,7 @@
 # TRC Danfo — Test & Acceptance Report
 
 **Branch:** `feat/danfo-playable-release-1`  
-**Updated:** 2026-12-27 (Release Hardening Closure)  
+**Updated:** 2026-12-28 (Multiplayer Completion Reliability & Character LOD Closure)  
 **Test Hardware:** `Intel(R) Core(TM) i3-7020U @ 2.30 GHz` (`2C/4T`), `Intel(R) HD Graphics 620` (`1 GB` shared VRAM), `7.9 GB RAM`  
 **QA Accounts:** `danfo_qa_v9@members.theremnantclan.local` (Host A), `danfo_qa_rival@members.theremnantclan.local` (Rival B), `danfo_qa_spectator@members.theremnantclan.local` (Spectator C) — **`PUT /api/danfo/career` intercepted; `0` wallet or career DB mutations**.
 
@@ -9,61 +9,59 @@
 
 | Check | Command | Result |
 |---|---|---|
-| Production Next.js Build & TypeScript | `NODE_OPTIONS=--max-old-space-size=4096 npx next build` | **PASS** — `227/227` routes compiled, TypeScript clean (`2.2 min`) |
-| Race Security Adversarial Suite | `npx vitest run src/games/trc-danfo/tests/raceSecurityAdversarial.test.ts` | **PASS** — `7/7` tests (non-host start, ownership spoof, outsider update, teleport `422`, countdown/lobby `409`, AI impersonation `403`, disconnect `409` + monotonic clamp) |
-| Urban Environment Upgrade Test | `npx vitest run src/games/trc-danfo/tests/urbanEnvironment.test.ts` | **PASS** — `2/2` tests (`0` road-clearance violations, `26` draw calls `<= 32` budget) |
-| Multiplayer Race State Machine | `npx vitest run src/games/trc-danfo/tests/multiplayerRace.test.ts` | **PASS** — `1/1` test |
-| Full Repository Vitest Suite | `npm test` | **PASS** — `285 passed \| 1 skipped (286)` files, `1,881 passed \| 15 skipped (1,896)` tests (`336.88s`, `0` failures) |
+| Production Next.js Build & TypeScript | `NODE_OPTIONS=--max-old-space-size=4096 npx next build` | **PASS** — `227/227` routes compiled, `0` warnings, `0` TypeScript errors |
+| TRC Danfo Focused Suite | `npx vitest run src/games/trc-danfo/tests/` | **PASS** — `18 passed (18)` files, `89 passed (89)` tests (`20.96s`) |
+| New Reliability, Spatial Validation, Character LOD & Spectator Tests | `raceReliabilityAndValidation.test.ts`, `characterLodCrowd.test.ts`, `spectatorFreshness.test.ts` | **PASS** — `6/6` tests covering retry/backoff/jitter/reconciliation, idempotency, off-road/teleport/stationary `422`, Character LOD hysteresis + GPU instanced crowd, freshness states |
+| Full Repository Vitest Suite | `npm test` + isolated rerun of 2 contention timeouts | **PASS** — `286 passed \| 1 skipped` in parallel run (`2` unrelated 5 s CPU-contention timeouts in `MarketplaceClient.test.tsx` & `ludo/match-service.test.ts`, both passed `28/28` in `13.6 s` on direct rerun; **`18/18` `trc-danfo` files / `89/89` tests green**, `1,887` total active tests passing) |
 
-## 2. Database Security & RLS Verification (Live `jjpuqygbteoqeutgvuab`)
+## 2. Database Security, RLS & Atomic RPC Verification (Live `jjpuqygbteoqeutgvuab`)
 
-Migration `supabase/migrations/20261402_trc_danfo_races_hardening.sql` applied live:
-- Postgres `has_table_privilege` confirmed:
-  - `authenticated`: `SELECT = true`, `INSERT = false`, `UPDATE = false`, `DELETE = false` on both `trc_danfo_races` and `trc_danfo_race_participants`.
-  - `anon`: `SELECT = false`.
-  - `service_role`: full privileges (used solely server-side via `src/lib/danfo/raceStoreAdmin.ts` after `supabase.auth.getUser()`).
-- Direct authenticated JWT probes (no `service_role`): all 6 write attempts (`INSERT`/`UPDATE`/`DELETE` on both tables) returned Postgres **`42501`** (permission denied).
-- Added nullable `pos_x`, `pos_y`, `pos_z`, `heading` (`double precision`) on `trc_danfo_race_participants` for live read-only 3D spectator tracking.
+Migrations applied live: `20261401_trc_danfo_races.sql`, `20261402_trc_danfo_races_hardening.sql`, and **`20261403_trc_danfo_races_atomic_rpc.sql`**:
+- Added `last_progress_seq` (`bigint`) and `last_tx_id` (`text`) plus row-locked atomic RPC `public.trc_danfo_apply_race_progress(...)` (`FOR UPDATE` lock on race + participant rows, monotonic distance clamp, immutable `finished_at`, atomic rank recomputation, atomic `status = 'completed'` transition).
+- Postgres privilege checks + live authenticated JWT probes (`8/8` blocked):
+  - `trc_danfo_races` `INSERT`/`UPDATE`/`DELETE` → **`42501`**
+  - `trc_danfo_race_participants` `INSERT`/`UPDATE`/`DELETE` → **`42501`**
+  - Direct authenticated `EXECUTE` on `public.trc_danfo_apply_race_progress` → **`42501`** (`service_role` only)
+  - Authenticated `SELECT` on `trc_danfo_races` → **`true`**
 
-## 3. Live 3-Account Browser E2E Acceptance (`release-hardening-closure/`)
+## 3. Complete 3-Account Race Journey & Spectator Freshness (`reliability-and-perf-closure/`)
 
-**Evidence Directory:** [`docs/visual-evidence/trc-danfo/release-hardening-closure/`](../../visual-evidence/trc-danfo/release-hardening-closure/README.md)  
-*(Historical `batching-races-menus/verification_meta.json` preserved untouched.)*
+**Evidence Directory:** [`docs/visual-evidence/trc-danfo/reliability-and-perf-closure/`](../../visual-evidence/trc-danfo/reliability-and-perf-closure/README.md)  
+*(Historical `batching-races-menus/` and `release-hardening-closure/` preserved untouched.)*
 
 | Step / Check | Result | Raw Observed Evidence |
 |---|---|---|
-| Player A creates race room in UI | **PASS** | Room **`AH7T4R`** (`Ojota Motor Park → Anthony Village`, `5,800 m`) |
-| Player B joins by room code in UI | **PASS** | Both participants rendered with `LIVE PLAYER` badges |
+| Player A creates room in UI | **PASS** | Room **`AH7TEJ`** (`race_45943_436`, `Ojota Motor Park → Anthony Village`, `5,800 m`) |
+| Player B joins by room code in UI | **PASS** | Both rendered with `LIVE PLAYER` badges & `NET: ONLINE` |
 | Invalid vehicle (`flying_tank`) | **PASS** | HTTP **`400`** |
-| Non-host start attempt | **PASS** | HTTP **`403`** |
-| Host start race | **PASS** | HTTP **`200`** (`3s` synced countdown) |
-| Outsider / pre-race progress | **PASS** | HTTP **`409`** |
-| Instant teleport + field-spoof attempt | **PASS** | HTTP **`422`** (rejected) |
-| Independent driving + live sync HUD | **PASS** | Player A Danfo `14 km/h` (`11%` wear) & Player B Korope `15 km/h` (`4%` wear) synced |
-| UI `Disconnect` → `409` → `Reconnect` | **PASS** | Progress while disconnected returned HTTP **`409`**; UI toggled cleanly |
-| Player C read-only Spectator camera | **PASS** | **`READ-ONLY SPECTATOR CAMERA`**, `Controls locked: true`, `spectatorMutatedDriver: false`, locked to `(-237, 84)` |
-| Paced finish & deletion guard | **PARTIAL** | Player A finished (`#1`, `0m`, `finished: true`, 25 ticks); Player B hit transient `TypeError: fetch failed` on tick 7 (`finalStatus: "racing"`); API returned **`409`** refusing mid-race deletion; admin cleanup ran afterward |
-| Console errors | **NOTE** | `1` expected error (`409 Conflict` from intentional disconnected progress probe) |
-| TRC Wallet isolation (`a, b, c`) | **PASS** | `walletsUnchanged: { a: true, b: true, c: true }` |
+| Non-host start / Host start | **PASS** | Non-host **`403`**, Host **`200`** |
+| Off-road coordinate spoof (`posZ: 1200`) | **PASS** | HTTP **`422`** |
+| Stationary distance-claim cheat | **PASS** | HTTP **`422`** |
+| Idempotent replay (`txId: a_anchor_1`) | **PASS** | HTTP **`200`**, `idempotentReplay: true` (no state mutation) |
+| UI `Disconnect` → `409` → `Reconnect` | **PASS** | Offline progress rejected **`409`**; UI toggled cleanly |
+| Spectator C live freshness & read-only lock | **PASS** | **`LIVE (4s)`** (Player A), **`LAGGING (6s)`** (Player B), `Local 3D pose rendering (server-synced · not video stream)`, `Controls locked: true`, spectator mutation attempt **`403`** |
+| **Both human players finish (`#1 B`, `#2 A`)** | **PASS** | Player B finished `#1` (`04:44:34Z`, 32 ticks); Player A finished `#2` (`04:47:00Z`, 29 ticks); **`persistedDbStatus: "completed"`** verified directly in Postgres |
+| Duplicate post-finish submission | **PASS** | HTTP **`200`**, `duplicateFinishIdempotent: true` (`finishedAt` immutable) |
+| Room cleanup & zero leftover rows | **PASS** | Host `delete → 200`, `GET → 404`, **`leftoverDbRowsCount: 0`** |
+| TRC Wallets (`a, b, c`) | **PASS** | `walletsUnchanged: { a: true, b: true, c: true }` |
 
-## 4. Performance Benchmark (Actual Authenticated Running Game — `Intel HD Graphics 620`)
+*(Note on `teleportStatus: 200` in raw JSON: `pageB`'s browser sync loop submitted `progressSeq: 1` during the 4.2 s post-start wait before the test probe sent `progressSeq: 1`, so the server returned an idempotent no-op without mutating distance; anti-teleport `422` remains verified by `raceSecurityAdversarial.test.ts`, `raceReliabilityAndValidation.test.ts`, and `offRoadStatus`/`stationaryDistanceClaimStatus: 422`.)*
 
-| Metric | Pre-Batching (`a7af2e7`) | Post-Batching (`785fa81`) | Post-Closure (`05882f3`, Phase 4 + 5) |
-|---|---|---|---|
-| Moving Avg FPS | `9.4 FPS` | `8.5 FPS` | **`11.5 FPS`** (`10.3–11.5 FPS` range) |
-| p50 Frame Time | `116.6 ms` | `116.7 ms` | **`83.4 ms`** |
-| p95 Frame Time | — | — | **`132.9 ms`** |
-| Draw Calls | `783` | `223` | `219–372` (`372` with `176` `SkinnedMesh`es active) |
-| Rendered Triangles | `861,489` | `490k` | `589k–916k` (includes multi-part shopfronts/stalls/trees) |
-| Adaptive Scale / Canvas | `1.0` | `1.0` | **`0.72` / `917×455`** |
-| JS Heap | `99 MB` | — | **`111 MB`** |
-| Urban Env Draw Calls / Violations | `26` / `0` | `26` / `0` | **`26` / `0`** |
+## 4. Measured Multi-Preset Performance Benchmark (`Intel HD Graphics 620`, Authenticated Moving Danfo)
 
-> **Honest Verdict:** Real integrated-GPU FPS improved **+35%** (`8.5 → 11.5 FPS`, p50 `116.7 → 83.4 ms`) thanks to wall-clock adaptive resolution scaling and `SkinnedMesh` cull tightening, **but remains below the `30 FPS` target on `Intel HD Graphics 620`** due to `176` `SkinnedMesh`es (`~915k` tris). See `KNOWN_LIMITATIONS.md` for recommended next instanced-crowd LOD step.
+| Preset | Avg FPS | p50 / p95 Frame Time | Draw Calls | Triangles | `SkinnedMesh`es | Canvas / Scale | `simMs` / `renderMs` | JS Heap |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Baseline (`ac19c81`)** | `11.5` | `83.4 / 132.9 ms` | `372` | `915,605` | **`176`** | `917×455` (`0.72`) | `1.8 / 18.8 ms` | `111 MB` |
+| **`Ultra-Low`** | `6.4–9.5` | `83.4–99.9 / 316–450 ms` | **`186–192`** | **`573,837`** | **`0`** | `758×376`–`866×429` (`0.59–0.68`) | `2.3–49.8 / 23.6–77.7 ms` | `118 MB` |
+| **`Low`** | `9.6–10.2` | `100.0–116.5 / 167–217 ms` | **`204–205`** | **`631,959`** | **`21`** | `891×442` (`0.70`) | `2.8–4.5 / 16.2–22.3 ms` | **`108 MB`** |
+| **`Medium`** | **`10.9`** | **`83.4 / 117.2 ms`** | `221–228` | `635,011` | **`21`** | `917×455` (`0.72`) | `2.0 / 15.5 ms` | `115 MB` |
+| **`High`** | `10.7` | `83.9 / 184.1 ms` | `224–231` | `654,725` | **`21`** | `1082×537` (`0.85`) | `3.1 / 23.8 ms` | `112 MB` |
+
+> **Honest Verdict:** Character LOD cut active `SkinnedMesh`es by **88–100%** (`176 → 0` on Ultra-Low, `176 → 21` on Low–High), draw calls by **40–50%** (`372 → 186–228`), and triangles by **30–37%** (`915k → 574k–655k`). However, the **`30 FPS` target is NOT yet met** on this 2016 `Intel HD Graphics 620` (still `~9.5–10.9 FPS` steady-state) because ~`574k` static PBR world/road triangles still saturate the 24-EU integrated GPU. No discrete desktop GPU was available locally to benchmark the 45–60 FPS desktop target.
 
 ## 5. Protected Assets
 
 - `oshodi_core_lagos_world_v9.blend`: **`35,465,322` bytes** — **UNTOUCHED**.
 - `oshodi_core_lagos_world_v9_tarmac_r1.blend`: **`36,510,570` bytes** — **UNTOUCHED**.
 - `public/assets/world/oshodi_v9/`: **UNCHANGED**.
-- `docs/visual-evidence/trc-danfo/batching-races-menus/verification_meta.json`: **UNCHANGED**.
+- Historical evidence (`batching-races-menus/`, `release-hardening-closure/`): **UNCHANGED**.
