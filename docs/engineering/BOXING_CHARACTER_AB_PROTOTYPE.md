@@ -42,14 +42,16 @@ The alternative has 24 joints. The profile is expected to map 22 of them;
 jaw, eye and finger joints are omitted rather than fabricated. The viewer
 reports a retarget failure if the library throws or emits no target tracks.
 
-The test clip set covers idle stance, jab, hook, uppercut, body hook, guard,
-knockdown, recovery and victory. The lab cross-fades between selected clips so
+The 21-clip test set covers guarded idle, single punches, multi-punch
+combinations, head/body hooks, uppercuts, advancing footwork, dodge movement,
+high/low defensive blocks, knockdowns in both directions, recovery from both
+floor positions and victory. The lab cross-fades between selected clips so
 the two fighters do not snap between animations. Retargeted `Hips.position`
 tracks preserve vertical bob but are anchored horizontally to the target
 fighter's bind-pose slot; the authoritative ring movement system owns X/Z
-fighter movement. Chromium also tests an idle-to-jab blend, checking both
-action weights, finite target-bone transforms and that the alternative remains
-in its right-side comparison slot. This checks basic combat and presentation paths, but does not prove
+fighter movement. Chromium also tests idle-to-jab and jab-to-high-left-block blends, checking
+both action weights, finite target-bone transforms and that the alternative
+remains in its right-side comparison slot. This checks basic combat and presentation paths, but does not prove
 production-ready movement, contact timing or deformation quality.
 
 ## Known gaps that remain out of scope
@@ -68,7 +70,7 @@ production-ready movement, contact timing or deformation quality.
 
 ## Automated browser comparison
 
-The Boxing branch workflow runs `scripts/assets/verify-boxer-ab-browser.mjs` in Chromium with SwiftShader. It loads both real GLBs, normalises their displayed height, draws them under the same lighting, and attempts to retarget nine existing clips (idle, jab, hook, uppercut, body hook, block, knockdown, recovery and victory). It fails the job if any selected clip produces no relevant moved target bones or if the two meshes are not rendered.
+The Boxing branch workflow runs `scripts/assets/verify-boxer-ab-browser.mjs` in Chromium with SwiftShader. It loads both real GLBs, normalises their displayed height, draws them under the same lighting, and attempts to retarget 21 existing clips spanning guarded idle, punch combinations, hooks, uppercuts, footwork, defensive blocks, knockdowns, recovery and victory. Each sample must move at least one expected mapped combat joint. It fails the job if any selected clip produces no relevant moved target bones or if the two meshes are not rendered.
 
 The workflow loads the actual `gloves_pack.glb` and attaches its left/right
 nodes to each fighter's `LeftHand` and `RightHand` bones. Each glove is fitted
