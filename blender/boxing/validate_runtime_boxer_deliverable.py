@@ -1,23 +1,10 @@
 """
-Fresh-scene independent validator for the completed V6 experimental TRC
+Fresh-scene independent validator for the completed V7 experimental TRC
 alternative boxer deliverable:
-  - public/assets/boxing/lab/boxer-rigged-fingers-runtime.glb (57 joints, 17 clips)
-  - public/assets/boxing/lab/gloves_fitted_alt.glb (2 finger-skinned glove meshes)
-
-Verifies:
-  1. 57 skin joints (24 body + 30 finger + 3 facial: Jaw, LeftEye, RightEye),
-     1 mesh (171,483 verts), unit [1,1,1] scale, ~1.800 m height.
-  2. All 10 hand poses + 5 facial clips + `run` + `walk` (17 clips total) exist,
-     have positive finite durations, and zero dangling targets.
-  3. Zero NaN/inf transforms across rest, poses, face clips, and body clips.
-  4. Independent Left vs Right finger actuation (0.000000 m cross-hand leak).
-  5. Independent `Jaw`, `LeftEye`, and `RightEye` facial deformation (each moves
-     its assigned vertices cleanly with zero bleed to brows/body).
-  6. Preserved `run` and `walk` body clips stay in metre space (~1.5..2.0 m).
-  7. Both gloves in `gloves_fitted_alt.glb` are TRUE skinned meshes (1 skin,
-     57 joints, `glove_left_skinned` + `glove_right_skinned`, `>= 14` weighted
-     hand/finger groups per glove) that deform live when fingers & thumb curl
-     while keeping the wrist cuff anchored.
+  - public/assets/boxing/lab/boxer-rigged-fingers-runtime.glb (57 joints, 17 clips,
+    `char1` + glossy eyeball spheres `char1_eyes` + oral cavity/teeth/tongue `char1_mouth`)
+  - public/assets/boxing/lab/gloves_fitted_alt.glb (2 finger-skinned glove meshes,
+    0.42 dome / 0.50 thumb MCP-biased flexion)
 """
 
 import json
@@ -190,11 +177,14 @@ def main():
     missing_face = [f for f in EXPECTED_FACE_CLIPS if f not in anim_summary]
     missing_body = [b for b in EXPECTED_BODY_CLIPS if b not in anim_summary]
 
-    # Fresh-scene Blender re-import of runtime 57-joint boxer
+    # Fresh-scene Blender re-import of runtime 57-joint boxer (body + eyes + mouth!)
     bpy.ops.wm.read_homefile(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=RUNTIME_GLB)
     arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
     mesh = next(o for o in bpy.data.objects if o.type == "MESH" and len(o.data.vertices) > 100000)
+    eyes_obj = next((o for o in bpy.data.objects if o.type == "MESH" and "eye" in o.name.lower()), None)
+    mouth_obj = next((o for o in bpy.data.objects if o.type == "MESH" and "mouth" in o.name.lower()), None)
+    has_eye_mouth_meshes = bool(eyes_obj is not None and mouth_obj is not None and len(eyes_obj.data.vertices) >= 500 and len(mouth_obj.data.vertices) >= 500)
 
     clear_pose(arm)
     rest_pts = eval_pts(mesh)
@@ -228,34 +218,56 @@ def main():
             "isolated": bool(deltas[act_v].max() > 0.01 and deltas[pas_v].max() < 1e-5),
         }
 
-    # Independent facial bone deformation (`Jaw`, `LeftEye`, `RightEye`)
+    # Independent facial bone deformation (`Jaw` on char1+char1_mouth; `LeftEye`/`RightEye` on char1_eyes!)
     facial_tests = {}
-    for fname, rot in (("Jaw", (0.14, 0.0, 0.0)), ("LeftEye", (0.0, 0.0, 0.14)), ("RightEye", (0.0, 0.0, 0.14))):
+    clear_pose(arm)
+    eye_rest = eval_pts(eyes_obj) if eyes_obj is not None else None
+    mouth_rest = eval_pts(mouth_obj) if mouth_obj is not None else None
+    for fname, rot, tgt_obj, tgt_rest in (
+        ("Jaw", (0.28, 0.0, 0.0), mesh, rest_pts),
+        ("LeftEye", (0.0, 0.0, 0.32), eyes_obj, eye_rest),
+        ("RightEye", (0.0, 0.0, 0.32), eyes_obj, eye_rest),
+    ):
         clear_pose(arm)
         pb = arm.pose.bones.get(fname)
-        if pb is None:
-            facial_tests[fname] = {"passed": False, "reason": "missing_bone"}
+        if pb is None or tgt_obj is None or tgt_rest is None:
+            facial_tests[fname] = {"passed": False, "reason": "missing_bone_or_mesh"}
             continue
         pb.rotation_mode = "XYZ"
         pb.rotation_euler = rot
-        moved = eval_pts(mesh)
+        moved = eval_pts(tgt_obj)
+        body_moved = eval_pts(mesh) if tgt_obj is not mesh else moved
         if not np.isfinite(moved).all():
             non_finite_found = True
-        deltas = np.linalg.norm(moved - rest_pts, axis=1)
-        vg = mesh.vertex_groups.get(fname)
-        vidxs = [v.index for v in mesh.data.vertices if vg and any(g.group == vg.index and g.weight > 0.05 for g in v.groups)]
+        deltas = np.linalg.norm(moved - tgt_rest, axis=1)
+        vg = tgt_obj.vertex_groups.get(fname)
+        vidxs = [v.index for v in tgt_obj.data.vertices if vg and any(g.group == vg.index and g.weight > 0.05 for g in v.groups)]
         max_d = float(deltas[vidxs].max()) if vidxs else 0.0
         moved_cnt = int((deltas[vidxs] > 0.0005).sum()) if vidxs else 0
-        # Ensure body below neck stays 0.000000 m!
         body_v = [v.index for v in mesh.data.vertices if v.co.z < 1.35]
-        body_leak = float(deltas[body_v].max())
+        body_leak = float(np.linalg.norm(body_moved[body_v] - rest_pts[body_v], axis=1).max())
+        extra = {}
+        if fname == "Jaw" and mouth_obj is not None and mouth_rest is not None:
+            md = np.linalg.norm(eval_pts(mouth_obj) - mouth_rest, axis=1)
+            extra["mouthTeethMovedVerts"] = int((md > 0.002).sum())
+            extra["mouthTeethMaxDispMetres"] = round(float(md.max()), 5)
         facial_tests[fname] = {
+            "targetMesh": tgt_obj.name,
             "weightedVertices": len(vidxs),
             "movedVertices": moved_cnt,
             "maxDisplacementMetres": round(max_d, 5),
             "bodyLeakMetres": round(body_leak, 6),
-            "passed": len(vidxs) >= 30 and moved_cnt >= 20 and max_d > 0.001 and body_leak < 1e-5,
+            **extra,
+            "passed": len(vidxs) >= 30 and moved_cnt >= 20 and max_d > 0.0025 and body_leak < 1e-5,
         }
+
+    # Verify wide face clip ranges (`face_jaw_open` >= 0.015 m chin drop; `face_eyes_left_right` >= 0.003 m cornea travel!)
+    clear_pose(arm)
+    apply_action_frame(arm, "face_jaw_open", 1.0)
+    jaw_open_disp = float(np.linalg.norm(eval_pts(mesh) - rest_pts, axis=1).max())
+    apply_action_frame(arm, "face_eyes_left_right", 7.0)
+    eye_lr_disp = float(np.linalg.norm(eval_pts(eyes_obj) - eye_rest, axis=1).max()) if (eyes_obj and eye_rest is not None) else 0.0
+    wide_face_ok = jaw_open_disp >= 0.015 and eye_lr_disp >= 0.003
 
     # Verify all 10 hand poses + 5 face clips + 2 body clips animate cleanly
     hand_pose_checks = {}
@@ -269,11 +281,13 @@ def main():
     face_clip_checks = {}
     for fname in EXPECTED_FACE_CLIPS:
         ok = apply_action_frame(arm, fname, 7.0 if "eyes" in fname else 1.0)
-        pts = eval_pts(mesh)
+        tgt = eyes_obj if ("eyes" in fname and eyes_obj is not None) else mesh
+        tgt_r = eye_rest if ("eyes" in fname and eye_rest is not None) else rest_pts
+        pts = eval_pts(tgt)
         fin = bool(np.isfinite(pts).all())
-        max_d = float(np.linalg.norm(pts - rest_pts, axis=1).max())
-        min_expected = 0.0 if fname == "face_neutral" else 0.0008
-        face_clip_checks[fname] = {"maxDisplacementMetres": round(max_d, 5), "finite": fin, "passed": ok and fin and max_d >= min_expected}
+        max_d = float(np.linalg.norm(pts - tgt_r, axis=1).max())
+        min_expected = 0.0 if fname == "face_neutral" else 0.0015
+        face_clip_checks[fname] = {"targetMesh": tgt.name, "maxDisplacementMetres": round(max_d, 5), "finite": fin, "passed": ok and fin and max_d >= min_expected}
 
     body_clip_checks = {}
     for bclip in EXPECTED_BODY_CLIPS:
@@ -325,6 +339,8 @@ def main():
         "has57SkinJoints": len(joint_names) == 57,
         "has30FingerJoints": len(finger_joint_names) == 30,
         "has3FacialJoints": facial_joint_names == ["Jaw", "LeftEye", "RightEye"],
+        "hasEyeballAndMouthMeshes": has_eye_mouth_meshes,
+        "wideFaceArticulationValid": wide_face_ok,
         "unitScaleAfterReimport": unit_scale_ok,
         "restHeightMetresValid": 1.78 <= rest_height <= 1.82,
         "all10HandPoseClipsPresent": len(missing_poses) == 0 and all(v["passed"] for v in hand_pose_checks.values()),
@@ -338,8 +354,9 @@ def main():
     }
 
     report = {
-        "status": "passed_v6_deliverable_verified" if all(checks.values()) else "failed_v6_deliverable_validation",
+        "status": "passed_v7_deliverable_verified" if all(checks.values()) else "failed_v7_deliverable_validation",
         "checks": checks,
+        "wideFaceDispMetres": {"jawOpen": round(jaw_open_disp, 5), "eyesLeftRight": round(eye_lr_disp, 5)},
         "runtimeGlbPath": os.path.relpath(RUNTIME_GLB, ROOT),
         "runtimeGlbBytes": os.path.getsize(RUNTIME_GLB),
         "skinnedGlovesGlbPath": os.path.relpath(SKINNED_GLOVES_GLB, ROOT),
@@ -366,7 +383,7 @@ def main():
         json.dump(report, f, indent=2)
         f.write("\n")
     print(json.dumps(report, indent=2))
-    if report["status"] != "passed_v6_deliverable_verified":
+    if report["status"] != "passed_v7_deliverable_verified":
         sys.exit(1)
 
 

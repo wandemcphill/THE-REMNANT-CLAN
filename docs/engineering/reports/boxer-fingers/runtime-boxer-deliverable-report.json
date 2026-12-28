@@ -1,9 +1,11 @@
 {
-  "status": "passed_v6_deliverable_verified",
+  "status": "passed_v7_deliverable_verified",
   "checks": {
     "has57SkinJoints": true,
     "has30FingerJoints": true,
     "has3FacialJoints": true,
+    "hasEyeballAndMouthMeshes": true,
+    "wideFaceArticulationValid": true,
     "unitScaleAfterReimport": true,
     "restHeightMetresValid": true,
     "all10HandPoseClipsPresent": true,
@@ -15,10 +17,14 @@
     "facialBonesDeformIndependently": true,
     "skinnedGlovesValidAndDeform": true
   },
+  "wideFaceDispMetres": {
+    "jawOpen": 0.02307,
+    "eyesLeftRight": 0.00397
+  },
   "runtimeGlbPath": "public\\assets\\boxing\\lab\\boxer-rigged-fingers-runtime.glb",
-  "runtimeGlbBytes": 13757368,
+  "runtimeGlbBytes": 14211508,
   "skinnedGlovesGlbPath": "public\\assets\\boxing\\lab\\gloves_fitted_alt.glb",
-  "skinnedGlovesGlbBytes": 183768,
+  "skinnedGlovesGlbBytes": 183736,
   "restHeightMetres": 1.8,
   "jointCount": 57,
   "fingerJointCount": 30,
@@ -173,50 +179,60 @@
   },
   "faceClipChecks": {
     "face_neutral": {
+      "targetMesh": "char1",
       "maxDisplacementMetres": 0.0,
       "finite": true,
       "passed": true
     },
     "face_jaw_open": {
-      "maxDisplacementMetres": 0.01033,
+      "targetMesh": "char1",
+      "maxDisplacementMetres": 0.02307,
       "finite": true,
       "passed": true
     },
     "face_jaw_clench": {
-      "maxDisplacementMetres": 0.00423,
+      "targetMesh": "char1",
+      "maxDisplacementMetres": 0.00263,
       "finite": true,
       "passed": true
     },
     "face_eyes_left_right": {
-      "maxDisplacementMetres": 0.00174,
+      "targetMesh": "char1_eyes",
+      "maxDisplacementMetres": 0.00397,
       "finite": true,
       "passed": true
     },
     "face_eyes_up_down": {
-      "maxDisplacementMetres": 0.00124,
+      "targetMesh": "char1_eyes",
+      "maxDisplacementMetres": 0.00273,
       "finite": true,
       "passed": true
     }
   },
   "facialBoneTests": {
     "Jaw": {
-      "weightedVertices": 896,
-      "movedVertices": 894,
-      "maxDisplacementMetres": 0.01314,
+      "targetMesh": "char1",
+      "weightedVertices": 900,
+      "movedVertices": 900,
+      "maxDisplacementMetres": 0.02933,
       "bodyLeakMetres": 0.0,
+      "mouthTeethMovedVerts": 616,
+      "mouthTeethMaxDispMetres": 0.03429,
       "passed": true
     },
     "LeftEye": {
-      "weightedVertices": 70,
-      "movedVertices": 54,
-      "maxDisplacementMetres": 0.00174,
+      "targetMesh": "char1_eyes",
+      "weightedVertices": 738,
+      "movedVertices": 736,
+      "maxDisplacementMetres": 0.00397,
       "bodyLeakMetres": 0.0,
       "passed": true
     },
     "RightEye": {
-      "weightedVertices": 55,
-      "movedVertices": 38,
-      "maxDisplacementMetres": 0.00174,
+      "targetMesh": "char1_eyes",
+      "weightedVertices": 738,
+      "movedVertices": 736,
+      "maxDisplacementMetres": 0.00396,
       "bodyLeakMetres": 0.0,
       "passed": true
     }
@@ -252,8 +268,8 @@
       "vertexCount": 1186,
       "activeVertexGroups": 15,
       "maxInfluences": 4,
-      "movedVerticesOnCurl": 666,
-      "maxDisplacementOnCurlMetres": 0.05359,
+      "movedVerticesOnCurl": 673,
+      "maxDisplacementOnCurlMetres": 0.06695,
       "finite": true,
       "passed": true
     },
@@ -261,8 +277,8 @@
       "vertexCount": 1186,
       "activeVertexGroups": 15,
       "maxInfluences": 4,
-      "movedVerticesOnCurl": 661,
-      "maxDisplacementOnCurlMetres": 0.04892,
+      "movedVerticesOnCurl": 672,
+      "maxDisplacementOnCurlMetres": 0.06192,
       "finite": true,
       "passed": true
     }

@@ -79,7 +79,7 @@ function findSkinnedMesh(root,label){
   const found=[];
   root.traverse((object)=>{if(object.isSkinnedMesh)found.push(object);});
   if(!found.length)throw new Error(label+" contains no SkinnedMesh.");
-  return found[0];
+  return found.reduce((best,c)=>((c.geometry.getAttribute("position")?.count||0)>(best.geometry.getAttribute("position")?.count||0)?c:best));
 }
 function extractBoneName(trackName){
   const br=trackName.match(/\.bones\[([^\]]+)\]\./);
@@ -356,6 +356,16 @@ try{
     if(!altClipMap.has(required))throw new Error("Missing embedded clip in runtime GLB: "+required);
   }
 
+  // Verify V7 dedicated eyeball & oral-cavity/teeth sub-meshes loaded & bound!
+  let hasEyesMesh=false,hasMouthMesh=false;
+  altRoot.traverse((o)=>{
+    const nm=o.name.toLowerCase();
+    if(nm.includes("char1_eyes"))hasEyesMesh=true;
+    if(nm.includes("char1_mouth"))hasMouthMesh=true;
+  });
+  if(!hasEyesMesh||!hasMouthMesh)throw new Error("Missing V7 face anatomy meshes: eyes="+hasEyesMesh+" mouth="+hasMouthMesh);
+  result.faceAnatomyMeshes={eyes:hasEyesMesh,mouth:hasMouthMesh};
+
   // Test independent facial overlay (Jaw, LeftEye, RightEye)
   resetPose(altMesh);
   const faceRest=getPose(altMesh);
@@ -552,6 +562,24 @@ try{
     fMx.stopAllAction();
     for(const {o,v} of gloveNodes)o.visible=v;
   };
+  window.__RENDER_FACE_GAZE__=()=>{
+    const gloveNodes=[];
+    altRoot.traverse((o)=>{
+      if(o.name==="alternative-glove-left"||o.name==="alternative-glove-right"){gloveNodes.push({o,v:o.visible});o.visible=false;}
+    });
+    const fMx=new THREE.AnimationMixer(altRoot);
+    fMx.clipAction(filterToFace(altClipMap.get("face_eyes_left_right"))).reset().play();
+    fMx.update(.50);
+    altRoot.updateMatrixWorld(true);
+    const hb=altMesh.skeleton.bones.find((b)=>b.name==="Head").getWorldPosition(new THREE.Vector3());
+    const tgt=new THREE.Vector3(hb.x,hb.y+0.12,hb.z+0.06);
+    camera.position.set(hb.x+0.32,hb.y+0.13,hb.z+0.36);
+    camera.lookAt(tgt);
+    camera.updateProjectionMatrix();
+    renderer.render(scene,camera);
+    fMx.stopAllAction();
+    for(const {o,v} of gloveNodes)o.visible=v;
+  };
 
   renderer.info.autoReset=false;renderer.info.reset();
   if(compactViewport){
@@ -641,6 +669,10 @@ try{
   const FACE_SCREENSHOT=path.join(ROOT,"artifacts","trc-boxing-character-ab-face.png");
   await page.evaluate(()=>window.__RENDER_FACE_CLOSEUP__());
   await page.screenshot({path:FACE_SCREENSHOT,fullPage:false,animations:"disabled"});
+
+  const FACE_GAZE_SCREENSHOT=path.join(ROOT,"artifacts","trc-boxing-character-ab-face-gaze.png");
+  await page.evaluate(()=>window.__RENDER_FACE_GAZE__());
+  await page.screenshot({path:FACE_GAZE_SCREENSHOT,fullPage:false,animations:"disabled"});
 
   const mobilePage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:3});
   const mobileErrors=[];

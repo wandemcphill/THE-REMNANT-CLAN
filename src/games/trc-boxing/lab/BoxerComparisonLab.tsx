@@ -138,9 +138,14 @@ function findSkinnedMesh(root: THREE.Object3D): THREE.SkinnedMesh {
       matches.push(object as THREE.SkinnedMesh);
     }
   });
-  const result = matches[0];
-  if (!result) throw new Error("The GLB does not contain a skinned mesh.");
-  return result;
+  if (matches.length === 0) throw new Error("The GLB does not contain a skinned mesh.");
+  // Return the primary body mesh (largest vertex count) when facial sub-meshes
+  // such as char1_eyes / char1_mouth share the same Armature skeleton.
+  return matches.reduce((best, candidate) => {
+    const bestCount = best.geometry.getAttribute("position")?.count ?? 0;
+    const candCount = candidate.geometry.getAttribute("position")?.count ?? 0;
+    return candCount > bestCount ? candidate : best;
+  });
 }
 
 function countSkinnedMeshes(root: THREE.Object3D): number {
@@ -1507,7 +1512,7 @@ export function BoxerComparisonLab() {
                 {diagnostics.handJoints.length} hand anchors · {diagnostics.fingerJoints.length} independent finger joints · {diagnostics.facialJoints.length} facial joints ({diagnostics.facialJoints.join(", ")}).
               </p>
               <p className="mt-1 text-slate-400">
-                Both hands animate independently across all 10 poses. Fused photogrammetry face skin supports clean jaw drop/clench and subtle eye gaze tracking (no separate teeth/eyelids).
+                Both hands animate independently across all 10 poses. Cut eye sockets hold glossy dark-hazel eyeball spheres (±0.32 rad yaw / ±0.22 rad pitch), and the split lip crease opens onto thick mucosa walls, sealed oral cavity, upper/lower teeth, and tongue (0.22 rad shout).
               </p>
             </div>
             <div>
@@ -1516,7 +1521,7 @@ export function BoxerComparisonLab() {
                 {diagnostics.gloveSkinnedMeshes === 0 ? "Fitted rigid gloves" : "2 finger-skinned gloves (" + diagnostics.gloveSkinnedMeshes + " material primitives)"}.
               </p>
               <p className="mt-1 text-slate-400">
-                Both gloves bind directly to the live 57-joint skeleton: cuffs lock to Hand, thumb lobes track Thumb1–3, and padded domes flex across Index–Pinky1–3.
+                Both gloves bind directly to the live 57-joint skeleton: cuffs lock to Hand, thumb lobes track Thumb1–3 (0.50 max flex), and padded domes flex across Index–Pinky1–3 (0.42 max flex, MCP-biased hinge). Toggle gloves off for bare-hand finger spread.
               </p>
             </div>
             <div className="sm:col-span-3">
