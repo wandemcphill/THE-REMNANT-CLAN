@@ -90,6 +90,11 @@ def main():
 
     readme = bpy.data.texts.get("TRC_FINGER_WEIGHT_PAINT_README")
     readme_text = readme.as_string().lower() if readme is not None else ""
+    validator_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "validate_manual_finger_weights.py")
+    if not os.path.isfile(validator_path):
+        fail("The fail-closed manual finger-weight validator is missing.")
+    if "validate_manual_finger_weights.py" not in readme_text:
+        fail("The workspace instructions do not reference the manual finger-weight validator.")
     if "painting guidance" not in readme_text or "quality gate" not in readme_text:
         available_texts = [text_block.name for text_block in bpy.data.texts]
         fail("The TRC finger weight-paint instructions are incomplete. Available text blocks: {}.".format(available_texts))
@@ -117,6 +122,7 @@ def main():
             legacy_collection.name,
         ],
         "hasWeightPaintInstructions": True,
+        "hasManualPaintValidator": True,
         "hasArmatureModifier": True,
     }
     print(json.dumps(result, indent=2))
