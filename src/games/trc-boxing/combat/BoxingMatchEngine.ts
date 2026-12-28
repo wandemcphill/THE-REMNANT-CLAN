@@ -162,10 +162,19 @@ export type BoxingCombatResolution =
   | "hit"
   | "knockdown";
 
+export type BoxingStrikeInterruptReason =
+  | "defense_cancel"
+  | "replaced_by_new_strike"
+  | "hit_reaction"
+  | "guard_cancel"
+  | "knockdown"
+  | "round_end"
+  | "match_end";
+
 export interface BoxingCombatDiagnosticEvent {
   id: number;
   atSec: number;
-  type: "strike_started" | "strike_resolved" | "defense_started" | "cpu_defense";
+  type: "strike_started" | "strike_resolved" | "strike_interrupted" | "defense_started" | "cpu_defense";
   actorSide?: "player" | "cpu";
   action?: AttackActionKey | CpuDefenseAction | "guard";
   attackState?: CombatStateName;
@@ -173,6 +182,8 @@ export interface BoxingCombatDiagnosticEvent {
   physicalArm?: ReturnType<typeof resolvePhysicalArm>;
   targetZone?: UpperBodyZone;
   result?: BoxingCombatResolution;
+  interruptionReason?: BoxingStrikeInterruptReason;
+  interruptedBySide?: "player" | "cpu";
   clipName?: string;
   fighterDistance?: number;
   contactDistance?: number;
@@ -191,6 +202,7 @@ export interface BoxingCombatAcceptanceSnapshot {
     guard: number;
     thrown: number;
     landed: number;
+    inputReady: boolean;
     clipName: string;
     guardZones: UpperBodyZone[];
     leftArmFatigue: number;
@@ -325,6 +337,35 @@ export class BoxingMatchEngine {
     if (this.combatDiagnosticEvents.length > 160) {
       this.combatDiagnosticEvents.splice(0, this.combatDiagnosticEvents.length - 160);
     }
+  }
+
+  private interruptPendingStrikes(
+    reason: BoxingStrikeInterruptReason,
+    actorSide?: "player" | "cpu",
+    interruptedBySide?: "player" | "cpu",
+  ): void {
+    const remaining: ActiveStrike[] = [];
+    for (const strike of this.activeStrikes) {
+      if (!strike.resolved && (!actorSide || strike.attackerSide === actorSide)) {
+        const attacker = strike.attackerSide === "player" ? this.player : this.cpu;
+        this.recordCombatDiagnostic({
+          type: "strike_interrupted",
+          actorSide: strike.attackerSide,
+          attackState: strike.attackState,
+          strikeArm: strike.strikeArm,
+          physicalArm: resolvePhysicalArm(attacker.profile.stance, strike.strikeArm),
+          targetZone: strike.targetZone,
+          interruptionReason: reason,
+          interruptedBySide,
+          fighterDistance: Number(attacker.pos.distanceTo(
+            strike.attackerSide === "player" ? this.cpu.pos : this.player.pos,
+          ).toFixed(3)),
+        });
+      } else {
+        remaining.push(strike);
+      }
+    }
+    this.activeStrikes = remaining;
   }
 
   getWinnerSide(): "player" | "cpu" | "draw" | null {
@@ -681,10 +722,8 @@ export class BoxingMatchEngine {
     ) {
       if (actor.stamina < 6) return;
       actor.stamina = Math.max(0, actor.stamina - 6.5);
-      // Drop any pending un-resolved attack from this actor if they cancel into defense
-      this.activeStrikes = this.activeStrikes.filter(
-        (st) => st.resolved || st.attackerSide !== actor.side,
-      );
+      // Drop any pending un-resolved attack from this actor if they cancel into defense.
+      this.interruptPendingStrikes("defense_cancel", actor.side);
       const state: CombatStateName =
         action === "slip_left"
           ? "slipping_left"
@@ -1010,10 +1049,8 @@ export class BoxingMatchEngine {
       actor.velocity.addScaledVector(dirToTarget, baseDamage >= 11 ? 0.56 : 0.42);
     }
 
-    // Maintain at most one pending strike per attacker while NEVER overwriting the opponent's swing!
-    this.activeStrikes = this.activeStrikes.filter(
-      (st) => !st.resolved && st.attackerSide !== actor.side,
-    );
+    // Maintain at most one pending strike per attacker while NEVER overwriting the opponent's swing.
+    this.interruptPendingStrikes("replaced_by_new_strike", actor.side);
     this.activeStrikes.push({
       attackerSide: actor.side,
       attackState,
@@ -1386,10 +1423,8 @@ export class BoxingMatchEngine {
       defender.comboCancelAt = this.simTime + stun;
       defender.moveCancelAt = this.simTime + stun * 0.85;
       defender.lockedAnimUntil = this.simTime + stun;
-      // Cancel defender's un-resolved windup on clean/heavy hit so reactions feel authentic & synchronized!
-      this.activeStrikes = this.activeStrikes.filter(
-        (st) => st.resolved || st.attackerSide !== defender.side,
-      );
+      // Cancel defender's un-resolved windup on clean/heavy hit so reactions feel authentic & synchronized.
+      this.interruptPendingStrikes("hit_reaction", defender.side, attacker.side);
       this.playCue(defender, pair.receiverCue, true, undefined, true);
       // Step defender mixer 1 crisp frame right BEFORE hit-stop freezes the world so head snaps on contact!
       defender.rig.mixer.update(0.028);
@@ -1397,7 +1432,7 @@ export class BoxingMatchEngine {
   }
 
   private triggerKnockdown(downed: FighterSim, scorer: FighterSim): void {
-    this.activeStrikes = [];
+    this.interruptPendingStrikes("knockdown", undefined, scorer.side);
     downed.knockdownsTotal += 1;
     downed.knockdownsThisRound += 1;
     scorer.roundKdsScored += 1;
@@ -1505,7 +1540,7 @@ export class BoxingMatchEngine {
     judges?: [string, string, string],
   ): void {
     if (this.phase === "finished") return;
-    this.activeStrikes = [];
+    this.interruptPendingStrikes("match_end");
     if (this.roundHistory.length < this.round) {
       this.finalizeRoundStats();
     }
@@ -1785,9 +1820,7 @@ export class BoxingMatchEngine {
     const guarding = this.guardHeld || p.guardZones.length > 0;
     // Immediate guard cancel once peak punch extension finishes so blocking always feels crisp!
     if (guarding && p.guard > 12 && this.simTime >= p.defenseCancelAt && this.simTime < p.lockedAnimUntil) {
-      this.activeStrikes = this.activeStrikes.filter(
-        (st) => st.resolved || st.attackerSide !== "player",
-      );
+      this.interruptPendingStrikes("guard_cancel", "player");
       p.busyUntil = this.simTime;
       p.lockedAnimUntil = this.simTime;
       this.playCue(p, resolveFighterClip(p.profile, "guarding", p.attrs.handSpeed), false, undefined, true);
@@ -1980,7 +2013,7 @@ export class BoxingMatchEngine {
       }
       this.phaseTimer -= clampedDt;
       if (this.phaseTimer <= 0) {
-        this.activeStrikes = [];
+        this.interruptPendingStrikes("round_end");
         this.round += 1;
         this.clockSec = this.setup.roundDurationSec;
         for (const sim of [this.player, this.cpu]) {
@@ -2091,6 +2124,7 @@ export class BoxingMatchEngine {
         guard: Math.round(this.player.guard),
         thrown: this.player.roundThrown,
         landed: this.player.roundLanded,
+        inputReady: this.phase === "fighting" && this.simTime >= this.player.comboCancelAt,
         clipName: this.player.currentClipName,
         guardZones: [...this.player.guardZones],
         leftArmFatigue: Number(this.player.fatigue.leftArmFatigue.toFixed(2)),
