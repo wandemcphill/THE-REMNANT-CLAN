@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { AppShell } from "@/components/layout/AppShell";
 import type { ClanSettings, Profile } from "@/types/database";
 
@@ -81,6 +81,19 @@ vi.mock("@/lib/supabase/client", () => ({
 
     return {
       from: vi.fn((table: string) => makeQuery(table)),
+      rpc: vi.fn().mockResolvedValue({
+        data: {
+          available: 1295,
+          classifications: {
+            ordinary: 1200,
+            promotional: 25,
+            referral: 10,
+            daily_bonus: 20,
+            withdrawable_prize: 40,
+          },
+        },
+        error: null,
+      }),
       channel: () => ({
         on: () => ({
           subscribe: () => ({}),
@@ -224,6 +237,32 @@ describe("AppShell Tri-World layout and navigation", () => {
     expect(screen.queryByRole("link", { name: "Admin" })).toBeNull();
     expect(screen.getByRole("link", { name: "Refer friends and earn TRC" })).toHaveAttribute("href", "/referrals");
     expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
+  });
+
+  it("shows the signed-in member's current coin balance without opening Wallet", async () => {
+    const member = makeUser("member");
+    mockSessionId = member.id;
+    mockDatabaseProfile = member;
+
+    render(
+      <AppShell currentUser={member} settings={baseSettings}>
+        <div>Member Child</div>
+      </AppShell>
+    );
+
+    const quickWalletButton = screen.getByRole("button", {
+      name: "Open Quick TRC Coin Wallet",
+    });
+    await waitFor(() => {
+      expect(quickWalletButton).toHaveTextContent("1295 TRC");
+    });
+
+    const dock = screen.getByRole("navigation", {
+      name: "Mobile Primary Navigation",
+    });
+    expect(
+      within(dock).getByRole("link", { name: "Wallet: 1295 TRC" })
+    ).toBeInTheDocument();
   });
 
   it("shows the Admin world switcher pill for chief moderators and renders LivePipBar when live outside stage", () => {

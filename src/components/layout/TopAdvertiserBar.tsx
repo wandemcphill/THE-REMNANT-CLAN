@@ -135,11 +135,16 @@ export function TopAdvertiserBar({
             type="button"
             onClick={onOpenWalletDrawer}
             aria-label="Open Quick TRC Coin Wallet"
-            className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface)] px-2.5 text-xs font-extrabold text-[var(--trc-ink)] hover:border-[#F5C542] transition cursor-pointer"
+            className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#F5C542]/35 bg-[#F5C542]/[0.08] px-2.5 text-xs font-extrabold text-[var(--trc-ink)] hover:border-[#F5C542] transition cursor-pointer"
+            title={walletTotal !== null ? `Your TRC Coin balance: ${formatTrcCoin(walletTotal)} TRC` : "Open your TRC Coin Wallet"}
           >
             <Wallet className="h-3.5 w-3.5 text-[#F5C542]" />
             <span className="font-mono tabular-nums">
-              {walletTotal !== null ? formatTrcCoin(walletTotal) : "Wallet"}
+              {walletTotal !== null
+                ? `${formatTrcCoin(walletTotal)} TRC`
+                : currentUser
+                  ? "Loading…"
+                  : "Wallet"}
             </span>
           </button>
 

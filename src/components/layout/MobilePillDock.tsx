@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, Gamepad2, Radio, Wallet, HeartHandshake, PiggyBank, Ticket } from "lucide-react";
 import { shellMoneyNavItem } from "@/lib/layout/shell-money-nav";
+import { formatTrcCoin } from "@/lib/finance/money";
 import {
   isPrimaryShellNavActive,
   type PrimaryShellNavId,
@@ -14,12 +15,23 @@ import type { ShellProfile } from "@/types/shell-profile";
  * Seven first-class destinations: Home, Play, LIVE, Connections, Ajo, Raffle and Wallet.
  * Account actions remain in the always-visible profile control in the header.
  */
+function formatCompactWalletBalance(value: number): string {
+  if (!Number.isFinite(value)) return "—";
+  if (Math.abs(value) < 1000) return formatTrcCoin(value);
+  return new Intl.NumberFormat("en", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(value);
+}
+
 export function MobilePillDock({
   currentUser,
   isLiveNow,
+  walletTotal = null,
 }: {
   currentUser: ShellProfile;
   isLiveNow: boolean;
+  walletTotal?: number | null;
 }) {
   const pathname = usePathname() || "/";
   const moneyHref = shellMoneyNavItem(currentUser).href;
@@ -77,8 +89,16 @@ export function MobilePillDock({
               key={slot.id}
               href={slot.href}
               aria-current={active ? "page" : undefined}
-              aria-label={slot.label}
-              title={slot.label}
+              aria-label={
+                slot.id === "wallet" && walletTotal !== null
+                  ? `Wallet: ${formatTrcCoin(walletTotal)} TRC`
+                  : slot.label
+              }
+              title={
+                slot.id === "wallet" && walletTotal !== null
+                  ? `Your TRC Coin balance: ${formatTrcCoin(walletTotal)} TRC`
+                  : slot.label
+              }
               className={`flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 sm:px-2 py-1 text-[10px] sm:text-[11px] font-bold transition ${
                 active
                   ? "text-[#5C8EFF]"
@@ -87,6 +107,11 @@ export function MobilePillDock({
             >
               <Icon className="h-4 w-4 shrink-0" />
               <span className="truncate max-w-full text-[9px] sm:text-[11px]">{slot.label}</span>
+              {slot.id === "wallet" && walletTotal !== null ? (
+                <span className="max-w-full truncate whitespace-nowrap font-mono text-[8px] leading-none tabular-nums text-[#F5C542]">
+                  {formatCompactWalletBalance(walletTotal)} TRC
+                </span>
+              ) : null}
             </Link>
           );
         })}
