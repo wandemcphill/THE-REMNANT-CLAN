@@ -234,12 +234,27 @@ try {
     const initial = await readSnapshot();
     if (!initial) throw new Error("Live combat diagnostic bridge did not return an initial snapshot");
 
-    await page.getByRole("button", { name: /Touch Gloves/i }).click({ timeout: 5000 });
-    await page.waitForFunction(
-      () => window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.()?.phase === "fighting",
-      undefined,
-      { timeout: 5000 },
-    );
+    const startButton = page.getByRole("button", { name: /Touch Gloves/i });
+    // Trigger the same React button handler without Playwright's pointer/stability
+    // checks. In SwiftShader, an animated WebGL surface can stall hit-testing
+    // even while the button remains visible and enabled.
+    await startButton.evaluate((button) => (button as HTMLButtonElement).click());
+    try {
+      await page.waitForFunction(
+        () => window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.()?.phase === "fighting",
+        undefined,
+        { timeout: 8000 },
+      );
+    } catch {
+      const bootState = await page.evaluate(() => ({
+        snapshot: window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.() ?? null,
+        renderState: window.__TRC_BOXING_ACCEPTANCE__?.getRenderState?.() ?? null,
+        visibility: document.visibilityState,
+        hasFocus: document.hasFocus(),
+        now: performance.now(),
+      }));
+      throw new Error(`Exhibition did not enter fighting phase after Touch Gloves click: ${JSON.stringify(bootState)}`);
+    }
     await page.waitForTimeout(1600);
     const afterCpuApproach = await readSnapshot();
 
