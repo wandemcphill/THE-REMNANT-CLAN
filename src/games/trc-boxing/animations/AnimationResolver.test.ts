@@ -9,6 +9,7 @@ import {
   clipHasPhysicalHand,
   expectedPhysicalHandForMove,
   shouldMirrorClipForPunchHand,
+  physicalHandMotionScore,
 } from "./AnimationCatalogue";
 import { missingCatalogueClipNames } from "./ClipLibraryLoader";
 import {
@@ -241,6 +242,22 @@ describe("TRC Boxing Animation Resolver & Southpaw Mirroring", () => {
     expect(shouldMirrorClipForPunchHand(leftOnly, "right", false)).toBe(true);
     expect(shouldMirrorClipForPunchHand(leftOnly, "right", true)).toBe(false);
     expect(shouldMirrorClipForPunchHand(leftOnly, "left", true)).toBe(true);
+
+    const mislabeledRightTake = new THREE.AnimationClip("mislabeled_right_take", 0.5, [
+      new THREE.QuaternionKeyframeTrack(
+        "LeftArm.quaternion",
+        times,
+        [0, 0, 0, 1, 0.6, 0, 0, 0.8],
+      ),
+      new THREE.QuaternionKeyframeTrack(
+        "RightArm.quaternion",
+        times,
+        [0, 0, 0, 1, 0, 0, 0, 1],
+      ),
+    ]);
+    expect(physicalHandMotionScore(mislabeledRightTake, "left")).toBeGreaterThan(0.12);
+    expect(physicalHandMotionScore(mislabeledRightTake, "right")).toBe(0);
+    expect(shouldMirrorClipForPunchHand(mislabeledRightTake, "right", false)).toBe(true);
 
     const corrected = mirrorClipForSouthpaw(leftOnly);
     expect(clipHasPhysicalHand(corrected, "right")).toBe(true);
