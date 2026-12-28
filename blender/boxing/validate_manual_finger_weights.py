@@ -268,6 +268,10 @@ def parse_arguments():
         parser.error("The review export path must not point at either source GLB.")
     if os.path.realpath(report_path) == os.path.realpath(output_path):
         parser.error("The report and review GLB must use different output paths.")
+    if os.path.exists(report_path):
+        parser.error("Refusing to overwrite existing report file: " + report_path)
+    if os.path.exists(output_path):
+        parser.error("Refusing to overwrite existing review GLB: " + output_path)
     return report_path, output_path
 
 
