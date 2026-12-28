@@ -362,15 +362,16 @@ try {
       await page.waitForTimeout(180);
     }
 
-    // Keep both the face guard (Space) and body guard (C) held long enough
-    // for the CPU to deliver a subsequent strike after the lean-back's brief
-    // invulnerability window expires. This tests real collision blocking.
-    await page.waitForTimeout(500);
+    // Space is face guard; C is body guard. C must not also invoke
+    // lean-back, because an evasion would make the CPU punch miss instead
+    // of proving that the held guard absorbed it.
+    await page.waitForTimeout(350);
     const beforeGuardEvents = await readSnapshot();
     const guardCursor = Math.max(0, ...beforeGuardEvents.events.map((event) => event.id));
     await page.keyboard.down("Space");
     await page.keyboard.down("KeyC");
     await page.waitForTimeout(2600);
+    const heldGuardSnapshot = await readSnapshot();
     await page.keyboard.up("Space");
     await page.keyboard.up("KeyC");
     const afterGuard = await readSnapshot();
@@ -436,6 +437,11 @@ try {
         contactDistance: event.contactDistance ?? null,
       })),
       blockedAfterGuard,
+      guardStateWhileHeld: {
+        playerBodyGuardZones: heldGuardSnapshot.player.guardZones,
+        pendingIncomingCpuStrikes: heldGuardSnapshot.pendingStrikes.filter((strike) => strike.attackerSide === "cpu"),
+      },
+      guardEventsAfterHold: afterGuard.events.filter((event) => event.id > guardCursor),
       actualContactCount: actualContacts.length,
       cpuMovementDistance: Number(cpuMovement.toFixed(3)),
       final: {
@@ -465,7 +471,17 @@ try {
       throw new Error("CPU did not demonstrate ring-aware repositioning during the live bout");
     }
     if (blockedAfterGuard.length === 0) {
-      throw new Error("Held face/body guard did not produce a registered blocked strike");
+      throw new Error(
+        "Held face/body guard did not produce a registered blocked strike; " +
+        JSON.stringify({
+          bodyGuardZonesWhileHeld: heldGuardSnapshot.player.guardZones,
+          pendingCpuStrikesWhileHeld: heldGuardSnapshot.pendingStrikes.filter((strike) => strike.attackerSide === "cpu"),
+          eventsAfterGuardStarted: afterGuard.events.filter((event) => event.id > guardCursor),
+          recentEvents: finalSnapshot.events.slice(-20),
+          playerHp: finalSnapshot.player.hp,
+          cpuHp: finalSnapshot.cpu.hp,
+        }),
+      );
     }
     if (actualContacts.length === 0) {
       throw new Error("Live bout produced no confirmed glove-to-anatomy hit or block contacts");
