@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   chooseCpuAttack,
   chooseCpuDefense,
+  chooseCpuFootworkIntent,
   chooseCpuTargetZone,
 } from "./CpuBoxingTactics";
 
@@ -49,6 +50,14 @@ describe("TRC Boxing deterministic CPU tactics", () => {
   it("uses the appropriate lead or rear hand for body attacks", () => {
     expect(chooseCpuAttack("boxer_puncher", 0, "solar_plexus", 90)).toBe("body_hook_left");
     expect(chooseCpuAttack("boxer_puncher", 1, "solar_plexus", 90)).toBe("body_hook_right");
+  });
+
+  it("keeps the CPU away from the ropes and controls its preferred range", () => {
+    expect(chooseCpuFootworkIntent({ x: 2.1, z: 0 }, 1.3, 1.3)).toBe("escape_rope");
+    expect(chooseCpuFootworkIntent({ x: 0, z: -2.2 }, 1.3, 1.3)).toBe("escape_rope");
+    expect(chooseCpuFootworkIntent({ x: 0, z: 0 }, 2.1, 1.3)).toBe("advance");
+    expect(chooseCpuFootworkIntent({ x: 0, z: 0 }, 0.7, 1.3)).toBe("retreat");
+    expect(chooseCpuFootworkIntent({ x: 0, z: 0 }, 1.3, 1.3)).toBe("circle");
   });
 
   it("guards instead of attempting costly evasions when stamina is low", () => {
