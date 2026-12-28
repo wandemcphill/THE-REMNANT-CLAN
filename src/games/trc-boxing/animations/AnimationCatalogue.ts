@@ -199,6 +199,65 @@ export function mirrorClipForSouthpaw(source: THREE.AnimationClip): THREE.Animat
   return new THREE.AnimationClip(`${source.name}__southpaw`, source.duration, mirroredTracks);
 }
 
+
+export type PhysicalPunchHand = "left" | "right";
+
+/** Canonical orthodox hand expected for each single-hand combat animation. */
+export function expectedPhysicalHandForMove(move: CombatMoveType): PhysicalPunchHand | "both" | null {
+  switch (move) {
+    case "jab":
+    case "hook_left":
+    case "uppercut_left":
+    case "body_hook_left":
+      return "left";
+    case "cross":
+    case "hook_right":
+    case "uppercut_right":
+    case "overhand":
+    case "body_hook_right":
+      return "right";
+    case "combo":
+      return "both";
+    default:
+      return null;
+  }
+}
+
+/** True when an animation contains at least one articulated track for the hand. */
+export function clipHasPhysicalHand(
+  clip: THREE.AnimationClip,
+  hand: PhysicalPunchHand,
+): boolean {
+  const prefix = hand === "left" ? "Left" : "Right";
+  return clip.tracks.some((track) => {
+    const nodeName = track.name.split(".")[0]?.replace(/^.*:/, "") ?? "";
+    return nodeName === `${prefix}Arm` ||
+      nodeName === `${prefix}ForeArm` ||
+      nodeName === `${prefix}Hand`;
+  });
+}
+
+/**
+ * Decide whether the selected clip must be mirrored. This corrects a source
+ * clip whose keyframes animate the opposite arm, then applies southpaw stance
+ * conversion. XOR is intentional: a source-side correction and southpaw
+ * conversion cancel when both are needed.
+ */
+export function shouldMirrorClipForPunchHand(
+  clip: THREE.AnimationClip,
+  expectedHand: PhysicalPunchHand | "both" | null,
+  mirrorForSouthpaw: boolean,
+): boolean {
+  let sourceHandCorrection = false;
+  if (expectedHand === "left" || expectedHand === "right") {
+    const opposite = expectedHand === "left" ? "right" : "left";
+    sourceHandCorrection =
+      !clipHasPhysicalHand(clip, expectedHand) &&
+      clipHasPhysicalHand(clip, opposite);
+  }
+  return Boolean(mirrorForSouthpaw) !== sourceHandCorrection;
+}
+
 /** Every Mixamo clip currently referenced by a combat or presentation state. */
 export function mixamoMappedClipNames(): string[] {
   return [...new Set(
