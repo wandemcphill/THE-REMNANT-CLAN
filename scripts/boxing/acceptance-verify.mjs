@@ -370,7 +370,28 @@ try {
     const guardCursor = Math.max(0, ...beforeGuardEvents.events.map((event) => event.id));
     await page.keyboard.down("Space");
     await page.keyboard.down("KeyC");
-    await page.waitForTimeout(2600);
+    // Wait on the actual combat outcome, not a fixed wall-clock delay. Under
+    // SwiftShader the render loop may advance game time much more slowly than
+    // the Playwright runner's timer, so a short fixed delay can end before the
+    // already-pending CPU strike reaches impact.
+    try {
+      await page.waitForFunction(
+        ({ cursor }) => {
+          const events = window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.()?.events ?? [];
+          return events.some((event) =>
+            event.id > cursor &&
+            event.type === "strike_resolved" &&
+            event.actorSide === "cpu" &&
+            event.result === "blocked",
+          );
+        },
+        { cursor: guardCursor },
+        { timeout: 18000, polling: 350 },
+      );
+    } catch {
+      // Keep the keys held and capture the state below; the failure report will
+      // distinguish an unregistered guard from a stalled/slow simulation.
+    }
     const heldGuardSnapshot = await readSnapshot();
     await page.keyboard.up("Space");
     await page.keyboard.up("KeyC");
