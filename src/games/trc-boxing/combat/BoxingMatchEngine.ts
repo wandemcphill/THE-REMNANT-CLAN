@@ -193,6 +193,8 @@ export interface BoxingCombatDiagnosticEvent {
 export interface BoxingCombatAcceptanceSnapshot {
   phase: HudSnapshot["phase"];
   simTimeSec: number;
+  updateTickCount: number;
+  hitStopRemainingSec: number;
   fighterDistance: number;
   player: {
     stance: FighterAnimationProfile["stance"];
@@ -301,6 +303,7 @@ export class BoxingMatchEngine {
 
   private simTime = 0;
   private hitStopRemaining = 0;
+  private updateTickCount = 0;
   phase: HudSnapshot["phase"] = "intro";
   round = 1;
   clockSec: number;
@@ -1920,6 +1923,7 @@ export class BoxingMatchEngine {
   }
 
   update(dt: number): { excitement: number; hitStopped: boolean } {
+    this.updateTickCount += 1;
     const clampedDt = Math.min(0.05, Math.max(0.001, dt));
     this.excitement = Math.max(0.22, this.excitement - clampedDt * 0.16);
 
@@ -2115,6 +2119,8 @@ export class BoxingMatchEngine {
     return {
       phase: this.phase,
       simTimeSec: Number(this.simTime.toFixed(3)),
+      updateTickCount: this.updateTickCount,
+      hitStopRemainingSec: Number(this.hitStopRemaining.toFixed(3)),
       fighterDistance: Number(fighterDistance.toFixed(3)),
       player: {
         stance: this.player.profile.stance,
