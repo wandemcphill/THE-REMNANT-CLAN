@@ -7,6 +7,7 @@ import {
   createInitialFatigueState,
   recoverFatigueTick,
   resolvePhysicalArm,
+  resolveStrikeArmRole,
 } from "./BoxingFatigueSystem";
 import { trcProductionAssetProvider } from "../integration/BoxingAssetProvider";
 
@@ -17,6 +18,34 @@ describe("BoxingFatigueSystem & Production Asset Provider", () => {
     expect(resolvePhysicalArm("southpaw", "lead")).toBe("right");
     expect(resolvePhysicalArm("southpaw", "rear")).toBe("left");
     expect(resolvePhysicalArm("orthodox", "both")).toBe("both");
+  });
+
+  it("maps every single-hand punch state to the correct lead or rear physical arm", () => {
+    const leadMoves = [
+      "attack_jab",
+      "attack_hook_left",
+      "attack_uppercut_left",
+      "attack_body_left",
+    ];
+    const rearMoves = [
+      "attack_cross",
+      "attack_hook_right",
+      "attack_uppercut_right",
+      "attack_body_right",
+      "attack_overhand",
+    ];
+
+    for (const move of leadMoves) {
+      expect(resolveStrikeArmRole(move), move).toBe("lead");
+      expect(resolvePhysicalArm("orthodox", resolveStrikeArmRole(move))).toBe("left");
+      expect(resolvePhysicalArm("southpaw", resolveStrikeArmRole(move))).toBe("right");
+    }
+    for (const move of rearMoves) {
+      expect(resolveStrikeArmRole(move), move).toBe("rear");
+      expect(resolvePhysicalArm("orthodox", resolveStrikeArmRole(move))).toBe("right");
+      expect(resolvePhysicalArm("southpaw", resolveStrikeArmRole(move))).toBe("left");
+    }
+    expect(resolveStrikeArmRole("attack_combo")).toBe("both");
   });
 
   it("compounds same-arm fatigue and degrades speed, power, accuracy & guard recovery", () => {
