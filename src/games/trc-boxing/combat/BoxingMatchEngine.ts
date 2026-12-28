@@ -207,6 +207,7 @@ export interface BoxingCombatAcceptanceSnapshot {
     inputReady: boolean;
     clipName: string;
     guardZones: UpperBodyZone[];
+    headGuardHeld: boolean;
     leftArmFatigue: number;
     rightArmFatigue: number;
     leftGlove: [number, number, number];
@@ -2133,6 +2134,7 @@ export class BoxingMatchEngine {
         inputReady: this.phase === "fighting" && this.simTime >= this.player.comboCancelAt,
         clipName: this.player.currentClipName,
         guardZones: [...this.player.guardZones],
+        headGuardHeld: this.guardHeld,
         leftArmFatigue: Number(this.player.fatigue.leftArmFatigue.toFixed(2)),
         rightArmFatigue: Number(this.player.fatigue.rightArmFatigue.toFixed(2)),
         leftGlove: glovePosition(this.player, "left"),
