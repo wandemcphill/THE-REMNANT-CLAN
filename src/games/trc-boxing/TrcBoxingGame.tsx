@@ -71,6 +71,8 @@ declare global {
         lastFrameAtMs: number;
         contextLostCount: number;
         contextRestoredCount: number;
+        lastFrameStage: string;
+        lastFrameStageAtMs: number;
         sceneEpoch: number;
         activeTier: QualityTier;
         effectDisposed: boolean;
@@ -163,6 +165,12 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
     let lastRenderFrameAtMs = 0;
     let contextLostCount = 0;
     let contextRestoredCount = 0;
+    let lastFrameStage = "awaiting_frame";
+    let lastFrameStageAtMs = 0;
+    const markFrameStage = (stage: string) => {
+      lastFrameStage = stage;
+      lastFrameStageAtMs = performance.now();
+    };
     let acceptanceBridge: Window["__TRC_BOXING_ACCEPTANCE__"] | null = null;
     const acceptanceEnabled =
       new URLSearchParams(window.location.search).get("trc_accept") === "1" &&
@@ -200,6 +208,8 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
           lastFrameAtMs: Number(lastRenderFrameAtMs.toFixed(1)),
           contextLostCount,
           contextRestoredCount,
+          lastFrameStage,
+          lastFrameStageAtMs: Number(lastFrameStageAtMs.toFixed(1)),
           sceneEpoch,
           activeTier,
           effectDisposed: disposed,
@@ -415,6 +425,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
           if (disposed) return;
           renderFrameCount += 1;
           lastRenderFrameAtMs = performance.now();
+          markFrameStage("frame_start");
           rafId = requestAnimationFrame(frame);
 
           const rawFrameMs = Math.max(1, nowMs - prevMs);
@@ -426,7 +437,9 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
           frameTimes.push(rawFrameMs);
           if (frameTimes.length > 90) frameTimes.shift();
 
+          markFrameStage("engine_update_start");
           const { excitement } = matchEngine.update(dt);
+          markFrameStage("engine_update_end");
           sound?.setCrowdExcitement(excitement);
 
           const lightPhase: ArenaLightingPhase =
@@ -497,9 +510,12 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
           });
 
           vfx?.update(dt, camCtrl.camera.position);
+          markFrameStage("before_render");
 
           if (renderer && scene) {
+            markFrameStage("render_start");
             renderer.render(scene, camCtrl.camera);
+            markFrameStage("render_end");
             if (
               (pendingHighlightSnap || elapsedTotal - lastHighlightSnapSec >= 3.5) &&
               (matchEngine.phase === "fighting" || matchEngine.phase === "knockdown" || matchEngine.phase === "finished")
@@ -511,6 +527,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
             if (effectivePreset.postFence) fenceGpuFrame(gl);
           }
 
+          markFrameStage("post_render_work");
           hudSyncAccum += dt;
           if (hudSyncAccum >= 0.08) {
             hudSyncAccum = 0;
