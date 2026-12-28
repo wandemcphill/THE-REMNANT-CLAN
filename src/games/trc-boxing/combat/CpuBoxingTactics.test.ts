@@ -20,17 +20,18 @@ describe("TRC Boxing deterministic CPU tactics", () => {
     }
   });
 
-  it("uses both lead and rear hands across every fighting style", () => {
+  it("balances lead and rear hand usage across every fighting style", () => {
+    const leadMoves = new Set(["jab", "hook_left", "uppercut_left"]);
     for (const style of styles) {
       const sequence = Array.from({ length: 12 }, (_, i) =>
         chooseCpuAttack(style, i, "face_left", 90),
       );
-      expect(sequence.some((move) =>
-        move === "jab" || move === "hook_left" || move === "uppercut_left",
-      ), style).toBe(true);
-      expect(sequence.some((move) =>
-        move === "cross" || move === "hook_right" || move === "uppercut_right",
-      ), style).toBe(true);
+      const leadCount = sequence.filter((move) => leadMoves.has(move)).length;
+      const rearCount = sequence.length - leadCount;
+      expect(leadCount, style).toBeGreaterThanOrEqual(5);
+      expect(leadCount, style).toBeLessThanOrEqual(7);
+      expect(rearCount, style).toBeGreaterThanOrEqual(5);
+      expect(rearCount, style).toBeLessThanOrEqual(7);
     }
   });
 
