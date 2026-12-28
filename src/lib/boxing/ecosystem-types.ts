@@ -232,13 +232,15 @@ export interface MatchTimelineEvent {
   summary: string;
 }
 
+export type MatchHighlightAspectRatio = "9:16" | "4:5" | "1:1" | "16:9";
+
 export interface MatchHighlightRecord {
   id: string;
   roomId: string | null;
   matchId: string | null;
   fighterId: string;
   title: string;
-  aspectRatio: "9:16" | "16:9";
+  aspectRatio: MatchHighlightAspectRatio;
   durationSec: number;
   eventsIncluded: MatchTimelineEvent[];
   isPublic: boolean;
