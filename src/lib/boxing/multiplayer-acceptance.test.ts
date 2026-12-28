@@ -11,21 +11,19 @@ import { validateCreateFighterInput } from "./validation";
 function makeSnapshot(id: string, name: string, power = 80): LockedFighterSnapshot {
   return {
     fighterId: id,
-    userId: `user_${id}`,
     name,
-    nickname: name,
-    division: "Middleweight",
-    fightingStyle: "boxer_puncher",
-    stance: "orthodox",
+    gender: "male",
     heightCm: 184,
     bodyType: "middleweight_balanced",
+    fightingStyle: "boxer_puncher",
+    stance: "orthodox",
+    format: "professional",
+    equalised: false,
     attributes: { ...EQUALISED_ATTRIBUTES, power, handSpeed: 80 },
     equippedTechniques: ["tech_snap_jab", "tech_heavy_cross"],
-    equalised: false,
-    capturedAt: new Date().toISOString(),
+    lockedAt: new Date().toISOString(),
   };
 }
-
 async function createTestFighter(userId: string, name: string) {
   const { getBoxingService } = await import("./runtime");
   const svc = getBoxingService();
