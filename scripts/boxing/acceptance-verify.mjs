@@ -370,6 +370,11 @@ try {
     const guardCursor = Math.max(0, ...beforeGuardEvents.events.map((event) => event.id));
     await page.keyboard.down("Space");
     await page.keyboard.down("KeyC");
+    // Move forward using the same W control a player uses while guarding.
+    // The fight has ranged to roughly 1.1m after the eight-punch sequence;
+    // advancing during the held guard brings the gloves into actual collider
+    // range without replacing the face/body defence input.
+    await page.keyboard.down("KeyW");
     // Wait on the actual combat outcome, not a fixed wall-clock delay. Under
     // SwiftShader the render loop may advance game time much more slowly than
     // the Playwright runner's timer, so a short fixed delay can end before the
@@ -393,6 +398,7 @@ try {
       // distinguish an unregistered guard from a stalled/slow simulation.
     }
     const heldGuardSnapshot = await readSnapshot();
+    await page.keyboard.up("KeyW");
     await page.keyboard.up("Space");
     await page.keyboard.up("KeyC");
     const afterGuard = await readSnapshot();
@@ -459,7 +465,9 @@ try {
       })),
       blockedAfterGuard,
       guardStateWhileHeld: {
+        playerHeadGuardHeld: heldGuardSnapshot.player.headGuardHeld,
         playerBodyGuardZones: heldGuardSnapshot.player.guardZones,
+        playerDistanceToCpu: heldGuardSnapshot.fighterDistance,
         pendingIncomingCpuStrikes: heldGuardSnapshot.pendingStrikes.filter((strike) => strike.attackerSide === "cpu"),
       },
       guardEventsAfterHold: afterGuard.events.filter((event) => event.id > guardCursor),
