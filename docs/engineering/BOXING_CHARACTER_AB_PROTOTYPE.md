@@ -139,30 +139,35 @@ the current gloved punch, guard, knockdown and recovery animations.
 The script at blender/boxing/rig_alternative_boxer_fingers.py is an isolated
 experiment that imports the high-detail alternative and the repository's
 legacy 66-joint male base into Blender. It uses the legacy model only as a
-finger-chain and skin-weight-pattern reference. The high-detail alternative's
-own mesh remains the output mesh.
+finger-chain and bone-position reference. The high-detail alternative's own
+mesh remains the experimental output mesh.
 
-For each hand, the script normalizes the alternative's redundant 0.01 root
-armature scale in the cloned experiment, gathers source and target hand
-vertices in their respective wrist-local frames, maps the reference hand
-surface bounds to the target hand bounds, and transfers the reference
-hand/finger influence ratios using nearest-surface matching. It creates only
-finger segments that have nonzero weights on the reference mesh (15 per hand
-in the expected reference), and it keeps the alternative's original
-non-hand influences intact.
+The current experiment positions finger segments from the legacy bone chains,
+then derives influence weights from the alternative's own hand geometry and
+the distance to the mapped finger-bone capsules. It retains the original
+hand-bone weight as the remainder and verifies skin-weight normalization.
 
-Before export, Blender checks all 10 finger roots by rotating each root and
-measuring actual target-mesh vertex displacement. It also checks every
-vertex's total skin influence remains within 0.025 of 1.0. The report includes
-median, p95 and p99 nearest-surface distances; these are fit-quality
-diagnostics and still require visual review. A generated GLB is therefore a
-review candidate, not an approved rig.
+The report includes per-digit transfer coverage, segment-to-surface proximity,
+root-pivot spread, skin-weight integrity and per-finger deformation under a
+controlled 0.32-radian test. The experiment has a hard quality gate: maximum
+finger-region displacement must stay below 6 cm, mean displacement below
+3 cm, transfer coverage must exceed 30%, and the 95th-percentile distance
+from target hand vertices to mapped finger capsules must be no more than
+3 cm. When any gate fails, Blender writes a diagnostic report marked
+no_go_requires_manual_blender_weight_paint and deliberately does not export
+a GLB. Only a passing result can emit a separate review GLB.
 
-The Blender isolated alternative finger-rig experiment CI job uploads
-trc-boxing-finger-rig-experiment, containing the separate generated GLB
-and its JSON report. The original boxer-rigged.glb, boxer_male_base.glb,
-Ara3D production model and production fighter resolver are never rewritten
-or switched by this job.
+The latest capsule-weighting diagnostic did not meet the quality gate. It
+matched only about 18.5% of the left strong-hand vertex set to finger capsules,
+and controlled root rotations still displaced some assigned vertices by
+13–32 cm. Those results are not suitable for visual or production use. The
+next credible step is manual hand-region and vertex-weight work on the
+high-detail target mesh, using the legacy rig for bone placement reference.
+
+The Blender CI job uploads the JSON diagnostic report only when the quality
+gate fails. The original boxer-rigged.glb, boxer_male_base.glb, Ara3D
+production model and production fighter resolver are never rewritten or
+switched by this job.
 
 ## How to evaluate
 
