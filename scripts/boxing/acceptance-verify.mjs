@@ -431,11 +431,22 @@ try {
     await page.keyboard.up("KeyW");
     await page.keyboard.up("Space");
     await page.keyboard.up("KeyC");
-    // Manual face/body guards are released. Disable only the separate smart
-    // guard assist through the acceptance-only bridge so this scoring phase
-    // measures CPU offence without player automation blocking every counter.
-    await page.evaluate(() => window.__TRC_BOXING_ACCEPTANCE__?.setDefenseAssist(false));
+    // Release every input through the engine as well as the browser keys. This
+    // also asserts the body-guard zones did not latch through key-up/focus changes.
+    await page.evaluate(() => {
+      const acceptance = window.__TRC_BOXING_ACCEPTANCE__;
+      acceptance?.clearInputState();
+      acceptance?.setDefenseAssist(false);
+    });
     const afterGuard = await readSnapshot();
+    if (afterGuard.player.headGuardHeld || afterGuard.player.guardZones.length > 0) {
+      throw new Error(
+        "Player guard remained active after explicit input reset: " +
+        JSON.stringify({ player: afterGuard.player, renderState: await page.evaluate(
+          () => window.__TRC_BOXING_ACCEPTANCE__?.getRenderState?.() ?? null,
+        ) }),
+      );
+    }
     const postGuardCursor = Math.max(0, ...afterGuard.events.map((event) => event.id));
 
     // With both manual guards released, the CPU must demonstrate an actual
