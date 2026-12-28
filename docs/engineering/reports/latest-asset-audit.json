@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-20T10:36:29.694Z",
-  "gamesRegistered": 13,
+  "generatedAt": "2026-12-28T06:08:43.715Z",
+  "gamesRegistered": 14,
   "proceduralGames": [
     "trc-ludo-3d",
     "trc-arena-chase",
@@ -11,8 +11,8 @@
     "trc-raffle-studio",
     "gift-stage"
   ],
-  "assetsChecked": 128,
-  "assetsPassed": 128,
+  "assetsChecked": 136,
+  "assetsPassed": 136,
   "assetsFailed": 0,
   "mandatoryFailures": 0,
   "pendingDownloadCount": 13,
@@ -3921,7 +3921,7 @@
       "passed": true,
       "errors": [],
       "metrics": {
-        "bytes": 1957360
+        "bytes": 1962448
       }
     },
     {
@@ -3942,6 +3942,262 @@
       "errors": [],
       "metrics": {
         "bytes": 602960
+      }
+    },
+    {
+      "id": "boxing_ring_tevy_cc0",
+      "displayName": "Tevy Boxing Ring — LOD0",
+      "category": "stadium_3d",
+      "games": [
+        "trc-boxing"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/boxing/venue/boxing-ring-v1-lod0.glb",
+      "runtimeUrl": "/assets/boxing/venue/boxing-ring-v1-lod0.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 6,
+        "vertices": 6960,
+        "triangles": 10224,
+        "materials": 1,
+        "textures": 3,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 65534,
+          "y": 65534,
+          "z": 65534
+        }
+      }
+    },
+    {
+      "id": "boxing_fight_night_stage",
+      "displayName": "TRC Boxing Fight Night Stage",
+      "category": "stadium_3d",
+      "games": [
+        "trc-boxing"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/boxing/venue/fight-night-stage.glb",
+      "runtimeUrl": "/assets/boxing/venue/fight-night-stage.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 48,
+        "vertices": 31835,
+        "triangles": 14920,
+        "materials": 7,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 65534,
+          "y": 65534,
+          "z": 65534
+        }
+      }
+    },
+    {
+      "id": "boxing_spectator_standing_idle",
+      "displayName": "Boxing Spectator — Standing Idle",
+      "category": "character_static_3d",
+      "games": [
+        "trc-boxing"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/boxing/spectators/standing-idle.glb",
+      "runtimeUrl": "/assets/boxing/spectators/standing-idle.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 4,
+        "vertices": 3567,
+        "triangles": 1189,
+        "materials": 4,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 65534,
+          "y": 65534,
+          "z": 31650
+        }
+      }
+    },
+    {
+      "id": "boxing_spectator_arms_crossed",
+      "displayName": "Boxing Spectator — Arms Crossed",
+      "category": "character_static_3d",
+      "games": [
+        "trc-boxing"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/boxing/spectators/standing-arms-crossed.glb",
+      "runtimeUrl": "/assets/boxing/spectators/standing-arms-crossed.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 4,
+        "vertices": 3567,
+        "triangles": 1189,
+        "materials": 4,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 65534,
+          "y": 65534,
+          "z": 33148
+        }
+      }
+    },
+    {
+      "id": "boxing_spectator_hands_pockets",
+      "displayName": "Boxing Spectator — Hands in Pockets",
+      "category": "character_static_3d",
+      "games": [
+        "trc-boxing"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/boxing/spectators/standing-hands-in-pockets.glb",
+      "runtimeUrl": "/assets/boxing/spectators/standing-hands-in-pockets.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 3,
+        "vertices": 3567,
+        "triangles": 1189,
+        "materials": 3,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 29106,
+          "y": 65534,
+          "z": 23482
+        }
+      }
+    },
+    {
+      "id": "boxing_spectator_seated",
+      "displayName": "Boxing Spectator — Seated",
+      "category": "character_static_3d",
+      "games": [
+        "trc-boxing"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/boxing/spectators/seated.glb",
+      "runtimeUrl": "/assets/boxing/spectators/seated.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 4,
+        "vertices": 3567,
+        "triangles": 1189,
+        "materials": 4,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 65534,
+          "y": 65534,
+          "z": 65534
+        }
+      }
+    },
+    {
+      "id": "boxing_spectator_seated_lean",
+      "displayName": "Boxing Spectator — Seated Leaning Back",
+      "category": "character_static_3d",
+      "games": [
+        "trc-boxing"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/boxing/spectators/seated-leaning-back.glb",
+      "runtimeUrl": "/assets/boxing/spectators/seated-leaning-back.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 4,
+        "vertices": 3567,
+        "triangles": 1189,
+        "materials": 4,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 65486,
+          "y": 65534,
+          "z": 63790
+        }
+      }
+    },
+    {
+      "id": "boxing_spectator_waving",
+      "displayName": "Boxing Spectator — Waving",
+      "category": "character_static_3d",
+      "games": [
+        "trc-boxing"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/boxing/spectators/waving.glb",
+      "runtimeUrl": "/assets/boxing/spectators/waving.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 4,
+        "vertices": 3726,
+        "triangles": 1242,
+        "materials": 4,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 65534,
+          "y": 65534,
+          "z": 36364
+        }
       }
     }
   ]

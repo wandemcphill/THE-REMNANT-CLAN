@@ -1,0 +1,39 @@
+{
+  "capturedAt": "2026-12-27T23:50:53.236Z",
+  "baseUrl": "http://127.0.0.1:3099",
+  "browserVersion": "159.0.4402.78",
+  "usedSoftwareFallback": false,
+  "gpuInfo": {
+    "found": true,
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "vendor": "Google Inc. (Intel)",
+    "renderer": "ANGLE (Intel, Intel(R) HD Graphics 620 (0x00005916) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "canvasW": 1150,
+    "canvasH": 417,
+    "clientW": 1150,
+    "clientH": 418,
+    "dpr": 1
+  },
+  "consoleErrors": [],
+  "consoleWarnings": [],
+  "pageErrors": [],
+  "assetErrors": [],
+  "perfByTier": {},
+  "tierSwitchCheck": {},
+  "mobile": {},
+  "gestures": {},
+  "screenshots": [
+    "C:\\Users\\ayomc\\Desktop\\TRC\\docs\\visual-evidence\\trc-boxing\\acceptance-final-v2\\accept_01_intro_robe.png",
+    "C:\\Users\\ayomc\\Desktop\\TRC\\docs\\visual-evidence\\trc-boxing\\acceptance-final-v2\\accept_02_idle_guard_stance.png",
+    "C:\\Users\\ayomc\\Desktop\\TRC\\docs\\visual-evidence\\trc-boxing\\acceptance-final-v2\\accept_03_high_guard.png",
+    "C:\\Users\\ayomc\\Desktop\\TRC\\docs\\visual-evidence\\trc-boxing\\acceptance-final-v2\\accept_04_punch_jab.png",
+    "C:\\Users\\ayomc\\Desktop\\TRC\\docs\\visual-evidence\\trc-boxing\\acceptance-final-v2\\accept_05_punch_cross.png",
+    "C:\\Users\\ayomc\\Desktop\\TRC\\docs\\visual-evidence\\trc-boxing\\acceptance-final-v2\\accept_06_punch_hook_left.png",
+    "C:\\Users\\ayomc\\Desktop\\TRC\\docs\\visual-evidence\\trc-boxing\\acceptance-final-v2\\accept_07_punch_uppercut.png",
+    "C:\\Users\\ayomc\\Desktop\\TRC\\docs\\visual-evidence\\trc-boxing\\acceptance-final-v2\\accept_08_punch_body_hook.png",
+    "C:\\Users\\ayomc\\Desktop\\TRC\\docs\\visual-evidence\\trc-boxing\\acceptance-final-v2\\accept_09_defense_slip_left.png",
+    "C:\\Users\\ayomc\\Desktop\\TRC\\docs\\visual-evidence\\trc-boxing\\acceptance-final-v2\\accept_10_defense_weave.png",
+    "C:\\Users\\ayomc\\Desktop\\TRC\\docs\\visual-evidence\\trc-boxing\\acceptance-final-v2\\accept_11_defense_lean_back.png",
+    "C:\\Users\\ayomc\\Desktop\\TRC\\docs\\visual-evidence\\trc-boxing\\acceptance-final-v2\\accept_12_punch_hook_right.png"
+  ]
+}

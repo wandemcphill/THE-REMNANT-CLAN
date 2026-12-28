@@ -13,6 +13,10 @@ export interface FighterAssetDescriptor {
 export interface VenueAssetDescriptor {
   mode: "glb_venue";
   ringGlbUrl: string;
+  arenaShellGlbUrl: string;
+  crowdSpectatorsGlbUrl: string;
+  cornerCrewGlbUrl: string;
+  refereeRigGlbUrl: string;
 }
 
 export interface BoxingAssetProvider {
@@ -35,11 +39,11 @@ const HAIR_MODEL_MAP: Record<string, string> = {
 };
 
 /**
- * Production TRC asset provider resolving verified CC0/MIT GLB characters,
- * modular cosmetics, animation libraries, and competition ring geometry.
+ * Production TRC asset provider resolving Blender-authored & verified CC0/MIT GLB characters,
+ * modular cosmetics, animation libraries, competition ring, indoor arena, and crowd assets.
  */
 export const trcProductionAssetProvider: BoxingAssetProvider = {
-  providerName: "TRC Production GLB Asset Provider",
+  providerName: "TRC Production Blender GLB Asset Provider",
   getFighterAsset({ gender, appearance }) {
     return {
       mode: "glb_rig",
@@ -64,7 +68,11 @@ export const trcProductionAssetProvider: BoxingAssetProvider = {
   getVenueAsset() {
     return {
       mode: "glb_venue",
-      ringGlbUrl: "/assets/boxing/venue/boxing-ring-v1-lod0.glb",
+      ringGlbUrl: "/assets/boxing/venue/boxing_ring.glb",
+      arenaShellGlbUrl: "/assets/boxing/venue/boxing_arena_shell.glb",
+      crowdSpectatorsGlbUrl: "/assets/boxing/venue/crowd_spectators.glb",
+      cornerCrewGlbUrl: "/assets/boxing/venue/corner_crew.glb",
+      refereeRigGlbUrl: "/assets/boxing/characters/referee_rig.glb",
     };
   },
 };

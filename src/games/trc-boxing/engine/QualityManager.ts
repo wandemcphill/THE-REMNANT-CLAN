@@ -12,6 +12,10 @@ export interface QualityPreset {
   usePbrEnv: boolean;
   antialias: boolean;
   postFence: boolean;
+  volumetricBeams: boolean;
+  gloveTrails: boolean;
+  vfxBudget: number;
+  cameraFlashes: number;
 }
 
 export const QUALITY_PRESETS: Record<QualityTier, QualityPreset> = {
@@ -21,10 +25,14 @@ export const QUALITY_PRESETS: Record<QualityTier, QualityPreset> = {
     shadows: false,
     shadowMapSize: 0,
     maxLights: 3,
-    crowdCount: 96,
+    crowdCount: 168,
     usePbrEnv: false,
     antialias: false,
     postFence: false,
+    volumetricBeams: false,
+    gloveTrails: false,
+    vfxBudget: 28,
+    cameraFlashes: 0,
   },
   medium: {
     tier: "medium",
@@ -32,21 +40,29 @@ export const QUALITY_PRESETS: Record<QualityTier, QualityPreset> = {
     shadows: true,
     shadowMapSize: 512,
     maxLights: 4,
-    crowdCount: 240,
+    crowdCount: 360,
     usePbrEnv: true,
     antialias: true,
-    postFence: true,
+    postFence: false,
+    volumetricBeams: true,
+    gloveTrails: true,
+    vfxBudget: 64,
+    cameraFlashes: 18,
   },
   high: {
     tier: "high",
     maxDpr: 2.0,
     shadows: true,
     shadowMapSize: 1024,
-    maxLights: 4,
-    crowdCount: 420,
+    maxLights: 5,
+    crowdCount: 560,
     usePbrEnv: true,
     antialias: true,
-    postFence: true,
+    postFence: false,
+    volumetricBeams: true,
+    gloveTrails: true,
+    vfxBudget: 110,
+    cameraFlashes: 32,
   },
 };
 
@@ -82,9 +98,9 @@ export function applyRendererQuality(
   const deviceDpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
   renderer.setPixelRatio(Math.min(deviceDpr, preset.maxDpr));
   renderer.shadowMap.enabled = preset.shadows;
-  renderer.shadowMap.type = preset.shadows ? THREE.PCFSoftShadowMap : THREE.BasicShadowMap;
+  renderer.shadowMap.type = preset.shadows ? THREE.PCFShadowMap : THREE.BasicShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = preset.tier === "low" ? 1.15 : 1.08;
+  renderer.toneMappingExposure = preset.tier === "low" ? 0.98 : 0.92;
 }
 
 export function fenceGpuFrame(gl: WebGLRenderingContext | WebGL2RenderingContext): void {
@@ -106,9 +122,7 @@ export function disposeObject3DTree(root: THREE.Object3D): void {
 
   root.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
-    if (mesh.geometry) {
-      mesh.geometry.dispose();
-    }
+    if (mesh.userData?.__sharedCache) return;
     const mats = mesh.material;
     if (Array.isArray(mats)) {
       for (const m of mats) if (m) seenMats.add(m);
@@ -117,10 +131,22 @@ export function disposeObject3DTree(root: THREE.Object3D): void {
     }
   });
 
+  const seenGeos = new Set<THREE.BufferGeometry>();
+  root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (mesh.geometry && !mesh.geometry.userData?.__sharedCache && !obj.userData?.__sharedCache) {
+      seenGeos.add(mesh.geometry);
+    }
+  });
+  for (const g of seenGeos) {
+    g.dispose();
+  }
+
   for (const mat of seenMats) {
+    if (mat.userData?.__sharedCache) continue;
     const std = mat as THREE.MeshStandardMaterial;
     for (const tex of [std.map, std.normalMap, std.roughnessMap, std.emissiveMap, std.alphaMap]) {
-      if (tex) seenTextures.add(tex);
+      if (tex && !tex.userData?.__sharedCache) seenTextures.add(tex);
     }
     mat.dispose();
   }

@@ -22,7 +22,7 @@ describe("TRC Boxing Animation Resolver & Southpaw Mirroring", () => {
       "attack_overhand",
       55,
     );
-    expect(slugger.descriptor.clipName).toBe("m2m_overhandthrow");
+    expect(slugger.descriptor.clipName).toBe("ara_punch");
     expect(slugger.mirrorForSouthpaw).toBe(false);
 
     const counter = resolveFighterClip(
@@ -56,6 +56,14 @@ describe("TRC Boxing Animation Resolver & Southpaw Mirroring", () => {
     });
     expect(hookExchange.attackerCue.descriptor.clipName).toBe("m2m_melee_hook_rec");
     expect(hookExchange.receiverCue.descriptor.clipName).toBe("ara_hit_right");
+
+    const blockedImpact = resolveSynchronizedExchange({
+      attackerProfile: { fightingStyle: "boxer_puncher", stance: "orthodox", equippedTechniques: [] },
+      receiverProfile: { fightingStyle: "out_boxer", stance: "orthodox", equippedTechniques: [] },
+      attackState: "attack_cross",
+      outcome: "blocked",
+    });
+    expect(blockedImpact.receiverCue.descriptor.clipName).toBe("bx_block_impact");
 
     const blockedExchange = resolveSynchronizedExchange({
       attackerProfile: { fightingStyle: "boxer_puncher", stance: "orthodox", equippedTechniques: [] },
@@ -185,8 +193,9 @@ describe("TRC Boxing Animation Resolver & Southpaw Mirroring", () => {
       attackerTargetIsBody: false,
     });
 
-    expect(combo.receiverCue.descriptor.clipName).toBe("m2m_hit_chest");
-    expect(uppercut.receiverCue.descriptor.clipName).toBe("m2m_hit_chest");
+    expect(combo.receiverCue.descriptor.clipName).toBe("bx_hit_body_fold");
+    expect(uppercut.receiverCue.descriptor.clipName).toBe("bx_hit_body_fold");
+    expect(combo.receiverCue.descriptor.mixamoClipName).toBe("trc-boxing-mixamo/hit_to_body_by_straight_punch");
     expect(head.receiverCue.descriptor.clipName).toBe("m2m_hit_knockback");
   });
 
@@ -236,6 +245,7 @@ describe("TRC Boxing Animation Resolver & Southpaw Mirroring", () => {
       "pivoting_right",
       "retreating",
       "guarding",
+      "block_impact",
       "blocking_high",
       "blocking_low",
       "blocking_high_left",
@@ -252,6 +262,7 @@ describe("TRC Boxing Animation Resolver & Southpaw Mirroring", () => {
       "slipping_left",
       "slipping_right",
       "bobbing",
+      "leaning_back",
       "shoulder_rolling",
       "rope_a_doping",
       "attack_jab",
@@ -271,11 +282,13 @@ describe("TRC Boxing Animation Resolver & Southpaw Mirroring", () => {
       "hit_heavy",
       "staggered",
       "knocked_down",
+      "grounded_down",
       "recovering_getup",
       "ring_walk",
       "salute",
       "victory",
       "victory_dance",
+      "defeat",
     ];
     for (const st of states) {
       const res = resolveFighterClip(

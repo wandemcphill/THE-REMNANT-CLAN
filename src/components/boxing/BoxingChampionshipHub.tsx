@@ -601,7 +601,7 @@ export function BoxingChampionshipHub() {
   // Full-Viewport Playable 3D Arena view during an active bout
   if (activeBout) {
     return (
-      <div className="mx-auto w-full max-w-5xl py-2 sm:py-4">
+      <div className="mx-auto w-full max-w-5xl py-2 pb-28 sm:py-4 lg:pb-4">
         <TrcBoxingGame setup={activeBout} bridge={gameBridge} />
       </div>
     );

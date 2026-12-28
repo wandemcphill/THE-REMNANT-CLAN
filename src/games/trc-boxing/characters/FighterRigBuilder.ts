@@ -44,6 +44,9 @@ export interface LoadedFighterRig {
   skeleton: THREE.Skeleton | null;
   setRobeVisible: (visible: boolean) => void;
   setGlovesVisible: (visible: boolean) => void;
+  setSweatLevel: (level: number) => void;
+  getGloveWorldPos: (side: "left" | "right", out: THREE.Vector3) => THREE.Vector3;
+  getHeadWorldPos: (out: THREE.Vector3) => THREE.Vector3;
   dispose: () => void;
 }
 
@@ -68,6 +71,27 @@ const HAIR_ASSET_PATHS: Record<string, string> = {
 };
 
 /** Shared browser-session cache so reusable base GLBs & cosmetics decode only once. */
+let sharedContactShadowTex: THREE.CanvasTexture | null = null;
+
+function getContactShadowTexture(): THREE.CanvasTexture {
+  if (sharedContactShadowTex) return sharedContactShadowTex;
+  const size = 128;
+  const c = document.createElement("canvas");
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext("2d");
+  if (ctx) {
+    const g = ctx.createRadialGradient(size / 2, size / 2, 6, size / 2, size / 2, size / 2);
+    g.addColorStop(0, "rgba(4, 8, 18, 0.56)");
+    g.addColorStop(0.55, "rgba(4, 8, 18, 0.28)");
+    g.addColorStop(1, "rgba(4, 8, 18, 0.0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+  }
+  sharedContactShadowTex = new THREE.CanvasTexture(c);
+  sharedContactShadowTex.userData.__sharedCache = true;
+  return sharedContactShadowTex;
+}
 /**
  * Composites realistic skin melanin undertone + face character detail + inked tattoos onto base Ara3D skin map
  * using an offscreen Canvas2D texture so one single base GLB supports infinite skin + tattoo permutations.
@@ -87,13 +111,23 @@ function buildCompositeSkinTexture(
     return tex;
   }
 
-  ctx.fillStyle = appearance.skinHex;
+  // Slight warm lift so darker skin tones remain sculptural and expressive under ACES Filmic lighting
+  const baseCol = new THREE.Color(appearance.skinHex);
+  const hsl = { h: 0, s: 0, l: 0 };
+  baseCol.getHSL(hsl);
+  if (hsl.l < 0.34) {
+    baseCol.setHSL(hsl.h, Math.min(0.65, hsl.s * 1.05), Math.min(0.42, hsl.l + 0.08));
+  }
+
+  ctx.fillStyle = `#${baseCol.getHexString()}`;
   ctx.fillRect(0, 0, size, size);
 
   const img = baseMap?.image as CanvasImageSource | undefined;
   if (img && ("width" in img ? Number(img.width) > 0 : true)) {
     ctx.globalCompositeOperation = "multiply";
+    ctx.globalAlpha = 0.78;
     ctx.drawImage(img, 0, 0, size, size);
+    ctx.globalAlpha = 1.0;
     ctx.globalCompositeOperation = "source-over";
   }
 
@@ -102,7 +136,7 @@ function buildCompositeSkinTexture(
     appearance.facePreset === "veteran"
       ? "rgba(45, 22, 16, 0.14)"
       : appearance.facePreset === "sharp"
-        ? "rgba(255, 232, 210, 0.08)"
+        ? "rgba(255, 232, 210, 0.1)"
         : "rgba(90, 50, 35, 0.05)";
   ctx.beginPath();
   ctx.ellipse(size * 0.28, size * 0.22, size * 0.08, size * 0.06, 0, 0, Math.PI * 2);
@@ -182,12 +216,24 @@ export async function buildBoxerRig(params: {
   const root = new THREE.Group();
   root.add(clonedModel);
 
+  // Grounded contact shadow disc so fighters always stay visually anchored to the ring canvas
+  const shadowGeo = new THREE.PlaneGeometry(1.18, 1.18);
+  const shadowMat = new THREE.MeshBasicMaterial({
+    map: getContactShadowTexture(),
+    transparent: true,
+    opacity: 0.78,
+    depthWrite: false,
+  });
+  const shadowDisc = new THREE.Mesh(shadowGeo, shadowMat);
+  shadowDisc.rotation.x = -Math.PI / 2;
+  shadowDisc.position.y = 0.008;
+  root.add(shadowDisc);
+
   // The uploaded Ara MMA export measures 219 cm in its T-pose; scale it to the
   // fighter's actual configured height rather than assuming the older 186 cm base.
   const heightRatio = Math.max(0.68, Math.min(1.16, params.heightCm / modelAsset.nominalHeightCm));
   clonedModel.scale.setScalar(heightRatio);
 
-  // Collect bone pointers & primary skeleton
   let primarySkeleton: THREE.Skeleton | null = null;
   let headBone: THREE.Bone | null = null;
   let hipsBone: THREE.Bone | null = null;
@@ -196,8 +242,10 @@ export async function buildBoxerRig(params: {
   let rightHandBone: THREE.Bone | null = null;
   let leftGloveNode: THREE.Object3D | null = null;
   let rightGloveNode: THREE.Object3D | null = null;
+  const skinMaterials: THREE.MeshStandardMaterial[] = [];
   const customTexturesToDispose: THREE.Texture[] = [];
-  const customMaterialsToDispose: THREE.Material[] = [];
+  const customMaterialsToDispose: THREE.Material[] = [shadowMat];
+  const customGeosToDispose: THREE.BufferGeometry[] = [shadowGeo];
 
   clonedModel.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
@@ -209,8 +257,10 @@ export async function buildBoxerRig(params: {
       if ((mesh as THREE.SkinnedMesh).isSkinnedMesh && !primarySkeleton) {
         primarySkeleton = (mesh as THREE.SkinnedMesh).skeleton;
       }
+      if (mesh.geometry) {
+        mesh.geometry.userData.__sharedCache = true;
+      }
 
-      // Clone and customize modular garment / skin materials without mutating shared base cache
       const srcMats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       const nextMats = srcMats.map((m) => {
         if (!m) return m;
@@ -230,13 +280,14 @@ export async function buildBoxerRig(params: {
           // Preserve the Ara male export's original 2K skin texture. Repainting
           // it onto a 512px canvas removes the facial/body detail we are adopting it for.
           mat.color.set("#ffffff");
-          mat.roughness = 0.62;
-          mat.metalness = 0.02;
+          mat.roughness = 0.56;
+          mat.metalness = 0.03;
+          skinMaterials.push(mat);
         } else if (mat.name === "Loose shorts fabric") {
           mat.map = null;
           mat.color.set(params.appearance.shortsColor);
-          mat.roughness = 0.42;
-          mat.metalness = 0.14;
+          mat.roughness = 0.36;
+          mat.metalness = 0.22;
         } else if (
           mat.name === "Loose shorts elastic waistband" ||
           mat.name === "Loose shorts gathered stitching" ||
@@ -244,16 +295,17 @@ export async function buildBoxerRig(params: {
         ) {
           mat.map = null;
           mat.color.set(params.appearance.shortsAccent);
-          mat.roughness = 0.48;
+          mat.roughness = 0.42;
+          mat.metalness = 0.18;
         } else if (mat.name === "Tank top") {
           mat.map = null;
-          mat.color.set(params.appearance.shortsColor).lerp(new THREE.Color("#0f172a"), 0.55);
-          mat.roughness = 0.62;
+          mat.color.set(params.appearance.shortsColor).lerp(new THREE.Color("#0f172a"), 0.52);
+          mat.roughness = 0.58;
         } else if (mat.name === "Shoes" || mat.name === "Boot shafts") {
           mat.map = null;
           mat.color.set(params.appearance.bootsColor);
-          mat.roughness = 0.45;
-          mat.metalness = 0.12;
+          mat.roughness = 0.42;
+          mat.metalness = 0.14;
         }
         mat.needsUpdate = true;
         return mat;
@@ -267,6 +319,11 @@ export async function buildBoxerRig(params: {
       if (obj.name === "Spine2" || obj.name === "Spine1") torsoBone = obj as THREE.Bone;
       if (obj.name === "LeftHand") leftHandBone = obj as THREE.Bone;
       if (obj.name === "RightHand") rightHandBone = obj as THREE.Bone;
+      // Tuck Ara3D open finger chains cleanly inside the sculpted leather boxing gloves
+      // (confirmed zero finger scale tracks in boxing_core_clips.glb)
+      if (/^(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)1$/.test(obj.name)) {
+        obj.scale.setScalar(0.02);
+      }
     }
   });
 
@@ -294,7 +351,7 @@ export async function buildBoxerRig(params: {
   applyBoneScale("LeftUpLeg", bp.legXZ, 1, bp.legXZ);
   applyBoneScale("RightUpLeg", bp.legXZ, 1, bp.legXZ);
 
-  // Attach sculpted 3D leather boxing gloves to LeftHand & RightHand bones
+  // Attach Blender-sculpted 3D leather championship boxing gloves to LeftHand & RightHand bones
   const attachedGloves: THREE.Object3D[] = [];
   const leftGloveSrc = glovesGltf.scene.getObjectByName("glove_left_node");
   const rightGloveSrc = glovesGltf.scene.getObjectByName("glove_right_node");
@@ -303,14 +360,26 @@ export async function buildBoxerRig(params: {
     clone.traverse((c) => {
       const m = c as THREE.Mesh;
       if (!m.isMesh) return;
+      if (m.geometry) m.geometry.userData.__sharedCache = true;
       m.castShadow = params.castShadow;
       const srcMats = Array.isArray(m.material) ? m.material : [m.material];
       const next = srcMats.map((sm) => {
         const cm = sm.clone() as THREE.MeshStandardMaterial;
         customMaterialsToDispose.push(cm);
-        if (cm.name === "glove_leather") cm.color.set(params.appearance.glovesColor);
-        if (cm.name === "glove_trim") cm.color.set(params.appearance.glovesTrim);
-        if (cm.name === "glove_cuff") cm.color.set("#111827");
+        if (cm.name === "glove_leather") {
+          cm.color.set(params.appearance.glovesColor);
+          cm.roughness = 0.34;
+          cm.metalness = 0.08;
+        }
+        if (cm.name === "glove_trim") {
+          cm.color.set(params.appearance.glovesTrim);
+          cm.roughness = 0.28;
+          cm.metalness = 0.58;
+        }
+        if (cm.name === "glove_cuff") {
+          cm.color.set("#111827");
+          cm.roughness = 0.56;
+        }
         cm.needsUpdate = true;
         return cm;
       });
@@ -346,6 +415,7 @@ export async function buildBoxerRig(params: {
       hairClone.traverse((o) => {
         const m = o as THREE.Mesh;
         if (!m.isMesh) return;
+        if (m.geometry) m.geometry.userData.__sharedCache = true;
         m.castShadow = params.castShadow;
         const src = Array.isArray(m.material) ? m.material : [m.material];
         const next = src.map((sm) => {
@@ -358,7 +428,6 @@ export async function buildBoxerRig(params: {
         });
         m.material = Array.isArray(m.material) ? next : next[0];
       });
-      // Mild compensation for female skull width scale
       if (params.gender === "female") hairClone.scale.set(0.95, 0.96, 0.95);
       (headBone as THREE.Bone).add(hairClone);
     } catch {
@@ -366,27 +435,46 @@ export async function buildBoxerRig(params: {
     }
   }
 
-  // Optional championship walkout robe rebound directly to active fighter's Skeleton
+  // Optional championship walkout robe rebound directly to active fighter's Skeleton.
+  // Guard bone-index compatibility so the 66-joint robe never explodes on the 69-joint Ara MMA export.
   let robeGroup: THREE.Object3D | null = null;
   if (params.loadEntranceRobe && params.appearance.entranceOutfit === "royal_robe" && primarySkeleton) {
     try {
       const robeGltf = await loadBoxingGlb("/assets/boxing/cosmetics/entrance_robe.glb");
       const robeClone = SkeletonUtils.clone(robeGltf.scene);
+      let compatible = true;
       robeClone.traverse((o) => {
         const sm = o as THREE.SkinnedMesh;
-        if (sm.isSkinnedMesh) {
-          sm.castShadow = params.castShadow;
-          sm.bind(primarySkeleton!, sm.bindMatrix);
-          const clonedMat = (sm.material as THREE.MeshStandardMaterial).clone();
-          clonedMat.color.set(params.appearance.shortsColor);
-          clonedMat.roughness = 0.55;
-          customMaterialsToDispose.push(clonedMat);
-          sm.material = clonedMat;
+        if (!sm.isSkinnedMesh) return;
+        const targetSkeleton = primarySkeleton!;
+        const targetBoneNames = new Set(targetSkeleton.bones.map((b) => b.name));
+        const robeBones = sm.skeleton?.bones ?? [];
+        if (
+          robeBones.length !== targetSkeleton.bones.length ||
+          robeBones.some((b, idx) => !targetBoneNames.has(b.name) || targetSkeleton.bones[idx]?.name !== b.name)
+        ) {
+          compatible = false;
         }
       });
-      robeClone.scale.setScalar(heightRatio);
-      root.add(robeClone);
-      robeGroup = robeClone;
+      if (compatible) {
+        robeClone.traverse((o) => {
+          const sm = o as THREE.SkinnedMesh;
+          if (sm.isSkinnedMesh) {
+            if (sm.geometry) sm.geometry.userData.__sharedCache = true;
+            sm.castShadow = params.castShadow;
+            sm.bind(primarySkeleton!, sm.bindMatrix);
+            const clonedMat = (sm.material as THREE.MeshStandardMaterial).clone();
+            clonedMat.color.set(params.appearance.shortsColor);
+            clonedMat.roughness = 0.45;
+            clonedMat.metalness = 0.22;
+            customMaterialsToDispose.push(clonedMat);
+            sm.material = clonedMat;
+          }
+        });
+        robeClone.scale.setScalar(heightRatio);
+        root.add(robeClone);
+        robeGroup = robeClone;
+      }
     } catch {
       robeGroup = null;
     }
@@ -413,8 +501,35 @@ export async function buildBoxerRig(params: {
     setGlovesVisible(visible: boolean) {
       for (const g of attachedGloves) g.visible = visible;
     },
+    setSweatLevel(level: number) {
+      const clamped = Math.max(0, Math.min(1, level));
+      const targetRoughness = 0.56 - clamped * 0.24;
+      for (const mat of skinMaterials) {
+        mat.roughness = targetRoughness;
+      }
+    },
+    getGloveWorldPos(side: "left" | "right", out: THREE.Vector3) {
+      const bone = side === "left" ? leftHandBone : rightHandBone;
+      if (bone) {
+        bone.getWorldPosition(out);
+      } else {
+        out.copy(root.position);
+        out.y += 1.32;
+      }
+      return out;
+    },
+    getHeadWorldPos(out: THREE.Vector3) {
+      if (headBone) {
+        headBone.getWorldPosition(out);
+      } else {
+        out.copy(root.position);
+        out.y += 1.62;
+      }
+      return out;
+    },
     dispose() {
       mixer.stopAllAction();
+      for (const g of customGeosToDispose) g.dispose();
       for (const t of customTexturesToDispose) t.dispose();
       for (const m of customMaterialsToDispose) m.dispose();
     },

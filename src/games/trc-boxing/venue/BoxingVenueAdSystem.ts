@@ -162,24 +162,31 @@ export function buildBoxingVenueAdSystem(): VenueAdSystemHandle {
     group.add(m);
   }
 
-  // B. Large Arena Billboards surrounding audience upper rim
-  const billboardSurface = createSurface(6.6, 2.0, 512, 160);
+  // B. Large Arena Billboards mounted cleanly along mezzanine balcony rim
+  // North wall flanks the walkout arch TV (y=4.95) symmetrically so zero overlap occurs!
+  const billboardSurface = createSurface(7.6, 1.55, 512, 128);
+  const northFlankGeo = new THREE.PlaneGeometry(5.6, 1.38);
+  disposableGeos.push(northFlankGeo);
+  for (const x of [-6.9, 6.9]) {
+    const nm = new THREE.Mesh(northFlankGeo, billboardSurface.mat);
+    nm.position.set(x, 6.35, -15.1);
+    group.add(nm);
+  }
   for (const [x, z, ry] of [
-    [0, -11.4, 0],
-    [0, 11.4, Math.PI],
-    [-11.4, 0, Math.PI / 2],
-    [11.4, 0, -Math.PI / 2],
+    [0, 15.1, Math.PI],
+    [-15.1, 0, Math.PI / 2],
+    [15.1, 0, -Math.PI / 2],
   ] as const) {
     const m = new THREE.Mesh(billboardSurface.geo, billboardSurface.mat);
-    m.position.set(x, 4.75, z);
+    m.position.set(x, 6.35, z);
     m.rotation.y = ry;
     group.add(m);
   }
 
-  // C. Arena Television Display Screens (entrance tunnel & round break spots)
-  const tvSurface = createSurface(2.8, 1.15, 512, 224);
+  // C. Arena Television Display Screen mounted on Walkout Stage Header Arch
+  const tvSurface = createSurface(3.6, 1.35, 512, 224);
   const entranceTv = new THREE.Mesh(tvSurface.geo, tvSurface.mat);
-  entranceTv.position.set(0, 3.9, -10.85);
+  entranceTv.position.set(0, 4.95, -14.05);
   group.add(entranceTv);
 
   let lastDrawSec = -1;

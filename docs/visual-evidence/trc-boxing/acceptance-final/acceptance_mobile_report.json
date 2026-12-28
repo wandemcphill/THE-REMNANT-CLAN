@@ -1,0 +1,112 @@
+{
+  "capturedAt": "2026-12-27T02:07:04.004Z",
+  "baseUrl": "http://127.0.0.1:3099",
+  "browserVersion": "159.0.4402.78",
+  "usedSoftwareFallback": false,
+  "gpuInfo": {
+    "found": true,
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "vendor": "Google Inc. (Intel)",
+    "renderer": "ANGLE (Intel, Intel(R) HD Graphics 620 (0x00005916) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "canvasW": 1150,
+    "canvasH": 417,
+    "clientW": 1150,
+    "clientH": 418,
+    "dpr": 1
+  },
+  "consoleErrors": [],
+  "consoleWarnings": [],
+  "pageErrors": [],
+  "assetErrors": [],
+  "perfByTier": {},
+  "tierSwitchCheck": {},
+  "mobile": {
+    "portrait": {
+      "viewport": "390x844 (DPR 2)",
+      "canvas": "534x582",
+      "workload": {
+        "frameSamples": 411,
+        "totalSampledMs": 7450,
+        "avgFps": 55.2,
+        "minFps": 15,
+        "onePercentLowFps": 20,
+        "avgFrameTimeMs": 18.13,
+        "p95FrameTimeMs": 33.2,
+        "maxFrameTimeMs": 66.7,
+        "enginePerf": {
+          "fps": 57,
+          "avgFps": 56.8,
+          "minFps": 15,
+          "onePercentLowFps": 15,
+          "frameTimeMs": 17.6,
+          "p95FrameTimeMs": 17,
+          "maxFrameTimeMs": 66.6,
+          "assetLoadMs": 862,
+          "jsHeapMb": 32.4,
+          "gpuRenderer": "ANGLE (Intel, Intel(R) HD Graphics 620 (0x00005916) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "isSoftwareWebgl": false,
+          "drawCalls": 178,
+          "triangles": 490984,
+          "geometries": 111,
+          "textures": 53,
+          "crowdCount": 346,
+          "tier": "medium",
+          "assetProvider": "TRC Production Blender GLB Asset Provider"
+        },
+        "memory": {
+          "usedHeapMb": 30.2,
+          "totalHeapMb": 62.5,
+          "heapLimitMb": 4146.8
+        }
+      }
+    },
+    "landscape": {
+      "viewport": "844x390 (DPR 2)",
+      "canvas": "1215x570",
+      "workload": {
+        "frameSamples": 310,
+        "totalSampledMs": 7250,
+        "avgFps": 42.8,
+        "minFps": 12,
+        "onePercentLowFps": 15,
+        "avgFrameTimeMs": 23.39,
+        "p95FrameTimeMs": 34.2,
+        "maxFrameTimeMs": 83.3,
+        "enginePerf": {
+          "fps": 48,
+          "avgFps": 46.1,
+          "minFps": 27.8,
+          "onePercentLowFps": 27.8,
+          "frameTimeMs": 21.7,
+          "p95FrameTimeMs": 33.6,
+          "maxFrameTimeMs": 36,
+          "assetLoadMs": 817,
+          "jsHeapMb": 31.9,
+          "gpuRenderer": "ANGLE (Intel, Intel(R) HD Graphics 620 (0x00005916) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "isSoftwareWebgl": false,
+          "drawCalls": 180,
+          "triangles": 490794,
+          "geometries": 106,
+          "textures": 53,
+          "crowdCount": 346,
+          "tier": "medium",
+          "assetProvider": "TRC Production Blender GLB Asset Provider"
+        },
+        "memory": {
+          "usedHeapMb": 30.3,
+          "totalHeapMb": 59.3,
+          "heapLimitMb": 4146.8
+        }
+      }
+    }
+  },
+  "gestures": {
+    "hintJab": true,
+    "hintHook": false,
+    "hintUpper": true
+  },
+  "screenshots": [
+    "C:\\Users\\ayomc\\Desktop\\TRC\\docs\\visual-evidence\\trc-boxing\\acceptance-final\\accept_mobile_portrait_shell.png",
+    "C:\\Users\\ayomc\\Desktop\\TRC\\docs\\visual-evidence\\trc-boxing\\acceptance-final\\accept_mobile_landscape_shell.png"
+  ]
+}

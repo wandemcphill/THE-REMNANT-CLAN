@@ -2,10 +2,23 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { QualityPreset } from "../engine/QualityManager";
 import { resolveBoxingRingAsset } from "./BoxingRingCatalog";
-import { buildInstancedBoxingCrowd, type CrowdHandle } from "./BoxingCrowdBuilder";
+import {
+  buildInstancedBoxingCrowd,
+  type CrowdEventKind,
+  type CrowdHandle,
+} from "./BoxingCrowdBuilder";
 import { buildBoxingVenueAdSystem } from "./BoxingVenueAdSystem";
+
+export type ArenaLightingPhase =
+  | "intro"
+  | "fighting"
+  | "exchange"
+  | "knockdown"
+  | "round_break"
+  | "celebration";
 
 export interface ScoreboardUpdate {
   redName: string;
@@ -22,11 +35,80 @@ export interface BoxingVenueHandle {
   group: THREE.Group;
   ringSurfaceY: number;
   crowd: CrowdHandle;
+  setLightingPhase: (phase: ArenaLightingPhase, pulse?: number) => void;
+  triggerCrowdEvent: (kind: CrowdEventKind, durationSec?: number) => void;
   updateScoreboard: (data: ScoreboardUpdate) => void;
   update: (timeSec: number, excitement: number, isLiveExchange?: boolean) => void;
   dispose: () => void;
 }
 
+/**
+ * Collapses dozens/hundreds of static Blender GLB sub-meshes sharing the same material
+ * into single merged BufferGeometries — slashing WebGL draw calls by ~7x on mobile & desktop.
+ */
+function batchStaticGroupByMaterial(
+  root: THREE.Object3D,
+  options: {
+    skipPredicate?: (obj: THREE.Object3D) => boolean;
+    castShadow?: boolean;
+    receiveShadow?: boolean;
+  } = {},
+): { group: THREE.Group; mergedGeos: THREE.BufferGeometry[] } {
+  root.updateMatrixWorld(true);
+  const buckets = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  const kept: THREE.Object3D[] = [];
+  const toRemove: THREE.Object3D[] = [];
+
+  root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.geometry) return;
+    if (options.skipPredicate?.(obj)) {
+      kept.push(obj);
+      return;
+    }
+    const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+    if (!mat) return;
+
+    const g = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+    g.applyMatrix4(mesh.matrixWorld);
+    if (!g.attributes.normal) g.computeVertexNormals();
+    if (!g.attributes.uv) {
+      const count = g.attributes.position.count;
+      g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(count * 2), 2));
+    }
+    for (const key of Object.keys(g.attributes)) {
+      if (key !== "position" && key !== "normal" && key !== "uv") {
+        g.deleteAttribute(key);
+      }
+    }
+    const list = buckets.get(mat) ?? [];
+    list.push(g);
+    buckets.set(mat, list);
+    toRemove.push(obj);
+  });
+
+  const outGroup = new THREE.Group();
+  const mergedGeos: THREE.BufferGeometry[] = [];
+  for (const [mat, geos] of buckets.entries()) {
+    const merged = mergeGeometries(geos, false);
+    for (const g of geos) g.dispose();
+    if (!merged) continue;
+    mergedGeos.push(merged);
+    const m = new THREE.Mesh(merged, mat);
+    m.castShadow = Boolean(options.castShadow);
+    m.receiveShadow = Boolean(options.receiveShadow);
+    outGroup.add(m);
+  }
+
+  for (const k of kept) {
+    outGroup.attach(k);
+  }
+  for (const r of toRemove) {
+    r.removeFromParent();
+  }
+
+  return { group: outGroup, mergedGeos };
+}
 function createRingCanvasEmblemTexture(): THREE.CanvasTexture {
   const size = 1024;
   const c = document.createElement("canvas");
@@ -34,43 +116,72 @@ function createRingCanvasEmblemTexture(): THREE.CanvasTexture {
   c.height = size;
   const ctx = c.getContext("2d");
   if (ctx) {
-    ctx.fillStyle = "#dce6f2";
+    // Rich woven light slate-ivory championship canvas (calibrated for ACES TV broadcast contrast)
+    ctx.fillStyle = "#b8c4d6";
     ctx.fillRect(0, 0, size, size);
 
-    // Subtle canvas grain
-    ctx.fillStyle = "rgba(15, 23, 42, 0.035)";
-    for (let i = 0; i < size; i += 8) {
+    // Subtle canvas weave & stitched panel seams
+    ctx.fillStyle = "rgba(15, 23, 42, 0.032)";
+    for (let i = 0; i < size; i += 6) {
       ctx.fillRect(i, 0, 1, size);
       ctx.fillRect(0, i, size, 1);
     }
+    ctx.strokeStyle = "rgba(15, 23, 42, 0.075)";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(26, 26, size - 52, size - 52);
 
-    // Center championship ring crest (neutral TRC branding, zero unlicensed trademarks)
+    // Outer championship border accent
     ctx.strokeStyle = "#1e293b";
-    ctx.lineWidth = 12;
+    ctx.lineWidth = 10;
+    ctx.strokeRect(64, 64, size - 128, size - 128);
+    ctx.strokeStyle = "#ca8a04";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(78, 78, size - 156, size - 156);
+
+    // Center championship ring crest (original TRC branding)
+    ctx.fillStyle = "rgba(15, 23, 42, 0.05)";
     ctx.beginPath();
-    ctx.arc(size / 2, size / 2, 185, 0, Math.PI * 2);
+    ctx.arc(size / 2, size / 2, 206, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, 194, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.strokeStyle = "#ca8a04";
-    ctx.lineWidth = 6;
+    ctx.strokeStyle = "#d97706";
+    ctx.lineWidth = 7;
     ctx.beginPath();
-    ctx.arc(size / 2, size / 2, 165, 0, Math.PI * 2);
+    ctx.arc(size / 2, size / 2, 172, 0, Math.PI * 2);
     ctx.stroke();
 
     ctx.fillStyle = "#0f172a";
-    ctx.font = "900 72px system-ui, sans-serif";
+    ctx.font = "900 84px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("TRC", size / 2, size / 2 - 22);
-    ctx.font = "700 26px system-ui, sans-serif";
+    ctx.fillText("TRC", size / 2, size / 2 - 26);
+
+    ctx.font = "800 26px system-ui, sans-serif";
     ctx.fillStyle = "#b45309";
     ctx.fillText("BOXING CHAMPIONSHIP", size / 2, size / 2 + 34);
 
-    // Corner floor markers (Red & Blue corners)
-    ctx.fillStyle = "rgba(185, 28, 28, 0.2)";
-    ctx.fillRect(60, size - 220, 160, 160);
-    ctx.fillStyle = "rgba(29, 78, 216, 0.2)";
-    ctx.fillRect(size - 220, 60, 160, 160);
+    ctx.font = "700 18px system-ui, sans-serif";
+    ctx.fillStyle = "#334155";
+    ctx.fillText("THE REMNANT CLAN ARENA", size / 2, size / 2 + 68);
+
+    // Subtle red & blue corner floor wedges
+    ctx.fillStyle = "rgba(185, 28, 28, 0.24)";
+    ctx.fillRect(86, size - 236, 150, 150);
+    ctx.fillStyle = "rgba(29, 78, 216, 0.24)";
+    ctx.fillRect(size - 236, 86, 150, 150);
+
+    // Corner markings text
+    ctx.font = "800 20px system-ui, sans-serif";
+    ctx.fillStyle = "rgba(185, 28, 28, 0.72)";
+    ctx.fillText("RED", 161, size - 160);
+    ctx.fillStyle = "rgba(29, 78, 216, 0.72)";
+    ctx.fillText("BLUE", size - 161, 161);
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -84,19 +195,49 @@ function createApronBannerTexture(): THREE.CanvasTexture {
   c.height = 192;
   const ctx = c.getContext("2d");
   if (ctx) {
-    ctx.fillStyle = "#0b1120";
+    const grad = ctx.createLinearGradient(0, 0, c.width, 0);
+    grad.addColorStop(0, "#090f1d");
+    grad.addColorStop(0.5, "#111b33");
+    grad.addColorStop(1, "#090f1d");
+    ctx.fillStyle = grad;
     ctx.fillRect(0, 0, c.width, c.height);
-    ctx.fillStyle = "#d97706";
+
+    ctx.fillStyle = "#eab308";
     ctx.fillRect(0, 0, c.width, 10);
     ctx.fillRect(0, c.height - 10, c.width, 10);
-    ctx.fillStyle = "#f8fafc";
-    ctx.font = "900 54px system-ui, sans-serif";
+
+    ctx.fillStyle = "#facc15";
+    ctx.font = "900 26px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("THE REMNANT CLAN  ·  TRC ARENA", c.width / 2, c.height / 2 + 2);
+    ctx.fillText("OFFICIAL CHAMPIONSHIP RING", c.width / 2, 46);
+
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "900 54px system-ui, sans-serif";
+    ctx.fillText("THE REMNANT CLAN  ·  TRC BOXING", c.width / 2, 118);
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function createVolumetricBeamAlphaMap(): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 64;
+  c.height = 256;
+  const ctx = c.getContext("2d");
+  if (ctx) {
+    // V=1 at narrow top apex -> bright, fades smoothly to 0 at wide bottom base (V=0)
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0.0, "rgba(255,255,255,0.85)");
+    grad.addColorStop(0.32, "rgba(255,255,255,0.42)");
+    grad.addColorStop(0.75, "rgba(255,255,255,0.12)");
+    grad.addColorStop(1.0, "rgba(255,255,255,0.0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 64, 256);
+  }
+  const tex = new THREE.CanvasTexture(c);
   return tex;
 }
 
@@ -122,124 +263,140 @@ export async function buildBoxingVenue(
   const disposableMats: THREE.Material[] = [];
   const disposableGeos: THREE.BufferGeometry[] = [];
 
-  // 1. Arena concrete floor + tiered dark riser bowl surrounding ring
-  const floorGeo = new THREE.CircleGeometry(28, 36);
-  const floorMat = new THREE.MeshStandardMaterial({
-    color: "#090d16",
-    roughness: 0.9,
-    metalness: 0.08,
-  });
-  const floor = new THREE.Mesh(floorGeo, floorMat);
-  floor.rotation.x = -Math.PI / 2;
-  floor.receiveShadow = preset.shadows;
-  group.add(floor);
-  disposableGeos.push(floorGeo);
-  disposableMats.push(floorMat);
-
-  // Audience riser steps
-  const riserMat = new THREE.MeshStandardMaterial({
-    color: "#111827",
-    roughness: 0.85,
-  });
-  disposableMats.push(riserMat);
-  const riserMeshes: THREE.Mesh[] = [];
-  for (let tier = 0; tier < 5; tier++) {
-    const inner = 4.6 + tier * 1.25;
-    const h = 0.35 + tier * 0.62;
-    const rGeo = new THREE.BoxGeometry(inner * 2 + 1.8, h, 0.9);
-    disposableGeos.push(rGeo);
-    for (const s of [
-      [0, h / 2, inner + 0.5, 0],
-      [0, h / 2, -inner - 0.5, 0],
-      [inner + 0.5, h / 2, 0, Math.PI / 2],
-      [-inner - 0.5, h / 2, 0, Math.PI / 2],
-    ] as const) {
-      const m = new THREE.Mesh(rGeo, riserMat);
-      m.name = "boxing_audience_riser";
-      m.position.set(s[0], s[1], s[2]);
-      m.rotation.y = s[3];
-      riserMeshes.push(m);
-      group.add(m);
-    }
-  }
-
-  // 2. Load the uploaded Fight Night stage and Tevy CC0 ring.
-  // The stage supplies the entrance ramp, platform, lights, camera crane,
-  // card stand, podium and medical props. Its duplicate ring/crowd blocks
-  // are hidden so the dedicated ring and real spectator models are used.
   const selectedRing = resolveBoxingRingAsset(ringId);
-  const [stageGltf, ringGltf] = await Promise.all([
-    loader.loadAsync("/assets/boxing/venue/fight-night-stage.glb"),
+
+  // 1. Load Selected Competition Ring, Full Blender Indoor Arena Shell, Corner Crew & Lively Audience in parallel!
+  const [ringGltf, arenaGltf, crewGltf, crowd] = await Promise.all([
     loader.loadAsync(selectedRing.url),
+    loader.loadAsync("/assets/boxing/venue/boxing_arena_shell.glb"),
+    loader.loadAsync("/assets/boxing/venue/corner_crew.glb").catch(() => null),
+    buildInstancedBoxingCrowd(preset.crowdCount, preset.cameraFlashes, spectatorGroundY),
   ]);
 
-  const stageScene = stageGltf.scene;
-  const hiddenStagePrefixes = [
-    "001-boxing-ring",
-    "003-apron-skirt",
-    "004-apron-skirt",
-    "005-corner-stool",
-    "006-corner-stool",
-    "007-crowd-block",
-    "008-crowd-block",
-    "009-arena-stand-block",
-    "012-scoreboard",
-    "013-commentary-desk",
-  ];
-  stageScene.traverse((object) => {
-    if (hiddenStagePrefixes.some((prefix) => object.name.startsWith(prefix))) {
-      object.visible = false;
-    }
-    const mesh = object as THREE.Mesh;
-    if (mesh.isMesh) {
-      mesh.castShadow = preset.shadows;
-      mesh.receiveShadow = preset.shadows;
-    }
-  });
-  stageScene.updateMatrixWorld(true);
-  group.add(stageScene);
-
-  const stageBase = stageScene.getObjectByName("000-platform-stage");
-  if (stageBase) {
-    const stageBounds = new THREE.Box3().setFromObject(stageBase);
-    if (Number.isFinite(stageBounds.max.y)) spectatorGroundY = stageBounds.max.y;
-  }
-  for (const riser of riserMeshes) riser.position.y += spectatorGroundY;
-
+  // Configure Ring shadows & calibrate deep broadcast corner/rope tones before material batching
   const ringScene = ringGltf.scene;
-  ringScene.traverse((object) => {
-    const mesh = object as THREE.Mesh;
-    if (mesh.isMesh) {
-      mesh.castShadow = preset.shadows;
-      mesh.receiveShadow = preset.shadows;
+  const ringColorTune: Record<string, string> = {
+    corner_red: "#8b1111",
+    corner_blue: "#173a99",
+    rope_red: "#b91c1c",
+    rope_gold: "#c89614",
+  };
+  ringScene.traverse((obj) => {
+    const m = obj as THREE.Mesh;
+    if (!m.isMesh || !m.material) return;
+    const mats = Array.isArray(m.material) ? m.material : [m.material];
+    for (const mat of mats) {
+      const hex = ringColorTune[mat.name];
+      if (hex && "color" in mat && (mat as THREE.MeshStandardMaterial).color) {
+        (mat as THREE.MeshStandardMaterial).color.set(hex);
+        (mat as THREE.MeshStandardMaterial).roughness = mat.name.startsWith("rope_") ? 0.52 : 0.62;
+      }
     }
   });
   ringScene.updateMatrixWorld(true);
-  group.add(ringScene);
+  const ringDeckNode = ringScene.getObjectByName(selectedRing.deckNodeName);
+  if (ringDeckNode) {
+    const ringBounds = new THREE.Box3().setFromObject(ringDeckNode);
+    if (Number.isFinite(ringBounds.max.y)) {
+      ringSurfaceY = ringBounds.max.y;
+    }
+  }
+  const batchedRing = batchStaticGroupByMaterial(ringScene, {
+    skipPredicate: (obj) =>
+      obj.name === selectedRing.deckNodeName || obj.name.startsWith("corner_post_"),
+    castShadow: false,
+    receiveShadow: false,
+  });
+  disposableGeos.push(...batchedRing.mergedGeos);
+  batchedRing.group.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (mesh.isMesh) {
+      if (obj.name === selectedRing.deckNodeName) mesh.receiveShadow = preset.shadows;
+      if (obj.name.startsWith("corner_post_")) mesh.castShadow = preset.shadows;
+    }
+  });
+  group.add(batchedRing.group);
 
-  const ringDeck = ringScene.getObjectByName(selectedRing.deckNodeName);
-  const ringBounds = new THREE.Box3().setFromObject(ringDeck ?? ringScene);
-  if (ringDeck && Number.isFinite(ringBounds.max.y)) {
-    ringSurfaceY = ringBounds.max.y;
-  } else {
-    // A missing deck anchor should not lift fighters onto the lighting gantry.
-    ringSurfaceY = 1.05;
+  // Configure Full Indoor Arena Shell + batch static stadium sub-meshes (206 -> ~16 draw calls!)
+  const beamAlphaTex = createVolumetricBeamAlphaMap();
+  disposableTextures.push(beamAlphaTex);
+
+  const beamMat = new THREE.MeshBasicMaterial({
+    color: "#c8dcff",
+    alphaMap: beamAlphaTex,
+    transparent: true,
+    opacity: preset.volumetricBeams ? 0.018 : 0.0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  disposableMats.push(beamMat);
+
+  const beamMeshes: THREE.Mesh[] = [];
+
+  const arenaScene = arenaGltf.scene;
+  const batchedArena = batchStaticGroupByMaterial(arenaScene, {
+    skipPredicate: (obj) =>
+      obj.name.startsWith("spotlight_cone_") ||
+      obj.name === "arena_concourse_floor" ||
+      obj.name === "ringside_carpet_mat",
+    castShadow: false,
+    receiveShadow: false,
+  });
+  disposableGeos.push(...batchedArena.mergedGeos);
+  batchedArena.group.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    if (obj.name.startsWith("spotlight_cone_")) {
+      const idxNum = Number(obj.name.replace("spotlight_cone_", "")) || 0;
+      mesh.visible = preset.volumetricBeams && idxNum % 2 === 0;
+      mesh.material = beamMat;
+      mesh.renderOrder = 3;
+      if (mesh.visible) beamMeshes.push(mesh);
+    } else if (obj.name === "arena_concourse_floor" || obj.name === "ringside_carpet_mat") {
+      mesh.receiveShadow = preset.shadows;
+    }
+  });
+  group.add(batchedArena.group);
+
+  // Corner coaches standing outside red & blue corners (deepened tracksuits for ACES contrast)
+  if (crewGltf) {
+    const coachColorTune: Record<string, string> = {
+      coach_red: "#7f1d1d",
+      coach_blue: "#1e3a8a",
+    };
+    crewGltf.scene.traverse((obj) => {
+      const m = obj as THREE.Mesh;
+      if (m.isMesh) {
+        m.castShadow = false;
+        m.receiveShadow = false;
+        const mats = Array.isArray(m.material) ? m.material : [m.material];
+        for (const mat of mats) {
+          const hex = coachColorTune[mat.name];
+          if (hex && "color" in mat && (mat as THREE.MeshStandardMaterial).color) {
+            (mat as THREE.MeshStandardMaterial).color.set(hex);
+            (mat as THREE.MeshStandardMaterial).roughness = 0.78;
+          }
+        }
+      }
+    });
+    group.add(crewGltf.scene);
   }
 
-  // Apply crisp TRC neutral branding decal atop canvas & apron skirts
+  // 2. Crisp TRC Championship Canvas Decal & Ring Apron Banners
   const centerTex = createRingCanvasEmblemTexture();
   disposableTextures.push(centerTex);
-  const decalGeo = new THREE.PlaneGeometry(6.05, 6.05);
+  const decalGeo = new THREE.PlaneGeometry(6.08, 6.08);
   const decalMat = new THREE.MeshStandardMaterial({
     map: centerTex,
-    roughness: 0.88,
+    roughness: 0.86,
     metalness: 0.02,
     polygonOffset: true,
     polygonOffsetFactor: -1,
   });
   const decal = new THREE.Mesh(decalGeo, decalMat);
   decal.rotation.x = -Math.PI / 2;
-  decal.position.y = ringSurfaceY + 0.004;
+  decal.position.y = ringSurfaceY + 0.005;
   decal.receiveShadow = preset.shadows;
   group.add(decal);
   disposableGeos.push(decalGeo);
@@ -247,41 +404,23 @@ export async function buildBoxingVenue(
 
   const apronTex = createApronBannerTexture();
   disposableTextures.push(apronTex);
-  const apronGeo = new THREE.PlaneGeometry(6.9, 0.72);
+  const apronGeo = new THREE.PlaneGeometry(7.05, 0.68);
   const apronMat = new THREE.MeshBasicMaterial({ map: apronTex });
   disposableGeos.push(apronGeo);
   disposableMats.push(apronMat);
   for (const [px, pz, ry] of [
-    [0, 3.63, 0],
-    [0, -3.63, Math.PI],
-    [3.63, 0, Math.PI / 2],
-    [-3.63, 0, -Math.PI / 2],
+    [0, 3.66, 0],
+    [0, -3.66, Math.PI],
+    [3.66, 0, Math.PI / 2],
+    [-3.66, 0, -Math.PI / 2],
   ] as const) {
     const b = new THREE.Mesh(apronGeo, apronMat);
-    b.position.set(px, ringSurfaceY - 0.5, pz);
+    b.position.set(px, ringSurfaceY - 0.51, pz);
     b.rotation.y = ry;
     group.add(b);
   }
 
-  // 3. Corner stools & referee stand-by area
-  const stoolGeo = new THREE.CylinderGeometry(0.22, 0.24, 0.44, 12);
-  const stoolMat = new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.5 });
-  const redStool = new THREE.Mesh(stoolGeo, stoolMat);
-  redStool.position.set(-3.35, ringSurfaceY + 0.22, 3.35);
-  const blueStool = new THREE.Mesh(stoolGeo, stoolMat);
-  blueStool.position.set(3.35, ringSurfaceY + 0.22, -3.35);
-  group.add(redStool, blueStool);
-
-  const deskGeo = new THREE.BoxGeometry(2.4, 0.85, 0.65);
-  const deskMat = new THREE.MeshStandardMaterial({ color: "#0f172a", roughness: 0.6 });
-  const judgesTable = new THREE.Mesh(deskGeo, deskMat);
-  judgesTable.position.set(0, spectatorGroundY + 0.425, 4.18);
-  group.add(judgesTable);
-
-  disposableGeos.push(stoolGeo, deskGeo);
-  disposableMats.push(stoolMat, deskMat);
-
-  // 4. Overhead 4-panel Live Arena Jumbotron Scoreboard
+  // 3. Overhead 4-Panel Live Arena Jumbotron Scoreboard (mounted flush on Blender jumbotron housing!)
   const sbCanvas = document.createElement("canvas");
   sbCanvas.width = 512;
   sbCanvas.height = 192;
@@ -289,19 +428,19 @@ export async function buildBoxingVenue(
   sbTex.colorSpace = THREE.SRGBColorSpace;
   disposableTextures.push(sbTex);
 
-  const sbGeo = new THREE.PlaneGeometry(3.1, 1.05);
+  const sbGeo = new THREE.PlaneGeometry(3.32, 1.16);
   const sbMat = new THREE.MeshBasicMaterial({ map: sbTex });
   disposableGeos.push(sbGeo);
   disposableMats.push(sbMat);
 
   for (const [x, z, ry] of [
-    [0, 1.72, 0],
-    [0, -1.72, Math.PI],
-    [1.72, 0, Math.PI / 2],
-    [-1.72, 0, -Math.PI / 2],
+    [0, 1.79, 0],
+    [0, -1.79, Math.PI],
+    [1.79, 0, Math.PI / 2],
+    [-1.79, 0, -Math.PI / 2],
   ] as const) {
     const scr = new THREE.Mesh(sbGeo, sbMat);
-    scr.position.set(x, ringSurfaceY + 5.1, z);
+    scr.position.set(x, 6.20, z);
     scr.rotation.y = ry;
     group.add(scr);
   }
@@ -309,7 +448,7 @@ export async function buildBoxingVenue(
   function updateScoreboard(data: ScoreboardUpdate): void {
     const ctx = sbCanvas.getContext("2d");
     if (!ctx) return;
-    ctx.fillStyle = "#090d16";
+    ctx.fillStyle = "#070b14";
     ctx.fillRect(0, 0, sbCanvas.width, sbCanvas.height);
     ctx.strokeStyle = "#eab308";
     ctx.lineWidth = 4;
@@ -332,7 +471,6 @@ export async function buildBoxingVenue(
     ctx.textAlign = "right";
     ctx.fillText(data.blueName.slice(0, 14).toUpperCase(), 490, 82);
 
-    // Health bars
     ctx.fillStyle = "#1e293b";
     ctx.fillRect(22, 98, 200, 16);
     ctx.fillRect(290, 98, 200, 16);
@@ -349,51 +487,138 @@ export async function buildBoxingVenue(
     sbTex.needsUpdate = true;
   }
 
-  // 5. Strict light budget (<= preset.maxLights lights total!)
-  const hemi = new THREE.HemisphereLight("#dbeafe", "#1e1b18", preset.tier === "low" ? 1.15 : 0.92);
+  // 4. Dramatic Televised Broadcast Event Lighting (moody stadium bowl + crisp ring spotlight)
+  const hemi = new THREE.HemisphereLight("#9bb8e8", "#161114", preset.tier === "low" ? 0.72 : 0.48);
   group.add(hemi);
 
-  const keySpot = new THREE.DirectionalLight("#fff7ed", preset.tier === "low" ? 1.55 : 2.1);
-  keySpot.position.set(1.8, 7.6, 2.2);
+  const keyLight = new THREE.DirectionalLight("#fff8eb", preset.tier === "low" ? 1.45 : 1.62);
+  keyLight.position.set(1.8, 8.2, 3.0);
   if (preset.shadows && preset.shadowMapSize > 0) {
-    keySpot.castShadow = true;
-    keySpot.shadow.mapSize.set(preset.shadowMapSize, preset.shadowMapSize);
-    keySpot.shadow.camera.near = 2;
-    keySpot.shadow.camera.far = 14;
-    keySpot.shadow.camera.left = -4;
-    keySpot.shadow.camera.right = 4;
-    keySpot.shadow.camera.top = 4;
-    keySpot.shadow.camera.bottom = -4;
-    keySpot.shadow.bias = -0.0012;
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(preset.shadowMapSize, preset.shadowMapSize);
+    keyLight.shadow.camera.near = 2;
+    keyLight.shadow.camera.far = 16;
+    keyLight.shadow.camera.left = -4.2;
+    keyLight.shadow.camera.right = 4.2;
+    keyLight.shadow.camera.top = 4.2;
+    keyLight.shadow.camera.bottom = -4.2;
+    keyLight.shadow.bias = -0.001;
   }
-  group.add(keySpot);
+  group.add(keyLight);
 
-  const rimWarm = new THREE.DirectionalLight("#fbbf24", 0.72);
-  rimWarm.position.set(-4.5, 4.2, -3.5);
+  const rimWarm = new THREE.DirectionalLight("#f59e0b", 0.65);
+  rimWarm.position.set(-5.2, 4.8, -3.6);
   group.add(rimWarm);
 
+  let rimCool: THREE.DirectionalLight | null = null;
   if (preset.maxLights >= 4) {
-    const rimCool = new THREE.PointLight("#60a5fa", 12, 16);
-    rimCool.position.set(4.5, 4.2, -3.2);
+    rimCool = new THREE.DirectionalLight("#60a5fa", 0.58);
+    rimCool.position.set(5.2, 4.4, 3.8);
     group.add(rimCool);
   }
 
-  // 6. Instanced mobile-optimized Arena Crowd & Clean Venue Advertising Surfaces
-  const crowd = await buildInstancedBoxingCrowd(preset.crowdCount, spectatorGroundY);
-  group.add(crowd.group);
+  let stadiumFill: THREE.PointLight | null = null;
+  if (preset.maxLights >= 5) {
+    stadiumFill = new THREE.PointLight("#fbbf24", 5.5, 22, 1.6);
+    stadiumFill.position.set(0, 4.8, -9.5);
+    group.add(stadiumFill);
+  }
 
+  // 5. Add Lively Instanced Crowd + Venue Ad System
+  group.add(crowd.group);
   const adSystem = buildBoxingVenueAdSystem();
   group.add(adSystem.group);
   adSystem.loadApprovedCampaigns().catch(() => {});
+
+  // Dynamic lighting state interpolation targets
+  let lightPhase: ArenaLightingPhase = "intro";
+  let impactPulse = 0;
+
+  const targetBeamColor = new THREE.Color("#e8f0ff");
+  const curBeamColor = new THREE.Color("#e8f0ff");
 
   return {
     group,
     ringSurfaceY,
     crowd,
+    setLightingPhase(phase: ArenaLightingPhase, pulse = 0) {
+      lightPhase = phase;
+      if (pulse > impactPulse) impactPulse = Math.min(1, pulse);
+    },
+    triggerCrowdEvent(kind: CrowdEventKind, durationSec = 2.6) {
+      crowd.triggerEvent(kind, durationSec);
+    },
     updateScoreboard,
     update(timeSec, excitement, isLiveExchange = false) {
       crowd.update(timeSec, excitement);
       adSystem.update(timeSec, isLiveExchange);
+
+      impactPulse = Math.max(0, impactPulse - 0.045);
+
+      let targetHemi = preset.tier === "low" ? 0.72 : 0.48;
+      let targetKey = preset.tier === "low" ? 1.45 : 1.62;
+      let targetWarm = 0.65;
+      let targetBeamOpacity = preset.volumetricBeams ? 0.018 : 0.0;
+
+      if (lightPhase === "intro") {
+        targetHemi = 0.36;
+        targetKey = 1.45;
+        targetWarm = 0.95;
+        targetBeamOpacity = preset.volumetricBeams ? 0.028 : 0.0;
+        targetBeamColor.set("#fde68a");
+      } else if (lightPhase === "knockdown") {
+        targetHemi = 0.28;
+        targetKey = 1.95;
+        targetWarm = 0.95;
+        targetBeamOpacity = preset.volumetricBeams ? 0.032 : 0.0;
+        targetBeamColor.set("#fca5a5");
+      } else if (lightPhase === "celebration") {
+        targetHemi = 0.56;
+        targetKey = 1.75 + Math.sin(timeSec * 5.0) * 0.16;
+        targetWarm = 1.1;
+        targetBeamOpacity = preset.volumetricBeams ? 0.030 : 0.0;
+        targetBeamColor.set("#fde047");
+      } else if (lightPhase === "round_break") {
+        targetHemi = 0.42;
+        targetKey = 1.35;
+        targetWarm = 0.55;
+        targetBeamOpacity = preset.volumetricBeams ? 0.015 : 0.0;
+        targetBeamColor.set("#94a3b8");
+      } else {
+        // Live fighting + dynamic exchange pulse
+        targetKey += impactPulse * 0.35;
+        targetWarm += impactPulse * 0.32;
+        targetBeamOpacity = preset.volumetricBeams ? 0.016 + impactPulse * 0.014 : 0.0;
+        targetBeamColor.set(impactPulse > 0.35 ? "#fef3c7" : "#c8dcff");
+      }
+
+      hemi.intensity += (targetHemi - hemi.intensity) * 0.12;
+      keyLight.intensity += (targetKey - keyLight.intensity) * 0.15;
+      rimWarm.intensity += (targetWarm - rimWarm.intensity) * 0.14;
+      if (rimCool) {
+        const targetCool = lightPhase === "knockdown" ? 0.35 : 0.58 + impactPulse * 0.22;
+        rimCool.intensity += (targetCool - rimCool.intensity) * 0.14;
+      }
+      if (stadiumFill) {
+        stadiumFill.intensity =
+          lightPhase === "intro"
+            ? 8.5 + Math.sin(timeSec * 2.4) * 2.0
+            : lightPhase === "celebration"
+              ? 10.0 + Math.sin(timeSec * 6.5) * 3.0
+              : 4.5 + excitement * 2.5;
+      }
+
+      if (preset.volumetricBeams) {
+        curBeamColor.lerp(targetBeamColor, 0.1);
+        beamMat.color.copy(curBeamColor);
+        beamMat.opacity += (targetBeamOpacity - beamMat.opacity) * 0.14;
+        // Subtle theatrical sweep during intro & victory
+        if (lightPhase === "intro" || lightPhase === "celebration") {
+          for (let i = 0; i < beamMeshes.length; i++) {
+            beamMeshes[i].rotation.z = Math.sin(timeSec * 0.85 + i * 0.9) * 0.07;
+          }
+        }
+      }
     },
     dispose() {
       crowd.dispose();
