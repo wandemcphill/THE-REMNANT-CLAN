@@ -58,6 +58,9 @@ jobs:
           NEXT_PUBLIC_APP_URL: http://localhost:3000
         run: npm run build --ignore-scripts
 
+      - name: Install Chromium for live combat acceptance
+        run: npx playwright install --with-deps chromium
+
       - name: Start production server for live combat acceptance
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
