@@ -406,14 +406,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Blender
+      - name: Install Blender and its glTF importer dependency
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y blender
+          sudo apt-get install --no-install-recommends -y blender python3-numpy
           blender --version
+          python3 -c "import numpy; print('Runner NumPy:', numpy.__version__, numpy.__file__)"
 
       - name: Build isolated alternative boxer finger-rig experiment
-        run: blender --background --factory-startup --python blender/boxing/rig_alternative_boxer_fingers.py
+        run: |
+          NUMPY_PATH="$(python3 -c 'import numpy, os; print(os.path.dirname(os.path.dirname(numpy.__file__)))')"
+          PYTHONPATH="$NUMPY_PATH" blender --background --factory-startup --python-exit-code 1 --python blender/boxing/rig_alternative_boxer_fingers.py
 
       - name: Upload experimental finger-rig GLB and report
         if: always()
