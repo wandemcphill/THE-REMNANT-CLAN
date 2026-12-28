@@ -21,6 +21,7 @@ const HTML = '<!doctype html>\n' +
 '<style>html,body{margin:0;width:100%;height:100%;background:#090f1b;color:#e5e7eb;font:14px system-ui}#stage{width:100%;height:100%;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:12px;padding:12px;box-sizing:border-box}canvas{width:100%;height:100%;border:1px solid #334155;border-radius:12px;background:#111827}#report{white-space:pre-wrap;overflow:auto;background:#111827;border:1px solid #334155;border-radius:12px;padding:12px}</style>\n' +
 '<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>\n' +
 '</head><body><div id="stage"><div id="render"></div><pre id="report">Loading fighter GLB…</pre></div>\n' +
+'<script>window.__TRC_BOXING_SMOKE__={done:false,error:null};window.addEventListener("error",e=>{window.__TRC_BOXING_SMOKE__={done:true,error:"Browser script error: "+e.message+" at "+e.filename+":"+e.lineno};});window.addEventListener("unhandledrejection",e=>{window.__TRC_BOXING_SMOKE__={done:true,error:"Unhandled rejection: "+String(e.reason)};});</script>\n' +
 '<script type="module">\n' +
 'import * as THREE from "three";\n' +
 'import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";\n' +
@@ -82,7 +83,7 @@ const HTML = '<!doctype html>\n' +
 "  return cloned;\n" +
 " });\n" +
 " return new THREE.AnimationClip(source.name+\"__hand_corrected\",source.duration,tracks);\n" +
-"}\n";
+"}\n" +
 "const samples=[{kind:\"left_jab\",id:\"m2m_fighting_left_jab\",expectedHand:\"left\",bones:[\"LeftArm\",\"LeftForeArm\",\"LeftHand\"]},{kind:\"right_cross\",id:\"m2m_punch_cross\",expectedHand:\"right\",bones:[\"RightArm\",\"RightForeArm\",\"RightHand\"]},{kind:\"left_hook\",id:\"mid_hook_punch_to_the_head\",expectedHand:\"left\",bones:[\"LeftArm\",\"LeftForeArm\",\"LeftHand\"]},{kind:\"right_hook\",id:\"long_hook_punch_to_the_head\",expectedHand:\"right\",bones:[\"RightArm\",\"RightForeArm\",\"RightHand\"]},{kind:\"left_uppercut\",id:\"bx_uppercut_left\",expectedHand:\"left\",bones:[\"LeftArm\",\"LeftForeArm\",\"LeftHand\"]},{kind:\"right_uppercut\",id:\"uppercut_to_the_body\",expectedHand:\"right\",bones:[\"RightArm\",\"RightForeArm\",\"RightHand\"]},{kind:\"left_body_hook\",id:\"hook_to_body\",expectedHand:\"left\",bones:[\"LeftArm\",\"LeftForeArm\",\"LeftHand\"]},{kind:\"right_body_hook\",id:\"long_hook_punch_to_body\",expectedHand:\"right\",bones:[\"RightArm\",\"RightForeArm\",\"RightHand\"]},{kind:\"guard\",id:\"high_center_block\",bones:[\"LeftArm\",\"RightArm\",\"LeftForeArm\",\"RightForeArm\"]},{kind:\"footwork\",id:\"walking_advancing_forward\",bones:[\"Hips\",\"LeftUpLeg\",\"RightUpLeg\",\"LeftLeg\",\"RightLeg\"]},{kind:\"knockdown\",id:\"knocked_out_falling_on_back\",bones:[\"Hips\",\"Spine\",\"Spine1\",\"LeftUpLeg\",\"RightUpLeg\"]},{kind:\"recovery\",id:\"getting_up_from_back\",bones:[\"Hips\",\"Spine\",\"Spine1\",\"LeftUpLeg\",\"RightUpLeg\"]},{kind:\"celebration\",id:\"celebration_backflip\",bones:[\"Hips\",\"Spine\",\"Spine1\",\"LeftArm\",\"RightArm\"]}];\n" +
 'const mixer=new THREE.AnimationMixer(model);const bindPose=new Map();for(const [name,bone] of bones)bindPose.set(name,{position:bone.position.clone(),quaternion:bone.quaternion.clone(),scale:bone.scale.clone()});\n' +
 'for(const sample of samples){\n' +
@@ -131,7 +132,7 @@ try{
   const page=await browser.newPage({viewport:{width:1280,height:720}});const pageErrors=[];
   page.on("pageerror",error=>pageErrors.push(error.message));page.on("console",message=>{if(message.type()==="error")pageErrors.push(message.text());});
   await page.goto(baseUrl+"/__boxing_smoke__",{waitUntil:"domcontentloaded",timeout:30000});
-  await page.waitForFunction(()=>window.__TRC_BOXING_SMOKE__?.done===true,{timeout:90000});
+  await page.waitForFunction(()=>window.__TRC_BOXING_SMOKE__?.done===true,{timeout:90000}).catch(async error=>{const state=await page.evaluate(()=>window.__TRC_BOXING_SMOKE__);throw new Error(error.message+"; browser state="+JSON.stringify(state)+"; page errors="+JSON.stringify(pageErrors));});
   const result=await page.evaluate(()=>window.__TRC_BOXING_SMOKE__);
   if(result.error)throw new Error(result.error);
   if(pageErrors.length)throw new Error("Browser console/page errors: "+pageErrors.join(" | "));
