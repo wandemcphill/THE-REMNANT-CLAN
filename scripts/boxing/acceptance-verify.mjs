@@ -238,7 +238,7 @@ try {
     // Trigger the same React button handler without Playwright's pointer/stability
     // checks. In SwiftShader, an animated WebGL surface can stall hit-testing
     // even while the button remains visible and enabled.
-    await startButton.evaluate((button) => (button as HTMLButtonElement).click());
+    await startButton.evaluate((button) => button.click());
     try {
       await page.waitForFunction(
         () => window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.()?.phase === "fighting",
