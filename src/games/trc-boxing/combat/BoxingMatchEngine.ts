@@ -53,6 +53,7 @@ import {
   chooseCpuDefense,
   chooseCpuTargetZone,
 } from "./CpuBoxingTactics";
+import { expectedPhysicalHandForMove } from "../animations/AnimationCatalogue";
 
 export type AttackActionKey =
   | "jab"
@@ -396,6 +397,7 @@ export class BoxingMatchEngine {
       cue.descriptor.clipName,
       cue.mirrorForSouthpaw,
       cue.descriptor.mixamoClipName,
+      expectedPhysicalHandForMove(cue.descriptor.move),
     );
     if (!clip) return null;
     if (!forceRestart && sim.currentClipName === clip.name && sim.currentAction?.isRunning()) {
@@ -875,6 +877,7 @@ export class BoxingMatchEngine {
       attackerCue.descriptor.clipName,
       attackerCue.mirrorForSouthpaw,
       attackerCue.descriptor.mixamoClipName,
+      expectedPhysicalHandForMove(attackerCue.descriptor.move),
     );
     const usingMixamoClip =
       !!attackerCue.descriptor.mixamoClipName &&
