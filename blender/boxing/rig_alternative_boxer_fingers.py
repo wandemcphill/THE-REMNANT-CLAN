@@ -747,20 +747,54 @@ def test_finger_deformation(mesh, armature, finger_names):
 
             pose_bone.rotation_mode = "XYZ"
             bpy.context.view_layer.update()
-            pose_matrix_before = armature.matrix_world @ pose_bone.matrix
-            local_head = Vector((0.0, 0.0, 0.0))
-            local_tail = Vector((0.0, pose_bone.bone.length, 0.0))
-            head_before = pose_matrix_before @ local_head
-            tail_before = pose_matrix_before @ local_tail
+            digit_pose_names = [
+                side + "Hand" + digit + str(segment)
+                for segment in (1, 2, 3)
+            ]
+            pose_bones = {
+                name: armature.pose.bones.get(name)
+                for name in digit_pose_names
+            }
+            if any(value is None for value in pose_bones.values()):
+                raise RuntimeError("Incomplete pose-bone chain for {}.".format(bone_name))
+
+            def pose_endpoints(pose):
+                matrix = armature.matrix_world @ pose.matrix
+                return (
+                    matrix @ Vector((0.0, 0.0, 0.0)),
+                    matrix @ Vector((0.0, pose.bone.length, 0.0)),
+                    matrix,
+                )
+
+            endpoints_before = {
+                name: pose_endpoints(pose) for name, pose in pose_bones.items()
+            }
+            pose_matrix_before = endpoints_before[bone_name][2]
+            head_before, tail_before = endpoints_before[bone_name][0:2]
             initial_rotation = tuple(pose_bone.rotation_euler)
 
             pose_bone.rotation_euler = (DEFORMATION_TEST_ANGLE, 0.0, 0.0)
             bpy.context.view_layer.update()
-            pose_matrix_after = armature.matrix_world @ pose_bone.matrix
-            head_after = pose_matrix_after @ local_head
-            tail_after = pose_matrix_after @ local_tail
+            endpoints_after = {
+                name: pose_endpoints(pose) for name, pose in pose_bones.items()
+            }
+            head_after, tail_after = endpoints_after[bone_name][0:2]
             pivot_head_displacement = (head_after - head_before).length
             pivot_tail_displacement = (tail_after - tail_before).length
+
+            chain_motion = []
+            for name in digit_pose_names:
+                before_head, before_tail, _ = endpoints_before[name]
+                after_head, after_tail, _ = endpoints_after[name]
+                head_radius = (before_head - head_before).length
+                tail_radius = (before_tail - head_before).length
+                chain_motion.append({
+                    "bone": name,
+                    "headDisplacementMetres": (after_head - before_head).length,
+                    "expectedHeadArcDisplacementMetres": 2.0 * head_radius * math.sin(DEFORMATION_TEST_ANGLE / 2.0),
+                    "tailDisplacementMetres": (after_tail - before_tail).length,
+                    "expectedTailArcDisplacementMetres": 2.0 * tail_radius * math.sin(DEFORMATION_TEST_ANGLE / 2.0),
+                })
             moved_positions = evaluated_world_vertices(mesh)
 
             moved = 0
@@ -786,6 +820,7 @@ def test_finger_deformation(mesh, armature, finger_names):
                 "posePivotHeadDisplacementMetres": pivot_head_displacement,
                 "posePivotTailDisplacementMetres": pivot_tail_displacement,
                 "expectedRigidTailArcDisplacementMetres": 2.0 * (tail_before - head_before).length * math.sin(DEFORMATION_TEST_ANGLE / 2.0),
+                "childChainMotion": chain_motion,
                 "movedVertices": moved,
                 "maxVertexDisplacementMetres": max_delta,
                 "meanMovedRegionDisplacementMetres": total_delta / max(1, len(digit_vertex_indices)),
