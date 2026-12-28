@@ -196,6 +196,104 @@ files and both source GLBs are never overwritten. Use -- --output <new-file.glb>
 The original boxer-rigged.glb, boxer_male_base.glb, Ara3D production model and
 production fighter resolver are never rewritten or switched by this job.
 
+## Completed 30-bone manual finger rig (review build — V4)
+
+The completed experimental rig is built reproducibly from the untouched
+baseline workspace (`artifacts/boxer-finger-weight-paint-workspace.blend`) by
+`blender/boxing/build_manual_finger_rig.py`, validated and exported by the
+strengthened `blender/boxing/validate_manual_finger_weights.py`, and kept
+strictly isolated from live production assets and `/games/boxing/character-lab`
+until human visual review approves it.
+
+### Root causes resolved from the prior 13–32 cm diagnostic failure
+
+1. Importing `boxer-rigged.glb` auto-activated the `"run"` action, twisting
+   the arms/hands asymmetrically during PCA registration. The builder clears to
+   the symmetric REST pose before fitting while preserving `"run"` and `"walk"`
+   actions (with rescaled metre-space location curves).
+2. Raw vertex coordinates are stored in centimetres (`0..180 cm`) beneath
+   `Armature.scale = (0.01, 0.01, 0.01)`, while the earlier height helper read
+   `Y` (depth) instead of `Z` (height). The builder bakes `0.01` cleanly into
+   metre space (`Armature.scale == (1, 1, 1)`, `mesh.scale == (1, 1, 1)`,
+   height `1.800 m` Z-up).
+3. glTF import splits vertices along UV seams. Coincident split vertices
+   (`< 0.05 mm`) are welded to identical weights after smoothing so no seam
+   cracks occur during curling.
+4. Dark AO crease shadows inside the free inter-digit clefts (`z < 0.888 m`)
+   previously dipped below the bare-skin vs red-wrap `G/R` texture threshold
+   (`0.36`), pinning isolated crease vertices to `Hand: 1.0`. Treating
+   `x_abs > 0.543 && z < 0.888` as bare skin, expanding the thumb wrap-rim band
+   down to `z = 0.892 m`, dampening tight inter-digit web-bridge vertices softly
+   to `Hand`, and running 7 intra-digit Laplacian smoothing passes eliminated
+   sawtooth cuff tearing and thumb/knuckle seam spikes.
+
+### Anatomical fitting, weighting, and pose assets
+
+- All 30 bones (`Left`/`Right` × `Thumb`/`Index`/`Middle`/`Ring`/`Pinky` ×
+  `1`/`2`/`3`) are fitted independently per hand from actual vertex
+  cross-sections, with `Hand -> Digit1 -> Digit2 -> Digit3` parenting,
+  `use_deform = True`, and palmward bone-roll alignment so `+rotation_euler.x`
+  curls each digit naturally into the palm (and thumb diagonally in opposition).
+- Bone lengths match adult human male proportions within `0.1–0.5 mm` between
+  independently fitted hands (e.g. Middle `4.34 / 3.02 / 2.72 cm` Left,
+  `4.39 / 3.06 / 2.75 cm` Right; Pinky `2.69 / 1.87 / 1.69 cm` Left,
+  `2.70 / 1.88 / 1.70 cm` Right).
+- All 30 finger groups contain `281–673` weighted vertices; non-hand body
+  weights match the protected original backup bit-for-bit (`0` mismatches).
+- Ten reproducible named pose actions are authored in
+  `artifacts/boxer-finger-weight-paint-complete.blend`:
+  `pose_open_hand`, `pose_relaxed_natural`, `pose_partial_curl`,
+  `pose_closed_fist`, `pose_thumb_opposition`, `pose_thumb_touch_index`,
+  `pose_index_extended`, `pose_indep_middle_ring_pinky_curls`,
+  `pose_wide_spread`, and `pose_boxing_guard_closed_fists` (world-aimed arms
+  holding closed fists cleanly at chin height).
+
+### Strengthened validation gates and V4 results
+
+All existing hard thresholds remain unchanged (`0.060 m` max displacement,
+`0.030 m` mean displacement, `0.30` minimum hand coverage, `0.025` weight-sum
+tolerance, `4` max active influences). New checks enforce bone hierarchy/scale,
+all 30 individual segment rotations, neighbor-digit isolation (`<= 0.0025 m`),
+coincident UV-seam consistency (`<= 0.005`), and fresh-scene GLB re-import
+verification (`--verify-glb`).
+
+- Pre-export status: `passed_review_glb_exported` (`10/10` checks passed)
+- Re-import status: `passed_reimport_verified` (`11/11` checks passed,
+  `armScale = [1, 1, 1]`, `meshScale = [1, 1, 1]`, `54` joints, `30` finger
+  joints, `13,290,672` bytes)
+- Hand coverage: Left `33.34%` (`4,527 / 13,580`), Right `33.45%`
+  (`4,674 / 13,974`)
+- Spatial-fit p95 reference: Left `1.80 cm`, Right `1.89 cm` (target `<= 3.00 cm`)
+- Weight integrity: max sum error `0.000180` pre-export / `1.46e-7`
+  post-reimport (`0 / 171,483` out of tolerance); max influences `4`
+- UV seams: `1,618` coincident seam groups checked, `0` mismatched (`0.0` diff)
+- Root deformation (`0.32 rad`): `2.06–3.32 cm` max, `0.84–1.72 cm` mean,
+  `0.000000 m` pivot drift across all 10 roots
+- Segment deformation (`0.32 rad`): `30/30` passed (`0.60–3.32 cm` max,
+  `0.26–1.72 cm` mean), `0` neighbor-isolation failures
+- Stretched-edge check (full fist / opposition): `thumb_opposition` worst edge
+  `0.81 cm` (`15` minor edges), `closed_fist` worst edge `1.15 cm`
+
+Compact reports and evidence stills live under
+`docs/engineering/reports/boxer-fingers/`. Binary `.blend` and review `.glb`
+artifacts are produced locally and uploaded by CI (`trc-boxing-finger-rig-diagnostic`),
+not committed to git.
+
+### Remaining limitations
+
+- `public/assets/boxing/cosmetics/gloves_pack.glb` is a static, non-skinned
+  accessory mesh (`glove_left_node` / `glove_right_node`); it has no finger
+  bones. Visual close-up of the static glove at `0.27 m` shows a minor
+  `~5 mm` dorsal knuckle graze against the tight static shell — glove offset/fit
+  tuning or a skinned glove pass would be required before production gloved use.
+- Face, jaw, and eye joints remain absent from the alternative 54-joint rig.
+- Exported review GLB is intentionally **not** wired into live gameplay or
+  replaced in `public/assets/boxing/characters/boxer-rigged.glb`; PR #407 stays
+  in draft pending human visual review.
+- On-branch `"run"` / `"walk"` actions keep clean metre-space height
+  (`1.716 m` / `1.761 m` at frame 10), though the isolated review GLB exports
+  bind-pose geometry only (`export_animations=False`) for clean retargeting.
+
 ## How to evaluate
 
 1. Open `/games/boxing/character-lab` on a preview deployment of this branch (Render PR previews are currently disabled for the production service).

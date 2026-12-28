@@ -1,0 +1,519 @@
+{
+  "status": "built",
+  "workspacePath": "artifacts\\boxer-finger-weight-paint-complete.blend",
+  "baselinePath": "artifacts\\boxer-finger-weight-paint-workspace.blend",
+  "normalization": {
+    "oldArmatureScale": [
+      0.015148676931858063,
+      0.015148676931858063,
+      0.015148676931858063
+    ],
+    "oldMeshScale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "scaleFactorBaked": 0.01,
+    "newArmatureScale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "newMeshScale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "bakedHeightMetres": 1.8,
+    "minZMetres": -0.0,
+    "maxZMetres": 1.8
+  },
+  "hands": {
+    "Left": {
+      "handVerticesEdited": 13580,
+      "cleftsMetres": {
+        "y_im_low": -0.0344,
+        "y_mr": -0.0045,
+        "y_rp_low": 0.0236
+      },
+      "skinVertexCounts": {
+        "Thumb": 816,
+        "Index": 974,
+        "Middle": 1490,
+        "Ring": 1211,
+        "Pinky": 888
+      },
+      "wrapRimVertexCounts": {
+        "Thumb": 452,
+        "Index": 2,
+        "Middle": 21,
+        "Ring": 50,
+        "Pinky": 46
+      },
+      "vertexGroupCounts": {
+        "LeftHandThumb1": 1050,
+        "LeftHandThumb2": 710,
+        "LeftHandThumb3": 638,
+        "LeftHandIndex1": 431,
+        "LeftHandIndex2": 553,
+        "LeftHandIndex3": 504,
+        "LeftHandMiddle1": 592,
+        "LeftHandMiddle2": 559,
+        "LeftHandMiddle3": 543,
+        "LeftHandRing1": 539,
+        "LeftHandRing2": 533,
+        "LeftHandRing3": 536,
+        "LeftHandPinky1": 486,
+        "LeftHandPinky2": 552,
+        "LeftHandPinky3": 438
+      },
+      "bones": {
+        "LeftHandThumb1": {
+          "head": [
+            0.5127,
+            -0.0622,
+            0.94168
+          ],
+          "tail": [
+            0.51884,
+            -0.06768,
+            0.91527
+          ],
+          "lengthMetres": 0.02766
+        },
+        "LeftHandThumb2": {
+          "head": [
+            0.51884,
+            -0.06768,
+            0.91527
+          ],
+          "tail": [
+            0.524,
+            -0.0723,
+            0.89303
+          ],
+          "lengthMetres": 0.0233
+        },
+        "LeftHandThumb3": {
+          "head": [
+            0.524,
+            -0.0723,
+            0.89303
+          ],
+          "tail": [
+            0.52884,
+            -0.07664,
+            0.87218
+          ],
+          "lengthMetres": 0.02184
+        },
+        "LeftHandIndex1": {
+          "head": [
+            0.55938,
+            -0.04449,
+            0.896
+          ],
+          "tail": [
+            0.56323,
+            -0.04745,
+            0.85819
+          ],
+          "lengthMetres": 0.03812
+        },
+        "LeftHandIndex2": {
+          "head": [
+            0.56323,
+            -0.04745,
+            0.85819
+          ],
+          "tail": [
+            0.56591,
+            -0.04952,
+            0.83181
+          ],
+          "lengthMetres": 0.0266
+        },
+        "LeftHandIndex3": {
+          "head": [
+            0.56591,
+            -0.04952,
+            0.83181
+          ],
+          "tail": [
+            0.56833,
+            -0.05138,
+            0.80807
+          ],
+          "lengthMetres": 0.02394
+        },
+        "LeftHandMiddle1": {
+          "head": [
+            0.57114,
+            -0.02362,
+            0.896
+          ],
+          "tail": [
+            0.57357,
+            -0.02302,
+            0.85271
+          ],
+          "lengthMetres": 0.04336
+        },
+        "LeftHandMiddle2": {
+          "head": [
+            0.57357,
+            -0.02302,
+            0.85271
+          ],
+          "tail": [
+            0.57527,
+            -0.02261,
+            0.8225
+          ],
+          "lengthMetres": 0.03025
+        },
+        "LeftHandMiddle3": {
+          "head": [
+            0.57527,
+            -0.02261,
+            0.8225
+          ],
+          "tail": [
+            0.5768,
+            -0.02224,
+            0.79532
+          ],
+          "lengthMetres": 0.02723
+        },
+        "LeftHandRing1": {
+          "head": [
+            0.56447,
+            0.01742,
+            0.896
+          ],
+          "tail": [
+            0.56881,
+            0.01388,
+            0.85852
+          ],
+          "lengthMetres": 0.0379
+        },
+        "LeftHandRing2": {
+          "head": [
+            0.56881,
+            0.01388,
+            0.85852
+          ],
+          "tail": [
+            0.57184,
+            0.01142,
+            0.83237
+          ],
+          "lengthMetres": 0.02644
+        },
+        "LeftHandRing3": {
+          "head": [
+            0.57184,
+            0.01142,
+            0.83237
+          ],
+          "tail": [
+            0.57457,
+            0.0092,
+            0.80884
+          ],
+          "lengthMetres": 0.0238
+        },
+        "LeftHandPinky1": {
+          "head": [
+            0.56655,
+            0.02711,
+            0.896
+          ],
+          "tail": [
+            0.56605,
+            0.03186,
+            0.86957
+          ],
+          "lengthMetres": 0.02686
+        },
+        "LeftHandPinky2": {
+          "head": [
+            0.56605,
+            0.03186,
+            0.86957
+          ],
+          "tail": [
+            0.56569,
+            0.03518,
+            0.85114
+          ],
+          "lengthMetres": 0.01874
+        },
+        "LeftHandPinky3": {
+          "head": [
+            0.56569,
+            0.03518,
+            0.85114
+          ],
+          "tail": [
+            0.56537,
+            0.03817,
+            0.83454
+          ],
+          "lengthMetres": 0.01686
+        }
+      }
+    },
+    "Right": {
+      "handVerticesEdited": 13974,
+      "cleftsMetres": {
+        "y_im_low": -0.0344,
+        "y_mr": -0.0045,
+        "y_rp_low": 0.0236
+      },
+      "skinVertexCounts": {
+        "Thumb": 787,
+        "Index": 1000,
+        "Middle": 1722,
+        "Ring": 1145,
+        "Pinky": 895
+      },
+      "wrapRimVertexCounts": {
+        "Thumb": 343,
+        "Index": 5,
+        "Middle": 35,
+        "Ring": 51,
+        "Pinky": 61
+      },
+      "vertexGroupCounts": {
+        "RightHandThumb1": 885,
+        "RightHandThumb2": 696,
+        "RightHandThumb3": 600,
+        "RightHandIndex1": 499,
+        "RightHandIndex2": 546,
+        "RightHandIndex3": 500,
+        "RightHandMiddle1": 844,
+        "RightHandMiddle2": 594,
+        "RightHandMiddle3": 540,
+        "RightHandRing1": 618,
+        "RightHandRing2": 496,
+        "RightHandRing3": 512,
+        "RightHandPinky1": 513,
+        "RightHandPinky2": 543,
+        "RightHandPinky3": 426
+      },
+      "bones": {
+        "RightHandThumb1": {
+          "head": [
+            -0.51253,
+            -0.06235,
+            0.94122
+          ],
+          "tail": [
+            -0.51908,
+            -0.06765,
+            0.91503
+          ],
+          "lengthMetres": 0.02752
+        },
+        "RightHandThumb2": {
+          "head": [
+            -0.51908,
+            -0.06765,
+            0.91503
+          ],
+          "tail": [
+            -0.52459,
+            -0.07212,
+            0.89297
+          ],
+          "lengthMetres": 0.02317
+        },
+        "RightHandThumb3": {
+          "head": [
+            -0.52459,
+            -0.07212,
+            0.89297
+          ],
+          "tail": [
+            -0.52977,
+            -0.0763,
+            0.87229
+          ],
+          "lengthMetres": 0.02172
+        },
+        "RightHandIndex1": {
+          "head": [
+            -0.56501,
+            -0.03904,
+            0.896
+          ],
+          "tail": [
+            -0.56429,
+            -0.04464,
+            0.85824
+          ],
+          "lengthMetres": 0.03818
+        },
+        "RightHandIndex2": {
+          "head": [
+            -0.56429,
+            -0.04464,
+            0.85824
+          ],
+          "tail": [
+            -0.56379,
+            -0.04855,
+            0.83189
+          ],
+          "lengthMetres": 0.02664
+        },
+        "RightHandIndex3": {
+          "head": [
+            -0.56379,
+            -0.04855,
+            0.83189
+          ],
+          "tail": [
+            -0.56333,
+            -0.05206,
+            0.80818
+          ],
+          "lengthMetres": 0.02398
+        },
+        "RightHandMiddle1": {
+          "head": [
+            -0.56735,
+            -0.02852,
+            0.896
+          ],
+          "tail": [
+            -0.57176,
+            -0.02431,
+            0.85257
+          ],
+          "lengthMetres": 0.04386
+        },
+        "RightHandMiddle2": {
+          "head": [
+            -0.57176,
+            -0.02431,
+            0.85257
+          ],
+          "tail": [
+            -0.57484,
+            -0.02138,
+            0.82226
+          ],
+          "lengthMetres": 0.0306
+        },
+        "RightHandMiddle3": {
+          "head": [
+            -0.57484,
+            -0.02138,
+            0.82226
+          ],
+          "tail": [
+            -0.57761,
+            -0.01874,
+            0.79499
+          ],
+          "lengthMetres": 0.02754
+        },
+        "RightHandRing1": {
+          "head": [
+            -0.56698,
+            0.01777,
+            0.896
+          ],
+          "tail": [
+            -0.56912,
+            0.0124,
+            0.85852
+          ],
+          "lengthMetres": 0.03792
+        },
+        "RightHandRing2": {
+          "head": [
+            -0.56912,
+            0.0124,
+            0.85852
+          ],
+          "tail": [
+            -0.57061,
+            0.00865,
+            0.83237
+          ],
+          "lengthMetres": 0.02646
+        },
+        "RightHandRing3": {
+          "head": [
+            -0.57061,
+            0.00865,
+            0.83237
+          ],
+          "tail": [
+            -0.57195,
+            0.00528,
+            0.80884
+          ],
+          "lengthMetres": 0.02381
+        },
+        "RightHandPinky1": {
+          "head": [
+            -0.56586,
+            0.02545,
+            0.896
+          ],
+          "tail": [
+            -0.56527,
+            0.03023,
+            0.86943
+          ],
+          "lengthMetres": 0.027
+        },
+        "RightHandPinky2": {
+          "head": [
+            -0.56527,
+            0.03023,
+            0.86943
+          ],
+          "tail": [
+            -0.56486,
+            0.03357,
+            0.8509
+          ],
+          "lengthMetres": 0.01884
+        },
+        "RightHandPinky3": {
+          "head": [
+            -0.56486,
+            0.03357,
+            0.8509
+          ],
+          "tail": [
+            -0.56448,
+            0.03657,
+            0.83422
+          ],
+          "lengthMetres": 0.01695
+        }
+      }
+    }
+  },
+  "posesCreated": [
+    "pose_open_hand",
+    "pose_relaxed_natural",
+    "pose_partial_curl",
+    "pose_closed_fist",
+    "pose_thumb_opposition",
+    "pose_thumb_touch_index",
+    "pose_index_extended",
+    "pose_indep_middle_ring_pinky_curls",
+    "pose_wide_spread",
+    "pose_boxing_guard_closed_fists"
+  ],
+  "productionAssetModified": false,
+  "sourceGlbModified": false
+}
