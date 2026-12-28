@@ -328,7 +328,7 @@ def bucket_group_assignments(group, assignments):
 
 def transfer_hand_weights(source_mesh, target_mesh, side, source_points, source_vertex_weights,
                           source_groups, weighted_source_names, target_hand_group, target_indices,
-                          target_points, target_hand_weights, mapper):
+                          target_points, target_hand_weights, mapper, target_hand_world):
     source_hand_name = side + "Hand"
     finger_names = [
         side + "Hand" + digit + str(segment)
@@ -357,15 +357,19 @@ def transfer_hand_weights(source_mesh, target_mesh, side, source_points, source_
 
     hand_assignments = []
     finger_assignments = {name: [] for name in finger_names}
-    distances = []
+    distances_world = []
+    distances_target_hand_units = []
     transferred_vertices = 0
     skipped_vertices = 0
 
     for vertex_index, target_point, target_hand_weight in zip(
         target_indices, target_points, target_hand_weights
     ):
-        _, nearest_index, distance = tree.find(target_point)
-        distances.append(float(distance))
+        _, nearest_index, local_distance = tree.find(target_point)
+        delta_in_hand_space = target_point - mapped_source_points[nearest_index]
+        delta_in_world_space = target_hand_world.to_3x3() @ delta_in_hand_space
+        distances_target_hand_units.append(float(local_distance))
+        distances_world.append(float(delta_in_world_space.length))
         source_weights = source_vertex_weights[nearest_index]
         source_total = sum(source_weights.get(name, 0.0) for name in available)
         if source_total <= 0.0001:
@@ -401,12 +405,13 @@ def transfer_hand_weights(source_mesh, target_mesh, side, source_points, source_
     for name, group in target_groups.items():
         bucket_group_assignments(group, finger_assignments[name])
 
-    distances.sort()
-    def percentile(pct):
-        if not distances:
+    distances_world.sort()
+    distances_target_hand_units.sort()
+    def percentile(values, pct):
+        if not values:
             return None
-        idx = min(len(distances) - 1, int(round((len(distances) - 1) * pct)))
-        return distances[idx]
+        idx = min(len(values) - 1, int(round((len(values) - 1) * pct)))
+        return values[idx]
 
     per_digit = {}
     for digit in DIGITS:
@@ -425,16 +430,22 @@ def transfer_hand_weights(source_mesh, target_mesh, side, source_points, source_
         "transferredVertices": transferred_vertices,
         "skippedVertices": skipped_vertices,
         "nearestSurfaceDistanceMetres": {
-            "median": percentile(0.50),
-            "p95": percentile(0.95),
-            "p99": percentile(0.99),
-            "max": max(distances) if distances else None,
+            "median": percentile(distances_world, 0.50),
+            "p95": percentile(distances_world, 0.95),
+            "p99": percentile(distances_world, 0.99),
+            "max": max(distances_world) if distances_world else None,
+        },
+        "nearestSurfaceDistanceTargetHandUnits": {
+            "median": percentile(distances_target_hand_units, 0.50),
+            "p95": percentile(distances_target_hand_units, 0.95),
+            "p99": percentile(distances_target_hand_units, 0.99),
+            "max": max(distances_target_hand_units) if distances_target_hand_units else None,
         },
         "digitCoverage": per_digit,
         "targetFingerJointCount": len(finger_names),
         "spatialFitBand": (
-            "tight" if percentile(0.95) is not None and percentile(0.95) <= 0.012
-            else "review" if percentile(0.95) is not None and percentile(0.95) <= 0.030
+            "tight" if percentile(distances_world, 0.95) is not None and percentile(distances_world, 0.95) <= 0.012
+            else "review" if percentile(distances_world, 0.95) is not None and percentile(distances_world, 0.95) <= 0.030
             else "poor-fit-review-required"
         ),
     }, finger_names
@@ -663,6 +674,7 @@ def main():
             target_points,
             target_weights,
             mapper,
+            target_hand_world,
         )
         result["referenceGroupCount"] = len(source_groups_for_side)
         result["axisScaleReferenceToAlternative"] = [round(value, 4) for value in scale]
