@@ -1,6 +1,14 @@
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { CLIP_CATALOGUE, MIXAMO_EXPECTED_CLIP_COUNT, MIXAMO_PACK_ID, mixamoMappedClipNames, mirrorClipForSouthpaw } from "./AnimationCatalogue";
+import {
+  CLIP_CATALOGUE,
+  MIXAMO_EXPECTED_CLIP_COUNT,
+  MIXAMO_PACK_ID,
+  mixamoMappedClipNames,
+  mirrorClipForSouthpaw,
+  shouldMirrorClipForPunchHand,
+  type PhysicalPunchHand,
+} from "./AnimationCatalogue";
 import { loadBoxingGlb } from "../characters/BoxingGlbCache";
 import { TECHNIQUE_CATALOG } from "@/lib/boxing/rules";
 
@@ -90,17 +98,32 @@ export class BoxingClipLibrary {
     return this.showcaseLoading;
   }
 
-  getClip(clipName: string, mirrorForSouthpaw: boolean, preferredClipName?: string): THREE.AnimationClip | null {
+  getClip(
+    clipName: string,
+    mirrorForSouthpaw: boolean,
+    preferredClipName?: string,
+    expectedHand?: PhysicalPunchHand | "both" | null,
+  ): THREE.AnimationClip | null {
     const base =
       (preferredClipName ? this.baseClips.get(preferredClipName) : undefined) ??
       this.baseClips.get(clipName);
     if (!base) return null;
-    if (!mirrorForSouthpaw) return base;
 
-    let mirrored = this.southpawCache.get(base.name);
+    // Some imported takes are authored on the opposite arm from the runtime
+    // catalogue label. Correct that at clip resolution so the animated glove,
+    // strike role and collision hand cannot silently disagree.
+    const shouldMirror = shouldMirrorClipForPunchHand(
+      base,
+      expectedHand ?? null,
+      mirrorForSouthpaw,
+    );
+    if (!shouldMirror) return base;
+
+    const cacheKey = `${base.name}__mirrored`;
+    let mirrored = this.southpawCache.get(cacheKey);
     if (!mirrored) {
       mirrored = mirrorClipForSouthpaw(base);
-      this.southpawCache.set(base.name, mirrored);
+      this.southpawCache.set(cacheKey, mirrored);
     }
     return mirrored;
   }
