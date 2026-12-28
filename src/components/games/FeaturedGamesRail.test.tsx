@@ -57,6 +57,17 @@ describe("FeaturedGamesRail", () => {
     expect(screen.getByText(/Create and save up to three fighters/i)).toBeInTheDocument();
     expect(screen.getAllByText("What you can do")).toHaveLength(6);
     expect(document.querySelector("video, canvas")).toBeNull();
+
+    // Only the three redesigned games receive HTML/CSS poster typography overlays.
+    for (const id of ["boxing", "japa", "danfo"] as const) {
+      expect(screen.getByTestId("featured-poster-overlay-" + id)).toBeInTheDocument();
+    }
+    for (const id of ["whot", "property-tycoon", "checkers"] as const) {
+      expect(screen.queryByTestId("featured-poster-overlay-" + id)).toBeNull();
+    }
+    expect(screen.getByText("LAGOS → LONDON → ATLANTA")).toBeInTheDocument();
+    expect(screen.getByText("KEKE NAPEP → KOROPE → YELLOW DANFO")).toBeInTheDocument();
+    expect(screen.getByText("THE CHAMPIONSHIP EXPERIENCE")).toBeInTheDocument();
   });
 
   it("does not mount a video or WebGL scene even when a legacy clip URL is present", () => {
