@@ -523,7 +523,7 @@ export class BoardTournamentService {
       entryFee: 0,
       maxPlayers: 2,
       ruleset: tournament.ruleset,
-      turnTimerSeconds: 15,
+      turnTimerSeconds: 45,
       matchDurationMinutes: Math.min(settings.maxMatchMinutes, Math.max(settings.minMatchMinutes, 60)),
       allowSpectators: settings.spectatorsEnabled,
       allowSpectatorChat: settings.spectatorsEnabled,
