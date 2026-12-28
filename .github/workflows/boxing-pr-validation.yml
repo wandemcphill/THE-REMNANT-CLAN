@@ -58,6 +58,42 @@ jobs:
           NEXT_PUBLIC_APP_URL: http://localhost:3000
         run: npm run build --ignore-scripts
 
+      - name: Start production server for live combat acceptance
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
+          NEXT_PUBLIC_APP_URL: http://127.0.0.1:3099
+        run: |
+          nohup npm run start -- --hostname 127.0.0.1 --port 3099 > /tmp/trc-boxing-next.log 2>&1 &
+          echo $! > /tmp/trc-boxing-next.pid
+          for attempt in {1..45}; do
+            if curl --fail --silent http://127.0.0.1:3099/games/boxing/exhibition > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/trc-boxing-next.log
+          exit 1
+
+      - name: Verify live keyboard combat, glove contact, CPU defence and footwork
+        env:
+          TRC_BASE_URL: http://127.0.0.1:3099
+          TRC_ACCEPT_MODE: combat
+          TRC_ACCEPT_FORCE_SOFTWARE: "1"
+        run: node scripts/boxing/acceptance-verify.mjs
+
+      - name: Upload live combat acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trc-boxing-live-combat-acceptance
+          path: |
+            docs/visual-evidence/trc-boxing/acceptance/acceptance_combat_report.json
+            docs/visual-evidence/trc-boxing/acceptance/accept_live_combat.png
+          if-no-files-found: warn
+          retention-days: 7
+
   disposable-postgres-validation:
     name: Disposable PostgreSQL media integrity harness
     runs-on: ubuntu-latest
