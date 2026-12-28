@@ -45,6 +45,128 @@ const FEATURED_POSTER_COPY: Record<string, { eyebrow: string; tagline: string }>
   },
 };
 
+type PosterOverlaySpec = {
+  headline: string;
+  subtitle: string;
+  progression?: string;
+  features: readonly string[];
+  topScrim: string;
+  bottomScrim: string;
+  badgeClass: string;
+  subtitleClass: string;
+  accentRule: string;
+  progressionClass?: string;
+  chipClass: string;
+};
+
+const REDESIGNED_POSTER_OVERLAYS: Partial<Record<string, PosterOverlaySpec>> = {
+  boxing: {
+    headline: "TRC BOXING",
+    subtitle: "THE CHAMPIONSHIP EXPERIENCE",
+    features: [
+      "Create Your Fighter",
+      "Choose Your Fighting Style",
+      "Enter Championship Bouts",
+    ],
+    topScrim: "bg-gradient-to-b from-[#050918]/92 via-[#050918]/58 to-transparent",
+    bottomScrim: "bg-gradient-to-t from-[#040713]/96 via-[#040713]/72 to-transparent",
+    badgeClass: "border-[#F5C542]/55 bg-[#11172E]/82 text-[#FDE68A]",
+    subtitleClass: "text-[#FDE68A]",
+    accentRule: "from-[#EF4444] via-[#F5C542] to-[#3B82F6]",
+    chipClass: "border-white/22 bg-[#070E21]/84 text-[#F8FAFC]",
+  },
+  japa: {
+    headline: "JAPA",
+    subtitle: "YOUR CONNECTED LIFE SIMULATION",
+    progression: "LAGOS → LONDON → ATLANTA",
+    features: [
+      "Explore New Cities",
+      "Build Your Life",
+      "Develop Relationships",
+      "Create Your Own Story",
+    ],
+    topScrim: "bg-gradient-to-b from-[#061A31]/86 via-[#061A31]/40 to-transparent",
+    bottomScrim: "bg-gradient-to-t from-[#041022]/92 via-[#041022]/52 to-transparent",
+    badgeClass: "border-[#2CEAA3]/55 bg-[#051F2A]/82 text-[#A7F3D0]",
+    subtitleClass: "text-[#7CF9C7]",
+    accentRule: "from-[#2CEAA3] via-[#38BDF8] to-[#FB923C]",
+    progressionClass: "border-[#38BDF8]/55 bg-[#041A31]/88 text-[#E0F2FE]",
+    chipClass: "border-[#7DD3FC]/28 bg-[#06182F]/84 text-[#F0F9FF]",
+  },
+  danfo: {
+    headline: "TRC DANFO",
+    subtitle: "LAGOS DRIVER CAREER",
+    progression: "KEKE NAPEP → KOROPE → YELLOW DANFO",
+    features: [
+      "Choose Your Vehicle",
+      "Run Lagos Routes",
+      "Pick Up Fares",
+      "Grow Your Fleet",
+    ],
+    topScrim: "bg-gradient-to-b from-[#0F131E]/86 via-[#0F131E]/40 to-transparent",
+    bottomScrim: "bg-gradient-to-t from-[#090C15]/90 via-[#090C15]/44 to-transparent",
+    badgeClass: "border-[#F5C542]/65 bg-[#1B1606]/88 text-[#FFE680]",
+    subtitleClass: "text-[#FFD84D]",
+    accentRule: "from-[#2CEAA3] via-[#F5C542] to-[#FF6B2C]",
+    progressionClass: "border-[#F5C542]/65 bg-[#161104]/92 text-[#FEF08A]",
+    chipClass: "border-[#F5C542]/38 bg-[#100D06]/90 text-[#FFFBEB]",
+  },
+};
+
+function FeaturedPosterOverlay({ gameId }: { gameId: string }) {
+  const overlay = REDESIGNED_POSTER_OVERLAYS[gameId];
+  if (!overlay) return null;
+
+  return (
+    <div
+      aria-hidden="true"
+      data-testid={"featured-poster-overlay-" + gameId}
+      className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between select-none"
+    >
+      <div className={`px-3.5 pt-2.5 pb-6 text-center sm:px-4 sm:pt-3 ${overlay.topScrim}`}>
+        <div className="mb-0.5 flex items-center justify-center">
+          <span
+            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[7.5px] font-black uppercase tracking-[0.22em] backdrop-blur-[2px] ${overlay.badgeClass}`}
+          >
+            TRC Originals
+          </span>
+        </div>
+        <p className="font-display text-[clamp(1.48rem,5vw,1.9rem)] font-black uppercase leading-[0.94] tracking-[-0.015em] text-white drop-shadow-[0_3px_12px_rgba(0,0,0,0.95)]">
+          {overlay.headline}
+        </p>
+        <div className={`mx-auto mt-1 h-[2px] w-16 rounded-full bg-gradient-to-r opacity-90 ${overlay.accentRule}`} />
+        <p
+          className={`mt-0.5 text-[8px] font-black uppercase tracking-[0.12em] drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)] sm:text-[8.5px] sm:tracking-[0.13em] ${overlay.subtitleClass}`}
+        >
+          {overlay.subtitle}
+        </p>
+      </div>
+
+      <div className={`px-3 pt-7 pb-2.5 text-center sm:px-3.5 sm:pb-3 ${overlay.bottomScrim}`}>
+        {overlay.progression ? (
+          <div className="mb-1.5 flex justify-center">
+            <span
+              className={`inline-flex max-w-full items-center whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[7.5px] font-black uppercase tracking-[0.06em] shadow-[0_4px_14px_rgba(0,0,0,0.65)] backdrop-blur-[2px] sm:text-[8px] sm:tracking-[0.08em] ${overlay.progressionClass}`}
+            >
+              {overlay.progression}
+            </span>
+          </div>
+        ) : null}
+        <div className="flex flex-wrap items-center justify-center gap-1">
+          {overlay.features.map((label) => (
+            <span
+              key={label}
+              className={`rounded-md border px-1.5 py-0.5 text-[8px] font-bold leading-tight tracking-[0.01em] shadow-[0_2px_8px_rgba(0,0,0,0.65)] backdrop-blur-[2px] sm:px-2 sm:text-[8.5px] ${overlay.chipClass}`}
+            >
+              {label}
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function FeaturedGamesRail({
   games,
 }: {
@@ -109,6 +231,7 @@ export function FeaturedGamesRail({
                   data-poster-mode="static"
                 >
                   <GameArtworkPlate gameId={game.id} featuredPoster />
+                  <FeaturedPosterOverlay gameId={game.id} />
                 </div>
                 <div className="flex flex-col gap-3 p-4">
                   <div className="flex flex-wrap items-center gap-2">
