@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  FACE_CLIP_NAMES,
   HAND_POSE_CLIP_NAMES,
   buildBodyOnlyRetargetProfile,
   buildBoxerRetargetProfile,
   extractTrackBoneName,
+  isFacialBoneName,
   isFingerBoneName,
+  shouldKeepTrackForFace,
   shouldKeepTrackForHandSide,
 } from "./BoxerRetargetProfile";
 
@@ -88,5 +91,24 @@ describe("54-joint alternative finger overlay helpers", () => {
     expect(shouldKeepTrackForHandSide("LeftHandIndex2.quaternion", "right")).toBe(false);
     expect(shouldKeepTrackForHandSide("LeftArm.quaternion", "left")).toBe(false);
     expect(shouldKeepTrackForHandSide("LeftArm.quaternion", "both", true)).toBe(true);
+  });
+
+  it("exposes 5 facial clips and isolates Jaw/LeftEye/RightEye overlay tracks", () => {
+    expect(FACE_CLIP_NAMES).toHaveLength(5);
+    expect(isFacialBoneName("Jaw")).toBe(true);
+    expect(isFacialBoneName("LeftEye")).toBe(true);
+    expect(isFacialBoneName("RightEye")).toBe(true);
+    expect(isFacialBoneName("Head")).toBe(false);
+    expect(shouldKeepTrackForFace("Jaw.quaternion")).toBe(true);
+    expect(shouldKeepTrackForFace("LeftEye.quaternion")).toBe(true);
+    expect(shouldKeepTrackForFace("Head.quaternion")).toBe(false);
+    expect(shouldKeepTrackForFace("LeftHandIndex1.quaternion")).toBe(false);
+
+    const profile = buildBodyOnlyRetargetProfile(
+      [...TARGET_BONES, "Jaw", "LeftEye", "RightEye"],
+      SOURCE_BONES,
+    );
+    expect(profile.mappedTargetBones).toHaveLength(22);
+    expect(profile.mappedTargetBones.some((name) => isFacialBoneName(name))).toBe(false);
   });
 });

@@ -5,14 +5,26 @@ import * as THREE from "three";
 import * as SkeletonUtils from "three/examples/jsm/utils/SkeletonUtils.js";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import {
+  FACE_CLIP_NAMES,
   HAND_POSE_CLIP_NAMES,
   buildBodyOnlyRetargetProfile,
   extractTrackBoneName,
+  isFacialBoneName,
   isFingerBoneName,
+  shouldKeepTrackForFace,
   shouldKeepTrackForHandSide,
+  type FaceClipName,
   type HandOverlaySide,
   type HandPoseClipName,
 } from "./BoxerRetargetProfile";
+
+const FACE_CLIP_LABELS: Readonly<Record<FaceClipName, string>> = {
+  face_neutral: "Neutral face",
+  face_jaw_open: "Jaw open (shout / breathe)",
+  face_jaw_clench: "Jaw clench",
+  face_eyes_left_right: "Eyes left ↔ right",
+  face_eyes_up_down: "Eyes up ↕ down",
+};
 
 const ARA_MODEL_URL = "/assets/boxing/characters/boxer_male_ara.glb";
 const ALTERNATIVE_MODEL_URL = "/assets/boxing/lab/boxer-rigged-fingers-runtime.glb";
@@ -37,11 +49,12 @@ const HAND_POSE_LABELS: Readonly<Record<HandPoseClipName, string>> = {
   pose_boxing_guard_closed_fists: "Guard (closed fists)",
 };
 
-type CameraPresetId = "full" | "guard" | "left_hand" | "right_hand";
+type CameraPresetId = "full" | "guard" | "face" | "left_hand" | "right_hand";
 
 const CAMERA_PRESETS: Readonly<Record<CameraPresetId, { label: string }>> = {
   full: { label: "Full body" },
   guard: { label: "Guard & hands" },
+  face: { label: "Head & face" },
   left_hand: { label: "Left hand" },
   right_hand: { label: "Right hand" },
 };
@@ -96,12 +109,14 @@ interface LabDiagnostics {
   facialJoints: string[];
   gloveSkinnedMeshes: number;
   handPoseClips: string[];
+  faceClips: string[];
   bodyClips: string[];
 }
 
 interface LabRuntime {
   play: (clipId: ClipId) => void;
   setHandPose: (side: HandOverlaySide, pose: HandPoseClipName) => void;
+  setFaceClip: (clip: FaceClipName) => void;
   setCameraPreset: (preset: CameraPresetId) => void;
   pause: (paused: boolean) => void;
   reset: () => void;
@@ -235,33 +250,81 @@ function attachFittedAlternativeGloves(
   fittedPack: THREE.Object3D,
   targetMesh: THREE.SkinnedMesh,
 ): number {
-  const leftHand = targetMesh.skeleton.bones.find((bone) => bone.name === "LeftHand");
-  const rightHand = targetMesh.skeleton.bones.find((bone) => bone.name === "RightHand");
-  const leftSource = fittedPack.getObjectByName("glove_left_fitted");
-  const rightSource = fittedPack.getObjectByName("glove_right_fitted");
-
-  if (!leftHand || !rightHand) {
-    throw new Error("Alternative 54-joint boxer is missing LeftHand or RightHand.");
-  }
-  if (!leftSource || !rightSource) {
-    throw new Error("Fitted alternative glove pack is missing glove_left_fitted or glove_right_fitted.");
+  const targetBones = targetMesh.skeleton.bones;
+  const targetIndexByName = new Map(targetBones.map((bone, index) => [bone.name, index]));
+  const parentObj = targetMesh.parent;
+  if (!parentObj) {
+    throw new Error("Alternative boxer SkinnedMesh is missing its Armature parent.");
   }
 
-  // gloves_fitted_alt.glb is exported directly in Hand-bone-local XYZ metre
-  // space (origin = Hand bone head, unit scale), so attach with identity transform.
-  const attach = (source: THREE.Object3D, hand: THREE.Bone, name: string) => {
-    const glove = source.clone(true);
-    glove.name = name;
-    glove.position.set(0, 0, 0);
-    glove.quaternion.identity();
-    glove.scale.set(1, 1, 1);
-    glove.userData.trcGloveFitMode = "fitted_bone_local";
-    hand.add(glove);
-    glove.updateMatrixWorld(true);
+  // Locate ALL exported finger-skinned glove primitives per hand (GLTFLoader
+  // splits a multi-material Blender mesh into a Group of SkinnedMesh children:
+  // glove_leather, glove_cuff, glove_trim) and rebind every primitive directly
+  // onto targetMesh's live 57-joint skeleton with bone-name-remapped skinIndex.
+  const leftSources: THREE.SkinnedMesh[] = [];
+  const rightSources: THREE.SkinnedMesh[] = [];
+  const resolveSide = (object: THREE.Object3D): "left" | "right" | null => {
+    let cursor: THREE.Object3D | null = object;
+    while (cursor) {
+      const lower = cursor.name.toLowerCase();
+      if (lower.includes("left")) return "left";
+      if (lower.includes("right")) return "right";
+      cursor = cursor.parent;
+    }
+    return null;
+  };
+  fittedPack.traverse((object) => {
+    if (!(object as THREE.SkinnedMesh).isSkinnedMesh) return;
+    const mesh = object as THREE.SkinnedMesh;
+    const side = resolveSide(mesh);
+    if (side === "left") leftSources.push(mesh);
+    else if (side === "right") rightSources.push(mesh);
+  });
+  if (leftSources.length === 0 || rightSources.length === 0) {
+    throw new Error("Skinned glove GLB is missing left/right SkinnedMesh nodes.");
+  }
+
+  const bindGroup = (sources: THREE.SkinnedMesh[], groupName: string) => {
+    const group = new THREE.Group();
+    group.name = groupName;
+    group.userData.trcGloveFitMode = "skinned_57_joint";
+    parentObj.add(group);
+    for (const source of sources) {
+      const geom = source.geometry.clone();
+      const skinIdxAttr = geom.getAttribute("skinIndex");
+      if (skinIdxAttr && source.skeleton) {
+        const remapped = new Uint16Array(skinIdxAttr.count * 4);
+        const srcBones = source.skeleton.bones;
+        for (let i = 0; i < skinIdxAttr.count; i += 1) {
+          for (let k = 0; k < 4; k += 1) {
+            const oldIdx = skinIdxAttr.array[i * 4 + k] ?? 0;
+            const bname = srcBones[oldIdx]?.name;
+            remapped[i * 4 + k] = bname !== undefined ? (targetIndexByName.get(bname) ?? 0) : 0;
+          }
+        }
+        geom.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(remapped, 4));
+      }
+      const mat = Array.isArray(source.material)
+        ? source.material.map((m) => m.clone())
+        : source.material.clone();
+      const glove = new THREE.SkinnedMesh(geom, mat);
+      glove.name = source.name;
+      glove.position.copy(targetMesh.position);
+      glove.quaternion.copy(targetMesh.quaternion);
+      glove.scale.copy(targetMesh.scale);
+      glove.castShadow = targetMesh.castShadow;
+      glove.receiveShadow = targetMesh.receiveShadow;
+      glove.frustumCulled = false;
+      glove.userData.trcGloveFitMode = "skinned_57_joint";
+      group.add(glove);
+      glove.bind(targetMesh.skeleton, targetMesh.bindMatrix.clone());
+      glove.updateMatrixWorld(true);
+    }
+    group.updateMatrixWorld(true);
   };
 
-  attach(leftSource, leftHand, "alternative-glove-left");
-  attach(rightSource, rightHand, "alternative-glove-right");
+  bindGroup(leftSources, "alternative-glove-left");
+  bindGroup(rightSources, "alternative-glove-right");
   return 2;
 }
 
@@ -284,9 +347,19 @@ function filterClipToSide(
 function stripFingerTracks(clip: THREE.AnimationClip): THREE.AnimationClip {
   const tracks = clip.tracks.filter((track) => {
     const boneName = extractTrackBoneName(track.name);
-    return !boneName || !isFingerBoneName(boneName);
+    return !boneName || (!isFingerBoneName(boneName) && !isFacialBoneName(boneName));
   });
   return new THREE.AnimationClip(clip.name, clip.duration, tracks, clip.blendMode);
+}
+
+function filterClipToFace(sourceClip: THREE.AnimationClip): THREE.AnimationClip {
+  const tracks = sourceClip.tracks.filter((track) => shouldKeepTrackForFace(track.name));
+  return new THREE.AnimationClip(
+    `${sourceClip.name}__face`,
+    Math.max(0.05, sourceClip.duration),
+    tracks,
+    sourceClip.blendMode,
+  );
 }
 
 function keepRetargetedFighterAnchored(
@@ -388,13 +461,14 @@ export function BoxerComparisonLab() {
   const [selectedClip, setSelectedClip] = useState<ClipId>("fighting_idle");
   const [leftHandPose, setLeftHandPose] = useState<HandPoseClipName>("pose_closed_fist");
   const [rightHandPose, setRightHandPose] = useState<HandPoseClipName>("pose_closed_fist");
+  const [faceClip, setFaceClip] = useState<FaceClipName>("face_neutral");
   const [cameraPreset, setCameraPreset] = useState<CameraPresetId>("full");
   const [demoRunning, setDemoRunning] = useState(false);
   const [demoStepLabel, setDemoStepLabel] = useState("");
   const [paused, setPaused] = useState(false);
   const [autoRotate, setAutoRotate] = useState(true);
   const [showGloves, setShowGloves] = useState(true);
-  const [status, setStatus] = useState("Loading the Ara3D baseline and 54-joint alternative rig…");
+  const [status, setStatus] = useState("Loading the Ara3D baseline and 57-joint alternative rig…");
   const [retargetStatus, setRetargetStatus] = useState("Waiting for models");
   const [diagnostics, setDiagnostics] = useState<LabDiagnostics | null>(null);
   const [renderProfile, setRenderProfile] = useState<RenderProfile | null>(null);
@@ -464,6 +538,8 @@ export function BoxerComparisonLab() {
     keyLight.castShadow = !isCompactViewport;
     const shadowMapSize = isCompactViewport ? 512 : 1024;
     keyLight.shadow.mapSize.set(shadowMapSize, shadowMapSize);
+    keyLight.shadow.bias = -0.0005;
+    keyLight.shadow.normalBias = 0.025;
     scene.add(keyLight);
     const fillLight = new THREE.DirectionalLight("#8eb6ff", 1.1);
     fillLight.position.set(4, 2.5, -2);
@@ -500,10 +576,12 @@ export function BoxerComparisonLab() {
     let alternativeMixer: THREE.AnimationMixer | null = null;
     let leftHandMixer: THREE.AnimationMixer | null = null;
     let rightHandMixer: THREE.AnimationMixer | null = null;
+    let faceMixer: THREE.AnimationMixer | null = null;
     let activeAraAction: THREE.AnimationAction | null = null;
     let activeAlternativeAction: THREE.AnimationAction | null = null;
     let activeLeftHandAction: THREE.AnimationAction | null = null;
     let activeRightHandAction: THREE.AnimationAction | null = null;
+    let activeFaceAction: THREE.AnimationAction | null = null;
     const pendingActionStops: Array<{ action: THREE.AnimationAction; remaining: number }> = [];
     let araRoot: THREE.Object3D | null = null;
     let alternativeRoot: THREE.Object3D | null = null;
@@ -547,7 +625,7 @@ export function BoxerComparisonLab() {
         araMesh = findSkinnedMesh(araRoot);
         alternativeMesh = findSkinnedMesh(alternativeRoot);
 
-        // The completed 54-joint runtime GLB exports directly in metre space
+        // The completed 57-joint runtime GLB exports directly in metre space
         // (unit scale). Guard against legacy 0.01 parents just in case.
         const armatureRoot = alternativeMesh.parent;
         if (armatureRoot && armatureRoot.scale.x < 0.1) {
@@ -595,6 +673,7 @@ export function BoxerComparisonLab() {
         alternativeMixer = new THREE.AnimationMixer(alternativeMesh);
         leftHandMixer = new THREE.AnimationMixer(alternativeRoot);
         rightHandMixer = new THREE.AnimationMixer(alternativeRoot);
+        faceMixer = new THREE.AnimationMixer(alternativeRoot);
 
         profile = buildBodyOnlyRetargetProfile(
           alternativeMesh.skeleton.bones.map((bone) => bone.name),
@@ -665,13 +744,16 @@ export function BoxerComparisonLab() {
         const fingerJoints = targetBoneNames.filter((name) =>
           /^(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)[1-3]$/.test(name),
         );
-        const facialJoints = targetBoneNames.filter((name) => /(jaw|eye|eyelid|brow)/i.test(name));
+        const facialJoints = targetBoneNames.filter((name) => isFacialBoneName(name));
         const handPoseClips = loadedAlternative.animations
           .map((clip) => clip.name)
           .filter((name) => name.startsWith("pose_"));
+        const faceClips = loadedAlternative.animations
+          .map((clip) => clip.name)
+          .filter((name) => name.startsWith("face_"));
         const bodyClips = loadedAlternative.animations
           .map((clip) => clip.name)
-          .filter((name) => !name.startsWith("pose_"));
+          .filter((name) => !name.startsWith("pose_") && !name.startsWith("face_"));
 
         setDiagnostics({
           ara: araStats,
@@ -685,6 +767,7 @@ export function BoxerComparisonLab() {
           facialJoints,
           gloveSkinnedMeshes: countSkinnedMeshes(loadedFittedGloves.scene),
           handPoseClips,
+          faceClips,
           bodyClips,
         });
 
@@ -834,6 +917,29 @@ export function BoxerComparisonLab() {
           if (side === "right" || side === "both") applyOne("right");
         };
 
+        const setFaceClipImpl = (clipName: FaceClipName) => {
+          if (!alternativeGltf || !faceMixer) return;
+          const sourceClip = alternativeGltf.animations.find((clip) => clip.name === clipName);
+          if (!sourceClip) {
+            setStatus("Facial clip missing: " + clipName);
+            return;
+          }
+          const filtered = filterClipToFace(sourceClip);
+          if (filtered.tracks.length === 0) return;
+          const nextAction = faceMixer.clipAction(filtered);
+          nextAction.reset();
+          nextAction.enabled = true;
+          nextAction.setLoop(THREE.LoopRepeat, Infinity);
+          nextAction.play();
+          if (activeFaceAction && activeFaceAction !== nextAction) {
+            nextAction.crossFadeFrom(activeFaceAction, 0.16, false);
+            pendingActionStops.push({ action: activeFaceAction, remaining: 0.22 });
+          } else {
+            nextAction.fadeIn(0.10);
+          }
+          activeFaceAction = nextAction;
+        };
+
         const setCameraPreset = (preset: CameraPresetId) => {
           if (preset === "full") {
             desiredCamPos.set(0, 1.28, 5.15);
@@ -841,6 +947,13 @@ export function BoxerComparisonLab() {
           } else if (preset === "guard") {
             desiredCamPos.set(1.12, 1.48, 1.45);
             desiredCamTarget.set(1.12, 1.38, 0.08);
+          } else if (preset === "face" && alternativeMesh) {
+            const headBone = alternativeMesh.skeleton.bones.find((b) => b.name === "Head");
+            if (headBone) {
+              headBone.getWorldPosition(tempBonePos);
+              desiredCamTarget.set(tempBonePos.x, tempBonePos.y + 0.06, tempBonePos.z + 0.05);
+              desiredCamPos.set(tempBonePos.x + 0.08, tempBonePos.y + 0.08, tempBonePos.z + 0.62);
+            }
           } else if (preset === "left_hand" && alternativeMesh) {
             const bone = alternativeMesh.skeleton.bones.find((b) => b.name === "LeftHand");
             if (bone) {
@@ -863,11 +976,13 @@ export function BoxerComparisonLab() {
           alternativeMixer?.stopAllAction();
           leftHandMixer?.stopAllAction();
           rightHandMixer?.stopAllAction();
+          faceMixer?.stopAllAction();
           pendingActionStops.length = 0;
           activeAraAction = null;
           activeAlternativeAction = null;
           activeLeftHandAction = null;
           activeRightHandAction = null;
+          activeFaceAction = null;
           araMesh?.skeleton.pose();
           alternativeMesh?.skeleton.pose();
           setRetargetStatus("Reset to bind poses.");
@@ -877,6 +992,7 @@ export function BoxerComparisonLab() {
         runtimeRef.current = {
           play,
           setHandPose,
+          setFaceClip: setFaceClipImpl,
           setCameraPreset,
           pause(value) {
             const scale = value ? 0 : 1;
@@ -884,6 +1000,7 @@ export function BoxerComparisonLab() {
             if (alternativeMixer) alternativeMixer.timeScale = scale;
             if (leftHandMixer) leftHandMixer.timeScale = scale;
             if (rightHandMixer) rightHandMixer.timeScale = scale;
+            if (faceMixer) faceMixer.timeScale = scale;
           },
           reset,
           setGlovesVisible(visible) {
@@ -900,10 +1017,12 @@ export function BoxerComparisonLab() {
             alternativeMixer?.stopAllAction();
             leftHandMixer?.stopAllAction();
             rightHandMixer?.stopAllAction();
+            faceMixer?.stopAllAction();
           },
         };
 
         setHandPose("both", "pose_closed_fist");
+        setFaceClipImpl("face_neutral");
         setError("");
         setLoading(false);
         setStatus("Both models loaded. Use hand-pose overlays, camera presets, or the combat demo.");
@@ -932,10 +1051,18 @@ export function BoxerComparisonLab() {
       alternativeMixer?.update(delta);
       leftHandMixer?.update(delta);
       rightHandMixer?.update(delta);
+      faceMixer?.update(delta);
 
-      // Smoothly track camera presets (including live hand close-ups during combat!)
+      // Smoothly track camera presets (including live hand & face close-ups!)
       if (!isCompactViewport) {
-        if (cameraPresetRef.current === "left_hand" && alternativeMesh) {
+        if (cameraPresetRef.current === "face" && alternativeMesh) {
+          const headBone = alternativeMesh.skeleton.bones.find((b) => b.name === "Head");
+          if (headBone) {
+            headBone.getWorldPosition(tempBonePos);
+            desiredCamTarget.set(tempBonePos.x, tempBonePos.y + 0.08, tempBonePos.z + 0.05);
+            desiredCamPos.set(tempBonePos.x + 0.08, tempBonePos.y + 0.09, tempBonePos.z + 0.62);
+          }
+        } else if (cameraPresetRef.current === "left_hand" && alternativeMesh) {
           const bone = alternativeMesh.skeleton.bones.find((b) => b.name === "LeftHand");
           if (bone) {
             bone.getWorldPosition(tempBonePos);
@@ -1061,6 +1188,12 @@ export function BoxerComparisonLab() {
   }, [rightHandPose, loading, error]);
 
   useEffect(() => {
+    if (!loading && !error) {
+      runtimeRef.current?.setFaceClip(faceClip);
+    }
+  }, [faceClip, loading, error]);
+
+  useEffect(() => {
     runtimeRef.current?.pause(paused);
   }, [paused]);
 
@@ -1167,7 +1300,7 @@ export function BoxerComparisonLab() {
             ARA3D · 69 JOINTS
           </div>
           <div className="pointer-events-none absolute right-3 bottom-3 top-auto z-10 rounded-lg border border-amber-400/30 bg-slate-950/85 px-3 py-2 text-xs font-bold text-amber-200 sm:bottom-auto sm:top-3">
-            BOXER-RIGGED · 54 JOINTS (30 FINGERS)
+            BOXER-RIGGED · 57 JOINTS (30 FINGERS · 3 FACE)
           </div>
         </div>
       </div>
@@ -1341,6 +1474,19 @@ export function BoxerComparisonLab() {
                 ))}
               </select>
             </label>
+            <label className="text-xs font-semibold text-slate-300 sm:col-span-2">
+              Facial expression (Jaw, LeftEye, RightEye)
+              <select
+                value={faceClip}
+                onChange={(event) => setFaceClip(event.target.value as FaceClipName)}
+                disabled={loading || Boolean(error)}
+                className="mt-1 min-h-10 w-full rounded-lg border border-slate-600 bg-slate-900 px-3 text-sm text-white"
+              >
+                {FACE_CLIP_NAMES.map((clip) => (
+                  <option key={clip} value={clip}>{FACE_CLIP_LABELS[clip]} ({clip})</option>
+                ))}
+              </select>
+            </label>
           </div>
         </div>
 
@@ -1349,28 +1495,28 @@ export function BoxerComparisonLab() {
             <div>
               <p className="font-bold text-white">Retarget profile</p>
               <p className="mt-1 text-slate-300">
-                {diagnostics.mappedBones} of {diagnostics.targetBones - diagnostics.fingerJoints.length} body bones mapped from Ara3D; 30 finger bones driven by overlay mixers.
+                {diagnostics.mappedBones} of {diagnostics.targetBones - diagnostics.fingerJoints.length - diagnostics.facialJoints.length} body bones mapped from Ara3D; 30 finger bones and 3 facial bones driven by overlay mixers.
               </p>
               <p className="mt-1 text-slate-400">
-                Embedded runtime clips: {diagnostics.handPoseClips.length} hand poses, {diagnostics.bodyClips.length} body clips ({diagnostics.bodyClips.join(", ") || "none"}).
+                Embedded runtime clips: {diagnostics.handPoseClips.length} hand poses, {diagnostics.faceClips.length} facial clips, {diagnostics.bodyClips.length} body clips ({diagnostics.bodyClips.join(", ") || "none"}).
               </p>
             </div>
             <div>
               <p className="font-bold text-white">Hand and face articulation</p>
               <p className="mt-1 text-slate-300">
-                {diagnostics.handJoints.length} hand anchors · {diagnostics.fingerJoints.length} independent finger joints · {diagnostics.facialJoints.length} jaw/eye joints.
+                {diagnostics.handJoints.length} hand anchors · {diagnostics.fingerJoints.length} independent finger joints · {diagnostics.facialJoints.length} facial joints ({diagnostics.facialJoints.join(", ")}).
               </p>
               <p className="mt-1 text-slate-400">
-                Both hands animate independently across all 10 exported poses. Facial jaw/eye articulation remains out of scope for this experimental pass.
+                Both hands animate independently across all 10 poses. Fused photogrammetry face skin supports clean jaw drop/clench and subtle eye gaze tracking (no separate teeth/eyelids).
               </p>
             </div>
             <div>
               <p className="font-bold text-white">Glove rigging</p>
               <p className="mt-1 text-slate-300">
-                {diagnostics.gloveSkinnedMeshes === 0 ? "Fitted rigid gloves (gloves_fitted_alt.glb)" : diagnostics.gloveSkinnedMeshes + " skinned glove meshes"}.
+                {diagnostics.gloveSkinnedMeshes === 0 ? "Fitted rigid gloves" : "2 finger-skinned gloves (" + diagnostics.gloveSkinnedMeshes + " material primitives)"}.
               </p>
               <p className="mt-1 text-slate-400">
-                The alternative fighter wears the bone-local fitted glove shell (zero knuckle/finger protrusion in guard, fist, and punch poses). Ara3D keeps the unchanged production glove pack.
+                Both gloves bind directly to the live 57-joint skeleton: cuffs lock to Hand, thumb lobes track Thumb1–3, and padded domes flex across Index–Pinky1–3.
               </p>
             </div>
             <div className="sm:col-span-3">

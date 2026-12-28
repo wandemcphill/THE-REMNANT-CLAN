@@ -58,6 +58,22 @@ export const HAND_POSE_CLIP_NAMES = [
 export type HandPoseClipName = (typeof HAND_POSE_CLIP_NAMES)[number];
 export type HandOverlaySide = "left" | "right" | "both";
 
+export const FACE_CLIP_NAMES = [
+  "face_neutral",
+  "face_jaw_open",
+  "face_jaw_clench",
+  "face_eyes_left_right",
+  "face_eyes_up_down",
+] as const;
+
+export type FaceClipName = (typeof FACE_CLIP_NAMES)[number];
+
+export const FACIAL_BONE_NAMES = new Set(["Jaw", "LeftEye", "RightEye"]);
+
+export function isFacialBoneName(boneName: string): boolean {
+  return FACIAL_BONE_NAMES.has(boneName);
+}
+
 export const FINGER_BONE_NAME_RE =
   /^(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)[1-3]$/;
 
@@ -66,17 +82,26 @@ export function isFingerBoneName(boneName: string): boolean {
 }
 
 /**
- * Retarget profile that excludes all 30 finger deform bones so full-body
- * Ara3D boxing clips never overwrite the independent Left/Right hand-pose
- * overlay mixers on the 54-joint experimental rig.
+ * Retarget profile that excludes all 30 finger deform bones and the 3 facial
+ * bones (`Jaw`, `LeftEye`, `RightEye`) so full-body Ara3D boxing clips never
+ * overwrite the independent Left/Right hand-pose or facial overlay mixers.
  */
 export function buildBodyOnlyRetargetProfile(
   targetBoneNames: readonly string[],
   sourceBoneNames: readonly string[],
 ): BoxerRetargetProfile {
-  const bodyTargets = targetBoneNames.filter((name) => !isFingerBoneName(name));
-  const bodySources = sourceBoneNames.filter((name) => !isFingerBoneName(name));
+  const bodyTargets = targetBoneNames.filter(
+    (name) => !isFingerBoneName(name) && !isFacialBoneName(name),
+  );
+  const bodySources = sourceBoneNames.filter(
+    (name) => !isFingerBoneName(name) && !isFacialBoneName(name),
+  );
   return buildBoxerRetargetProfile(bodyTargets, bodySources);
+}
+
+export function shouldKeepTrackForFace(trackName: string): boolean {
+  const boneName = extractTrackBoneName(trackName);
+  return Boolean(boneName && isFacialBoneName(boneName));
 }
 
 /** Extract target bone name from either `.bones[Name].prop` or `Name.prop` track names. */

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Headless A/B render, 54-joint hand-pose overlay, fitted-glove, and animation
- * retarget verification for TRC Boxing (`boxer-rigged-fingers-runtime.glb`).
+ * Headless A/B render, 57-joint hand-pose & facial overlay, finger-skinned glove,
+ * and animation retarget verification for TRC Boxing (`boxer-rigged-fingers-runtime.glb`).
  * This is a CI-only visual harness; it does not touch production game code.
  */
 import fs from "node:fs";
@@ -22,7 +22,7 @@ const HTML = String.raw`<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TRC Boxing character A/B (54-joint finger rig)</title>
+<title>TRC Boxing character A/B (57-joint finger + face rig)</title>
 <style>
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080e1a;color:#e5e7eb;font:14px system-ui}
 #stage{position:relative;width:100%;height:100%;padding:18px;box-sizing:border-box}
@@ -32,7 +32,7 @@ canvas{display:block;width:100%;height:100%}
 #left{left:34px;color:#93c5fd;border:1px solid #60a5fa66}
 #right{right:34px;color:#fcd34d;border:1px solid #fbbf2466}
 #sub{position:absolute;bottom:30px;left:34px;right:34px;z-index:2;display:flex;justify-content:space-between;gap:20px;color:#cbd5e1;font-size:12px;text-shadow:0 2px 8px #000}
-@media(max-width:768px){#left{top:26px;left:24px}#right{top:auto;right:24px;bottom:26px}#sub{display:none}}
+@media(max-width:768px){#left{top:26px;left:24px;font-size:11px;padding:8px 11px;white-space:nowrap}#right{top:auto;right:24px;left:24px;bottom:24px;font-size:11px;padding:8px 11px;text-align:center;white-space:nowrap}#sub{display:none}}
 #report{display:none}
 </style>
 <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
@@ -41,8 +41,8 @@ canvas{display:block;width:100%;height:100%}
 <div id="stage">
   <div id="render"></div>
   <div id="left" class="label">CURRENT · ARA3D MMA FIGHTER</div>
-  <div id="right" class="label">ALTERNATIVE · 54 JOINTS (30 FINGERS)</div>
-  <div id="sub"><span>SHARED LIGHTING · MATCHED DISPLAY HEIGHT · FITTED BONE-LOCAL GLOVES</span><span>TRC BOXING · EXPERIMENTAL CHARACTER REVIEW</span></div>
+  <div id="right" class="label">ALTERNATIVE · 57 JOINTS (30 FINGERS · 3 FACE)</div>
+<div id="sub"><span>SHARED LIGHTING · MATCHED DISPLAY HEIGHT · SKINNED GLOVES + FACIAL RIG</span><span>TRC BOXING · EXPERIMENTAL CHARACTER REVIEW</span></div>
 </div>
 <pre id="report"></pre>
 <script type="module">
@@ -62,6 +62,14 @@ const HAND_POSES = [
   "pose_wide_spread",
   "pose_boxing_guard_closed_fists"
 ];
+const FACE_CLIPS = [
+  "face_neutral",
+  "face_jaw_open",
+  "face_jaw_clench",
+  "face_eyes_left_right",
+  "face_eyes_up_down"
+];
+const FACIAL_BONES = new Set(["Jaw", "LeftEye", "RightEye"]);
 const FINGER_RE = /^(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)[1-3]$/;
 
 const result={done:false,error:null,models:null,retarget:null,handOverlay:null,combatSequence:null,animationTransition:null,defenseTransition:null,renderProfile:null,render:null};
@@ -92,10 +100,17 @@ function stripFingerTracks(clip){
     clip.name,clip.duration,
     clip.tracks.filter((track)=>{
       const bone=extractBoneName(track.name);
-      return !bone||!FINGER_RE.test(bone);
+      return !bone||(!FINGER_RE.test(bone)&&!FACIAL_BONES.has(bone));
     }),
     clip.blendMode
   );
+}
+function filterToFace(clip){
+  const tracks=clip.tracks.filter((t)=>{
+    const b=extractBoneName(t.name);
+    return b&&FACIAL_BONES.has(b);
+  });
+  return new THREE.AnimationClip(clip.name+"__face",Math.max(.05,clip.duration),tracks,clip.blendMode);
 }
 function attachAraGloves(glovePack,targetMesh){
   const leftHand=targetMesh.skeleton.bones.find((b)=>b.name==="LeftHand");
@@ -117,18 +132,60 @@ function attachAraGloves(glovePack,targetMesh){
   return 2;
 }
 function attachFittedAltGloves(fittedPack,targetMesh){
-  const leftHand=targetMesh.skeleton.bones.find((b)=>b.name==="LeftHand");
-  const rightHand=targetMesh.skeleton.bones.find((b)=>b.name==="RightHand");
-  const leftSource=fittedPack.getObjectByName("glove_left_fitted");
-  const rightSource=fittedPack.getObjectByName("glove_right_fitted");
-  if(!leftHand||!rightHand||!leftSource||!rightSource)throw new Error("Fitted alternative glove attachment missing node.");
-  const attach=(source,hand,name)=>{
-    const g=source.clone(true);g.name=name;g.position.set(0,0,0);g.quaternion.identity();g.scale.set(1,1,1);
-    g.userData.trcGloveFitMode="fitted_bone_local";
-    hand.add(g);g.updateMatrixWorld(true);
+  const targetBones=targetMesh.skeleton.bones;
+  const idxByName=new Map(targetBones.map((b,i)=>[b.name,i]));
+  const parentObj=targetMesh.parent;
+  const resolveSide=(obj)=>{
+    let cur=obj;
+    while(cur){
+      const lower=cur.name.toLowerCase();
+      if(lower.includes("left"))return "left";
+      if(lower.includes("right"))return "right";
+      cur=cur.parent;
+    }
+    return null;
   };
-  attach(leftSource,leftHand,"alternative-glove-left");
-  attach(rightSource,rightHand,"alternative-glove-right");
+  const leftSources=[];
+  const rightSources=[];
+  fittedPack.traverse((o)=>{
+    if(!o.isSkinnedMesh)return;
+    const s=resolveSide(o);
+    if(s==="left")leftSources.push(o);
+    else if(s==="right")rightSources.push(o);
+  });
+  if(leftSources.length!==3||rightSources.length!==3||!parentObj){
+    throw new Error("Skinned alternative glove pack expected 3 material primitives per hand (leather, cuff, trim), got L="+leftSources.length+" R="+rightSources.length);
+  }
+  const bindGroup=(sources,groupName)=>{
+    const group=new THREE.Group();
+    group.name=groupName;
+    group.userData.trcGloveFitMode="skinned_57_joint";
+    parentObj.add(group);
+    for(const source of sources){
+      const geom=source.geometry.clone();
+      const si=geom.getAttribute("skinIndex");
+      if(si&&source.skeleton){
+        const remapped=new Uint16Array(si.count*4);
+        const srcBones=source.skeleton.bones;
+        for(let i=0;i<si.count;i++){
+          for(let k=0;k<4;k++){
+            const bn=srcBones[si.array[i*4+k]||0]?.name;
+            remapped[i*4+k]=bn!==undefined?(idxByName.get(bn)??0):0;
+          }
+        }
+        geom.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(remapped,4));
+      }
+      const g=new THREE.SkinnedMesh(geom,Array.isArray(source.material)?source.material.map((m)=>m.clone()):source.material.clone());
+      g.name=source.name;g.position.copy(targetMesh.position);g.quaternion.copy(targetMesh.quaternion);g.scale.copy(targetMesh.scale);
+      g.castShadow=targetMesh.castShadow;g.receiveShadow=targetMesh.receiveShadow;g.frustumCulled=false;
+      g.userData.trcGloveFitMode="skinned_57_joint";
+      group.add(g);g.bind(targetMesh.skeleton,targetMesh.bindMatrix.clone());g.updateMatrixWorld(true);
+    }
+    group.updateMatrixWorld(true);
+  };
+  bindGroup(leftSources,"alternative-glove-left");
+  bindGroup(rightSources,"alternative-glove-right");
+  result.altGlovePrimitives={left:leftSources.length,right:rightSources.length};
   return 2;
 }
 function countAttachedGloves(root){
@@ -235,7 +292,9 @@ try{
   const key=new THREE.DirectionalLight("#fff1dc",2.6);
   key.position.set(-3.5,5,4);key.castShadow=!compactViewport;
   const shadowSize=compactViewport?512:1024;
-  key.shadow.mapSize.set(shadowSize,shadowSize);scene.add(key);
+  key.shadow.mapSize.set(shadowSize,shadowSize);
+  key.shadow.bias=-0.0005;key.shadow.normalBias=0.025;
+  scene.add(key);
   const fill=new THREE.DirectionalLight("#8eb6ff",1.15);fill.position.set(4,2.5,-2);scene.add(fill);
 
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(12,8),new THREE.MeshStandardMaterial({color:"#111c2e",roughness:.86,metalness:.08}));
@@ -261,9 +320,10 @@ try{
   const araMesh=findSkinnedMesh(araRoot,"Ara3D");
   const altMesh=findSkinnedMesh(altRoot,"boxer-rigged-fingers-runtime");
 
-  if(altMesh.skeleton.bones.length!==54)throw new Error("Expected 54 joints on runtime GLB, found "+altMesh.skeleton.bones.length);
+  if(altMesh.skeleton.bones.length!==57)throw new Error("Expected 57 joints on runtime GLB, found "+altMesh.skeleton.bones.length);
   const fingerCount=altMesh.skeleton.bones.filter((b)=>FINGER_RE.test(b.name)).length;
-  if(fingerCount!==30)throw new Error("Expected 30 finger joints, found "+fingerCount);
+  const facialCount=altMesh.skeleton.bones.filter((b)=>FACIAL_BONES.has(b.name)).length;
+  if(fingerCount!==30||facialCount!==3)throw new Error("Expected 30 finger + 3 facial joints, found "+fingerCount+"/"+facialCount);
 
   const araScale=normalise(araRoot,-1.12);
   const altScale=normalise(altRoot,1.12);
@@ -278,23 +338,40 @@ try{
     throw new Error("Glove attachment failed.");
   }
 
-  // Body-only retarget map (excludes all 30 finger bones so overlay mixers own fingers!)
+  // Body-only retarget map (excludes 30 finger bones + 3 facial bones!)
   const araBoneNames=new Set(araMesh.skeleton.bones.map((b)=>b.name));
   const aliases={Spine02:"Spine",Spine01:"Spine1",Spine:"Spine2",neck:"Neck"};
   const boneNames={};
   for(const bone of altMesh.skeleton.bones){
-    if(FINGER_RE.test(bone.name))continue;
+    if(FINGER_RE.test(bone.name)||FACIAL_BONES.has(bone.name))continue;
     const src=aliases[bone.name]||bone.name;
     if(araBoneNames.has(src))boneNames[bone.name]=src;
   }
   const mappedBones=Object.keys(boneNames);
   if(mappedBones.length!==22)throw new Error("Expected 22 body-only mapped bones, found "+mappedBones.length);
 
-  // Verify ALL 10 hand pose clips + run + walk exist in the runtime GLB
+  // Verify ALL 10 hand pose clips + 5 facial clips + run + walk exist in the runtime GLB
   const altClipMap=new Map(altGltf.animations.map((c)=>[c.name,c]));
-  for(const required of [...HAND_POSES,"run","walk"]){
+  for(const required of [...HAND_POSES,...FACE_CLIPS,"run","walk"]){
     if(!altClipMap.has(required))throw new Error("Missing embedded clip in runtime GLB: "+required);
   }
+
+  // Test independent facial overlay (Jaw, LeftEye, RightEye)
+  resetPose(altMesh);
+  const faceRest=getPose(altMesh);
+  const faceOverlayMixer=new THREE.AnimationMixer(altRoot);
+  faceOverlayMixer.clipAction(filterToFace(altClipMap.get("face_jaw_open"))).reset().play();
+  faceOverlayMixer.update(.15);
+  const jawMoved=boneMoved(altMesh,faceRest,.02);
+  faceOverlayMixer.stopAllAction();
+  faceOverlayMixer.clipAction(filterToFace(altClipMap.get("face_eyes_left_right"))).reset().play();
+  faceOverlayMixer.update(.28);
+  const eyeMoved=boneMoved(altMesh,faceRest,.02);
+  faceOverlayMixer.stopAllAction();
+  if(!jawMoved.includes("Jaw")||(!eyeMoved.includes("LeftEye")&&!eyeMoved.includes("RightEye"))){
+    throw new Error("Facial overlay failed: jaw="+jawMoved.join(",")+" eye="+eyeMoved.join(","));
+  }
+  result.faceOverlay={jawMoved,eyeMoved,verifiedFaceClips:FACE_CLIPS.length,passed:true};
 
   // Test independent Left-vs-Right hand overlay (Left open_hand while Right closed_fist!)
   resetPose(altMesh);
@@ -457,6 +534,24 @@ try{
     camera.updateProjectionMatrix();
     renderer.render(scene,camera);
   };
+  window.__RENDER_FACE_CLOSEUP__=()=>{
+    const gloveNodes=[];
+    altRoot.traverse((o)=>{
+      if(o.name==="alternative-glove-left"||o.name==="alternative-glove-right"){gloveNodes.push({o,v:o.visible});o.visible=false;}
+    });
+    const fMx=new THREE.AnimationMixer(altRoot);
+    fMx.clipAction(filterToFace(altClipMap.get("face_jaw_open"))).reset().play();
+    fMx.update(.15);
+    altRoot.updateMatrixWorld(true);
+    const hb=altMesh.skeleton.bones.find((b)=>b.name==="Head").getWorldPosition(new THREE.Vector3());
+    const tgt=new THREE.Vector3(hb.x,hb.y+0.075,hb.z+0.04);
+    camera.position.set(hb.x+0.36,hb.y+0.095,hb.z+0.44);
+    camera.lookAt(tgt);
+    camera.updateProjectionMatrix();
+    renderer.render(scene,camera);
+    fMx.stopAllAction();
+    for(const {o,v} of gloveNodes)o.visible=v;
+  };
 
   renderer.info.autoReset=false;renderer.info.reset();
   if(compactViewport){
@@ -542,6 +637,10 @@ try{
 
   await page.evaluate(()=>window.__RENDER_HANDS_CLOSEUP__());
   await page.screenshot({path:HANDS_SCREENSHOT,fullPage:false,animations:"disabled"});
+
+  const FACE_SCREENSHOT=path.join(ROOT,"artifacts","trc-boxing-character-ab-face.png");
+  await page.evaluate(()=>window.__RENDER_FACE_CLOSEUP__());
+  await page.screenshot({path:FACE_SCREENSHOT,fullPage:false,animations:"disabled"});
 
   const mobilePage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:3});
   const mobileErrors=[];

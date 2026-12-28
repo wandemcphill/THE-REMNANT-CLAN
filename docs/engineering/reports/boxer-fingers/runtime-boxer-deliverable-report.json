@@ -1,87 +1,120 @@
 {
-  "status": "passed_runtime_deliverable_verified",
+  "status": "passed_v6_deliverable_verified",
   "checks": {
-    "has54SkinJoints": true,
+    "has57SkinJoints": true,
     "has30FingerJoints": true,
+    "has3FacialJoints": true,
     "unitScaleAfterReimport": true,
     "restHeightMetresValid": true,
     "all10HandPoseClipsPresent": true,
+    "all5FacialClipsPresent": true,
     "bodyClipsPresentAndUsable": true,
     "zeroDanglingAnimationTargets": true,
     "zeroNonFiniteTransforms": true,
     "independentLeftRightHands": true,
-    "fittedGlovesBothPresent": true,
-    "gloveZeroProtrusionAllRequiredPoses": true
+    "facialBonesDeformIndependently": true,
+    "skinnedGlovesValidAndDeform": true
   },
   "runtimeGlbPath": "public\\assets\\boxing\\lab\\boxer-rigged-fingers-runtime.glb",
-  "runtimeGlbBytes": 13641816,
-  "fittedGlovesGlbPath": "public\\assets\\boxing\\lab\\gloves_fitted_alt.glb",
-  "fittedGlovesGlbBytes": 116936,
+  "runtimeGlbBytes": 13757368,
+  "skinnedGlovesGlbPath": "public\\assets\\boxing\\lab\\gloves_fitted_alt.glb",
+  "skinnedGlovesGlbBytes": 183768,
   "restHeightMetres": 1.8,
-  "jointCount": 54,
+  "jointCount": 57,
   "fingerJointCount": 30,
+  "facialJointNames": [
+    "Jaw",
+    "LeftEye",
+    "RightEye"
+  ],
   "missingHandPoses": [],
+  "missingFaceClips": [],
   "missingBodyClips": [],
   "invalidDurations": [],
   "danglingTargets": 0,
   "animations": {
+    "face_eyes_left_right": {
+      "channelCount": 171,
+      "durationSeconds": 0.7917,
+      "badTargets": 0
+    },
+    "face_eyes_up_down": {
+      "channelCount": 171,
+      "durationSeconds": 0.7917,
+      "badTargets": 0
+    },
+    "face_jaw_clench": {
+      "channelCount": 171,
+      "durationSeconds": 0.2917,
+      "badTargets": 0
+    },
+    "face_jaw_open": {
+      "channelCount": 171,
+      "durationSeconds": 0.2917,
+      "badTargets": 0
+    },
+    "face_neutral": {
+      "channelCount": 171,
+      "durationSeconds": 0.2917,
+      "badTargets": 0
+    },
     "pose_boxing_guard_closed_fists": {
-      "channelCount": 162,
+      "channelCount": 171,
       "durationSeconds": 0.2917,
       "badTargets": 0
     },
     "pose_closed_fist": {
-      "channelCount": 162,
+      "channelCount": 171,
       "durationSeconds": 0.2917,
       "badTargets": 0
     },
     "pose_indep_middle_ring_pinky_curls": {
-      "channelCount": 162,
+      "channelCount": 171,
       "durationSeconds": 0.2917,
       "badTargets": 0
     },
     "pose_index_extended": {
-      "channelCount": 162,
+      "channelCount": 171,
       "durationSeconds": 0.2917,
       "badTargets": 0
     },
     "pose_open_hand": {
-      "channelCount": 162,
+      "channelCount": 171,
       "durationSeconds": 0.2917,
       "badTargets": 0
     },
     "pose_partial_curl": {
-      "channelCount": 162,
+      "channelCount": 171,
       "durationSeconds": 0.2917,
       "badTargets": 0
     },
     "pose_relaxed_natural": {
-      "channelCount": 162,
+      "channelCount": 171,
       "durationSeconds": 0.2917,
       "badTargets": 0
     },
     "pose_thumb_opposition": {
-      "channelCount": 162,
+      "channelCount": 171,
       "durationSeconds": 0.2917,
       "badTargets": 0
     },
     "pose_thumb_touch_index": {
-      "channelCount": 162,
+      "channelCount": 171,
       "durationSeconds": 0.2917,
       "badTargets": 0
     },
     "pose_wide_spread": {
-      "channelCount": 162,
+      "channelCount": 171,
       "durationSeconds": 0.2917,
       "badTargets": 0
     },
     "run": {
-      "channelCount": 162,
+      "channelCount": 171,
       "durationSeconds": 0.625,
       "badTargets": 0
     },
     "walk": {
-      "channelCount": 162,
+      "channelCount": 171,
       "durationSeconds": 1.0,
       "badTargets": 0
     }
@@ -138,6 +171,56 @@
       "passed": true
     }
   },
+  "faceClipChecks": {
+    "face_neutral": {
+      "maxDisplacementMetres": 0.0,
+      "finite": true,
+      "passed": true
+    },
+    "face_jaw_open": {
+      "maxDisplacementMetres": 0.01033,
+      "finite": true,
+      "passed": true
+    },
+    "face_jaw_clench": {
+      "maxDisplacementMetres": 0.00423,
+      "finite": true,
+      "passed": true
+    },
+    "face_eyes_left_right": {
+      "maxDisplacementMetres": 0.00174,
+      "finite": true,
+      "passed": true
+    },
+    "face_eyes_up_down": {
+      "maxDisplacementMetres": 0.00124,
+      "finite": true,
+      "passed": true
+    }
+  },
+  "facialBoneTests": {
+    "Jaw": {
+      "weightedVertices": 896,
+      "movedVertices": 894,
+      "maxDisplacementMetres": 0.01314,
+      "bodyLeakMetres": 0.0,
+      "passed": true
+    },
+    "LeftEye": {
+      "weightedVertices": 70,
+      "movedVertices": 54,
+      "maxDisplacementMetres": 0.00174,
+      "bodyLeakMetres": 0.0,
+      "passed": true
+    },
+    "RightEye": {
+      "weightedVertices": 55,
+      "movedVertices": 38,
+      "maxDisplacementMetres": 0.00174,
+      "bodyLeakMetres": 0.0,
+      "passed": true
+    }
+  },
   "bodyClipChecks": {
     "run": {
       "heightAtFrame8Metres": 1.6955,
@@ -164,91 +247,23 @@
       "isolated": true
     }
   },
-  "gloveContainmentAfterReimport": {
+  "skinnedGlovesChecks": {
     "Left": {
-      "totalProtrudingVertices": 0,
-      "maxProtrusionMetres": 0.0,
-      "poses": {
-        "pose_closed_fist": {
-          "checkedVertices": 11746,
-          "protrudingVertices": 0,
-          "maxProtrusionMetres": 0.0,
-          "minClearanceMetres": 0.00417
-        },
-        "pose_partial_curl": {
-          "checkedVertices": 11746,
-          "protrudingVertices": 0,
-          "maxProtrusionMetres": 0.0,
-          "minClearanceMetres": 0.00417
-        },
-        "pose_relaxed_natural": {
-          "checkedVertices": 11746,
-          "protrudingVertices": 0,
-          "maxProtrusionMetres": 0.0,
-          "minClearanceMetres": 0.00417
-        },
-        "pose_thumb_opposition": {
-          "checkedVertices": 11746,
-          "protrudingVertices": 0,
-          "maxProtrusionMetres": 0.0,
-          "minClearanceMetres": 0.00417
-        },
-        "pose_boxing_guard_closed_fists": {
-          "checkedVertices": 11726,
-          "protrudingVertices": 0,
-          "maxProtrusionMetres": 0.0,
-          "minClearanceMetres": 0.00719
-        },
-        "left_punch": {
-          "checkedVertices": 11766,
-          "protrudingVertices": 0,
-          "maxProtrusionMetres": 0.0,
-          "minClearanceMetres": 0.00551
-        }
-      },
+      "vertexCount": 1186,
+      "activeVertexGroups": 15,
+      "maxInfluences": 4,
+      "movedVerticesOnCurl": 666,
+      "maxDisplacementOnCurlMetres": 0.05359,
+      "finite": true,
       "passed": true
     },
     "Right": {
-      "totalProtrudingVertices": 0,
-      "maxProtrusionMetres": 0.0,
-      "poses": {
-        "pose_closed_fist": {
-          "checkedVertices": 12098,
-          "protrudingVertices": 0,
-          "maxProtrusionMetres": 0.0,
-          "minClearanceMetres": 0.00668
-        },
-        "pose_partial_curl": {
-          "checkedVertices": 12098,
-          "protrudingVertices": 0,
-          "maxProtrusionMetres": 0.0,
-          "minClearanceMetres": 0.00668
-        },
-        "pose_relaxed_natural": {
-          "checkedVertices": 12098,
-          "protrudingVertices": 0,
-          "maxProtrusionMetres": 0.0,
-          "minClearanceMetres": 0.00495
-        },
-        "pose_thumb_opposition": {
-          "checkedVertices": 12098,
-          "protrudingVertices": 0,
-          "maxProtrusionMetres": 0.0,
-          "minClearanceMetres": 0.00554
-        },
-        "pose_boxing_guard_closed_fists": {
-          "checkedVertices": 12055,
-          "protrudingVertices": 0,
-          "maxProtrusionMetres": 0.0,
-          "minClearanceMetres": 0.00754
-        },
-        "right_punch": {
-          "checkedVertices": 12092,
-          "protrudingVertices": 0,
-          "maxProtrusionMetres": 0.0,
-          "minClearanceMetres": 0.00754
-        }
-      },
+      "vertexCount": 1186,
+      "activeVertexGroups": 15,
+      "maxInfluences": 4,
+      "movedVerticesOnCurl": 661,
+      "maxDisplacementOnCurlMetres": 0.04892,
+      "finite": true,
       "passed": true
     }
   }

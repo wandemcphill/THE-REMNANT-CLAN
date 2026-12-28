@@ -505,9 +505,9 @@ jobs:
           python3 - <<'PY'
           import json
           report = json.load(open("artifacts/runtime-boxer-deliverable-report.json", encoding="utf-8"))
-          assert report.get("status") == "passed_runtime_deliverable_verified", report.get("status")
+          assert report.get("status") == "passed_v6_deliverable_verified", report.get("status")
           assert all(report["checks"].values()), report["checks"]
-          print("Committed runtime boxer GLB + fitted gloves passed all 11/11 checks.")
+          print("Committed V6 57-joint runtime boxer GLB + finger-skinned gloves passed all 13/13 checks.")
           PY
 
       - name: Upload alternative finger-rig diagnostic and review artifacts

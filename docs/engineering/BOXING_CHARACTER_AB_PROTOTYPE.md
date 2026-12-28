@@ -279,53 +279,73 @@ Compact reports and evidence stills live under
 artifacts are produced locally and uploaded by CI (`trc-boxing-finger-rig-diagnostic`),
 not committed to git.
 
-## Completed runtime deliverable (V5 — fitted gloves + 10 exported hand poses + Character Lab integration)
+## Completed V6 runtime deliverable (57-joint facial rig + finger-skinned gloves + Character Lab integration)
 
-Building directly on the validated V4 30-bone manual finger rig, this pass
-delivers the complete, runtime-ready experimental character package on
-`feat/boxing-character-ab-prototype` without touching Ara3D, production boxing
-assets, or the three protected source GLBs (`boxer-rigged.glb`,
-`boxer_male_base.glb`, `gloves_pack.glb`).
+Building directly on the validated V4 30-bone manual finger rig and V5
+bone-local glove alignment, V6 resolves both remaining limitations from the V5
+handover on `feat/boxing-character-ab-prototype` without touching Ara3D, live
+production boxing assets, or the three protected source GLBs
+(`boxer-rigged.glb`, `boxer_male_base.glb`, `gloves_pack.glb`):
+
+1. **Finger-skinned boxing gloves** (`public/assets/boxing/lab/gloves_fitted_alt.glb`, `183,768` B)
+   - Contains `glove_left_skinned` and `glove_right_skinned` (`1,186` vertices each
+     across 3 material primitives: `glove_leather`, `glove_cuff`, `glove_trim`),
+     bound directly to the live **57-joint Armature** (`15` weighted joints per
+     glove, `<= 4` influences per vertex).
+   - Built by `blender/boxing/upgrade_boxer_face_and_skinned_gloves.py` from the
+     V5 fitted geometry: wrist cuff collar and concentric gold Velcro band remain
+     `100%` locked to `LeftHand`/`RightHand`, thumb lobes flex smoothly across
+     `Thumb1–3` (`0.35` max flexion), and the padded palm/knuckle dome flexes
+     smoothly across `Index/Middle/Ring/Pinky 1–3` (`0.28` max flexion). The
+     buried `86`-vertex dorsal trim bar (`y = 0.120–0.145 m` in Hand-local space)
+     is tucked safely inside the leather dome and weighted with matching dome
+     flexion so zero gold slivers clip through in any pose.
+   - Multi-primitive glTF loading: `GLTFLoader` splits each 3-material glove
+     node into a `THREE.Group` of 3 `THREE.SkinnedMesh` children. Both
+     `BoxerComparisonLab.tsx` and `verify-boxer-ab-browser.mjs` collect and
+     rebind all 3 primitives per hand onto `targetMesh.skeleton` via bone-name
+     `skinIndex` remapping inside `alternative-glove-left` /
+     `alternative-glove-right` groups.
+2. **Facial rig (`Jaw`, `LeftEye`, `RightEye`) + 5 facial animation clips**
+   - Adds exact Ara3D-named `Jaw`, `LeftEye`, and `RightEye` bones parented
+     under `Head` (`57` joints total: `24` body + `30` finger + `3` facial).
+   - Smooth UV-seam-welded weights split strictly from `Head` (`Jaw`: `1,004`
+     painted / `896` >0.05; `LeftEye`: `80` / `70`; `RightEye`: `63` / `55`;
+     `0.0 m` body leak; `<= 4` influences; idempotent via reading clean original
+     weights from the protected backup mesh).
+   - Authors 5 reproducible facial clips (24 fps): `face_neutral`,
+     `face_jaw_open` (`0.11 rad`), `face_jaw_clench` (`-0.045 rad`),
+     `face_eyes_left_right` (`±0.14 rad`), and `face_eyes_up_down` (`±0.10 rad`).
 
 ### Exported experimental assets
 
-- **Runtime rigged GLB** (`13,641,816` B): `public/assets/boxing/lab/boxer-rigged-fingers-runtime.glb`
-  - 54 skin joints (24 body + 30 finger deform joints), 1 mesh (`171,483` vertices),
-    exact metre space (`Armature.scale = [1, 1, 1]`, height `1.800 m` Z-up).
-  - **12 exported animation clips** (`162` channels each, `badTargets: 0`,
+- **Runtime rigged GLB** (`13,757,368` B): `public/assets/boxing/lab/boxer-rigged-fingers-runtime.glb`
+  - 57 skin joints (24 body + 30 finger + 3 facial deform joints), 1 mesh
+    (`171,483` vertices), exact metre space (`Armature.scale = [1, 1, 1]`,
+    height `1.800 m` Z-up).
+  - **17 exported animation clips** (`171` channels each, `badTargets: 0`,
     all verified finite and loadable in both Blender and Three.js):
     - 10 hand poses (`0.2917 s` hold clips): `pose_open_hand`,
       `pose_relaxed_natural`, `pose_partial_curl`, `pose_closed_fist`,
       `pose_thumb_opposition`, `pose_thumb_touch_index`, `pose_index_extended`,
       `pose_indep_middle_ring_pinky_curls`, `pose_wide_spread`,
       `pose_boxing_guard_closed_fists`.
-    - 2 preserved body locomotion clips: `run` (`0.625 s`, `1.696 m` at f8),
-      `walk` (`1.0 s`, `1.751 m` at f8).
-- **Fitted rigid glove pair** (`116,936` B): `public/assets/boxing/lab/gloves_fitted_alt.glb`
-  - Contains `glove_left_fitted` and `glove_right_fitted` baked directly in
-    `LeftHand` / `RightHand` bone-local XYZ metre space (`export_yup=False`,
-    origin = Hand head) so Three.js attaches them with identity
-    `position(0,0,0), quaternion(id), scale(1,1,1)`.
-  - Built by `blender/boxing/fit_and_export_runtime_boxer.py` from read-only
-    `cosmetics/gloves_pack.glb`: fixed V4's 90° forearm twist by aligning to
-    the glove's real anatomical islands (palm/fingers pad `+X` Left / `-X` Right,
-    thumb lobe `-Y`, wrist cuff `-Z → +Z`), widened the blue-grey wrist cuff
-    sleeve and gold Velcro band concentrically, and verified smooth dome
-    clearance.
-  - **Containment verification** (`blender/boxing/validate_runtime_boxer_deliverable.py`):
-    `0` protruding vertices (`0.00 cm` max protrusion, `4.95–7.54 mm` minimum
-    clearance) across `pose_closed_fist`, `pose_partial_curl`,
-    `pose_relaxed_natural`, `pose_thumb_opposition`,
-    `pose_boxing_guard_closed_fists`, `left_punch`, and `right_punch` on both
-    hands (continuous horizontal XZ ray inside wrist sleeve `0.025 ≤ y < 0.090 m`
-    + outward BVH ray containment over palm/knuckles/fingers).
+    - 5 facial clips: `face_neutral` (`0.2917 s`), `face_jaw_open` (`0.2917 s`),
+      `face_jaw_clench` (`0.2917 s`), `face_eyes_left_right` (`0.7917 s`),
+      `face_eyes_up_down` (`0.7917 s`).
+    - 2 preserved body locomotion clips: `run` (`0.625 s`, `1.6955 m` at f8),
+      `walk` (`1.0 s`, `1.7512 m` at f8).
+- **Finger-skinned glove pair** (`183,768` B): `public/assets/boxing/lab/gloves_fitted_alt.glb`
+  - 57-joint Armature + `glove_left_skinned` + `glove_right_skinned` (`1,186`
+    vertices per glove, `15` weighted joints each, `666` / `661` vertices
+    deforming on curl at `5.36 cm` / `4.89 cm` max displacement).
 - **Editable workspace**: `artifacts/boxer-finger-weight-paint-complete.blend`
-  (includes `TRC FITTED GLOVES` collection, hidden from body exports, and all
-  12 actions; uploaded as a CI artifact rather than committed to git).
+  (includes `TRC FITTED GLOVES`, `TRC SKINNED GLOVES`, and all 17 actions;
+  uploaded as a CI artifact rather than committed to git).
 
 ### Runtime retargeting & Character Lab integration
 
-- `src/games/trc-boxing/lab/BoxerComparisonLab.tsx` now loads
+- `src/games/trc-boxing/lab/BoxerComparisonLab.tsx` loads
   `boxer-rigged-fingers-runtime.glb` and `gloves_fitted_alt.glb` for the
   right-hand experimental candidate (Ara3D stays untouched on `boxer_male_ara.glb`
   and `gloves_pack.glb`).
@@ -335,61 +355,76 @@ assets, or the three protected source GLBs (`boxer-rigged.glb`,
   Ara3D's T-pose reference) eliminated a pre-existing waist-pinch, leg-twist,
   and backward arm-swing artifact present in the original `boxer-rigged.glb`
   retargeting.
-- **Independent Left / Right hand-pose overlays**: Full-body Ara3D retargeting
-  uses `buildBodyOnlyRetargetProfile` + `stripFingerTracks` (22 body bones
-  only). Two separate `AnimationMixer` instances drive the 15 Left finger bones
-  and 15 Right finger bones independently (`0.000000 m` cross-hand leak).
+- **Independent Left / Right hand + facial overlays**: Full-body Ara3D
+  retargeting uses `buildBodyOnlyRetargetProfile` + `stripFingerTracks` (22 body
+  bones only; excludes all 30 finger bones and 3 facial bones). Three separate
+  `AnimationMixer` instances drive the 15 Left finger bones, 15 Right finger
+  bones, and `Jaw`/`LeftEye`/`RightEye` independently (`0.0 m` cross-hand and
+  body leak).
 - **Reviewer controls**: Camera presets (`Full body`, `Guard & hands`,
-  `Left hand`, `Right hand`), independent Left & Right hand-pose dropdowns
-  plus quick presets (`Both fists`, `L open / R fist`, `L point / R thumb opp`,
-  `L spread / R relaxed`), gloves toggle, and a 5-step combat demo button
+  `Head & face`, `Left hand`, `Right hand`), independent Left & Right hand-pose
+  dropdowns plus quick presets, facial expression dropdown (`face_neutral`..
+  `face_eyes_up_down`), gloves toggle, and a 5-step combat demo button
   (`Guard → Left jab → Right cross → Alternating hook → Return to guard`).
+- **Shadow acne polish**: Set `shadow.bias = -0.0005` and
+  `shadow.normalBias = 0.025` on the directional key light in both the lab and
+  browser harness to remove close-up skin/glove shadow banding.
 
 ### Validation results
 
-- `validate_runtime_boxer_deliverable.py`: `passed_runtime_deliverable_verified`
-  (`11/11` checks, `0` protruding glove vertices on both hands across all 6
-  poses + punches, `0.000000 m` cross-hand leak, `0` dangling tracks, `0` NaN).
+- `validate_runtime_boxer_deliverable.py`: `passed_v6_deliverable_verified`
+  (`13/13` checks: 57 joints, 30 finger joints, 3 facial joints, unit scale,
+  `1.800 m` height, 10 hand poses, 5 facial clips, 2 body clips, `0` dangling
+  tracks, `0` NaN, `0.0 m` L/R isolation leak, `0.0 m` facial body leak,
+  2 valid finger-skinned gloves with `666` / `661` curl-moved vertices).
 - `validate_manual_finger_weights.py --verify-glb boxer-rigged-fingers-runtime.glb`:
-  `passed_reimport_verified` (`11/11` V4 finger/seam/isolation checks).
+  `passed_reimport_verified` (`11/11` V4 finger/seam/isolation checks,
+  `0 / 1,618` UV seam diffs, `0.0 m` neighbor leaks across all 10 digits,
+  `1.457e-7` max weight-sum error).
 - `scripts/assets/verify-boxer-ab-browser.mjs` (headless Chromium SwiftShader):
-  desktop side-by-side, hands close-up, and mobile 390×844 stacked checks all
-  passed (`0` console/page errors, `21/21` body retargets, `10/10` hand poses,
-  independent L/R isolation, 5-step combat sequence, cross-fades).
-- Vitest: `2/2` files, `8/8` tests (`BoxerRetargetProfile.test.ts`,
+  desktop side-by-side, hands close-up, face close-up, and mobile 390×844
+  stacked checks all passed (`0` console/page errors, `3` leather/cuff/trim
+  primitives bound per skinned glove, `21/21` body retargets, `10/10` hand
+  poses, `5/5` facial clips moving `Jaw`, `LeftEye`, and `RightEye`, L/R
+  isolation, 5-step combat sequence, cross-fades).
+- Vitest: `2/2` files, `9/9` tests (`BoxerRetargetProfile.test.ts`,
   `FighterRigBuilder.test.ts`).
 - TypeScript: `npx tsc --noEmit -p tsconfig.build.json` exit `0`.
 - Asset audit: `npm run assets:audit` (after `prepare-boxing-assets.mjs --required`)
   `136/136` validated, `0` mandatory failures.
 
 Compact reports and rendered/browser screenshots are committed under
-`docs/engineering/reports/boxer-fingers/` (including `gloves-fit-report.json`,
-`runtime-boxer-deliverable-report.json`, `guard_fitted_*.png`,
-`left_punch_fitted_front.png`, `right_punch_fitted_front.png`,
-`L_closed_fist_gloved.png`, `R_closed_fist_gloved.png`,
-`trc-boxing-character-ab*.png`).
+`docs/engineering/reports/boxer-fingers/` (including
+`v6-face-and-skinned-gloves-report.json`, `runtime-boxer-deliverable-report.json`,
+`runtime-boxer-v6-reimport-check.json`, `face_*.png`, `skinned_glove_*.png`,
+and `trc-boxing-character-ab*.png`).
 
-### Remaining non-blocking limitations
+### Remaining honest limitations
 
-- `gloves_fitted_alt.glb` is a rigid fitted shell per hand (not a finger-skinned
-  glove); bare-hand open/wide-spread poses should be inspected with `"Show TRC
-  gloves"` turned off (as the lab presets do automatically).
-- Face, jaw, and eye joints remain absent from the 54-joint experimental rig
-  (out of scope for this pass).
+- `char1` has a **fused photogrammetry head skin shell** with painted dark irises
+  and closed lips (no separate eyeball spheres, teeth, or oral cavity geometry).
+  `Jaw` (`0.11 rad` drop / `-0.045 rad` clench) and `LeftEye`/`RightEye`
+  (`±0.14 rad` yaw / `±0.10 rad` pitch) therefore provide clean subtle shout,
+  clench, and gaze motion rather than wide open-mouth lip-sync.
+- The padded 14oz boxing gloves intentionally use capped mitt flexion (`0.28`
+  dome / `0.35` thumb) so the leather silhouette stays plump without creasing;
+  for extreme bare-hand finger spreads, toggle **`Show TRC gloves`** off.
 - PR #407 remains **open in draft** pending human visual review; Ara3D remains
   the sole live production male boxer.
 
 ## How to evaluate
 
 1. Open `/games/boxing/character-lab` on a preview deployment of this branch (Render PR previews are currently disabled for the production service).
-2. Compare Ara3D (left) and the 54-joint alternative (right) at matched 1.82 m
-   display height, starting in `fighting_idle` with fitted gloves on.
+2. Compare Ara3D (left) and the 57-joint alternative (right) at matched 1.82 m
+   display height, starting in `fighting_idle` with finger-skinned gloves on.
 3. Click **`Run guard → L/R punch demo`** and watch both hands maintain closed
    fists through the guard, left jab, right cross/combo, hook, and return to
    guard.
-4. Switch camera to **`Guard & hands`**, **`Left hand`**, or **`Right hand`**,
-   toggle **`Show TRC gloves`** off, and test independent hand presets (`L open
-   / R fist`, `L point / R thumb opp`, `L spread / R relaxed`) plus all 10 poses
-   per hand.
-5. Check desktop and a real mid-range mobile device before approving any
+4. Switch camera to **`Head & face`** and test **`Facial expression`** clips
+   (`face_jaw_open`, `face_jaw_clench`, `face_eyes_left_right`,
+   `face_eyes_up_down`).
+5. Switch camera to **`Guard & hands`**, **`Left hand`**, or **`Right hand`**,
+   and test independent hand presets both with finger-skinned gloves on and with
+   **`Show TRC gloves`** toggled off.
+6. Check desktop and a real mid-range mobile device before approving any
    production integration.

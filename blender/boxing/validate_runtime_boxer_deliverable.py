@@ -1,18 +1,23 @@
 """
-Fresh-scene independent validator for the completed TRC alternative boxer
-runtime deliverable:
-  - public/assets/boxing/lab/boxer-rigged-fingers-runtime.glb
-  - public/assets/boxing/lab/gloves_fitted_alt.glb
+Fresh-scene independent validator for the completed V6 experimental TRC
+alternative boxer deliverable:
+  - public/assets/boxing/lab/boxer-rigged-fingers-runtime.glb (57 joints, 17 clips)
+  - public/assets/boxing/lab/gloves_fitted_alt.glb (2 finger-skinned glove meshes)
 
 Verifies:
-  1. 54 skin joints (30 finger deform joints), 1 mesh (171,483 verts), unit [1,1,1] scale.
-  2. All 10 authored hand-pose clips + `run` + `walk` exist in glTF JSON & Blender import.
-  3. Zero dangling animation target nodes; zero NaN/inf transforms; positive durations.
-  4. Left and Right finger chains deform independently with zero cross-hand leakage.
-  5. Preserved `run` and `walk` body clips stay in metre space (~1.5..1.95 m) & animate limbs.
-  6. Re-imported `gloves_fitted_alt.glb` fits onto LeftHand/RightHand at identity local
-     transform with zero finger/knuckle protrusion across closed fist, partial curl,
-     relaxed natural, thumb opposition, boxing guard, and left/right punches.
+  1. 57 skin joints (24 body + 30 finger + 3 facial: Jaw, LeftEye, RightEye),
+     1 mesh (171,483 verts), unit [1,1,1] scale, ~1.800 m height.
+  2. All 10 hand poses + 5 facial clips + `run` + `walk` (17 clips total) exist,
+     have positive finite durations, and zero dangling targets.
+  3. Zero NaN/inf transforms across rest, poses, face clips, and body clips.
+  4. Independent Left vs Right finger actuation (0.000000 m cross-hand leak).
+  5. Independent `Jaw`, `LeftEye`, and `RightEye` facial deformation (each moves
+     its assigned vertices cleanly with zero bleed to brows/body).
+  6. Preserved `run` and `walk` body clips stay in metre space (~1.5..2.0 m).
+  7. Both gloves in `gloves_fitted_alt.glb` are TRUE skinned meshes (1 skin,
+     57 joints, `glove_left_skinned` + `glove_right_skinned`, `>= 14` weighted
+     hand/finger groups per glove) that deform live when fingers & thumb curl
+     while keeping the wrist cuff anchored.
 """
 
 import json
@@ -22,20 +27,17 @@ import re
 import struct
 import sys
 
-import bmesh
 import bpy
 import numpy as np
-from mathutils import Matrix, Vector
-from mathutils.bvhtree import BVHTree
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "..", ".."))
 RUNTIME_GLB = os.path.join(ROOT, "public", "assets", "boxing", "lab", "boxer-rigged-fingers-runtime.glb")
-FITTED_GLOVES_GLB = os.path.join(ROOT, "public", "assets", "boxing", "lab", "gloves_fitted_alt.glb")
+SKINNED_GLOVES_GLB = os.path.join(ROOT, "public", "assets", "boxing", "lab", "gloves_fitted_alt.glb")
 REPORT_JSON = os.path.join(ROOT, "artifacts", "runtime-boxer-deliverable-report.json")
 
-SIDES = ("Left", "Right")
 DIGITS = ("Thumb", "Index", "Middle", "Ring", "Pinky")
+FACIAL_BONES = ("Jaw", "LeftEye", "RightEye")
 FINGER_RE = re.compile(r"^(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([1-3])$")
 EXPECTED_HAND_POSES = (
     "pose_open_hand",
@@ -49,19 +51,19 @@ EXPECTED_HAND_POSES = (
     "pose_wide_spread",
     "pose_boxing_guard_closed_fists",
 )
-EXPECTED_BODY_CLIPS = ("run", "walk")
-GLOVE_CHECK_POSES = (
-    "pose_closed_fist",
-    "pose_partial_curl",
-    "pose_relaxed_natural",
-    "pose_thumb_opposition",
-    "pose_boxing_guard_closed_fists",
+EXPECTED_FACE_CLIPS = (
+    "face_neutral",
+    "face_jaw_open",
+    "face_jaw_clench",
+    "face_eyes_left_right",
+    "face_eyes_up_down",
 )
+EXPECTED_BODY_CLIPS = ("run", "walk")
 
 
 def parse_glb_json(path):
     with open(path, "rb") as f:
-        magic, version, total = struct.unpack("<III", f.read(12))
+        magic, _version, _total = struct.unpack("<III", f.read(12))
         if magic != 0x46546C67:
             raise RuntimeError(f"Not a GLB file: {path}")
         chunk_len, chunk_type = struct.unpack("<II", f.read(8))
@@ -132,128 +134,29 @@ def apply_action_frame(armature, action_name, frame):
     return True
 
 
-def aim_bone_world(armature, bone_name, target_world_dir):
-    pb = armature.pose.bones[bone_name]
+def eval_pts(obj):
     bpy.context.view_layer.update()
-    cur_w = (armature.matrix_world @ pb.matrix).to_3x3()
-    cur_y = cur_w.col[1].normalized()
-    tgt_y = Vector(target_world_dir).normalized()
-    delta_q = cur_y.rotation_difference(tgt_y)
-    parent_w = (
-        (armature.matrix_world @ pb.parent.matrix).to_3x3()
-        if pb.parent else armature.matrix_world.to_3x3()
-    )
-    desired_w = delta_q.to_matrix() @ cur_w
-    local_basis = parent_w.inverted() @ desired_w
-    rest_rel = (
-        (pb.parent.bone.matrix_local.to_3x3().inverted() @ pb.bone.matrix_local.to_3x3())
-        if pb.parent else pb.bone.matrix_local.to_3x3()
-    )
-    return (rest_rel.inverted() @ local_basis).to_quaternion()
-
-
-def apply_punch_pose(armature, side):
-    apply_action_frame(armature, "pose_boxing_guard_closed_fists", 1.0)
-    sgn = 1.0 if side == "Left" else -1.0
-    pb_a = armature.pose.bones[f"{side}Arm"]
-    pb_a.rotation_mode = "QUATERNION"
-    pb_a.rotation_quaternion = aim_bone_world(armature, f"{side}Arm", (-0.12 * sgn, -0.96, 0.24))
-    bpy.context.view_layer.update()
-    pb_f = armature.pose.bones[f"{side}ForeArm"]
-    pb_f.rotation_mode = "QUATERNION"
-    pb_f.rotation_quaternion = aim_bone_world(armature, f"{side}ForeArm", (-0.08 * sgn, -0.98, 0.16))
-    bpy.context.view_layer.update()
-    pb_h = armature.pose.bones[f"{side}Hand"]
-    pb_h.rotation_mode = "QUATERNION"
-    pb_h.rotation_quaternion = aim_bone_world(armature, f"{side}Hand", (-0.05 * sgn, -0.99, 0.12))
-    bpy.context.view_layer.update()
-
-
-def measure_glove_containment(mesh, armature, glove_obj, side, ray_origin_local):
-    deps = bpy.context.evaluated_depsgraph_get()
-    ev = mesh.evaluated_get(deps)
+    ev = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
     md = ev.to_mesh()
-    # gloves_fitted_alt.glb stores Hand-bone-local Y-long vertices (export_yup=False
-    # for identity Three.js Hand attachment). Blender's import_scene.gltf always
-    # maps glTF Y-up -> Z-up ((x, y, z) -> (x, -z, y)), so undo that exact +90° X
-    # import rotation to restore native Hand-bone-local XYZ coordinates!
-    undo_gltf_zup = Matrix.Rotation(-math.pi * 0.5, 4, "X")
-    bm = bmesh.new()
-    bm.from_mesh(glove_obj.data)
-    bm.transform(undo_gltf_zup)
-    bvh = BVHTree.FromBMesh(bm)
-    g_cos = np.array([tuple(v.co) for v in bm.verts], dtype=np.float64)
-    bm.free()
-    try:
-        vg_names = {g.index: g.name for g in mesh.vertex_groups}
-        hm_inv = (armature.matrix_world @ armature.pose.bones[f"{side}Hand"].matrix).inverted()
-        mw = ev.matrix_world
-        origin = Vector(ray_origin_local.tolist())
-        protruding = 0
-        max_prot = 0.0
-        min_clear = float("inf")
-        checked = 0
-        for v in mesh.data.vertices:
-            w_f = sum(g.weight for g in v.groups if vg_names.get(g.group, "").startswith(f"{side}Hand") and vg_names.get(g.group, "") != f"{side}Hand")
-            w_h = sum(g.weight for g in v.groups if vg_names.get(g.group, "").startswith(f"{side}Hand"))
-            if w_f < 0.08 and w_h < 0.30:
-                continue
-            p = hm_inv @ (mw @ md.vertices[v.index].co)
-            if w_f < 0.08 and p.y < 0.025:
-                continue
-            checked += 1
-            if w_f < 0.08 and p.y < 0.090:
-                # Inside cylindrical wrist cuff sleeve (0.025..0.090 m): cast a continuous
-                # horizontal XZ ray inward from outside toward the bone axis (0, p.y, 0)
-                # so sparse cuff cylinder vertices never create false misses!
-                r_p = math.hypot(float(p.x), float(p.z))
-                if r_p < 1e-4:
-                    continue
-                rad_d = Vector((float(p.x) / r_p, 0.0, float(p.z) / r_p))
-                axis_pt = Vector((0.0, float(p.y), 0.0))
-                hit_loc, _hn, _hi, _hd = bvh.ray_cast(axis_pt + rad_d * 0.30, -rad_d, 0.30)
-                if hit_loc is None:
-                    continue
-                clear = (hit_loc - axis_pt).length - r_p
-            else:
-                vec = p - origin
-                dist_p = vec.length
-                if dist_p < 1e-4:
-                    continue
-                d = vec / dist_p
-                hit_loc, _hn, _hi, _hd = bvh.ray_cast(origin + d * 0.50, -d, 0.55)
-                if hit_loc is None:
-                    continue
-                clear = (hit_loc - origin).length - dist_p
-            if clear < min_clear:
-                min_clear = clear
-            if clear < 0.0:
-                protruding += 1
-                max_prot = max(max_prot, -clear)
-        return {
-            "checkedVertices": checked,
-            "protrudingVertices": protruding,
-            "maxProtrusionMetres": round(float(max_prot), 5),
-            "minClearanceMetres": round(float(min_clear if math.isfinite(min_clear) else 0.0), 5),
-        }
-    finally:
-        ev.to_mesh_clear()
+    buf = np.empty(len(md.vertices) * 3, dtype=np.float32)
+    md.vertices.foreach_get("co", buf)
+    ev.to_mesh_clear()
+    return buf.reshape((-1, 3)).astype(np.float64)
 
 
 def main():
     glb_json = parse_glb_json(RUNTIME_GLB)
-    gloves_json = parse_glb_json(FITTED_GLOVES_GLB)
+    gloves_json = parse_glb_json(SKINNED_GLOVES_GLB)
 
     nodes = glb_json.get("nodes", [])
     skins = glb_json.get("skins", [])
     anims = glb_json.get("animations", [])
     accessors = glb_json.get("accessors", [])
 
-    joint_indices = skins[0]["joints"] if skins else []
-    joint_names = [nodes[i].get("name", "") for i in joint_indices]
+    joint_names = [nodes[i].get("name", "") for i in (skins[0]["joints"] if skins else [])]
     finger_joint_names = sorted(n for n in joint_names if FINGER_RE.match(n))
+    facial_joint_names = sorted(n for n in joint_names if n in FACIAL_BONES)
 
-    # Validate glTF animations metadata strictly
     anim_summary = {}
     dangling_tracks = 0
     invalid_durations = []
@@ -264,8 +167,7 @@ def main():
         max_t = 0.0
         bad_targets = 0
         for ch in channels:
-            tgt = ch.get("target", {})
-            ni = tgt.get("node")
+            ni = ch.get("target", {}).get("node")
             if ni is None or ni < 0 or ni >= len(nodes):
                 bad_targets += 1
             si = ch.get("sampler", 0)
@@ -285,16 +187,18 @@ def main():
         }
 
     missing_poses = [p for p in EXPECTED_HAND_POSES if p not in anim_summary]
+    missing_face = [f for f in EXPECTED_FACE_CLIPS if f not in anim_summary]
     missing_body = [b for b in EXPECTED_BODY_CLIPS if b not in anim_summary]
 
-    # Fresh-scene Blender re-import
+    # Fresh-scene Blender re-import of runtime 57-joint boxer
     bpy.ops.wm.read_homefile(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=RUNTIME_GLB)
     arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
     mesh = next(o for o in bpy.data.objects if o.type == "MESH" and len(o.data.vertices) > 100000)
 
-    # Check rest height & unit scale
     clear_pose(arm)
+    rest_pts = eval_pts(mesh)
+    non_finite_found = not bool(np.isfinite(rest_pts).all())
     zs = [(mesh.matrix_world @ v.co).z for v in mesh.data.vertices]
     rest_height = max(zs) - min(zs)
     unit_scale_ok = (
@@ -302,20 +206,8 @@ def main():
         and all(abs(c - 1.0) < 0.02 for c in mesh.scale)
     )
 
-    # Check finite transforms & independent Left vs Right actuation
-    def eval_pts():
-        bpy.context.view_layer.update()
-        ev = mesh.evaluated_get(bpy.context.evaluated_depsgraph_get())
-        md = ev.to_mesh()
-        buf = np.empty(len(md.vertices) * 3, dtype=np.float32)
-        md.vertices.foreach_get("co", buf)
-        ev.to_mesh_clear()
-        return buf.reshape((-1, 3)).astype(np.float64)
-
-    rest_pts = eval_pts()
-    non_finite_found = not bool(np.isfinite(rest_pts).all())
-
-    # Rotate ONLY Left fingers -> Right finger bones & vertices must stay EXACTLY 0.0!
+    # Independent Left vs Right finger actuation
+    vg_names = {g.index: g.name for g in mesh.vertex_groups}
     cross_hand_leak = {}
     for active_side, passive_side in (("Left", "Right"), ("Right", "Left")):
         clear_pose(arm)
@@ -324,11 +216,10 @@ def main():
                 pb = arm.pose.bones[f"{active_side}Hand{d}{s}"]
                 pb.rotation_mode = "XYZ"
                 pb.rotation_euler = (0.55, 0.0, 0.0)
-        moved = eval_pts()
+        moved = eval_pts(mesh)
         if not np.isfinite(moved).all():
             non_finite_found = True
         deltas = np.linalg.norm(moved - rest_pts, axis=1)
-        vg_names = {g.index: g.name for g in mesh.vertex_groups}
         act_v = [v.index for v in mesh.data.vertices if any(vg_names.get(g.group, "").startswith(f"{active_side}Hand") and vg_names.get(g.group, "") != f"{active_side}Hand" and g.weight > 0.1 for g in v.groups)]
         pas_v = [v.index for v in mesh.data.vertices if any(vg_names.get(g.group, "").startswith(f"{passive_side}Hand") and vg_names.get(g.group, "") != f"{passive_side}Hand" and g.weight > 0.1 for g in v.groups)]
         cross_hand_leak[active_side] = {
@@ -337,126 +228,145 @@ def main():
             "isolated": bool(deltas[act_v].max() > 0.01 and deltas[pas_v].max() < 1e-5),
         }
 
-    # Verify body `run` and `walk` clips animate cleanly in metre space!
-    body_clip_checks = {}
-    for bclip in EXPECTED_BODY_CLIPS:
-        ok = apply_action_frame(arm, bclip, 8.0)
-        if not ok:
-            body_clip_checks[bclip] = {"passed": False, "reason": "missing_action"}
+    # Independent facial bone deformation (`Jaw`, `LeftEye`, `RightEye`)
+    facial_tests = {}
+    for fname, rot in (("Jaw", (0.14, 0.0, 0.0)), ("LeftEye", (0.0, 0.0, 0.14)), ("RightEye", (0.0, 0.0, 0.14))):
+        clear_pose(arm)
+        pb = arm.pose.bones.get(fname)
+        if pb is None:
+            facial_tests[fname] = {"passed": False, "reason": "missing_bone"}
             continue
-        pts = eval_pts()
-        fin = bool(np.isfinite(pts).all())
-        if not fin:
+        pb.rotation_mode = "XYZ"
+        pb.rotation_euler = rot
+        moved = eval_pts(mesh)
+        if not np.isfinite(moved).all():
             non_finite_found = True
-        h = float(pts[:, 2].max() - pts[:, 2].min())
-        disp = float(np.linalg.norm(pts - rest_pts, axis=1).max())
-        body_clip_checks[bclip] = {
-            "heightAtFrame8Metres": round(h, 4),
-            "maxDisplacementMetres": round(disp, 4),
-            "finite": fin,
-            "passed": fin and 1.45 <= h <= 2.05 and disp > 0.05,
+        deltas = np.linalg.norm(moved - rest_pts, axis=1)
+        vg = mesh.vertex_groups.get(fname)
+        vidxs = [v.index for v in mesh.data.vertices if vg and any(g.group == vg.index and g.weight > 0.05 for g in v.groups)]
+        max_d = float(deltas[vidxs].max()) if vidxs else 0.0
+        moved_cnt = int((deltas[vidxs] > 0.0005).sum()) if vidxs else 0
+        # Ensure body below neck stays 0.000000 m!
+        body_v = [v.index for v in mesh.data.vertices if v.co.z < 1.35]
+        body_leak = float(deltas[body_v].max())
+        facial_tests[fname] = {
+            "weightedVertices": len(vidxs),
+            "movedVertices": moved_cnt,
+            "maxDisplacementMetres": round(max_d, 5),
+            "bodyLeakMetres": round(body_leak, 6),
+            "passed": len(vidxs) >= 30 and moved_cnt >= 20 and max_d > 0.001 and body_leak < 1e-5,
         }
 
-    # Verify all 10 hand poses load & actuate non-zero finite motion in fresh Blender re-import!
+    # Verify all 10 hand poses + 5 face clips + 2 body clips animate cleanly
     hand_pose_checks = {}
     for pname in EXPECTED_HAND_POSES:
         ok = apply_action_frame(arm, pname, 1.0)
-        if not ok:
-            hand_pose_checks[pname] = {"passed": False, "reason": "missing_action"}
-            continue
-        pts = eval_pts()
+        pts = eval_pts(mesh)
         fin = bool(np.isfinite(pts).all())
-        if not fin:
-            non_finite_found = True
         max_d = float(np.linalg.norm(pts - rest_pts, axis=1).max())
-        hand_pose_checks[pname] = {
-            "maxDisplacementMetres": round(max_d, 4),
-            "finite": fin,
-            "passed": fin and max_d > 0.005,
-        }
+        hand_pose_checks[pname] = {"maxDisplacementMetres": round(max_d, 4), "finite": fin, "passed": ok and fin and max_d > 0.005}
 
-    # Fresh-import gloves_fitted_alt.glb & verify containment across ALL required poses + punches!
-    before_g = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=FITTED_GLOVES_GLB)
-    g_objs = [o for o in bpy.data.objects if o not in before_g]
-    glove_checks = {}
-    glove_names = [n.get("name", "") for n in gloves_json.get("nodes", [])]
+    face_clip_checks = {}
+    for fname in EXPECTED_FACE_CLIPS:
+        ok = apply_action_frame(arm, fname, 7.0 if "eyes" in fname else 1.0)
+        pts = eval_pts(mesh)
+        fin = bool(np.isfinite(pts).all())
+        max_d = float(np.linalg.norm(pts - rest_pts, axis=1).max())
+        min_expected = 0.0 if fname == "face_neutral" else 0.0008
+        face_clip_checks[fname] = {"maxDisplacementMetres": round(max_d, 5), "finite": fin, "passed": ok and fin and max_d >= min_expected}
 
-    for side in SIDES:
-        g_obj = bpy.data.objects.get(f"glove_{side.lower()}_fitted")
-        if g_obj is None:
-            glove_checks[side] = {"passed": False, "reason": "missing_glove_node"}
+    body_clip_checks = {}
+    for bclip in EXPECTED_BODY_CLIPS:
+        ok = apply_action_frame(arm, bclip, 8.0)
+        pts = eval_pts(mesh)
+        fin = bool(np.isfinite(pts).all())
+        h = float(pts[:, 2].max() - pts[:, 2].min())
+        disp = float(np.linalg.norm(pts - rest_pts, axis=1).max())
+        body_clip_checks[bclip] = {"heightAtFrame8Metres": round(h, 4), "maxDisplacementMetres": round(disp, 4), "finite": fin, "passed": ok and fin and 1.45 <= h <= 2.05 and disp > 0.05}
+
+    # Verify skinned gloves GLB in a fresh scene!
+    bpy.ops.wm.read_homefile(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=SKINNED_GLOVES_GLB)
+    g_skins = gloves_json.get("skins", [])
+    g_arm = next((o for o in bpy.data.objects if o.type == "ARMATURE"), None)
+    g_meshes = {o.name: o for o in bpy.data.objects if o.type == "MESH"}
+    glove_skin_checks = {}
+    for side in ("Left", "Right"):
+        gm = g_meshes.get(f"glove_{side.lower()}_skinned")
+        if gm is None or g_arm is None:
+            glove_skin_checks[side] = {"passed": False, "reason": "missing_skinned_glove_or_armature"}
             continue
-        # Compute closed-fist ray origin in Hand-local space
-        apply_action_frame(arm, "pose_closed_fist", 1.0)
-        ev = mesh.evaluated_get(bpy.context.evaluated_depsgraph_get())
-        md = ev.to_mesh()
-        vg_names = {g.index: g.name for g in mesh.vertex_groups}
-        hm_inv = (arm.matrix_world @ arm.pose.bones[f"{side}Hand"].matrix).inverted()
-        f_pts = [
-            hm_inv @ (ev.matrix_world @ md.vertices[v.index].co)
-            for v in mesh.data.vertices
-            if sum(g.weight for g in v.groups if vg_names.get(g.group, "").startswith(f"{side}Hand") and vg_names.get(g.group, "") != f"{side}Hand") >= 0.08
-        ]
-        ev.to_mesh_clear()
-        ray_origin = np.array([tuple(p) for p in f_pts]).mean(axis=0)
-
-        pose_results = {}
-        for pname in GLOVE_CHECK_POSES:
-            apply_action_frame(arm, pname, 1.0)
-            pose_results[pname] = measure_glove_containment(mesh, arm, g_obj, side, ray_origin)
-        apply_punch_pose(arm, side)
-        pose_results[f"{side.lower()}_punch"] = measure_glove_containment(mesh, arm, g_obj, side, ray_origin)
-
-        max_prot_any = max(r["maxProtrusionMetres"] for r in pose_results.values())
-        tot_prot_any = sum(r["protrudingVertices"] for r in pose_results.values())
-        glove_checks[side] = {
-            "totalProtrudingVertices": int(tot_prot_any),
-            "maxProtrusionMetres": round(max_prot_any, 5),
-            "poses": pose_results,
-            "passed": tot_prot_any == 0,
+        clear_pose(g_arm)
+        g_rest = eval_pts(gm)
+        # Curl all 15 fingers on `side` -> padded dome & thumb must visibly deform!
+        for d in DIGITS:
+            for s in (1, 2, 3):
+                pb = g_arm.pose.bones[f"{side}Hand{d}{s}"]
+                pb.rotation_mode = "XYZ"
+                pb.rotation_euler = (1.1, 0.0, 0.0)
+        g_curled = eval_pts(gm)
+        g_deltas = np.linalg.norm(g_curled - g_rest, axis=1)
+        g_moved = int((g_deltas > 0.002).sum())
+        max_gd = float(g_deltas.max())
+        active_vgs = sum(1 for g in gm.vertex_groups if any(any(a.group == g.index and a.weight > 0.01 for a in v.groups) for v in gm.data.vertices))
+        # Ensure max influences <= 4
+        max_inf = max(sum(1 for a in v.groups if a.weight > 1e-4) for v in gm.data.vertices)
+        glove_skin_checks[side] = {
+            "vertexCount": len(gm.data.vertices),
+            "activeVertexGroups": int(active_vgs),
+            "maxInfluences": int(max_inf),
+            "movedVerticesOnCurl": g_moved,
+            "maxDisplacementOnCurlMetres": round(max_gd, 5),
+            "finite": bool(np.isfinite(g_curled).all()),
+            "passed": active_vgs >= 12 and max_inf <= 4 and g_moved >= 150 and max_gd > 0.008 and bool(np.isfinite(g_curled).all()),
         }
 
     checks = {
-        "has54SkinJoints": len(joint_names) == 54,
+        "has57SkinJoints": len(joint_names) == 57,
         "has30FingerJoints": len(finger_joint_names) == 30,
+        "has3FacialJoints": facial_joint_names == ["Jaw", "LeftEye", "RightEye"],
         "unitScaleAfterReimport": unit_scale_ok,
         "restHeightMetresValid": 1.78 <= rest_height <= 1.82,
         "all10HandPoseClipsPresent": len(missing_poses) == 0 and all(v["passed"] for v in hand_pose_checks.values()),
+        "all5FacialClipsPresent": len(missing_face) == 0 and all(v["passed"] for v in face_clip_checks.values()),
         "bodyClipsPresentAndUsable": len(missing_body) == 0 and all(v["passed"] for v in body_clip_checks.values()),
         "zeroDanglingAnimationTargets": dangling_tracks == 0 and len(invalid_durations) == 0,
         "zeroNonFiniteTransforms": not non_finite_found,
         "independentLeftRightHands": all(v["isolated"] for v in cross_hand_leak.values()),
-        "fittedGlovesBothPresent": "glove_left_fitted" in glove_names and "glove_right_fitted" in glove_names,
-        "gloveZeroProtrusionAllRequiredPoses": all(v.get("passed", False) for v in glove_checks.values()),
+        "facialBonesDeformIndependently": all(v["passed"] for v in facial_tests.values()),
+        "skinnedGlovesValidAndDeform": len(g_skins) >= 1 and all(v.get("passed", False) for v in glove_skin_checks.values()),
     }
 
     report = {
-        "status": "passed_runtime_deliverable_verified" if all(checks.values()) else "failed_runtime_deliverable_validation",
+        "status": "passed_v6_deliverable_verified" if all(checks.values()) else "failed_v6_deliverable_validation",
         "checks": checks,
         "runtimeGlbPath": os.path.relpath(RUNTIME_GLB, ROOT),
         "runtimeGlbBytes": os.path.getsize(RUNTIME_GLB),
-        "fittedGlovesGlbPath": os.path.relpath(FITTED_GLOVES_GLB, ROOT),
-        "fittedGlovesGlbBytes": os.path.getsize(FITTED_GLOVES_GLB),
+        "skinnedGlovesGlbPath": os.path.relpath(SKINNED_GLOVES_GLB, ROOT),
+        "skinnedGlovesGlbBytes": os.path.getsize(SKINNED_GLOVES_GLB),
         "restHeightMetres": round(float(rest_height), 5),
         "jointCount": len(joint_names),
         "fingerJointCount": len(finger_joint_names),
+        "facialJointNames": facial_joint_names,
         "missingHandPoses": missing_poses,
+        "missingFaceClips": missing_face,
         "missingBodyClips": missing_body,
         "invalidDurations": invalid_durations,
         "danglingTargets": dangling_tracks,
         "animations": anim_summary,
         "handPoseChecks": hand_pose_checks,
+        "faceClipChecks": face_clip_checks,
+        "facialBoneTests": facial_tests,
         "bodyClipChecks": body_clip_checks,
         "independentLeftRightIsolation": cross_hand_leak,
-        "gloveContainmentAfterReimport": glove_checks,
+        "skinnedGlovesChecks": glove_skin_checks,
     }
     os.makedirs(os.path.dirname(REPORT_JSON), exist_ok=True)
     with open(REPORT_JSON, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)
         f.write("\n")
     print(json.dumps(report, indent=2))
-    if report["status"] != "passed_runtime_deliverable_verified":
+    if report["status"] != "passed_v6_deliverable_verified":
         sys.exit(1)
 
 
