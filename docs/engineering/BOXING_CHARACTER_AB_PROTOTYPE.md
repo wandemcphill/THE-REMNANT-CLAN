@@ -85,6 +85,24 @@ then verifies the efficiency profile (1.0× pixel ratio, dynamic shadows off,
 30 FPS render target) and repeats the mesh visibility, glove attachment and
 retarget checks. This is a CI render check, not a substitute for checking the interactive lab on a real mid-range mobile GPU.
 
+## Alternative rig skin-weight inspection
+
+The Boxing branch workflow also runs
+`scripts/assets/inspect-boxer-rig-skinning.mjs` against the committed
+`boxer-rigged.glb`. It reads the embedded glTF JSON and binary chunks without
+rewriting the source asset, reports every skin joint and skinned mesh, detects
+finger-specific joints, and calculates the number of uniquely weighted
+vertices and influence weight carried by each joint. It also checks that skin
+weights are approximately normalized and that joint indices are valid.
+
+The report is uploaded as the
+`trc-boxing-alternative-rig-skinning` workflow artifact. Its purpose is to
+establish whether the hand vertices contain enough spatial and weighting
+information for a controlled finger-rig extension. It does not claim to add
+finger deformation; new joints and vertex weights would need a separate
+asset-generation step and visual validation before the alternative could be
+considered for production.
+
 ## How to evaluate
 
 1. Open `/games/boxing/character-lab` on a preview deployment of this branch (Render PR previews are currently disabled for the production service).
