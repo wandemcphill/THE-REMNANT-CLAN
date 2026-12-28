@@ -1402,7 +1402,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
                 }}
                 className="rounded-lg bg-slate-800 px-1.5 py-2 text-[10px] font-bold hover:bg-slate-700 active:bg-slate-600"
               >
-                Lean
+                Lean (V)
               </button>
               <button
                 type="button"
