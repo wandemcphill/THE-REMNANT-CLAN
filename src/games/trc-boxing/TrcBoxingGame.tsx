@@ -218,8 +218,13 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
     });
     const gl = renderer.getContext();
     const isSoftware = detectSoftwareWebGL(gl);
-    if (isSoftware && activeTier === "high") {
-      // Keep user-requested tier on manual switch, only downgrade if initial load was software
+    if (acceptanceEnabled && isSoftware) {
+      // The live CI acceptance runs under SwiftShader. Use the lightest scene
+      // preset there so the test measures combat simulation rather than
+      // saturating the software renderer with medium-tier crowd/shadow/VFX work.
+      activeTier = "low";
+    } else if (isSoftware && activeTier === "high") {
+      // Keep user-requested tier on manual switch, only downgrade if initial load was software.
       activeTier = setup.qualityTier === qualityTier ? "medium" : qualityTier;
     }
     const effectivePreset = QUALITY_PRESETS[activeTier];
