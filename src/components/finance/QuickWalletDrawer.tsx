@@ -24,6 +24,29 @@ export interface WalletDrawerSnapshot {
   withdrawablePrize: number;
 }
 
+export function normalizeWalletDrawerSnapshot(data: unknown): WalletDrawerSnapshot {
+  const payload = (data && typeof data === "object" ? data : {}) as {
+    available?: unknown;
+    classifications?: Record<string, unknown>;
+  };
+  const numberOrZero = (value: unknown) => {
+    const parsed = Number(value ?? 0);
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
+
+  return {
+    ordinary: numberOrZero(
+      payload.classifications?.ordinary ?? payload.available
+    ),
+    promotional: numberOrZero(payload.classifications?.promotional),
+    referral: numberOrZero(payload.classifications?.referral),
+    dailyBonus: numberOrZero(payload.classifications?.daily_bonus),
+    withdrawablePrize: numberOrZero(
+      payload.classifications?.withdrawable_prize
+    ),
+  };
+}
+
 export function QuickWalletDrawer({
   open,
   onClose,
@@ -51,8 +74,11 @@ export function QuickWalletDrawer({
   const [walletLoading, setWalletLoading] = useState(false);
   const [walletLoadError, setWalletLoadError] = useState(false);
 
+  // The AppShell snapshot is refreshed across the app; prefer it to the
+  // drawer's fallback fetch so the displayed total never lags behind it.
   const activeSnapshot =
-    loadedWallet?.userId === userId ? loadedWallet.snapshot : snapshot;
+    snapshot ??
+    (loadedWallet?.userId === userId ? loadedWallet.snapshot : null);
 
   useEffect(() => {
     const snapshotHasRestrictedBuckets =
@@ -74,27 +100,9 @@ export function QuickWalletDrawer({
           setWalletLoadError(true);
           return;
         }
-        const payload = data as {
-          available?: unknown;
-          classifications?: Record<string, unknown>;
-        };
-        const numberOrZero = (value: unknown) => {
-          const parsed = Number(value ?? 0);
-          return Number.isFinite(parsed) ? parsed : 0;
-        };
         setLoadedWallet({
           userId,
-          snapshot: {
-            ordinary: numberOrZero(
-              payload.classifications?.ordinary ?? payload.available
-            ),
-            promotional: numberOrZero(payload.classifications?.promotional),
-            referral: numberOrZero(payload.classifications?.referral),
-            dailyBonus: numberOrZero(payload.classifications?.daily_bonus),
-            withdrawablePrize: numberOrZero(
-              payload.classifications?.withdrawable_prize
-            ),
-          },
+          snapshot: normalizeWalletDrawerSnapshot(data),
         });
       })
       .catch(() => {
