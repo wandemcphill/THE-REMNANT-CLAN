@@ -475,7 +475,10 @@ try {
           );
         },
         { cursor: postGuardCursor },
-        { timeout: 9000, polling: 250 },
+        // Software WebGL throttles the live simulation substantially. Allow
+        // enough wall-clock time for CPU recovery, repositioning, a fresh
+        // decision and an actual scoring contact after the guard-reset cursor.
+        { timeout: 45000, polling: 250 },
       );
       cpuLandedAfterGuard = true;
     } catch {
@@ -562,6 +565,13 @@ try {
       cpuMovementDistance: Number(cpuMovement.toFixed(3)),
       final: {
         phase: finalSnapshot.phase,
+        simTimeSec: finalSnapshot.simTimeSec,
+        updateTickCount: finalSnapshot.updateTickCount,
+        fighterDistance: finalSnapshot.fighterDistance,
+        playerGuardZones: finalSnapshot.player.guardZones,
+        playerHeadGuardHeld: finalSnapshot.player.headGuardHeld,
+        cpuPosition: finalSnapshot.cpu.position,
+        playerPosition: finalSnapshot.player.position,
         playerHp: finalSnapshot.player.hp,
         cpuHp: finalSnapshot.cpu.hp,
         cpuFootworkIntent: finalSnapshot.cpu.lastFootworkIntent,
@@ -595,8 +605,10 @@ try {
         JSON.stringify({
           cpuActions: combat.cpuActions,
           cpuHitsAfterGuard,
+          postGuardCursor,
+          postGuardEvents: allEvents.filter((event) => event.id > postGuardCursor),
           final: combat.final,
-          recentEvents: allEvents.slice(-24),
+          recentEvents: allEvents.slice(-32),
         }),
       );
     }
