@@ -654,6 +654,14 @@ export class BoxingMatchEngine {
 
   setDefenseAssist(enabled: boolean): void {
     this.playerDefenseAssist = enabled;
+    if (!enabled) {
+      // Turning off smart defence must release any previously scheduled auto-guard;
+      // otherwise the last assisted reaction can remain active after the setting
+      // is disabled and make subsequent attacks appear manually blocked.
+      this.playerAutoGuardForStrike = null;
+      this.playerAutoGuardZone = null;
+      this.playerAutoGuardUntil = 0;
+    }
   }
 
   setPlayerBodyGuard(held: boolean): void {
