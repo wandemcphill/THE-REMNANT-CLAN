@@ -124,6 +124,11 @@ import {
   type LagosUrbanEnvRuntime,
 } from '../world/lagosUrbanEnvironmentBuilder';
 import {
+  applyPresetMaterialTier,
+  disposeCachedLambertMaterials,
+  syncCachedLambertMaterials,
+} from '../world/presetMaterials';
+import {
   computeDrivingSafetyControls,
   evaluatePedestrianHazard,
   resolveSweptVehicleCollision,
@@ -615,6 +620,9 @@ export class LagosEngineController {
       this.camera.far = nextFar;
       this.camera.updateProjectionMatrix();
     }
+    this.urbanEnvRuntime?.setQuality(q);
+    this.worldNpcCrowdPool.setUseLambert(q === 'ultra_low' || q === 'low');
+    applyPresetMaterialTier(this.scene, q);
     const allowCabinSkinned = CHARACTER_LOD_CONFIGS[q].allowCabinSkinned;
     if (this.ualDriver) {
       this.ualDriver.root.visible = allowCabinSkinned;
@@ -1166,8 +1174,10 @@ export class LagosEngineController {
         this.urbanEnvRuntime.dispose();
         this.urbanEnvRuntime = null;
       }
-      this.urbanEnvRuntime = buildLagosUrbanEnvironment(data);
+      this.urbanEnvRuntime = buildLagosUrbanEnvironment(data, { maxRadiusM: 580 });
+      this.urbanEnvRuntime.setQuality(this.getEffectiveQuality());
       this.scene.add(this.urbanEnvRuntime.group);
+      applyPresetMaterialTier(this.scene, this.getEffectiveQuality());
       // Merge solid roadside urban obstacles (kiosks, stalls, walls, checkpoint booths) without duplicates
       for (let i = this.world.obstacles.length - 1; i >= 0; i--) {
         if (this.world.obstacles[i].source === 'v9_structure') {
@@ -2112,11 +2122,14 @@ export class LagosEngineController {
       this.scene.fog.color.setHex(lightParams.fogColorHex);
       this.scene.fog.density = lightParams.fogDensity;
     }
+    const effQuality = this.getEffectiveQuality();
+    const useNonPbrLightBoost = effQuality === 'ultra_low' || effQuality === 'low';
     this.hemiLight.color.setHex(lightParams.hemiSkyHex);
     this.hemiLight.groundColor.setHex(lightParams.hemiGroundHex);
-    this.hemiLight.intensity = lightParams.hemiIntensity;
+    // Restore bright sunny Lagos sky-fill on ultra_low/low where RoomEnvironment IBL is disabled
+    this.hemiLight.intensity = lightParams.hemiIntensity * (useNonPbrLightBoost ? 1.85 : 1.0);
     this.sunLight.color.setHex(lightParams.sunColorHex);
-    this.sunLight.intensity = lightParams.sunIntensity;
+    this.sunLight.intensity = lightParams.sunIntensity * (useNonPbrLightBoost ? 1.3 : 1.0);
 
     const elRad = THREE.MathUtils.degToRad(lightParams.sunElevationDeg);
     const azRad = THREE.MathUtils.degToRad(lightParams.sunAzimuthDeg);
@@ -2140,7 +2153,6 @@ export class LagosEngineController {
     const isRaining = isHeavyRain || activeWeather === 'light_rain';
     const inFlood = Boolean(loc.nearestEdge.floodProne && isHeavyRain && loc.distanceToEdge < 11);
     this.roadNetworkRuntime?.updateWeather(isRaining, isHeavyRain);
-    const effQuality = this.getEffectiveQuality();
     if ((effQuality !== 'ultra_low' && effQuality !== 'low') || this.frameCount % 4 === 0) {
       this.urbanEnvRuntime?.updateLighting({
         elapsedSec: this.elapsedSec,
@@ -2784,6 +2796,22 @@ export class LagosEngineController {
         m.ual.root.visible = false;
       }
     }
+    const npcAnimRadius = activeQuality === 'ultra_low' ? 0 : activeQuality === 'low' ? 32 : activeQuality === 'medium' ? 56 : 85;
+    for (const npc of this.mixamoWorldNpcs) {
+      const dist = Math.hypot(px - npc.x, pz - npc.z);
+      if (activeQuality === 'ultra_low') {
+        // Keep 0 SkinnedMeshes on ultra_low while preserving Ojota traders as instanced silhouettes
+        npc.rig.root.visible = false;
+        if (dist <= CHARACTER_LOD_CONFIGS.ultra_low.farProxyM) {
+          mechProxies.push({ x: npc.x, z: npc.z, heading: npc.rig.root.rotation.y, shirtHex: '#c2410c', skinHex: '#5a3520' });
+        }
+      } else {
+        npc.rig.root.visible = dist <= CHARACTER_LOD_CONFIGS[activeQuality].mediumRigM + 10;
+        if (npc.rig.root.visible && dist < npcAnimRadius) {
+          stepMixamoCharacter(npc.rig, npc.action, simDt);
+        }
+      }
+    }
     if (
       this.elapsedSec - this.lastWorldNpcProxyRefreshSec >= lodCfg.proxyRefreshSec ||
       mechProxies.length !== this.worldNpcCrowdPool.getActiveCount()
@@ -2791,11 +2819,13 @@ export class LagosEngineController {
       this.worldNpcCrowdPool.updateEntries(mechProxies);
       this.lastWorldNpcProxyRefreshSec = this.elapsedSec;
     }
-    const npcAnimRadius = activeQuality === 'ultra_low' ? 18 : activeQuality === 'low' ? 32 : activeQuality === 'medium' ? 56 : 85;
-    for (const npc of this.mixamoWorldNpcs) {
-      if (npc.rig.root.visible && Math.hypot(px - npc.x, pz - npc.z) < npcAnimRadius) {
-        stepMixamoCharacter(npc.rig, npc.action, simDt);
-      }
+    // Keep newly streamed V9 tiles / vehicles on Lambert shading when ultra_low or low is active
+    if (
+      (activeQuality === 'ultra_low' || activeQuality === 'low') &&
+      this.frameCount % 60 === 0
+    ) {
+      applyPresetMaterialTier(this.scene, activeQuality);
+      syncCachedLambertMaterials();
     }
 
     // 6. Stream Oshodi V5 spatial tiles & update district-targeted 3D Billboards
@@ -2932,29 +2962,58 @@ export class LagosEngineController {
             tile: 0,
             billboard: 0,
             traffic: 0,
+            crowdProxy: 0,
             suppliedProp: 0,
+            other: 0,
+          };
+          const bucketTriangles: Record<string, number> = {
+            road: 0,
+            urban: 0,
+            tileBase: 0,
+            tileLod0: 0,
+            tileLod1: 0,
+            billboard: 0,
+            traffic: 0,
+            crowdProxy: 0,
+            playerVehicle: 0,
             other: 0,
           };
           this.scene.traverseVisible((obj) => {
             if ((obj as THREE.Mesh).isMesh) {
+              const m = obj as THREE.Mesh;
               visibleMeshCount += 1;
               if ((obj as THREE.SkinnedMesh).isSkinnedMesh) skinnedMeshCount += 1;
               if (obj.name.includes('Bldg') || obj.name.includes('Terminal')) {
                 visibleBuildingCount += 1;
               }
+              const geo = m.geometry;
+              const perTris = geo?.index
+                ? geo.index.count / 3
+                : (geo?.getAttribute('position')?.count ?? 0) / 3;
+              const instCount = (m as THREE.InstancedMesh).isInstancedMesh
+                ? (m as THREE.InstancedMesh).count
+                : 1;
+              const tris = Math.round(perTris * instCount);
               let cur: THREE.Object3D | null = obj;
               let bucket = 'other';
+              let triBucket = 'other';
               while (cur) {
                 const nm = cur.name || '';
-                if (nm.includes('LagosRoadNetwork')) { bucket = 'road'; break; }
-                if (nm.includes('LagosUrbanEnvironment')) { bucket = 'urban'; break; }
-                if (nm.includes('OshodiV5') || nm.includes('Tile_')) { bucket = 'tile'; break; }
-                if (nm.includes('Billboard')) { bucket = 'billboard'; break; }
-                if (nm.includes('Traffic') || nm.includes('Pedestrian')) { bucket = 'traffic'; break; }
-                if (nm.includes('Supplied') || nm.includes('surulere') || nm.includes('garage')) { bucket = 'suppliedProp'; break; }
+                if (nm.includes('LagosRealTarmacRoadNetwork') || nm.includes('LagosRoadNetwork')) { bucket = 'road'; triBucket = 'road'; break; }
+                if (nm.includes('LagosUrbanEnvironment')) { bucket = 'urban'; triBucket = 'urban'; break; }
+                if (nm.includes('LOD1Proxy')) { bucket = 'tile'; triBucket = 'tileLod1'; break; }
+                if (nm.includes('Tile_')) { bucket = 'tile'; triBucket = 'tileLod0'; break; }
+                if (nm.includes('OshodiBaseBatched') || nm.includes('OshodiV5')) { bucket = 'tile'; triBucket = 'tileBase'; break; }
+                if (nm.includes('InstancedCrowdProxies') || nm.includes('MediumArticulatedCrowd')) { bucket = 'crowdProxy'; triBucket = 'crowdProxy'; break; }
+                if (nm.includes('Billboard')) { bucket = 'billboard'; triBucket = 'billboard'; break; }
+                if (cur === this.vehicleRig?.root) { bucket = 'other'; triBucket = 'playerVehicle'; break; }
+                if (nm.includes('Traffic') || nm.includes('Pedestrian')) { bucket = 'traffic'; triBucket = 'traffic'; break; }
+                if (cur.userData?.__trcGlbVehicle) { bucket = 'traffic'; triBucket = 'traffic'; break; }
+                if (nm.includes('Supplied') || nm.includes('surulere') || nm.includes('garage')) { bucket = 'suppliedProp'; triBucket = 'other'; break; }
                 cur = cur.parent;
               }
               groupMeshCounts[bucket] += 1;
+              bucketTriangles[triBucket] += tris;
             }
           });
           const s = this.oshodiStreamer.getStats();
@@ -2980,6 +3039,7 @@ export class LagosEngineController {
               worldNpcCrowdProxies: this.worldNpcCrowdPool.getActiveCount(),
             },
             groupMeshCounts,
+            bucketTriangles,
             adaptiveScale: this.adaptiveScale,
             pixelRatio: Number(this.renderer.getPixelRatio().toFixed(2)),
             canvasSize: [this.renderer.domElement.width, this.renderer.domElement.height],
@@ -3458,6 +3518,7 @@ export class LagosEngineController {
       this.urbanEnvRuntime = null;
     }
     this.roadMats.dispose();
+    disposeCachedLambertMaterials();
     this.oshodiStreamer.dispose();
     this.world.dispose();
     this.driverRig?.dispose();

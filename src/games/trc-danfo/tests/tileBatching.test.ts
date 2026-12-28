@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { batchStaticMeshesByMaterial } from '../game/world/oshodiTileStreamer';
+import { batchStaticMeshesByMaterial, buildSimplifiedTileProxy } from '../game/world/oshodiTileStreamer';
+import {
+  applyPresetMaterialTier,
+  disposeCachedLambertMaterials,
+  syncCachedLambertMaterials,
+} from '../game/world/presetMaterials';
 
 describe('V9 Streaming-Tile Building Draw-Call Batching', () => {
   it('merges 40 separate building meshes sharing 3 materials into exactly 3 draw calls while keeping excluded meshes', () => {
@@ -39,10 +44,30 @@ describe('V9 Streaming-Tile Building Draw-Call Batching', () => {
     expect(keptRibbon).toBeTruthy();
     expect(keptRibbon?.visible).toBe(false);
 
+    // Simplified runtime LOD1 proxy clusters buildings into lightweight extruded boxes
+    const proxy = buildSimplifiedTileProxy(res.group, 'TestTile');
+    expect(proxy.triangles).toBeGreaterThan(0);
+    expect(proxy.group.children.length).toBeLessThanOrEqual(3);
+
+    // Reversible non-PBR material tier swap (ultra_low/low -> Lambert, medium/high -> PBR)
+    const toLam = applyPresetMaterialTier(res.group, 'ultra_low');
+    expect(toLam.swappedToLambert).toBeGreaterThan(0);
+    mats[0].color.setHex(0x8899aa);
+    syncCachedLambertMaterials();
+    const firstMesh = res.group.children.find((c) => (c as THREE.Mesh).isMesh) as THREE.Mesh;
+    expect((firstMesh.material as THREE.MeshLambertMaterial).isMeshLambertMaterial).toBe(true);
+    const toPbr = applyPresetMaterialTier(res.group, 'high');
+    expect(toPbr.restoredToPbr).toBeGreaterThan(0);
+    expect((firstMesh.material as THREE.MeshStandardMaterial).isMeshStandardMaterial).toBe(true);
+
     // Cleanup
+    proxy.group.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).geometry.dispose();
+    });
     res.group.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).geometry.dispose();
     });
+    disposeCachedLambertMaterials();
     mats.forEach((m) => m.dispose());
   });
 });

@@ -585,14 +585,15 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
             if (!raceProgressInFlightRef.current) {
               raceProgressInFlightRef.current = true;
               const seqAtStart = raceMutationSeqRef.current;
-              const nextSeq = raceProgressSeqRef.current + 1;
-              raceProgressSeqRef.current = nextSeq;
+              const expectedSeq = Math.max(myPart.lastProgressSeq ?? 0, raceProgressSeqRef.current);
+              const nextSeq = expectedSeq + 1;
               try {
                 const distRem = Math.max(0, Math.round(totalDistM - raceOdometerMRef.current));
                 const syncRes = await submitRaceProgressResilient(
                   {
                     roomId,
                     roomCode,
+                    playerId: player.playerId,
                     distanceRemainingM: distRem,
                     speedKmh: Number(speedKmh.toFixed(1)),
                     posX: Number(pose.x.toFixed(2)),
@@ -600,6 +601,7 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
                     posZ: Number(pose.z.toFixed(2)),
                     heading: Number(pose.heading.toFixed(3)),
                     progressSeq: nextSeq,
+                    expectedProgressSeq: expectedSeq,
                     txId: `${roomId}_${player.playerId}_${nextSeq}`,
                   },
                   {
@@ -609,9 +611,13 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
                     onStatusChange: setRaceNetworkStatus,
                   },
                 );
-                if (syncRes.ok && syncRes.room && raceMutationSeqRef.current === seqAtStart) {
+                if (syncRes.room && raceMutationSeqRef.current === seqAtStart) {
+                  const freshMine = syncRes.room.participants.find((p) => p.playerId === player.playerId);
+                  if (freshMine && typeof freshMine.lastProgressSeq === 'number') {
+                    raceProgressSeqRef.current = freshMine.lastProgressSeq;
+                  }
                   setActiveRaceRoom(syncRes.room);
-                  return;
+                  if (syncRes.ok) return;
                 }
               } catch {
                 setRaceNetworkStatus('offline');

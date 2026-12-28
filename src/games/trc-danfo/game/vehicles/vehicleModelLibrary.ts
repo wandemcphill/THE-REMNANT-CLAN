@@ -473,3 +473,27 @@ export async function upgradeTrafficMeshWithGlb(
 export function getTrafficGlbIdsForKind(kind: TrafficVehicleKind): string[] {
   return VEHICLE_GLB_CATALOG.filter((s) => s.trafficKind === kind).map((s) => s.id);
 }
+
+/**
+ * Toggles an AI traffic vehicle between its ~19k-tri GLB model (near camera)
+ * and its crisp ~250-tri procedural silhouette matching the same class colours (medium/far),
+ * keeping contact shadow visible and cutting distant vehicle triangle cost by ~98%.
+ */
+export function setTrafficVehicleLod(targetGroup: THREE.Group, useGlb: boolean): void {
+  let hasGlb = false;
+  for (const child of targetGroup.children) {
+    if (child.userData?.__trcGlbVehicle) {
+      hasGlb = true;
+      break;
+    }
+  }
+  if (!hasGlb) return;
+  for (const child of targetGroup.children) {
+    if (child.userData?.__trcContactShadow) continue;
+    if (child.userData?.__trcGlbVehicle) {
+      child.visible = useGlb;
+    } else {
+      child.visible = !useGlb;
+    }
+  }
+}

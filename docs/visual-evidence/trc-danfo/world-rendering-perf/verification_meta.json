@@ -1,0 +1,270 @@
+{
+  "timestamp": "2026-12-28T17:30:07.007Z",
+  "gpuRenderer": "ANGLE (Intel, Intel(R) HD Graphics 620 (0x00005916) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "casDirectAuthenticatedRpcBlocked": "42501",
+  "walletUnchanged": true,
+  "consoleErrorCount": 0,
+  "consoleErrors": [],
+  "presetBenchmarks": {
+    "ultra_low": {
+      "preset": "ultra_low",
+      "frames": 27,
+      "avgFps": 14.1,
+      "p50Ms": 64.4,
+      "p95Ms": 177.3,
+      "drawCalls": 203,
+      "triangles": 485247,
+      "bucketTriangles": {
+        "road": 221614,
+        "urban": 89204,
+        "tileBase": 106503,
+        "tileLod0": 32038,
+        "tileLod1": 6780,
+        "billboard": 0,
+        "traffic": 22294,
+        "crowdProxy": 4968,
+        "playerVehicle": 792,
+        "other": 3024
+      },
+      "skinnedMeshCount": 0,
+      "characterLodStats": {
+        "activeSkinnedActors": 0,
+        "mediumRigActors": 0,
+        "instancedCrowdProxies": 66,
+        "culledActors": 102,
+        "streetCrowdCount": 140,
+        "worldNpcCrowdProxies": 3
+      },
+      "usedJsHeapMb": 115,
+      "adaptiveScale": 0.7,
+      "pixelRatio": 0.59,
+      "canvasSize": [
+        761,
+        376
+      ],
+      "simMs": 6.3,
+      "renderMsEma": 16.6,
+      "frameMsEma": 69.9,
+      "speedKmh": 40.3,
+      "lod0Count": 2,
+      "lod1Count": 2,
+      "baseLoaded": true,
+      "playerWorldPosition": [
+        -148.97,
+        0,
+        83.93
+      ],
+      "urbanEnvAudit": {
+        "streetlightCount": 207,
+        "powerPoleCount": 392,
+        "powerCableSpanCount": 248,
+        "trafficLightCount": 58,
+        "gantrySignCount": 6,
+        "kioskCount": 271,
+        "marketStallCount": 47,
+        "compoundWallCount": 398,
+        "checkpointBoothCount": 1,
+        "treeCount": 336,
+        "roadClearanceViolations": 0,
+        "obstacleBoxCount": 717,
+        "drawCallCount": 26,
+        "totalTriangles": 96444
+      }
+    },
+    "low": {
+      "preset": "low",
+      "frames": 27,
+      "avgFps": 10.9,
+      "p50Ms": 86.1,
+      "p95Ms": 121.6,
+      "drawCalls": 351,
+      "triangles": 501997,
+      "bucketTriangles": {
+        "road": 221614,
+        "urban": 93924,
+        "tileBase": 106503,
+        "tileLod0": 47108,
+        "tileLod1": 0,
+        "billboard": 0,
+        "traffic": 22294,
+        "crowdProxy": 5688,
+        "playerVehicle": 2,
+        "other": 5352
+      },
+      "skinnedMeshCount": 0,
+      "characterLodStats": {
+        "activeSkinnedActors": 0,
+        "mediumRigActors": 0,
+        "instancedCrowdProxies": 76,
+        "culledActors": 92,
+        "streetCrowdCount": 140,
+        "worldNpcCrowdProxies": 3
+      },
+      "usedJsHeapMb": 115,
+      "adaptiveScale": 0.6,
+      "pixelRatio": 0.6,
+      "canvasSize": [
+        768,
+        379
+      ],
+      "simMs": 15.1,
+      "renderMsEma": 17.3,
+      "frameMsEma": 89.7,
+      "speedKmh": 6.9,
+      "lod0Count": 4,
+      "lod1Count": 0,
+      "baseLoaded": true,
+      "playerWorldPosition": [
+        -137.24,
+        0,
+        83.93
+      ],
+      "urbanEnvAudit": {
+        "streetlightCount": 207,
+        "powerPoleCount": 392,
+        "powerCableSpanCount": 248,
+        "trafficLightCount": 58,
+        "gantrySignCount": 6,
+        "kioskCount": 271,
+        "marketStallCount": 47,
+        "compoundWallCount": 398,
+        "checkpointBoothCount": 1,
+        "treeCount": 336,
+        "roadClearanceViolations": 0,
+        "obstacleBoxCount": 717,
+        "drawCallCount": 26,
+        "totalTriangles": 96444
+      }
+    },
+    "medium": {
+      "preset": "medium",
+      "frames": 27,
+      "avgFps": 11.1,
+      "p50Ms": 38.3,
+      "p95Ms": 346.6,
+      "drawCalls": 374,
+      "triangles": 550295,
+      "bucketTriangles": {
+        "road": 221614,
+        "urban": 93924,
+        "tileBase": 106503,
+        "tileLod0": 47108,
+        "tileLod1": 0,
+        "billboard": 0,
+        "traffic": 22294,
+        "crowdProxy": 8276,
+        "playerVehicle": 45796,
+        "other": 5352
+      },
+      "skinnedMeshCount": 21,
+      "characterLodStats": {
+        "activeSkinnedActors": 0,
+        "mediumRigActors": 1,
+        "instancedCrowdProxies": 100,
+        "culledActors": 67,
+        "streetCrowdCount": 140,
+        "worldNpcCrowdProxies": 6
+      },
+      "usedJsHeapMb": 131,
+      "adaptiveScale": 0.8,
+      "pixelRatio": 0.8,
+      "canvasSize": [
+        1024,
+        505
+      ],
+      "simMs": 2.8,
+      "renderMsEma": 43.5,
+      "frameMsEma": 81.2,
+      "speedKmh": 22,
+      "lod0Count": 4,
+      "lod1Count": 4,
+      "baseLoaded": true,
+      "playerWorldPosition": [
+        -163.9,
+        0,
+        83.93
+      ],
+      "urbanEnvAudit": {
+        "streetlightCount": 207,
+        "powerPoleCount": 392,
+        "powerCableSpanCount": 248,
+        "trafficLightCount": 58,
+        "gantrySignCount": 6,
+        "kioskCount": 271,
+        "marketStallCount": 47,
+        "compoundWallCount": 398,
+        "checkpointBoothCount": 1,
+        "treeCount": 336,
+        "roadClearanceViolations": 0,
+        "obstacleBoxCount": 717,
+        "drawCallCount": 26,
+        "totalTriangles": 96444
+      }
+    },
+    "high": {
+      "preset": "high",
+      "frames": 27,
+      "avgFps": 7.2,
+      "p50Ms": 90.9,
+      "p95Ms": 523.9,
+      "drawCalls": 327,
+      "triangles": 729377,
+      "bucketTriangles": {
+        "road": 221614,
+        "urban": 93924,
+        "tileBase": 106503,
+        "tileLod0": 47108,
+        "tileLod1": 0,
+        "billboard": 0,
+        "traffic": 100354,
+        "crowdProxy": 12566,
+        "playerVehicle": 45796,
+        "other": 49866
+      },
+      "skinnedMeshCount": 42,
+      "characterLodStats": {
+        "activeSkinnedActors": 0,
+        "mediumRigActors": 8,
+        "instancedCrowdProxies": 128,
+        "culledActors": 32,
+        "streetCrowdCount": 140,
+        "worldNpcCrowdProxies": 6
+      },
+      "usedJsHeapMb": 143,
+      "adaptiveScale": 0.85,
+      "pixelRatio": 0.85,
+      "canvasSize": [
+        1088,
+        537
+      ],
+      "simMs": 8.1,
+      "renderMsEma": 145.7,
+      "frameMsEma": 102.3,
+      "speedKmh": 33.8,
+      "lod0Count": 4,
+      "lod1Count": 9,
+      "baseLoaded": true,
+      "playerWorldPosition": [
+        -155.63,
+        0,
+        83.93
+      ],
+      "urbanEnvAudit": {
+        "streetlightCount": 207,
+        "powerPoleCount": 392,
+        "powerCableSpanCount": 248,
+        "trafficLightCount": 58,
+        "gantrySignCount": 6,
+        "kioskCount": 271,
+        "marketStallCount": 47,
+        "compoundWallCount": 398,
+        "checkpointBoothCount": 1,
+        "treeCount": 336,
+        "roadClearanceViolations": 0,
+        "obstacleBoxCount": 717,
+        "drawCallCount": 26,
+        "totalTriangles": 96444
+      }
+    }
+  }
+}

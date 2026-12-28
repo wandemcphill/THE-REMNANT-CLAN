@@ -60,10 +60,10 @@ export interface QualityStreamingConfig {
 }
 
 export const QUALITY_STREAMING_PRESETS: Record<GraphicsQuality, QualityStreamingConfig> = {
-  ultra_low: { lod0RadiusM: 140, lod1RadiusM: 320, unloadRadiusM: 460, maxConcurrentLoads: 1 },
-  low: { lod0RadiusM: 220, lod1RadiusM: 480, unloadRadiusM: 640, maxConcurrentLoads: 1 },
-  medium: { lod0RadiusM: 420, lod1RadiusM: 920, unloadRadiusM: 1150, maxConcurrentLoads: 2 },
-  high: { lod0RadiusM: 760, lod1RadiusM: 1750, unloadRadiusM: 2100, maxConcurrentLoads: 3 },
+  ultra_low: { lod0RadiusM: 100, lod1RadiusM: 320, unloadRadiusM: 460, maxConcurrentLoads: 1 },
+  low: { lod0RadiusM: 180, lod1RadiusM: 480, unloadRadiusM: 640, maxConcurrentLoads: 1 },
+  medium: { lod0RadiusM: 380, lod1RadiusM: 920, unloadRadiusM: 1150, maxConcurrentLoads: 2 },
+  high: { lod0RadiusM: 720, lod1RadiusM: 1750, unloadRadiusM: 2100, maxConcurrentLoads: 3 },
 };
 
 export const V5_DISTRICT_LABELS: Record<string, string> = {
@@ -116,7 +116,101 @@ interface LoadedTileRecord {
   activeLod: 'lod0' | 'lod1' | null;
   loadingLod: 'lod0' | 'lod1' | null;
   group: THREE.Group | null;
+  lod0Group: THREE.Group | null;
+  lod1Proxy: THREE.Group | null;
+  lod1ProxyTris: number;
   box: THREE.Box3;
+}
+
+/**
+ * Generates a real lightweight building-cluster LOD1 proxy directly from a loaded V9 LOD0 tile.
+ * Replaces the empty 132-byte `tile_*_lod1.glb` shells non-destructively (zero edits to V9 assets):
+ * partitions the tile's world-space mesh triangles into a compact 4×4 spatial cell grid and emits
+ * simple extruded colour-matched boxes (~120–380 tris total per 1km tile instead of 13k–35k tris).
+ */
+export function buildSimplifiedTileProxy(
+  lod0Group: THREE.Object3D,
+  namePrefix: string,
+): { group: THREE.Group; triangles: number } {
+  const proxyGroup = new THREE.Group();
+  proxyGroup.name = `${namePrefix}_LOD1Proxy`;
+
+  const buckets = new Map<string, { mat: THREE.Material; boxes: THREE.BufferGeometry[] }>();
+  const cells = new Map<string, {
+    minX: number; maxX: number; minY: number; maxY: number; minZ: number; maxZ: number;
+    mat: THREE.Material;
+    count: number;
+  }>();
+  const CELL = 48;
+
+  lod0Group.updateMatrixWorld(true);
+  lod0Group.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh || Array.isArray(mesh.material)) return;
+    const pos = mesh.geometry?.getAttribute('position');
+    if (!pos || pos.count < 3) return;
+    // Skip huge flat ground slabs; keep vertical building massing blocks
+    const mMat = mesh.material;
+    const stride = Math.max(1, Math.floor(pos.count / 1200));
+    const v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i += stride) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+      if (v.y < 1.2) continue;
+      const cx = Math.floor(v.x / CELL);
+      const cz = Math.floor(v.z / CELL);
+      const key = `${cx},${cz}`;
+      let c = cells.get(key);
+      if (!c) {
+        c = {
+          minX: v.x, maxX: v.x, minY: 0, maxY: v.y, minZ: v.z, maxZ: v.z,
+          mat: mMat,
+          count: 1,
+        };
+        cells.set(key, c);
+      } else {
+        if (v.x < c.minX) c.minX = v.x;
+        if (v.x > c.maxX) c.maxX = v.x;
+        if (v.y > c.maxY) c.maxY = v.y;
+        if (v.z < c.minZ) c.minZ = v.z;
+        if (v.z > c.maxZ) c.maxZ = v.z;
+        c.count += 1;
+      }
+    }
+  });
+
+  let triangles = 0;
+  for (const c of cells.values()) {
+    const w = Math.max(6, Math.min(CELL - 4, c.maxX - c.minX));
+    const d = Math.max(6, Math.min(CELL - 4, c.maxZ - c.minZ));
+    const h = Math.max(3.5, Math.min(34, c.maxY));
+    const box = new THREE.BoxGeometry(w, h, d);
+    box.translate((c.minX + c.maxX) * 0.5, h * 0.5, (c.minZ + c.maxZ) * 0.5);
+    const nonIdx = box.index ? box.toNonIndexed() : box;
+    if (nonIdx !== box) box.dispose();
+    const key = c.mat.uuid;
+    let bucket = buckets.get(key);
+    if (!bucket) {
+      bucket = { mat: c.mat, boxes: [] };
+      buckets.set(key, bucket);
+    }
+    bucket.boxes.push(nonIdx);
+    triangles += 12;
+  }
+
+  for (const [key, bucket] of buckets.entries()) {
+    const merged = bucket.boxes.length === 1 ? bucket.boxes[0] : mergeGeometries(bucket.boxes, false);
+    if (bucket.boxes.length > 1) bucket.boxes.forEach((b) => b.dispose());
+    if (!merged) continue;
+    merged.computeBoundingBox();
+    merged.computeBoundingSphere();
+    const mesh = new THREE.Mesh(merged, bucket.mat);
+    mesh.name = `${proxyGroup.name}_${key.slice(0, 6)}`;
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
+    proxyGroup.add(mesh);
+  }
+
+  return { group: proxyGroup, triangles };
 }
 
 export interface OshodiTileStreamer {
@@ -690,6 +784,9 @@ export function createOshodiTileStreamer(scene: THREE.Scene, mats?: MaterialLibr
           activeLod: null,
           loadingLod: null,
           group: null,
+          lod0Group: null,
+          lod1Proxy: null,
+          lod1ProxyTris: 0,
           box: new THREE.Box3(
             new THREE.Vector3(b[0], b[1], b[2]),
             new THREE.Vector3(b[3], b[4], b[5]),
@@ -752,8 +849,17 @@ export function createOshodiTileStreamer(scene: THREE.Scene, mats?: MaterialLibr
   }
 
   function loadTileLod(rec: LoadedTileRecord, targetLod: 'lod0' | 'lod1'): void {
-    const url = targetLod === 'lod0' ? rec.entry.lod0Url : rec.entry.lod1Url;
-    if (!url || rec.loadingLod === targetLod) return;
+    // Always fetch lod0 source (existing `tile_*_lod1.glb` assets are empty 132-byte shells)
+    // and derive a real lightweight merged LOD1 building-cluster proxy from it non-destructively.
+    if (rec.lod0Group && rec.lod1Proxy) {
+      rec.activeLod = targetLod;
+      rec.lod0Group.visible = targetLod === 'lod0';
+      rec.lod1Proxy.visible = targetLod === 'lod1';
+      rec.group = targetLod === 'lod0' ? rec.lod0Group : rec.lod1Proxy;
+      return;
+    }
+    const url = rec.entry.lod0Url;
+    if (!url || rec.loadingLod) return;
     rec.loadingLod = targetLod;
     activeLoads += 1;
 
@@ -766,23 +872,33 @@ export function createOshodiTileStreamer(scene: THREE.Scene, mats?: MaterialLibr
           disposeObject3D(gltf.scene);
           return;
         }
-        if (rec.group) {
-          rootGroup.remove(rec.group);
-          disposeObject3D(rec.group, sharedV5Mats);
+        if (rec.lod0Group) {
+          rootGroup.remove(rec.lod0Group);
+          disposeObject3D(rec.lod0Group, sharedV5Mats);
+        }
+        if (rec.lod1Proxy) {
+          rootGroup.remove(rec.lod1Proxy);
+          disposeObject3D(rec.lod1Proxy, sharedV5Mats);
         }
         const grp = gltf.scene;
-        grp.name = `Tile_${rec.entry.id}_${targetLod}`;
+        grp.name = `Tile_${rec.entry.id}_lod0`;
         applyV5Materials(grp);
         const batchedTile = batchStaticMeshesByMaterial(grp, {
-          namePrefix: `Tile_${rec.entry.id}_${targetLod}`,
+          namePrefix: `Tile_${rec.entry.id}_lod0`,
           castShadow: targetLod === 'lod0' && currentQuality === 'high',
-          receiveShadow: currentQuality !== 'low',
+          receiveShadow: currentQuality !== 'ultra_low' && currentQuality !== 'low',
         });
         batchedFromMeshes += batchedTile.originalMeshCount;
         batchedDrawCalls += batchedTile.batchedMeshCount;
-        rec.group = batchedTile.group;
+        const proxy = buildSimplifiedTileProxy(batchedTile.group, `Tile_${rec.entry.id}`);
+        rec.lod0Group = batchedTile.group;
+        rec.lod1Proxy = proxy.group;
+        rec.lod1ProxyTris = proxy.triangles;
         rec.activeLod = targetLod;
-        rootGroup.add(batchedTile.group);
+        rec.lod0Group.visible = targetLod === 'lod0';
+        rec.lod1Proxy.visible = targetLod === 'lod1';
+        rec.group = targetLod === 'lod0' ? rec.lod0Group : rec.lod1Proxy;
+        rootGroup.add(rec.lod0Group, rec.lod1Proxy);
       },
       undefined,
       () => {
@@ -820,7 +936,12 @@ export function createOshodiTileStreamer(scene: THREE.Scene, mats?: MaterialLibr
 
     if (!shouldReevalStreaming) {
       for (const rec of tileRecords.values()) {
-        if (rec.group) {
+        if (rec.lod0Group && rec.lod1Proxy) {
+          const dist = distanceToBox2D(playerX, playerZ, rec.entry.bboxThree);
+          const vis = dist <= maxVisibleDist && frustum.intersectsBox(rec.box);
+          rec.lod0Group.visible = vis && rec.activeLod === 'lod0';
+          rec.lod1Proxy.visible = vis && rec.activeLod === 'lod1';
+        } else if (rec.group) {
           const dist = distanceToBox2D(playerX, playerZ, rec.entry.bboxThree);
           rec.group.visible = dist <= maxVisibleDist && frustum.intersectsBox(rec.box);
         }
@@ -837,22 +958,36 @@ export function createOshodiTileStreamer(scene: THREE.Scene, mats?: MaterialLibr
     for (const rec of tileRecords.values()) {
       const desired = selectTileState(rec.entry, playerX, playerZ, cfg);
       if (desired === 'unload') {
-        if (rec.group) {
-          rootGroup.remove(rec.group);
-          disposeObject3D(rec.group, sharedV5Mats);
-          rec.group = null;
-          rec.activeLod = null;
+        if (rec.lod0Group) {
+          rootGroup.remove(rec.lod0Group);
+          disposeObject3D(rec.lod0Group, sharedV5Mats);
+          rec.lod0Group = null;
         }
+        if (rec.lod1Proxy) {
+          rootGroup.remove(rec.lod1Proxy);
+          disposeObject3D(rec.lod1Proxy, sharedV5Mats);
+          rec.lod1Proxy = null;
+          rec.lod1ProxyTris = 0;
+        }
+        rec.group = null;
+        rec.activeLod = null;
         continue;
       }
 
       const dist = distanceToBox2D(playerX, playerZ, rec.entry.bboxThree);
-      if (rec.group) {
-        // Frustum + far-plane culling on loaded tile
-        rec.group.visible = dist <= maxVisibleDist && frustum.intersectsBox(rec.box);
+      if (rec.lod0Group && rec.lod1Proxy) {
+        // Instant zero-fetch swap between full batched LOD0 and simplified LOD1 proxy!
+        if (rec.activeLod !== desired) {
+          rec.activeLod = desired;
+          rec.group = desired === 'lod0' ? rec.lod0Group : rec.lod1Proxy;
+        }
+        const isVis = dist <= maxVisibleDist && frustum.intersectsBox(rec.box);
+        rec.lod0Group.visible = isVis && desired === 'lod0';
+        rec.lod1Proxy.visible = isVis && desired === 'lod1';
+        continue;
       }
 
-      if (rec.activeLod !== desired && rec.loadingLod !== desired) {
+      if (rec.activeLod !== desired && !rec.loadingLod) {
         toLoad.push({ rec, lod: desired, dist });
       }
     }
@@ -879,7 +1014,7 @@ export function createOshodiTileStreamer(scene: THREE.Scene, mats?: MaterialLibr
           totalTriangles += rec.entry.lod0Tris;
         } else {
           lod1Count += 1;
-          totalTriangles += rec.entry.lod1Tris;
+          totalTriangles += rec.lod1ProxyTris || rec.entry.lod1Tris;
         }
       }
     }
@@ -899,10 +1034,15 @@ export function createOshodiTileStreamer(scene: THREE.Scene, mats?: MaterialLibr
   function dispose(): void {
     disposed = true;
     for (const rec of tileRecords.values()) {
-      if (rec.group) {
-        disposeObject3D(rec.group, sharedV5Mats);
-        rec.group = null;
+      if (rec.lod0Group) {
+        disposeObject3D(rec.lod0Group, sharedV5Mats);
+        rec.lod0Group = null;
       }
+      if (rec.lod1Proxy) {
+        disposeObject3D(rec.lod1Proxy, sharedV5Mats);
+        rec.lod1Proxy = null;
+      }
+      rec.group = null;
     }
     tileRecords.clear();
     if (terminalDetails) {

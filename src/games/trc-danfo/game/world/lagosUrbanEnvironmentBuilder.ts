@@ -49,6 +49,7 @@ export interface LagosUrbanEnvRuntime {
     streetlightsIntensity: number;
     isRaining: boolean;
   }) => void;
+  setQuality: (quality: 'ultra_low' | 'low' | 'medium' | 'high') => void;
   dispose: () => void;
 }
 
@@ -897,7 +898,7 @@ export function buildLagosUrbanEnvironment(
   }
 
   // Shared lightweight geometries & materials
-  const poleGeo = new THREE.CylinderGeometry(0.11, 0.16, 7.5, 6);
+  const poleGeo = new THREE.CylinderGeometry(0.11, 0.16, 7.5, 4);
   const poleMat = new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.55, metalness: 0.5 });
   const armGeo = new THREE.BoxGeometry(0.14, 0.14, 1.9);
   const bulbGeo = new THREE.BoxGeometry(0.45, 0.16, 0.65);
@@ -908,7 +909,7 @@ export function buildLagosUrbanEnvironment(
     roughness: 0.25,
   });
 
-  const pPoleGeo = new THREE.CylinderGeometry(0.16, 0.22, 8.2, 6);
+  const pPoleGeo = new THREE.CylinderGeometry(0.16, 0.22, 8.2, 4);
   const pPoleMat = new THREE.MeshStandardMaterial({ color: 0x8d8980, roughness: 0.9, metalness: 0.05 });
   const crossArmGeo = new THREE.BoxGeometry(1.75, 0.16, 0.16);
   const crossArmMat = new THREE.MeshStandardMaterial({ color: 0x4b3b2f, roughness: 0.88, metalness: 0.1 });
@@ -1008,18 +1009,15 @@ export function buildLagosUrbanEnvironment(
     roughness: 0.55,
     metalness: 0.12,
   });
-  const coneGeo = new THREE.ConeGeometry(0.24, 0.72, 6);
+  const coneGeo = new THREE.ConeGeometry(0.24, 0.72, 4);
   const coneMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5, metalness: 0.05 });
 
-  const trunkGeo = new THREE.CylinderGeometry(0.14, 0.28, 6.5, 6);
+  const trunkGeo = new THREE.CylinderGeometry(0.14, 0.28, 6.5, 4);
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4f3a, roughness: 0.92, metalness: 0.0 });
-  // Multi-lobe organic tropical canopy (replaces single flat diamond octahedron!)
-  const lobeC = new THREE.DodecahedronGeometry(1.85, 0); lobeC.translate(0, 0.55, 0);
-  const lobeA = new THREE.DodecahedronGeometry(1.45, 0); lobeA.translate(-1.35, -0.05, 0.65);
-  const lobeB = new THREE.DodecahedronGeometry(1.5, 0); lobeB.translate(1.3, -0.1, -0.55);
-  const lobeD = new THREE.DodecahedronGeometry(1.3, 0); lobeD.translate(0.25, 0.1, 1.25);
-  const lobeE = new THREE.DodecahedronGeometry(1.35, 0); lobeE.translate(-0.5, 0.05, -1.25);
-  const treeCanopyGeo = mergeSimpleGeometries([lobeC, lobeA, lobeB, lobeD, lobeE]);
+  // Compact 2-lobe organic tropical canopy (cuts tree tris by ~78% vs 5 dodecahedra while keeping full green silhouettes)
+  const lobeC = new THREE.IcosahedronGeometry(2.25, 0); lobeC.scale(1.18, 0.68, 1.05); lobeC.translate(0, 0.35, 0);
+  const lobeA = new THREE.IcosahedronGeometry(1.55, 0); lobeA.scale(1.1, 0.72, 1.05); lobeA.translate(1.05, 0.05, -0.45);
+  const treeCanopyGeo = mergeSimpleGeometries([lobeC, lobeA]);
   const treeCanopyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, metalness: 0.0 });
 
   disposables.push(
@@ -1039,11 +1037,13 @@ export function buildLagosUrbanEnvironment(
     meshes.push(m);
   };
 
+  const safetyConeMesh = fillInstanced(coneGeo, coneMat, safetyCones, 'Urban_Safety_Cones');
+  const crossArmMesh = fillInstanced(crossArmGeo, crossArmMat, powerCrossArms, 'Urban_Power_CrossArms');
   addInst(fillInstanced(poleGeo, poleMat, streetlights, 'Urban_Streetlights_Poles'));
   addInst(fillInstanced(armGeo, poleMat, streetArms, 'Urban_Streetlights_Arms'));
   addInst(fillInstanced(bulbGeo, bulbMat, streetBulbs, 'Urban_Streetlights_Bulbs'));
   addInst(fillInstanced(pPoleGeo, pPoleMat, powerPoles, 'Urban_Power_Poles'));
-  addInst(fillInstanced(crossArmGeo, crossArmMat, powerCrossArms, 'Urban_Power_CrossArms'));
+  addInst(crossArmMesh);
   addInst(fillInstanced(tlPoleGeo, poleMat, trafficLightPoles, 'Urban_TrafficLights_Poles'));
   addInst(fillInstanced(tlLightGeo, tlRedMat, tlRedItems, 'Urban_TrafficLights_Red'));
   addInst(fillInstanced(tlLightGeo, tlAmberMat, tlAmberItems, 'Urban_TrafficLights_Amber'));
@@ -1055,11 +1055,12 @@ export function buildLagosUrbanEnvironment(
   addInst(fillInstanced(canopyGeo, canopyMat, stallCanopies, 'Urban_Market_StallCanopies'));
   addInst(fillInstanced(wallGeo, wallMat, compoundWalls, 'Urban_Compound_Walls'));
   addInst(fillInstanced(boothGeo, boothMat, checkpointBooths, 'Urban_Checkpoint_Booths'));
-  addInst(fillInstanced(coneGeo, coneMat, safetyCones, 'Urban_Safety_Cones'));
+  addInst(safetyConeMesh);
   addInst(fillInstanced(trunkGeo, trunkMat, treeTrunks, 'Urban_Trees_Trunks'));
   addInst(fillInstanced(treeCanopyGeo, treeCanopyMat, treeCanopies, 'Urban_Trees_Canopies'));
 
   // Overhead power lines merged into a SINGLE LineSegments draw call!
+  let cableLinesRef: THREE.LineSegments | null = null;
   if (cablePositions.length > 0) {
     const cableGeo = new THREE.BufferGeometry();
     cableGeo.setAttribute('position', new THREE.Float32BufferAttribute(cablePositions, 3));
@@ -1068,6 +1069,7 @@ export function buildLagosUrbanEnvironment(
     cableLines.name = 'Urban_Overhead_Power_Cables';
     group.add(cableLines);
     meshes.push(cableLines);
+    cableLinesRef = cableLines;
     disposables.push(cableGeo, cableMat);
   }
 
@@ -1107,6 +1109,13 @@ export function buildLagosUrbanEnvironment(
       tlGreenMat.emissiveIntensity = cycle < 12 ? 2.1 : 0.12;
       tlAmberMat.emissiveIntensity = cycle >= 12 && cycle < 15 ? 2.1 : 0.12;
       tlRedMat.emissiveIntensity = cycle >= 15 ? 2.1 : 0.12;
+    },
+    setQuality(quality) {
+      // Hide only tiny micro-props on ultra_low; keep ALL kiosks, stalls, walls, signs, lights & trees visible
+      const showMicro = quality !== 'ultra_low';
+      if (cableLinesRef) cableLinesRef.visible = showMicro;
+      if (safetyConeMesh) safetyConeMesh.visible = showMicro;
+      if (crossArmMesh) crossArmMesh.visible = quality !== 'ultra_low';
     },
     dispose() {
       disposables.forEach((d) => d.dispose());

@@ -64,4 +64,21 @@ Migrations applied live: `20261401_trc_danfo_races.sql`, `20261402_trc_danfo_rac
 - `oshodi_core_lagos_world_v9.blend`: **`35,465,322` bytes** — **UNTOUCHED**.
 - `oshodi_core_lagos_world_v9_tarmac_r1.blend`: **`36,510,570` bytes** — **UNTOUCHED**.
 - `public/assets/world/oshodi_v9/`: **UNCHANGED**.
-- Historical evidence (`batching-races-menus/`, `release-hardening-closure/`): **UNCHANGED**.
+- Historical evidence (`batching-races-menus/`, `release-hardening-closure/`, `reliability-and-perf-closure/`): **UNCHANGED**.
+
+## 6. World-Rendering, Crowd & Race CAS Transformation Results (`world-rendering-perf/`)
+
+- **TypeScript (`tsc --noEmit -p tsconfig.build.json`):** **PASS** (`TSC_EXIT=0`, after reconciling 3 uncommitted type-contract patches + 1-char `phaseRoute.ts` Next 16.4.6 signature).
+- **Production Build (`npx next build --webpack`):** **PASS** (`BUILD_EXIT=0`, `225/225` routes, zero warnings).
+- **Danfo Vitest Suite:** **PASS** — `17/17` committed files (`81/81` tests; `v5Integration.test.ts` excluded in clean worktree because untracked `oshodi_v5/`/`oshodi_v6/` live only in main checkout).
+- **Full Repository Vitest Run:** `284 passed | 1 skipped | 1 failed` (`1,872` passing tests; sole unrelated failure: pre-existing `src/lib/property-tycoon/schema-contract.test.ts`).
+- **Live Supabase CAS RPC (`20261404_trc_danfo_races_cas_validation.sql` on `jjpuqygbteoqeutgvuab`):**
+  - `ALL_CAS_DB_CHECKS_PASSED` (`leftover_rows: 0`, `anon`/`authenticated` `EXECUTE` revoked, stale `expected_progress_seq` → `409`, in-TX speed/stationary spoofs → `422`, replay → `200 idempotent_replay`).
+  - Live authenticated JWT probe: `casDirectAuthenticatedRpcBlocked: "42501"`.
+- **Authenticated HD Graphics 620 Benchmark (`docs/visual-evidence/trc-danfo/world-rendering-perf/`):**
+  - `ultra_low`: **`14.1 avg FPS`** moving at `40.3 km/h` (`485,247` tris, `203` dc, `0` `SkinnedMesh`es, `66` crowd proxies, `115 MB` heap, `0` console errors; **`20.3 avg FPS`** at `652×322` in Round 1).
+  - `low`: `10.9–12.3 avg FPS` (`501,997` tris, `0` `SkinnedMesh`es, `76` crowd proxies).
+  - `medium`: `10.1–11.1 avg FPS` (`550,295` tris, `21` `SkinnedMesh`es, `100` crowd proxies, `+1` articulated med rig).
+  - `high`: `7.2–9.9 avg FPS` (`729,377` tris, `42` `SkinnedMesh`es, `128` crowd proxies, `+8` articulated med rigs).
+  - `walletUnchanged: true`, `consoleErrorCount: 0`.
+  - Honest verdict: **30 FPS target not yet achieved on HD Graphics 620**; remaining primary bottleneck is unchunked `road` (`221,614` tris, 45.7%).

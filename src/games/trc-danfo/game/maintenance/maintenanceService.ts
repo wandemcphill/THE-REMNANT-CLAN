@@ -100,6 +100,11 @@ const DISTRICT_TO_ROAD_NODE: Record<DistrictId, string> = {
   carter_bridge: 'oyingbo_hub',
   marina_island: 'marina_cms',
   victoria_island: 'vi_adeola',
+  oshodi_interchange: 'ojota_park',
+  ikeja: 'ojota_park',
+  agege_motor_road: 'maryland_jct',
+  apapa_oshodi: 'oyingbo_hub',
+  oshodi_surrounds: 'ojota_park',
 };
 
 function clamp(v: number, min: number, max: number): number {

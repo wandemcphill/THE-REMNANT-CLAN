@@ -4,6 +4,8 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createDanfoRaceAdminClient, withSupabaseRetry } from '@/lib/danfo/raceStoreAdmin';
 import {
+  CALIBRATED_RACE_JITTER_MARGIN_M,
+  CALIBRATED_RACE_SPEED_MULTIPLIER,
   createRaceRoom,
   isAllowedRaceVehicle,
   joinRaceRoom,
@@ -14,6 +16,7 @@ import {
   type MultiplayerRaceRoom,
   type RaceParticipant,
 } from '@/games/trc-danfo/game/challenge/multiplayerRaceService';
+import { VEHICLE_SPECS } from '@/games/trc-danfo/game/config/gameData';
 import type { RealRoadLaneSegment } from '@/games/trc-danfo/game/roads/laneNetwork';
 import type { VehicleClassId, WeatherType } from '@/games/trc-danfo/types';
 
@@ -431,10 +434,16 @@ export async function POST(request: Request) {
       }
 
       const validatedPart = result.room.participants.find((p) => p.playerId === user.id)!;
+      const vehSpec = VEHICLE_SPECS[validatedPart.vehicleClass] ?? VEHICLE_SPECS.yellow_danfo;
+      const expectedProgressSeq =
+        body.expectedProgressSeq !== undefined && Number.isFinite(Number(body.expectedProgressSeq))
+          ? Math.max(0, Math.floor(Number(body.expectedProgressSeq)))
+          : null;
 
-      // Persist atomically inside row-locked Postgres transaction RPC
+      // Persist atomically inside row-locked CAS Postgres transaction RPC (checks speed,
+      // elapsed time, world displacement, distance consistency & expected sequence under FOR UPDATE)
       const rpcRes = await withSupabaseRetry(async () => {
-        const { data, error } = await admin.rpc('trc_danfo_apply_race_progress', {
+        const { data, error } = await admin.rpc('trc_danfo_apply_race_progress_cas', {
           p_room_id: existing.roomId,
           p_player_id: user.id,
           p_distance_remaining_m: validatedPart.distanceRemainingM,
@@ -447,6 +456,10 @@ export async function POST(request: Request) {
           p_heading: Number.isFinite(validatedPart.heading) ? Number(validatedPart.heading) : null,
           p_progress_seq: progressSeq,
           p_tx_id: txId ?? null,
+          p_expected_progress_seq: expectedProgressSeq,
+          p_top_speed_kmh: vehSpec.topSpeedKmh,
+          p_speed_multiplier: CALIBRATED_RACE_SPEED_MULTIPLIER,
+          p_jitter_margin_m: CALIBRATED_RACE_JITTER_MARGIN_M,
         });
         if (error) throw new Error(error.message);
         return data as { ok: boolean; http_status?: number; error?: string; idempotent_replay?: boolean };

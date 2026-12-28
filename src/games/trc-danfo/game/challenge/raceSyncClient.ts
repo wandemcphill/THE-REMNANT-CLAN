@@ -2,10 +2,11 @@
  * TRC Danfo — Resilient Client-Side Race Sync Helper
  *
  * Provides:
- * - Monotonic `progressSeq` and deterministic `txId` per progress tick (idempotency)
+ * - Monotonic `progressSeq`, `expectedProgressSeq` CAS guard, and deterministic `txId` per progress tick
  * - Bounded retry with exponential backoff and random jitter on transient network/5xx errors
- * - Automatic server reconciliation (`GET /api/danfo/races?roomCode=...`) after uncertain outcomes
- * - Never weakens anti-teleport (422), non-host (403), or disconnect (409) server rejections
+ * - Verified server reconciliation (`GET /api/danfo/races?roomCode=...`) that checks the participant's
+ *   committed `lastProgressSeq` / `lastTxId` / `finishedAtIso` BEFORE reporting reconciliation success
+ * - Never weakens anti-teleport (422), non-host (403), or disconnect/CAS (409) server rejections
  */
 
 import type { MultiplayerRaceRoom } from './multiplayerRaceService';
@@ -15,6 +16,7 @@ export type RaceNetworkStatus = 'online' | 'retrying' | 'reconciling' | 'offline
 export interface RaceProgressSubmission {
   roomId: string;
   roomCode: string;
+  playerId?: string;
   distanceRemainingM: number;
   speedKmh: number;
   posX: number;
@@ -22,6 +24,7 @@ export interface RaceProgressSubmission {
   posZ: number;
   heading: number;
   progressSeq: number;
+  expectedProgressSeq?: number;
   txId: string;
 }
 
@@ -42,6 +45,39 @@ export function computeBackoffDelayMs(attempt: number, baseMs = 250, rand = Math
 
 function isRetryableStatus(status: number): boolean {
   return status === 0 || status === 408 || status === 429 || status >= 500;
+}
+
+/**
+ * Verifies whether a fetched server snapshot actually reflects the submitted progress
+ * transaction (`txId`, `progressSeq`, or terminal finish). Prevents a stale GET snapshot
+ * from falsely marking an uncommitted progress write as reconciled.
+ */
+export function didProgressCommitOnServer(
+  room: MultiplayerRaceRoom,
+  payload: Pick<RaceProgressSubmission, 'playerId' | 'progressSeq' | 'txId'>,
+): boolean {
+  const participant = payload.playerId
+    ? room.participants.find((p) => p.playerId === payload.playerId)
+    : undefined;
+
+  if (!participant) {
+    // If caller didn't supply playerId, match strictly by unique txId across non-AI participants
+    if (payload.txId) {
+      return room.participants.some((p) => !p.isSimulatedAi && p.lastTxId === payload.txId);
+    }
+    return false;
+  }
+
+  if (participant.finishedAtIso !== null) return true;
+  if (payload.txId && participant.lastTxId === payload.txId) return true;
+  if (
+    payload.progressSeq > 0 &&
+    typeof participant.lastProgressSeq === 'number' &&
+    participant.lastProgressSeq >= payload.progressSeq
+  ) {
+    return true;
+  }
+  return false;
 }
 
 async function fetchWithTimeout(
@@ -82,8 +118,11 @@ export async function reconcileRaceRoom(
 
 /**
  * Submits an idempotent progress tick with bounded retries + exponential backoff + jitter.
- * On uncertain network failures (timeout, fetch error, 5xx), reconciles against server truth
- * via GET `/api/danfo/races?roomCode=...`. Never retries deterministic 4xx rejections (400/403/409/422).
+ * On uncertain network failures (timeout, fetch error, 5xx), fetches authoritative server state
+ * via GET `/api/danfo/races?roomCode=...` AND verifies that `txId` / `progressSeq` actually
+ * committed before returning `ok: true, reconciled: true`.
+ * If the snapshot is stale (write did not land), returns `ok: false, reconciled: false`
+ * together with the fetched `room` so the caller can re-sync its sequence safely.
  */
 export async function submitRaceProgressResilient(
   payload: RaceProgressSubmission,
@@ -127,6 +166,9 @@ export async function submitRaceProgressResilient(
             posZ: payload.posZ,
             heading: payload.heading,
             progressSeq: payload.progressSeq,
+            ...(payload.expectedProgressSeq !== undefined
+              ? { expectedProgressSeq: payload.expectedProgressSeq }
+              : {}),
             txId: payload.txId,
           }),
         },
@@ -150,12 +192,24 @@ export async function submitRaceProgressResilient(
     }
   }
 
-  // Uncertain network outcome after bounded retries -> reconcile authoritative state from server!
+  // Uncertain network outcome after bounded retries -> fetch authoritative state and VERIFY commit!
   options?.onStatusChange?.('reconciling');
-  const reconciled = await reconcileRaceRoom(payload.roomCode, { fetchImpl, timeoutMs });
-  if (reconciled) {
-    options?.onStatusChange?.('online');
-    return { ok: true, httpStatus: 200, room: reconciled, reconciled: true, attempts: maxAttempts };
+  const snapshot = await reconcileRaceRoom(payload.roomCode, { fetchImpl, timeoutMs });
+  if (snapshot) {
+    const committed = didProgressCommitOnServer(snapshot, payload);
+    if (committed) {
+      options?.onStatusChange?.('online');
+      return { ok: true, httpStatus: 200, room: snapshot, reconciled: true, attempts: maxAttempts };
+    }
+    options?.onStatusChange?.('retrying');
+    return {
+      ok: false,
+      httpStatus: lastStatus,
+      room: snapshot,
+      reconciled: false,
+      attempts: maxAttempts,
+      error: `Latest progress (seq ${payload.progressSeq}) was not yet confirmed on server.`,
+    };
   }
   options?.onStatusChange?.('offline');
   return { ok: false, httpStatus: lastStatus, error: lastError, attempts: maxAttempts };

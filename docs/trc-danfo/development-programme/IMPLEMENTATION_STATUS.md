@@ -20,7 +20,16 @@
 | **Phase 3 & 4** | Distance-Based Character LOD (`near_skinned` / `medium_rig` / `far_proxy` GPU Instanced Crowd) & `Ultra-Low` / `Low` / `Medium` / `High` Presets | ✅ Complete | `143da59`, `ab0348f` | `characterLodCrowd.ts`, `trafficAndPedestrians.ts`, `LagosEngineController.ts`, `oshodiTileStreamer.ts`, `worldBuilder.ts`, `OperationsHub.tsx`, `types/index.ts`, `characterLodCrowd.test.ts` |
 | **Phase 5** | Multi-Preset Live Authenticated Benchmark on `Intel HD Graphics 620` | ⚠️ Measured honestly (below 30 FPS on HD 620; `SkinnedMesh` cut `176 → 0..21`) | *this commit* | `docs/visual-evidence/trc-danfo/reliability-and-perf-closure/verification_meta.json` |
 | **Phase 6** | Read-Only Spectator Freshness (`1.5 s` polling, `LIVE`/`LAGGING`/`STALE`, reconnect banner, local 3D pose vs video clarity) | ✅ Complete | `b9ffbe7` | `SpectatorPanel.tsx`, `TRCDanfoGame.tsx`, `spectatorFreshness.test.ts` |
-| **Phase 7** | 3-Account Completed Race (`AH7TEJ`: both finish, `completed`, `#1 B` & `#2 A` persisted, `0` leftover rows), Full Tests & Docs | ✅ Complete | *this commit* | `docs/visual-evidence/trc-danfo/reliability-and-perf-closure/`, updated programme docs |
+| **Phase 7** | 3-Account Completed Race (`AH7TEJ`: both finish, `completed`, `#1 B` & `#2 A` persisted, `0` leftover rows), Full Tests & Docs | ✅ Complete | `5b49e43` | `docs/visual-evidence/trc-danfo/reliability-and-perf-closure/`, updated programme docs |
+
+## World-Rendering, Character LOD Crowd & Race CAS Hardening
+
+| Phase | Title | Status | Key Files |
+|---|---|---|---|
+| **Phase 1 & 3** | Extended Character LOD (`farProxyM: 205–420 m`), 14-Rig Articulated Medium Pool & 140-Actor Deterministic Off-Road Lagos Street Crowd (`market_trader`, `bus_stop_commuter`, `sidewalk_walker`, `zebra_crosser`) | ✅ Complete | `characterLodCrowd.ts`, `trafficAndPedestrians.ts`, `characterLodCrowd.test.ts` |
+| **Phase 2** | Reversible Non-PBR `MeshLambertMaterial` Tier (`ultra_low`/`low`) + Sunny Sky-Fill Boost, Runtime Simplified Tile `LOD1Proxy` (replacing empty `132 B` shells), AI Vehicle GLB Distance LOD (`-78%` traffic tris), Urban `maxRadiusM: 580` + 4-sided Poles/Trunks | ✅ Complete | `presetMaterials.ts`, `oshodiTileStreamer.ts`, `lagosUrbanEnvironmentBuilder.ts`, `vehicleModelLibrary.ts`, `LagosEngineController.ts`, `tileBatching.test.ts` |
+| **Phase 4** | Atomic Postgres CAS RPC (`trc_danfo_apply_race_progress_cas` with `p_expected_progress_seq`, speed/teleport/consistency checks under `FOR UPDATE`), `didProgressCommitOnServer()` Verified Reconciliation & Client CAS Seq Tracking | ✅ Complete | `20261404_trc_danfo_races_cas_validation.sql`, `races/route.ts`, `raceSyncClient.ts`, `TRCDanfoGame.tsx`, `raceReliabilityAndValidation.test.ts` |
+| **Phase 5 & 6** | Round 1 & 2 Authenticated HD 620 Benchmarks (`ultra_low: 6.4 → 14.1–20.3 FPS`, `0` console errors, `walletUnchanged: true`), `bucketTriangles` Diagnostics & Visual Evidence | ⚠️ Improved (`+2.2×–3.2×` on `ultra_low`, still `< 30 FPS` due to unchunked `road: 221k` tris) | `docs/visual-evidence/trc-danfo/world-rendering-perf/` |
 
 ## Protected Assets & Historical Evidence Verification
 

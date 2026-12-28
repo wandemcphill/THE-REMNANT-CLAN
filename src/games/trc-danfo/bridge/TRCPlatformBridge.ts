@@ -129,6 +129,45 @@ export interface TRCSpectatorSession {
   district: string;
   viewersCount: number;
   isLiveMultiplayer: boolean;
+  x?: number;
+  y?: number;
+  z?: number;
+  heading?: number;
+  speedKmh?: number;
+  passengers?: number;
+  earningsNaira?: number;
+}
+
+export interface TRCLiveDriverBroadcast {
+  sessionId: string;
+  playerId: string;
+  driverName: string;
+  vehicleClass: VehicleClassId;
+  district: string;
+  x: number;
+  y: number;
+  z: number;
+  heading: number;
+  speedKmh: number;
+  passengers: number;
+  earningsNaira: number;
+  ts: number;
+}
+
+export type TRCRealtimeConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
+
+export interface TRCRealtimeBridge {
+  broadcastPosition(payload: TRCLiveDriverBroadcast): void;
+  onDriverUpdate(cb: (payload: TRCLiveDriverBroadcast) => void): () => void;
+  onConnectionChange?(cb: (state: TRCRealtimeConnectionState) => void): () => void;
+  getConnectionState?(): TRCRealtimeConnectionState;
+  sendHeartbeat?(
+    payload: Omit<TRCLiveDriverBroadcast, 'playerId' | 'ts'> & {
+      isCompetition?: boolean;
+      competitionRoute?: string | null;
+    },
+  ): Promise<void>;
+  endSession?(): Promise<void>;
 }
 
 export interface TRCAdImpressionReport {
@@ -145,6 +184,7 @@ export interface TRCAdImpressionReport {
 export interface TRCPlatformBridge {
   readonly mode: 'trc_production' | 'local_development';
   readonly adapterLabel: string;
+  realtime?: TRCRealtimeBridge;
 
   identity: {
     getCurrentPlayer(): Promise<BridgeResult<TRCPlayerIdentity>>;

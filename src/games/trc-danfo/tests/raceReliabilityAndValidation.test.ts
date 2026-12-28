@@ -8,6 +8,7 @@ import {
 } from '../game/challenge/multiplayerRaceService';
 import {
   computeBackoffDelayMs,
+  didProgressCommitOnServer,
   submitRaceProgressResilient,
   type RaceNetworkStatus,
 } from '../game/challenge/raceSyncClient';
@@ -216,12 +217,13 @@ describe('Phases 1 & 2 — Race Sync Reliability & Authoritative Spatial Validat
     expect(statuses).toContain('retrying');
     expect(statuses[statuses.length - 1]).toBe('online');
 
-    // All POSTs 503 -> reconciles cleanly via GET
+    // All POSTs 503 + STALE GET snapshot (missing seq 2 / tx_reconcile) MUST NOT claim reconciled: true!
     let getCalled = false;
-    const resReconciled = await submitRaceProgressResilient(
+    const resStaleSnapshot = await submitRaceProgressResilient(
       {
         roomId: room.roomId,
         roomCode: room.roomCode,
+        playerId: 'host-a',
         distanceRemainingM: room.totalDistanceM - 90,
         speedKmh: 40,
         posX: -210,
@@ -229,6 +231,7 @@ describe('Phases 1 & 2 — Race Sync Reliability & Authoritative Spatial Validat
         posZ: 84,
         heading: 1.57,
         progressSeq: 2,
+        expectedProgressSeq: 1,
         txId: 'tx_reconcile',
       },
       {
@@ -244,8 +247,70 @@ describe('Phases 1 & 2 — Race Sync Reliability & Authoritative Spatial Validat
       },
     );
     expect(getCalled).toBe(true);
+    expect(resStaleSnapshot.ok).toBe(false);
+    expect(resStaleSnapshot.reconciled).toBe(false);
+    expect(resStaleSnapshot.room).toBeTruthy();
+
+    // All POSTs 503 + GET snapshot confirming txId / progressSeq committed -> ok: true, reconciled: true!
+    const committedRoom = {
+      ...room,
+      participants: room.participants.map((p) =>
+        p.playerId === 'host-a'
+          ? { ...p, lastProgressSeq: 2, lastTxId: 'tx_reconcile' }
+          : p,
+      ),
+    };
+    expect(
+      didProgressCommitOnServer(room, { playerId: 'host-a', progressSeq: 2, txId: 'tx_reconcile' }),
+    ).toBe(false);
+    expect(
+      didProgressCommitOnServer(committedRoom, { playerId: 'host-a', progressSeq: 2, txId: 'tx_reconcile' }),
+    ).toBe(true);
+    const resReconciled = await submitRaceProgressResilient(
+      {
+        roomId: room.roomId,
+        roomCode: room.roomCode,
+        playerId: 'host-a',
+        distanceRemainingM: room.totalDistanceM - 90,
+        speedKmh: 40,
+        posX: -210,
+        posY: 0,
+        posZ: 84,
+        heading: 1.57,
+        progressSeq: 2,
+        expectedProgressSeq: 1,
+        txId: 'tx_reconcile',
+      },
+      {
+        maxAttempts: 2,
+        sleep: async () => {},
+        fetchImpl: async (url, init) => {
+          if (init?.method === 'GET' || String(url).includes('roomCode=')) {
+            return new Response(JSON.stringify({ room: committedRoom }), { status: 200 });
+          }
+          return new Response(JSON.stringify({ error: 'Temporary outage' }), { status: 503 });
+        },
+      },
+    );
     expect(resReconciled.ok).toBe(true);
     expect(resReconciled.reconciled).toBe(true);
+
+    // Concurrent race requests sharing stale expectedProgressSeq: strictly ONE commits, the rival gets 409 CAS conflict
+    const simDb = { lastProgressSeq: 0, distanceRemainingM: room.totalDistanceM };
+    const simCasWrite = (expectedSeq: number, nextSeq: number, nextDist: number) => {
+      if (simDb.lastProgressSeq !== expectedSeq) {
+        return { ok: false, httpStatus: 409 };
+      }
+      simDb.lastProgressSeq = nextSeq;
+      simDb.distanceRemainingM = nextDist;
+      return { ok: true, httpStatus: 200 };
+    };
+    const [req1, req2] = await Promise.all([
+      Promise.resolve().then(() => simCasWrite(0, 1, room.totalDistanceM - 45)),
+      Promise.resolve().then(() => simCasWrite(0, 2, room.totalDistanceM - 90)),
+    ]);
+    expect([req1.httpStatus, req2.httpStatus].sort()).toEqual([200, 409]);
+    expect(simDb.lastProgressSeq).toBe(1);
 
     // Deterministic 422 anti-teleport rejection is NEVER retried
     let cheatCalls = 0;

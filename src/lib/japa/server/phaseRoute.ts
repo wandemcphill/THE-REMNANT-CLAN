@@ -59,7 +59,7 @@ export function createPhaseRoutes<S extends AnyState, Req extends Base, Res exte
   options: PhaseRouteOptions<Res> = {},
 ) {
   return {
-    async GET(request?: Request) {
+    async GET(request: Request) {
       const session = await requireAuthoritativeSession();
       if ('error' in session) return session.error;
       try {

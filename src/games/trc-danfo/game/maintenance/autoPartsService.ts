@@ -353,6 +353,11 @@ const DISTRICT_NODE_MAP: Record<DistrictId, string> = {
   carter_bridge: 'oyingbo_hub',
   marina_island: 'marina_cms',
   victoria_island: 'vi_adeola',
+  oshodi_interchange: 'ojota_park',
+  ikeja: 'ojota_park',
+  agege_motor_road: 'maryland_jct',
+  apapa_oshodi: 'oyingbo_hub',
+  oshodi_surrounds: 'ojota_park',
 };
 
 export function getShopNearestRoadNodeId(district: DistrictId): string {

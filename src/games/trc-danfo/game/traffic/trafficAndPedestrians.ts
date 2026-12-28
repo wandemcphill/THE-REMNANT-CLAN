@@ -10,11 +10,14 @@
 import * as THREE from 'three';
 import type { GraphicsQuality } from '../../types';
 import {
+  ArticulatedMediumRigPool,
   CHARACTER_LOD_CONFIGS,
+  generateLagosStreetCrowd,
   InstancedCrowdProxyPool,
   resolveCharacterLodTier,
   type CharacterLodTier,
   type CrowdProxyEntry,
+  type StreetCrowdActor,
 } from '../characters/characterLodCrowd';
 import type { MaterialLibrary } from '../assets/proceduralMaterials';
 import {
@@ -61,6 +64,7 @@ import {
 import type { HumanHazardActor } from '../vehicles/collisionSystem';
 import { createTrafficVehicleMesh } from '../vehicles/vehicleFactory';
 import {
+  setTrafficVehicleLod,
   upgradeTrafficMeshWithGlb,
   VEHICLE_GLB_CATALOG,
   type TrafficVehicleKind,
@@ -575,6 +579,7 @@ export interface CharacterLodStats {
   mediumRigActors: number;
   instancedCrowdProxies: number;
   culledActors: number;
+  streetCrowdCount: number;
 }
 
 export interface TrafficAndPedestrianSystem {
@@ -660,8 +665,11 @@ export function createTrafficAndPedestrianSystem(
   let pedCrossings: RealPedestrianCrossing[] = [];
   let disposed = false;
   const settledCharters = new Set<string>();
-  const crowdProxyPool = new InstancedCrowdProxyPool(160);
+  const crowdProxyPool = new InstancedCrowdProxyPool(240);
   scene.add(crowdProxyPool.group);
+  const mediumRigPool = new ArticulatedMediumRigPool(14);
+  scene.add(mediumRigPool.group);
+  let streetCrowd: StreetCrowdActor[] = [];
   let lastProxyRefreshSec = -99;
   let lodTickCounter = 0;
   let lastLodStats: CharacterLodStats = {
@@ -669,6 +677,7 @@ export function createTrafficAndPedestrianSystem(
     mediumRigActors: 0,
     instancedCrowdProxies: 0,
     culledActors: 0,
+    streetCrowdCount: 0,
   };
 
   // 1. Spawn authentic, memory-efficient Lagos traffic fleet using a compact 5-GLB shared pool
@@ -959,6 +968,20 @@ export function createTrafficAndPedestrianSystem(
         });
       }
     }
+    for (let i = 0; i < streetCrowd.length; i++) {
+      const sc = streetCrowd[i];
+      if (!sc.isCrossingRoad) continue;
+      if (Math.abs(sc.x - nearX) <= radiusM && Math.abs(sc.z - nearZ) <= radiusM) {
+        actors.push({
+          id: sc.id,
+          x: sc.x,
+          z: sc.z,
+          vx: Math.sin(sc.heading) * sc.speedMps,
+          vz: Math.cos(sc.heading) * sc.speedMps,
+          kind: 'roadside_npc',
+        });
+      }
+    }
     return actors;
   };
 
@@ -1060,6 +1083,24 @@ export function createTrafficAndPedestrianSystem(
           pax.homeZ = clamped.z;
         }
       });
+
+      // Populate deterministic Oshodi street crowd strictly off drivable tarmac
+      // (sidewalk walkers, market traders, bus-stop commuters & zebra crossers)
+      streetCrowd = generateLagosStreetCrowd(
+        {
+          version: 'runtime',
+          source: 'runtime_lane_network',
+          crs: 'EPSG:32631',
+          localOriginUtm: [0, 0],
+          segmentCount: laneSegments.length,
+          segments: laneSegments,
+          junctions: [],
+          crossings: pedCrossings,
+          busStops: [],
+        },
+        { maxRadiusM: 420, maxActors: 140 },
+      );
+      lastProxyRefreshSec = -99;
     },
     attachMixamoLibrary(library: BundledMixamoLibrary) {
       mixamoLibrary = library;
@@ -1385,6 +1426,8 @@ export function createTrafficAndPedestrianSystem(
       onCharterGroupAborted,
     }) {
       const activeCount = Math.max(6, Math.round(traffic.length * trafficDensity));
+      const useVehicleGlbRadius =
+        quality === 'ultra_low' ? 28 : quality === 'low' ? 42 : quality === 'medium' ? 68 : 96;
 
       for (let i = 0; i < traffic.length; i++) {
         const agent = traffic[i];
@@ -1406,6 +1449,9 @@ export function createTrafficAndPedestrianSystem(
             humanActors: collectActiveHumanActors(agent.x, agent.z, 12),
             allTraffic: traffic,
           });
+          if (agent.mesh.visible) {
+            setTrafficVehicleLod(agent.mesh, Math.hypot(playerX - agent.x, playerZ - agent.z) <= useVehicleGlbRadius);
+          }
           continue;
         }
 
@@ -1483,6 +1529,9 @@ export function createTrafficAndPedestrianSystem(
         agent.mesh.position.set(agent.x, agent.y, agent.z);
         agent.mesh.rotation.y = agent.heading;
         agent.mesh.visible = Math.hypot(playerX - agent.x, playerZ - agent.z) <= 95;
+        if (agent.mesh.visible) {
+          setTrafficVehicleLod(agent.mesh, Math.hypot(playerX - agent.x, playerZ - agent.z) <= useVehicleGlbRadius);
+        }
       }
 
       // Update waiting & boarding bus-stop passengers with hysteresis distance-based Character LOD
@@ -1709,6 +1758,81 @@ export function createTrafficAndPedestrianSystem(
         }
       }
 
+      // Step deterministic street crowd (sidewalk walkers, market traders, commuters, zebra crossers)
+      const useLambertCrowd = quality === 'ultra_low' || quality === 'low';
+      crowdProxyPool.setUseLambert(useLambertCrowd);
+      const mediumCrowdCandidates: Array<{ actor: StreetCrowdActor; dist: number }> = [];
+      for (let i = 0; i < streetCrowd.length; i++) {
+        const a = streetCrowd[i];
+        if (a.speedMps > 0.05) {
+          const span = Math.max(0.5, Math.hypot(a.bx - a.ax, a.bz - a.az));
+          if (a.role === 'zebra_crosser') {
+            const onKerb = a.progress <= 0.04 || a.progress >= 0.96;
+            const danger = onKerb && shouldPedestrianWaitAtCrossing(a.x, a.z, traffic, 12.5);
+            if (!danger) {
+              a.progress += (a.dir * a.speedMps * dt) / span;
+              if (a.progress >= 1) { a.progress = 1; a.dir = -1; }
+              else if (a.progress <= 0) { a.progress = 0; a.dir = 1; }
+              a.walkPhase += dt * 5.2;
+            }
+            a.isCrossingRoad = a.progress > 0.05 && a.progress < 0.95;
+          } else {
+            a.progress += (a.dir * a.speedMps * dt) / span;
+            if (a.progress >= 1) { a.progress = 1; a.dir = -1; }
+            else if (a.progress <= 0) { a.progress = 0; a.dir = 1; }
+            a.walkPhase += dt * 5.2;
+          }
+          a.x = a.ax + (a.bx - a.ax) * a.progress;
+          a.z = a.az + (a.bz - a.az) * a.progress;
+          a.heading = Math.atan2((a.bx - a.ax) * a.dir, (a.bz - a.az) * a.dir);
+        } else {
+          a.walkPhase += dt * 1.4;
+        }
+
+        const dist = Math.hypot(playerX - a.x, playerZ - a.z);
+        const tier = resolveCharacterLodTier({
+          distanceM: dist,
+          prevTier: a.lodTier,
+          quality,
+          hasSkinnedRig: false,
+          skinnedSlotsRemaining: 0,
+        });
+        a.lodTier = tier;
+        if (tier === 'medium_rig') {
+          mediumCrowdCandidates.push({ actor: a, dist });
+        } else if (tier === 'far_proxy') {
+          proxyEntries.push({
+            x: a.x,
+            z: a.z,
+            heading: a.heading,
+            shirtHex: a.shirtHex,
+            skinHex: a.skinHex,
+            scale: a.gender === 'female' ? 0.96 : 1.0,
+          });
+        } else {
+          culledActors += 1;
+        }
+      }
+      mediumCrowdCandidates.sort((u, v) => u.dist - v.dist);
+      const pooledMediumActors: StreetCrowdActor[] = [];
+      for (let i = 0; i < mediumCrowdCandidates.length; i++) {
+        if (i < 14) {
+          pooledMediumActors.push(mediumCrowdCandidates[i].actor);
+          mediumRigActors += 1;
+        } else {
+          const a = mediumCrowdCandidates[i].actor;
+          proxyEntries.push({
+            x: a.x,
+            z: a.z,
+            heading: a.heading,
+            shirtHex: a.shirtHex,
+            skinHex: a.skinHex,
+            scale: a.gender === 'female' ? 0.96 : 1.0,
+          });
+        }
+      }
+      mediumRigPool.sync(pooledMediumActors, stepMediumAnim);
+
       if (
         elapsedSec - lastProxyRefreshSec >= lodCfg.proxyRefreshSec ||
         proxyEntries.length !== crowdProxyPool.getActiveCount()
@@ -1722,6 +1846,7 @@ export function createTrafficAndPedestrianSystem(
         mediumRigActors,
         instancedCrowdProxies: crowdProxyPool.getActiveCount(),
         culledActors,
+        streetCrowdCount: streetCrowd.length,
       };
 
       // Update alighting passengers walking away naturally
@@ -1768,6 +1893,8 @@ export function createTrafficAndPedestrianSystem(
       disposed = true;
       scene.remove(crowdProxyPool.group);
       crowdProxyPool.dispose();
+      scene.remove(mediumRigPool.group);
+      mediumRigPool.dispose();
       worldPassengers.forEach((p) => {
         p.rig.dispose();
         p.ual?.dispose();

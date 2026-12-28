@@ -15,6 +15,23 @@
   - **Root Cause Proven by Profiling:** Even with **`0` `SkinnedMesh`es**, **`186` draw calls**, and **`866×429` canvas**, the remaining **`~574,000` static triangles** (V9 tile buildings + `482`-segment OSM road/urban geometry rendered with PBR `MeshStandardMaterial` + `ACESFilmicToneMapping`) saturate the HD 620 vertex/fragment pipeline at ~`85–100 ms/frame`.
   - **Recommended Next Step for True 30 FPS on Low-End iGPU/Mobile:** Add a `MeshLambertMaterial` (non-PBR) shader path on `Ultra-Low`/`Low` + bake/decimate V9 tile building geometry (`574k → <150k` triangles) and disable `ACESFilmicToneMapping` on `Ultra-Low`.
 
+### Update — After World-Rendering, Non-PBR Lambert & Crowd Transformation (`world-rendering-perf/`)
+
+- **Measured on same `Intel HD Graphics 620` (`next start` production build, `225/225` routes):**
+  - `Ultra-Low`: **`6.4 FPS` → `14.1 avg FPS` moving at `40.3 km/h` (`761×376`, `485,247 tris`, `0 SkinnedMeshes`, `66` crowd proxies)** and **`20.3 avg FPS` (`p50: 38.6 ms`, `renderMsEma: 13.1 ms`)** at `652×322` (`+2.2×` to `+3.2×` gain).
+  - `Low`: **`10.9–12.3 FPS` (`501,997 tris`, `0 SkinnedMeshes`, `76–79` crowd proxies)**.
+  - `Medium`: **`10.1–11.1 FPS` (`550,295 tris`, `21 SkinnedMeshes`, `100–110` crowd proxies)**.
+  - `High`: **`7.2–9.9 FPS` (`729,377 tris`, `42 SkinnedMeshes`, `128–139` crowd proxies)**.
+- **30 FPS Verdict:** Still **honestly below `30 FPS`** on this 2016 `Intel HD Graphics 620` iGPU.
+- **Exact Proven Remaining Bottlenecks (`bucketTriangles` on `ultra_low`):**
+  1. `road` (`LagosRealTarmacRoadNetwork`): **`221,614` tris (45.7%)** — all 152 segments merged globally with zero spatial chunk culling.
+  2. `tileBase` (`oshodi_core_base_v9.glb`): **`106,503` tris (22.0%)** — single static batch.
+  3. `urban` (`LagosUrbanEnvironment`, `580 m` radius): **`89,204` tris (18.4%)** — trimmed from `144,264` tris.
+- **Next Highest-ROI Step to Cross 30 FPS:** Spatially chunk `LagosRealTarmacRoadNetwork` into ~200 m frustum-culled cells (`221k → ~45k` visible tris) and export a separately versioned decimated `oshodi_core_base_lod1.glb`.
+- **Minor Note on `02_keke_moving_market_crowd.png` & `v5Integration.test.ts`:**
+  - `src/games/trc-danfo/tests/v5Integration.test.ts` checks untracked local `oshodi_v5/` & `oshodi_v6/` folders present only in the main checkout, so it fails (`2/8` assertions) inside a clean git worktree.
+  - Pre-existing unrelated `src/lib/property-tycoon/schema-contract.test.ts` failed `1` assertion in the full repo Vitest run (untouched).
+
 ## 2. Historical Evidence Preserved Untouched
 
 - `docs/visual-evidence/trc-danfo/batching-races-menus/verification_meta.json` (`hostStartStatus: 500`, empty rankings) and `docs/visual-evidence/trc-danfo/release-hardening-closure/verification_meta.json` (Player B tick-7 `fetch failed` leaving `finalStatus: "racing"`) are both preserved untouched as honest historical checkpoints.
