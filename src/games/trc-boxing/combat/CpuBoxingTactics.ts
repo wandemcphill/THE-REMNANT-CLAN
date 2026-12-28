@@ -113,6 +113,7 @@ export function chooseCpuDefense(
   stamina: number,
   evasionSlip: number,
   sequence: number,
+  guard: number = 100,
 ): CpuDefenseAction | "guard" {
   const evadeThreshold =
     style === "counter_puncher" ? 48 :
@@ -124,10 +125,12 @@ export function chooseCpuDefense(
     style === "counter_puncher" ? 3 :
     style === "out_boxer" ? 3 :
     style === "swarmer" ? 4 : 5;
+  const guardIsDepleted = guard < 16;
   const shouldEvade =
-    stamina >= 23 &&
-    evasionSlip >= evadeThreshold &&
-    Math.abs(sequence) % evadeCadence !== evadeCadence - 1;
+    (stamina >= 23 &&
+      evasionSlip >= evadeThreshold &&
+      Math.abs(sequence) % evadeCadence !== evadeCadence - 1) ||
+    (guardIsDepleted && stamina >= 10);
 
   if (!shouldEvade) return "guard";
 
