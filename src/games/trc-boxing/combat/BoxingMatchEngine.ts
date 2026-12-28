@@ -871,7 +871,8 @@ export class BoxingMatchEngine {
     );
     const usingMixamoClip =
       !!attackerCue.descriptor.mixamoClipName &&
-      attackerClip?.name === attackerCue.descriptor.mixamoClipName;
+      (attackerClip?.name === attackerCue.descriptor.mixamoClipName ||
+        attackerClip?.name === `${attackerCue.descriptor.mixamoClipName}__southpaw`);
     const clipDurationSec = attackerClip?.duration ?? 0.78;
     const pairing = resolveSynchronizedExchange({
       attackerProfile: actor.profile,
