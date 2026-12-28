@@ -256,7 +256,19 @@ def parse_arguments():
     parser.add_argument("--report", default=DEFAULT_REPORT, help="JSON diagnostic output path")
     parser.add_argument("--output", default=DEFAULT_OUTPUT, help="New review GLB path; never overwrites an existing file")
     args = parser.parse_args(raw)
-    return os.path.abspath(args.report), os.path.abspath(args.output)
+    report_path = os.path.abspath(args.report)
+    output_path = os.path.abspath(args.output)
+    protected_inputs = {
+        os.path.realpath(rig.TARGET_GLB),
+        os.path.realpath(rig.REFERENCE_GLB),
+    }
+    if os.path.realpath(report_path) in protected_inputs:
+        parser.error("The report path must not point at either source GLB.")
+    if os.path.realpath(output_path) in protected_inputs:
+        parser.error("The review export path must not point at either source GLB.")
+    if os.path.realpath(report_path) == os.path.realpath(output_path):
+        parser.error("The report and review GLB must use different output paths.")
+    return report_path, output_path
 
 
 def main():
