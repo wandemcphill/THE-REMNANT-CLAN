@@ -33,6 +33,7 @@ TARGET_GLB = os.path.join(ROOT, "public", "assets", "boxing", "characters", "box
 REFERENCE_GLB = os.path.join(ROOT, "public", "assets", "boxing", "characters", "boxer_male_base.glb")
 OUTPUT_DIR = os.path.join(ROOT, "artifacts")
 OUTPUT_GLB = os.path.join(OUTPUT_DIR, "boxer-rigged-fingers-experiment.glb")
+OUTPUT_BLEND = os.path.join(OUTPUT_DIR, "boxer-finger-weight-paint-workspace.blend")
 REPORT_JSON = os.path.join(OUTPUT_DIR, "boxer-rigged-fingers-experiment-report.json")
 
 SIDES = ("Left", "Right")
@@ -906,6 +907,116 @@ def write_report(report):
         output.write("\n")
 
 
+def save_manual_paint_workspace(target_objects, target_armature, target_mesh,
+                                original_weight_mesh, reference_objects, report):
+    """
+    Save an editable Blender hand-painting workspace only when automatic
+    weighting fails its quality gate. This is a working file, not an export.
+    It keeps the original alternative weights and the legacy bone reference
+    available in hidden collections, while opening on the seeded target mesh.
+    """
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    scene = bpy.context.scene
+
+    def make_collection(name):
+        collection = bpy.data.collections.new(name)
+        scene.collection.children.link(collection)
+        return collection
+
+    work_collection = make_collection("TRC FINGER PAINT - TARGET")
+    backup_collection = make_collection("REFERENCE - ORIGINAL ALTERNATIVE WEIGHTS")
+    legacy_collection = make_collection("REFERENCE - LEGACY FINGER RIG")
+
+    def move_to_collection(obj, collection):
+        for previous in list(obj.users_collection):
+            previous.objects.unlink(obj)
+        collection.objects.link(obj)
+
+    for obj in target_objects:
+        if obj.name in bpy.data.objects:
+            move_to_collection(obj, work_collection)
+    if original_weight_mesh and original_weight_mesh.name in bpy.data.objects:
+        move_to_collection(original_weight_mesh, backup_collection)
+        original_weight_mesh.hide_set(True)
+        original_weight_mesh.hide_render = True
+
+    for obj in reference_objects:
+        if obj.name in bpy.data.objects:
+            move_to_collection(obj, legacy_collection)
+            obj.hide_set(True)
+            obj.hide_render = True
+
+    backup_collection.hide_viewport = True
+    backup_collection.hide_render = True
+    legacy_collection.hide_viewport = True
+    legacy_collection.hide_render = True
+
+    target_armature.show_in_front = True
+    target_armature.data.show_names = True
+    target_mesh.show_wire = False
+    target_mesh.data.use_paint_mask_vertex = True
+
+    # Choose the first finger group as the initial active paint group, but keep
+    # all 30 generated groups individually selectable in the vertex-group list.
+    initial_group = target_mesh.vertex_groups.get("LeftHandThumb1")
+    if initial_group is not None:
+        target_mesh.vertex_groups.active_index = initial_group.index
+
+    bpy.ops.object.select_all(action="DESELECT")
+    target_armature.select_set(True)
+    target_mesh.select_set(True)
+    bpy.context.view_layer.objects.active = target_mesh
+    bpy.context.view_layer.update()
+
+    readme = bpy.data.texts.get("TRC_FINGER_WEIGHT_PAINT_README")
+    if readme is None:
+        readme = bpy.data.texts.new("TRC_FINGER_WEIGHT_PAINT_README")
+    else:
+        readme.clear()
+    readme.write(
+        "TRC BOXING - ALTERNATIVE FINGER WEIGHT PAINT WORKSPACE\n"
+        "======================================================\n\n"
+        "This is an isolated artist handoff, not a production asset.\n"
+        "The automatic capsule-weighting attempt failed the deformation/fit gate.\n\n"
+        "SCENE COLLECTIONS\n"
+        "- TRC FINGER PAINT - TARGET: high-detail boxer and experimental finger bones.\n"
+        "- REFERENCE - ORIGINAL ALTERNATIVE WEIGHTS: hidden duplicate with original hand weights.\n"
+        "- REFERENCE - LEGACY FINGER RIG: hidden legacy model used only for joint placement.\n\n"
+        "PAINTING GUIDANCE\n"
+        "1. Work on the target mesh in Weight Paint mode.\n"
+        "2. Paint each digit separately: Thumb, Index, Middle, Ring and Pinky.\n"
+        "3. Keep finger weights local to their own surface; do not spread weights over palm or neighbouring digits.\n"
+        "4. Blend adjacent phalanges smoothly around each joint.\n"
+        "5. Preserve a hand/wrist influence on the palm and wrist.\n"
+        "6. Keep skin influence sums normalized and preferably within four influences per vertex.\n"
+        "7. Test curl, open-hand, fist and glove-on deformation before exporting a review GLB.\n\n"
+        "QUALITY GATE\n"
+        "The previous automated capsule transfer did not meet the 3 cm fit, 3 cm mean-motion,\n"
+        "6 cm maximum-motion and 30 percent hand-coverage thresholds. The generated weights\n"
+        "are diagnostic seeds only and must be reviewed/painted before any export.\n\n"
+        "INPUT FILES ON DISK ARE UNCHANGED. PRODUCTION REMAINS ON AR A3D.\n"
+    )
+
+    # Weight paint mode is deliberately selected when the file opens.
+    try:
+        bpy.ops.object.mode_set(mode="WEIGHT_PAINT")
+    except Exception:
+        bpy.ops.object.mode_set(mode="OBJECT")
+    bpy.ops.wm.save_as_mainfile(filepath=OUTPUT_BLEND, compress=True)
+
+    report["manualPaintWorkspace"] = {
+        "path": os.path.relpath(OUTPUT_BLEND, ROOT),
+        "bytes": os.path.getsize(OUTPUT_BLEND),
+        "containsOriginalHandWeightBackup": True,
+        "containsHiddenLegacyRigReference": True,
+        "opensWithTargetInWeightPaintMode": target_mesh.mode == "WEIGHT_PAINT",
+        "isReviewWorkspaceOnly": True,
+    }
+    report["reviewGuidance"].append(
+        "A separate Blender weight-paint workspace was saved with the target mesh, original-hand-weight backup and hidden legacy-rig reference."
+    )
+
+
 def main():
     ensure_gltf_io()
     if not os.path.exists(TARGET_GLB) or not os.path.exists(REFERENCE_GLB):
@@ -917,6 +1028,19 @@ def main():
 
     target_objects, target_armature, target_mesh = import_asset(TARGET_GLB)
     reference_objects, reference_armature, reference_mesh = import_asset(REFERENCE_GLB)
+
+    # Keep a separate, hidden copy of the alternative's original hand weights
+    # so artists can compare them with any experimental finger-paint seeds.
+    original_weight_mesh = target_mesh.copy()
+    original_weight_mesh.data = target_mesh.data.copy()
+    original_weight_mesh.name = "boxer-rigged - ORIGINAL HAND WEIGHTS BACKUP"
+    original_weight_mesh.data.name = "boxer-rigged - ORIGINAL HAND WEIGHTS BACKUP MESH"
+    bpy.context.scene.collection.objects.link(original_weight_mesh)
+    original_weight_mesh.parent = target_mesh.parent
+    original_weight_mesh.matrix_parent_inverse = target_mesh.matrix_parent_inverse.copy()
+    original_weight_mesh.matrix_world = target_mesh.matrix_world.copy()
+    original_weight_mesh.hide_set(True)
+    original_weight_mesh.hide_render = True
 
     # Match the character A/B lab's clone-only normalization: remove the
     # alternative export's redundant 0.01 Armature scale, then normalize its
@@ -1087,6 +1211,10 @@ def main():
             "deformation": deformation_failures,
             "spatialFit": fit_failures,
         }
+        save_manual_paint_workspace(
+            target_objects, target_armature, target_mesh,
+            original_weight_mesh, reference_objects, report
+        )
         report["acceptance"] = {
             "allTenFingerRootsMoveVertices": all(test["movementDetected"] for test in report["deformationTests"]),
             "deformationWithinAnatomicalBounds": False,
