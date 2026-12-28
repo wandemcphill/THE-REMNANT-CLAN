@@ -54,6 +54,8 @@ import {
   chooseCpuDefense,
   chooseCpuFootworkIntent,
   chooseCpuTargetZone,
+  type CpuDefenseAction,
+  type CpuFootworkIntent,
 } from "./CpuBoxingTactics";
 import { expectedPhysicalHandForMove } from "../animations/AnimationCatalogue";
 
@@ -152,6 +154,78 @@ interface ActiveStrike {
   isCounterBoosted: boolean;
 }
 
+export type BoxingCombatResolution =
+  | "out_of_range"
+  | "evaded"
+  | "miss"
+  | "blocked"
+  | "hit"
+  | "knockdown";
+
+export interface BoxingCombatDiagnosticEvent {
+  id: number;
+  atSec: number;
+  type: "strike_started" | "strike_resolved" | "defense_started" | "cpu_defense";
+  actorSide?: "player" | "cpu";
+  action?: AttackActionKey | CpuDefenseAction | "guard";
+  attackState?: CombatStateName;
+  strikeArm?: StrikeArmRole;
+  physicalArm?: ReturnType<typeof resolvePhysicalArm>;
+  targetZone?: UpperBodyZone;
+  result?: BoxingCombatResolution;
+  clipName?: string;
+  fighterDistance?: number;
+  contactDistance?: number;
+  incomingAttackState?: CombatStateName;
+}
+
+export interface BoxingCombatAcceptanceSnapshot {
+  phase: HudSnapshot["phase"];
+  simTimeSec: number;
+  fighterDistance: number;
+  player: {
+    stance: FighterAnimationProfile["stance"];
+    position: [number, number, number];
+    hp: number;
+    stamina: number;
+    guard: number;
+    thrown: number;
+    landed: number;
+    clipName: string;
+    guardZones: UpperBodyZone[];
+    leftArmFatigue: number;
+    rightArmFatigue: number;
+    leftGlove: [number, number, number];
+    rightGlove: [number, number, number];
+  };
+  cpu: {
+    stance: FighterAnimationProfile["stance"];
+    fightingStyle: FightingStyle;
+    position: [number, number, number];
+    hp: number;
+    stamina: number;
+    guard: number;
+    thrown: number;
+    landed: number;
+    clipName: string;
+    guardZones: UpperBodyZone[];
+    aiDecisionSequence: number;
+    aiDefendedIncomingStrike: boolean;
+    aiGuardActive: boolean;
+    lastFootworkIntent: CpuFootworkIntent | null;
+  };
+  pendingStrikes: Array<{
+    attackerSide: "player" | "cpu";
+    attackState: CombatStateName;
+    strikeArm: StrikeArmRole;
+    physicalArm: ReturnType<typeof resolvePhysicalArm>;
+    targetZone: UpperBodyZone;
+    impactInSec: number;
+    isBody: boolean;
+  }>;
+  events: BoxingCombatDiagnosticEvent[];
+}
+
 interface FighterSim {
   side: "player" | "cpu";
   rig: LoadedFighterRig;
@@ -231,10 +305,26 @@ export class BoxingMatchEngine {
   private finishedResult: HudSnapshot["outcome"] | undefined;
   private excitement = 0.25;
   private knockdownGroundedPlayed = false;
+  private nextCombatDiagnosticId = 1;
+  private combatDiagnosticEvents: BoxingCombatDiagnosticEvent[] = [];
+  private lastCpuFootworkIntent: CpuFootworkIntent | null = null;
 
   private setCallout(text: string, durationSec = 2.2): void {
     this.lastCallout = text;
     this.calloutUntilSec = text ? this.simTime + durationSec : 0;
+  }
+
+  private recordCombatDiagnostic(
+    event: Omit<BoxingCombatDiagnosticEvent, "id" | "atSec">,
+  ): void {
+    this.combatDiagnosticEvents.push({
+      id: this.nextCombatDiagnosticId++,
+      atSec: Number(this.simTime.toFixed(3)),
+      ...event,
+    });
+    if (this.combatDiagnosticEvents.length > 160) {
+      this.combatDiagnosticEvents.splice(0, this.combatDiagnosticEvents.length - 160);
+    }
   }
 
   getWinnerSide(): "player" | "cpu" | "draw" | null {
@@ -613,6 +703,12 @@ export class BoxingMatchEngine {
       actor.invulnerableUntil = this.simTime + Math.max(0.36, totalDur * 0.95);
       actor.lockedAnimUntil = this.simTime + totalDur * 0.82;
       this.sound.playWhoosh(false);
+      this.recordCombatDiagnostic({
+        type: "defense_started",
+        actorSide: actor.side,
+        action,
+        clipName: actor.currentClipName,
+      });
       return;
     }
 
@@ -932,6 +1028,17 @@ export class BoxingMatchEngine {
       targetZone: strikeTargetZone,
       isCounterBoosted,
     });
+    this.recordCombatDiagnostic({
+      type: "strike_started",
+      actorSide: actor.side,
+      action,
+      attackState,
+      strikeArm,
+      physicalArm: resolvePhysicalArm(actor.profile.stance, strikeArm),
+      targetZone: strikeTargetZone,
+      clipName: actor.currentClipName,
+      fighterDistance: Number(actor.pos.distanceTo(target.pos).toFixed(3)),
+    });
   }
 
   private clampToRing(p: THREE.Vector3): void {
@@ -1021,6 +1128,16 @@ export class BoxingMatchEngine {
     // Broad range guard, followed by actual animated glove-to-anatomy contact.
     if (dist > s.reach + 0.34) {
       defender.counterWindowUntil = this.simTime + 0.95;
+      this.recordCombatDiagnostic({
+        type: "strike_resolved",
+        actorSide: attacker.side,
+        attackState: s.attackState,
+        strikeArm: s.strikeArm,
+        physicalArm: resolvePhysicalArm(attacker.profile.stance, s.strikeArm),
+        targetZone: s.targetZone,
+        result: "out_of_range",
+        fighterDistance: Number(dist.toFixed(3)),
+      });
       return;
     }
 
@@ -1041,6 +1158,16 @@ export class BoxingMatchEngine {
       this.sound.playWhoosh(false);
       this.sound.playCrowdReaction("ooh");
       this.onCombatEvent?.({ type: "slip", side: defender.side });
+      this.recordCombatDiagnostic({
+        type: "strike_resolved",
+        actorSide: attacker.side,
+        attackState: s.attackState,
+        strikeArm: s.strikeArm,
+        physicalArm: resolvePhysicalArm(attacker.profile.stance, s.strikeArm),
+        targetZone: s.targetZone,
+        result: "evaded",
+        fighterDistance: Number(dist.toFixed(3)),
+      });
       return;
     }
 
@@ -1057,6 +1184,17 @@ export class BoxingMatchEngine {
     if (!contact.hit) {
       defender.counterWindowUntil = this.simTime + 0.95;
       if (attacker.side === "player") this.setCallout("PUNCH MISSED", 1.2);
+      this.recordCombatDiagnostic({
+        type: "strike_resolved",
+        actorSide: attacker.side,
+        attackState: s.attackState,
+        strikeArm: s.strikeArm,
+        physicalArm: resolvePhysicalArm(attacker.profile.stance, s.strikeArm),
+        targetZone: s.targetZone,
+        result: "miss",
+        fighterDistance: Number(dist.toFixed(3)),
+        contactDistance: Number(contact.distance.toFixed(3)),
+      });
       return;
     }
 
@@ -1093,6 +1231,17 @@ export class BoxingMatchEngine {
 
     if (defenderIsGuarding) {
       outcomeCategory = "blocked";
+      this.recordCombatDiagnostic({
+        type: "strike_resolved",
+        actorSide: attacker.side,
+        attackState: s.attackState,
+        strikeArm: s.strikeArm,
+        physicalArm: resolvePhysicalArm(attacker.profile.stance, s.strikeArm),
+        targetZone: s.targetZone,
+        result: "blocked",
+        fighterDistance: Number(dist.toFixed(3)),
+        contactDistance: Number(contact.distance.toFixed(3)),
+      });
       appliedDamage *= 0.24;
       defender.guard = Math.max(0, defender.guard - s.damageBase * 1.45);
       const blockState: CombatStateName =
@@ -1146,6 +1295,17 @@ export class BoxingMatchEngine {
         outcomeCategory = "light_hit";
       }
 
+      this.recordCombatDiagnostic({
+        type: "strike_resolved",
+        actorSide: attacker.side,
+        attackState: s.attackState,
+        strikeArm: s.strikeArm,
+        physicalArm: resolvePhysicalArm(attacker.profile.stance, s.strikeArm),
+        targetZone: s.targetZone,
+        result: outcomeCategory === "knockdown" ? "knockdown" : "hit",
+        fighterDistance: Number(dist.toFixed(3)),
+        contactDistance: Number(contact.distance.toFixed(3)),
+      });
       if (outcomeCategory === "knockdown") {
         this.applyImpactImpulse(attacker, defender, 2.4);
         this.onImpact(contactPos.clone(), "knockdown");
@@ -1483,6 +1643,14 @@ export class BoxingMatchEngine {
           sequence,
           cpu.guard,
         );
+        this.recordCombatDiagnostic({
+          type: "cpu_defense",
+          actorSide: "cpu",
+          action: defensiveChoice,
+          incomingAttackState: incoming.attackState,
+          targetZone: incoming.targetZone,
+          clipName: cpu.currentClipName,
+        });
         cpu.aiDefendedStrike = incoming;
         cpu.aiNextThinkAt = Math.max(cpu.aiNextThinkAt, this.simTime + 0.2);
 
@@ -1556,6 +1724,7 @@ export class BoxingMatchEngine {
       preferredDistance,
       edgeMargin,
     );
+    this.lastCpuFootworkIntent = footworkIntent;
     const ringCenterCorrection = new THREE.Vector3(
       Math.abs(cpu.pos.x) > edgeMargin ? (cpu.pos.x > 0 ? -1 : 1) : 0,
       0,
@@ -1892,6 +2061,75 @@ export class BoxingMatchEngine {
 
     this.syncTransforms();
     return { excitement: this.excitement, hitStopped: false };
+  }
+
+  getAcceptanceSnapshot(): BoxingCombatAcceptanceSnapshot {
+    const vector = (value: THREE.Vector3): [number, number, number] => [
+      Number(value.x.toFixed(3)),
+      Number(value.y.toFixed(3)),
+      Number(value.z.toFixed(3)),
+    ];
+    const glovePosition = (
+      fighter: FighterSim,
+      side: "left" | "right",
+    ): [number, number, number] => {
+      const out = new THREE.Vector3();
+      fighter.rig.getGloveWorldPos(side, out);
+      return vector(out);
+    };
+    const fighterDistance = this.player.pos.distanceTo(this.cpu.pos);
+
+    return {
+      phase: this.phase,
+      simTimeSec: Number(this.simTime.toFixed(3)),
+      fighterDistance: Number(fighterDistance.toFixed(3)),
+      player: {
+        stance: this.player.profile.stance,
+        position: vector(this.player.pos),
+        hp: Math.round(this.player.hp),
+        stamina: Math.round(this.player.stamina),
+        guard: Math.round(this.player.guard),
+        thrown: this.player.roundThrown,
+        landed: this.player.roundLanded,
+        clipName: this.player.currentClipName,
+        guardZones: [...this.player.guardZones],
+        leftArmFatigue: Number(this.player.fatigue.leftArmFatigue.toFixed(2)),
+        rightArmFatigue: Number(this.player.fatigue.rightArmFatigue.toFixed(2)),
+        leftGlove: glovePosition(this.player, "left"),
+        rightGlove: glovePosition(this.player, "right"),
+      },
+      cpu: {
+        stance: this.cpu.profile.stance,
+        fightingStyle: this.cpu.profile.fightingStyle,
+        position: vector(this.cpu.pos),
+        hp: Math.round(this.cpu.hp),
+        stamina: Math.round(this.cpu.stamina),
+        guard: Math.round(this.cpu.guard),
+        thrown: this.cpu.roundThrown,
+        landed: this.cpu.roundLanded,
+        clipName: this.cpu.currentClipName,
+        guardZones: [...this.cpu.guardZones],
+        aiDecisionSequence: this.cpu.aiDecisionSequence ?? 0,
+        aiDefendedIncomingStrike: Boolean(this.cpu.aiDefendedStrike),
+        aiGuardActive: this.simTime < this.cpu.aiGuardUntil && this.cpu.guard > 12,
+        lastFootworkIntent: this.lastCpuFootworkIntent,
+      },
+      pendingStrikes: this.activeStrikes
+        .filter((strike) => !strike.resolved)
+        .map((strike) => {
+          const attacker = strike.attackerSide === "player" ? this.player : this.cpu;
+          return {
+            attackerSide: strike.attackerSide,
+            attackState: strike.attackState,
+            strikeArm: strike.strikeArm,
+            physicalArm: resolvePhysicalArm(attacker.profile.stance, strike.strikeArm),
+            targetZone: strike.targetZone,
+            impactInSec: Number(Math.max(0, strike.impactAtSec - this.simTime).toFixed(3)),
+            isBody: strike.isBody,
+          };
+        }),
+      events: this.combatDiagnosticEvents.slice(-120),
+    };
   }
 
   getHudSnapshot(): HudSnapshot {
