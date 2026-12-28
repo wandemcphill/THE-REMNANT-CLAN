@@ -11,6 +11,23 @@ export interface PunchContactResult {
 }
 
 /**
+ * Strike animation timing is only a prediction. When the animated glove actually
+ * overlaps its target after the initial wind-up, resolve on that simulation tick
+ * instead of waiting until the fist has passed through and moved away.
+ */
+export function canResolveStrikeOnAnimatedContact(
+  contactHit: boolean,
+  elapsedSinceStartSec: number,
+  minimumWindupSec = 0.18,
+): boolean {
+  return (
+    contactHit &&
+    Number.isFinite(elapsedSinceStartSec) &&
+    elapsedSinceStartSec >= Math.max(0, minimumWindupSec)
+  );
+}
+
+/**
  * Resolves glove-centre contact against one anatomy target sphere.
  * The sphere is intentionally a little forgiving to account for touch controls
  * and animation retargeting, but it is still a physical target check rather than
