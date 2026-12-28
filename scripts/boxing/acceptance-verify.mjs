@@ -288,18 +288,24 @@ try {
     }
 
     const playerActions = [
-      { key: "KeyJ", action: "jab", state: "attack_jab", hand: "left" },
-      { key: "KeyK", action: "cross", state: "attack_cross", hand: "right" },
-      { key: "KeyL", action: "hook_left", state: "attack_hook_left", hand: "left" },
-      { key: "KeyI", action: "hook_right", state: "attack_hook_right", hand: "right" },
-      { key: "KeyY", action: "uppercut_left", state: "attack_uppercut_left", hand: "left" },
-      { key: "KeyU", action: "uppercut_right", state: "attack_uppercut_right", hand: "right" },
-      { key: "KeyB", action: "body_hook_left", state: "attack_body_left", hand: "left" },
-      { key: "KeyN", action: "body_hook_right", state: "attack_body_right", hand: "right" },
+      { key: "KeyN", action: "body_hook_right", state: "attack_body_right", hand: "right", targetZone: "ribs_right" },
+      { key: "KeyJ", action: "jab", state: "attack_jab", hand: "left", targetZone: "face_left" },
+      { key: "KeyK", action: "cross", state: "attack_cross", hand: "right", targetZone: "face_right" },
+      { key: "KeyL", action: "hook_left", state: "attack_hook_left", hand: "left", targetZone: "face_left" },
+      { key: "KeyI", action: "hook_right", state: "attack_hook_right", hand: "right", targetZone: "face_right" },
+      { key: "KeyY", action: "uppercut_left", state: "attack_uppercut_left", hand: "left", targetZone: "face_left" },
+      { key: "KeyU", action: "uppercut_right", state: "attack_uppercut_right", hand: "right", targetZone: "solar_plexus" },
+      { key: "KeyB", action: "body_hook_left", state: "attack_body_left", hand: "left", targetZone: "ribs_left" },
     ];
     const playerActionResults = [];
 
     for (const step of playerActions) {
+      // The production UI lets fighters choose an anatomical target. Mirror
+      // that real action here: rear cross/hooks target the opposite side, and
+      // the imported right uppercut is authored for the body.
+      await page.evaluate((zone) => {
+        window.__TRC_BOXING_ACCEPTANCE__?.setTargetZone(zone);
+      }, step.targetZone);
       try {
         await page.waitForFunction(
           () => window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.()?.player?.inputReady === true,
