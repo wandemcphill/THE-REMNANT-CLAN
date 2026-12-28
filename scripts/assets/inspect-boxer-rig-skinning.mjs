@@ -136,7 +136,7 @@ function getJointStat(skinIndex, jointIndex, jointName) {
   if (!jointStats.has(key)) {
     jointStats.set(key, {
       skinIndex, jointIndex, jointName,
-      influenceSlots: 0, weightedVertexCount: 0, totalWeight: 0,
+      influenceSlots: 0, weightedVertexKeys: new Set(), totalWeight: 0,
       maxSingleVertexWeight: 0, weightedPositionSum: [0, 0, 0],
       positionWeight: 0,
     });
@@ -189,7 +189,7 @@ for (const { node, nodeIndex } of skinnedNodes) {
           }
           const stat = getJointStat(node.skin, jointIndex, jointNames[jointIndex]);
           stat.influenceSlots += 1;
-          stat.weightedVertexCount += 1;
+          stat.weightedVertexKeys.add(nodeIndex + ":" + primitiveIndex + ":" + vertexIndex);
           stat.totalWeight += weight;
           stat.maxSingleVertexWeight = Math.max(stat.maxSingleVertexWeight, weight);
           addVector(stat.weightedPositionSum, position, weight);
@@ -225,7 +225,7 @@ for (const { node, nodeIndex } of skinnedNodes) {
       vertices: positions.count,
       skinIndex: node.skin,
       jointAttributeSets: jointSets.map(entry => entry.set),
-      maxInfluencesPerVertex: Math.max(...jointSets.map(entry => entry.joints.components)),
+      maxJointSlotsPerVertex: Math.max(...jointSets.map(entry => entry.joints.components)),
       localPositionBounds: positionBounds,
     });
   }
@@ -236,7 +236,7 @@ const reportJoints = [...jointStats.values()].map(stat => ({
   jointIndex: stat.jointIndex,
   name: stat.jointName,
   influenceSlots: stat.influenceSlots,
-  vertexInfluenceCount: stat.weightedVertexCount,
+  weightedVertexCount: stat.weightedVertexKeys.size,
   totalWeight: Number(stat.totalWeight.toFixed(3)),
   maxSingleVertexWeight: Number(stat.maxSingleVertexWeight.toFixed(3)),
   weightedLocalPositionCentre: stat.positionWeight > 0
