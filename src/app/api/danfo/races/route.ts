@@ -29,8 +29,8 @@ function loadMappedRoadSegmentsOnce(): readonly RealRoadLaneSegment[] {
   ];
   for (const p of candidates) {
     try {
-      if (fs.existsSync(p)) {
-        const parsed = JSON.parse(fs.readFileSync(p, 'utf8')) as { segments?: RealRoadLaneSegment[] };
+      if (fs.existsSync(/*turbopackIgnore: true*/ p)) {
+        const parsed = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ p, 'utf8')) as { segments?: RealRoadLaneSegment[] };
         if (Array.isArray(parsed.segments) && parsed.segments.length > 0) {
           cachedRoadSegments = parsed.segments;
           return cachedRoadSegments;

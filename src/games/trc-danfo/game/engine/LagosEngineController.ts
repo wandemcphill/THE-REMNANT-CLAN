@@ -621,7 +621,11 @@ export class LagosEngineController {
       if (this.driverRig) this.driverRig.root.visible = !allowCabinSkinned;
     }
     if (this.ualConductor) {
-      const hasConductor = Boolean(this.extState.hiredConductor && this.vehicleRig && VEHICLE_SPECS[this.vehicleRig.classId].requiresConductor);
+      const hasConductor = Boolean(
+        this.extState.hiredConductor &&
+          this.currentVehicleClass &&
+          VEHICLE_SPECS[this.currentVehicleClass].requiresConductor,
+      );
       this.ualConductor.root.visible = allowCabinSkinned && hasConductor;
       if (this.conductorRig) this.conductorRig.root.visible = !allowCabinSkinned && hasConductor;
     }
@@ -2180,9 +2184,9 @@ export class LagosEngineController {
         );
         for (let mIdx = 0; mIdx < this.ualMechanics.length; mIdx++) {
           const mech = this.ualMechanics[mIdx];
-          if (!mech.root.visible) continue;
-          const mx = mech.root.position.x;
-          const mz = mech.root.position.z;
+          if (mech.lodTier === 'culled') continue;
+          const mx = mech.x;
+          const mz = mech.z;
           if (Math.abs(mx - this.physics.x) <= 28 && Math.abs(mz - this.physics.z) <= 28) {
             nearbyPeds.push({
               id: `world_npc_ual_${mIdx}`,
