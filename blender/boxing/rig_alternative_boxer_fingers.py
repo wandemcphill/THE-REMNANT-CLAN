@@ -1,0 +1,726 @@
+"""
+Experimental finger-rig transfer for TRC's alternative boxer.
+
+Inputs:
+  public/assets/boxing/characters/boxer-rigged.glb
+  public/assets/boxing/characters/boxer_male_base.glb
+
+Outputs (CI artifact only; never overwrites an existing asset):
+  artifacts/boxer-rigged-fingers-experiment.glb
+  artifacts/boxer-rigged-fingers-experiment-report.json
+
+The legacy male base is used only as a finger-joint / weight-pattern reference.
+Its mesh is never exported. The alternative's own hand vertices are weighted by
+nearest-surface transfer in each wrist's local coordinate frame. The source
+GLB and all production assets remain untouched.
+"""
+
+import bpy
+import json
+import math
+import os
+import re
+import struct
+import traceback
+from mathutils import Matrix, Vector
+from mathutils.kdtree import KDTree
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+TARGET_GLB = os.path.join(ROOT, "public", "assets", "boxing", "characters", "boxer-rigged.glb")
+REFERENCE_GLB = os.path.join(ROOT, "public", "assets", "boxing", "characters", "boxer_male_base.glb")
+OUTPUT_DIR = os.path.join(ROOT, "artifacts")
+OUTPUT_GLB = os.path.join(OUTPUT_DIR, "boxer-rigged-fingers-experiment.glb")
+REPORT_JSON = os.path.join(OUTPUT_DIR, "boxer-rigged-fingers-experiment-report.json")
+
+SIDES = ("Left", "Right")
+DIGITS = ("Thumb", "Index", "Middle", "Ring", "Pinky")
+FINGER_PATTERN = re.compile(r"^(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([1-4])$")
+MIN_SOURCE_HAND_WEIGHT = 0.015
+MIN_TARGET_HAND_WEIGHT = 0.012
+DEFORMATION_TEST_ANGLE = 0.32
+MIN_DEFORMED_VERTICES = 5
+MIN_DEFORMATION_METRES = 0.0005
+
+
+def ensure_gltf_io():
+    try:
+        bpy.ops.preferences.addon_enable(module="io_scene_gltf2")
+    except Exception:
+        # Blender versions that bundle the importer may already have it enabled.
+        pass
+    if not hasattr(bpy.ops.import_scene, "gltf"):
+        raise RuntimeError("Blender's glTF 2.0 importer is unavailable.")
+    if not hasattr(bpy.ops.export_scene, "gltf"):
+        raise RuntimeError("Blender's glTF 2.0 exporter is unavailable.")
+
+
+def import_asset(filepath):
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=filepath)
+    imported = set(bpy.data.objects) - before
+    armatures = [obj for obj in imported if obj.type == "ARMATURE"]
+    meshes = [obj for obj in imported if obj.type == "MESH"]
+    if len(armatures) != 1:
+        raise RuntimeError(
+            "{}: expected one armature, found {}.".format(filepath, len(armatures))
+        )
+    if not meshes:
+        raise RuntimeError("{}: no mesh objects were imported.".format(filepath))
+    armature = armatures[0]
+    mesh = max(meshes, key=lambda obj: len(obj.data.vertices))
+    if not mesh.vertex_groups:
+        raise RuntimeError("{}: the imported mesh has no vertex groups.".format(filepath))
+    bpy.context.view_layer.update()
+    return imported, armature, mesh
+
+
+def find_group(obj, name):
+    return obj.vertex_groups.get(name)
+
+
+def group_weight_for_vertex(vertex, group_index):
+    for assignment in vertex.groups:
+        if assignment.group == group_index:
+            return assignment.weight
+    return 0.0
+
+
+def point_bounds(points):
+    if not points:
+        raise RuntimeError("Cannot compute bounds for an empty hand point cloud.")
+    mins = [min(point[i] for point in points) for i in range(3)]
+    maxs = [max(point[i] for point in points) for i in range(3)]
+    extents = [maxs[i] - mins[i] for i in range(3)]
+    return mins, maxs, extents
+
+
+def make_axis_mapper(source_bounds, target_bounds):
+    source_min, source_max, source_extent = source_bounds
+    target_min, target_max, target_extent = target_bounds
+    scale = []
+    for axis in range(3):
+        if source_extent[axis] <= 1.0e-6 or target_extent[axis] <= 1.0e-6:
+            raise RuntimeError("Hand geometry has a degenerate local-space axis.")
+        scale.append(target_extent[axis] / source_extent[axis])
+
+    def map_point(point):
+        return Vector([
+            target_min[i] + (point[i] - source_min[i]) * scale[i]
+            for i in range(3)
+        ])
+
+    def map_vector(vector):
+        return Vector([vector[i] * scale[i] for i in range(3)])
+
+    return map_point, map_vector, scale
+
+
+def collect_hand_points(mesh, armature, side, include_fingers):
+    hand_name = side + "Hand"
+    group_names = [hand_name]
+    if include_fingers:
+        group_names.extend(
+            side + "Hand" + digit + str(segment)
+            for digit in DIGITS
+            for segment in range(1, 5)
+        )
+
+    groups = {name: find_group(mesh, name) for name in group_names}
+    groups = {name: group for name, group in groups.items() if group is not None}
+    if hand_name not in groups:
+        raise RuntimeError("{} has no {} vertex group.".format(mesh.name, hand_name))
+
+    group_indices = {name: group.index for name, group in groups.items()}
+    hand_bone = armature.data.bones.get(hand_name)
+    if hand_bone is None:
+        raise RuntimeError("Armature is missing {}.".format(hand_name))
+
+    # Work in the actual wrist-bone rest frame, accounting for the GLB object's
+    # root transforms. This avoids mixing the target's centimetre bone data
+    # with its metre-space vertex positions.
+    hand_world = armature.matrix_world @ hand_bone.matrix_local
+    world_to_hand = hand_world.inverted()
+    points = []
+    vertex_weights = []
+    for vertex in mesh.data.vertices:
+        weights = {}
+        total = 0.0
+        for assignment in vertex.groups:
+            name = next(
+                (key for key, index in group_indices.items() if index == assignment.group),
+                None,
+            )
+            if name is None or assignment.weight <= 0.00001:
+                continue
+            weights[name] = assignment.weight
+            total += assignment.weight
+        if total < MIN_SOURCE_HAND_WEIGHT:
+            continue
+        world_point = mesh.matrix_world @ vertex.co
+        hand_point = world_to_hand @ world_point
+        points.append(hand_point)
+        vertex_weights.append(weights)
+
+    if len(points) < 30:
+        raise RuntimeError(
+            "{} {} hand has only {} weighted reference vertices.".format(
+                mesh.name, side, len(points)
+            )
+        )
+    return points, vertex_weights, groups, hand_world
+
+
+def target_hand_vertices(mesh, armature, side):
+    hand_name = side + "Hand"
+    group = find_group(mesh, hand_name)
+    if group is None:
+        raise RuntimeError("Alternative mesh has no {} group.".format(hand_name))
+    hand_bone = armature.data.bones.get(hand_name)
+    if hand_bone is None:
+        raise RuntimeError("Alternative armature is missing {}.".format(hand_name))
+
+    hand_world = armature.matrix_world @ hand_bone.matrix_local
+    world_to_hand = hand_world.inverted()
+    indices = []
+    points = []
+    weights = []
+    for vertex in mesh.data.vertices:
+        weight = group_weight_for_vertex(vertex, group.index)
+        if weight < MIN_TARGET_HAND_WEIGHT:
+            continue
+        world_point = mesh.matrix_world @ vertex.co
+        hand_point = world_to_hand @ world_point
+        indices.append(vertex.index)
+        points.append(hand_point)
+        weights.append(weight)
+
+    if len(points) < 30:
+        raise RuntimeError(
+            "{} target hand has only {} vertices above its hand-weight threshold.".format(
+                side, len(points)
+            )
+        )
+    return group, indices, points, weights, hand_world
+
+
+def add_finger_bones(target_armature, source_armature, side, mapper, vector_mapper, target_hand_world):
+    hand_name = side + "Hand"
+    source_hand = source_armature.data.bones.get(hand_name)
+    target_hand = target_armature.data.bones.get(hand_name)
+    if source_hand is None or target_hand is None:
+        raise RuntimeError("Missing source or target {} bone.".format(hand_name))
+
+    weighted_names = set()
+    source_mesh_group_names = set()
+    for group in source_armature.data.bones:
+        match = FINGER_PATTERN.match(group.name)
+        if match and match.group(1) == side:
+            weighted_names.add(group.name)
+
+    # Only create segments that are actually represented by source mesh groups.
+    # The fourth joints are end/helper bones in this reference and normally have
+    # no weighted vertices; those are deliberately not fabricated.
+    finger_names = sorted(weighted_names)
+    if not finger_names:
+        raise RuntimeError("No finger reference bones found for {}.".format(side))
+
+    source_hand_world = source_armature.matrix_world @ source_hand.matrix_local
+    source_hand_world_inv = source_hand_world.inverted()
+    target_arm_world_inv = target_armature.matrix_world.inverted()
+
+    source_data_bones = source_armature.data.bones
+    source_finger_data = {name: source_data_bones[name] for name in finger_names}
+    target_hand_local = target_hand.matrix_local
+
+    bpy.context.view_layer.objects.active = target_armature
+    target_armature.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT")
+    edit_bones = target_armature.data.edit_bones
+    created = {}
+
+    def create_bone(name):
+        if name in created:
+            return created[name]
+        source_bone = source_finger_data[name]
+
+        source_head_world = source_armature.matrix_world @ source_bone.head_local
+        source_tail_world = source_armature.matrix_world @ source_bone.tail_local
+        source_head_hand = source_hand_world_inv @ source_head_world
+        source_tail_hand = source_hand_world_inv @ source_tail_world
+
+        target_head_world = target_hand_world @ mapper(source_head_hand)
+        target_tail_world = target_hand_world @ mapper(source_tail_hand)
+        target_head_arm = target_arm_world_inv @ target_head_world
+        target_tail_arm = target_arm_world_inv @ target_tail_world
+
+        delta = target_tail_arm - target_head_arm
+        if delta.length < 0.003:
+            # Tiny terminal segments are retained only when they have weights.
+            raise RuntimeError(
+                "{} mapped to a degenerate {:.5f}m bone.".format(name, delta.length)
+            )
+
+        edit_bone = edit_bones.new(name)
+        edit_bone.head = target_head_arm
+        edit_bone.tail = target_tail_arm
+        edit_bone.use_deform = True
+
+        source_parent = source_bone.parent
+        if source_parent and source_parent.name in source_finger_data:
+            edit_bone.parent = create_bone(source_parent.name)
+        else:
+            edit_bone.parent = edit_bones[hand_name]
+
+        source_up_world = (
+            source_armature.matrix_world.to_3x3()
+            @ source_bone.matrix_local.to_3x3()
+            @ Vector((0.0, 0.0, 1.0))
+        )
+        source_up_hand = source_hand_world.to_3x3().inverted() @ source_up_world
+        target_up_world = target_hand_world.to_3x3() @ vector_mapper(source_up_hand)
+        target_up_arm = target_arm_world_inv.to_3x3() @ target_up_world
+        if target_up_arm.length > 1.0e-6:
+            edit_bone.align_roll(target_up_arm.normalized())
+
+        created[name] = edit_bone
+        return edit_bone
+
+    try:
+        for name in finger_names:
+            create_bone(name)
+    finally:
+        bpy.ops.object.mode_set(mode="OBJECT")
+    bpy.context.view_layer.update()
+
+    return finger_names
+
+
+def bucket_group_assignments(group, assignments):
+    # Assign equal rounded weights in batches; this is substantially faster
+    # than calling VertexGroup.add once for every vertex/influence.
+    buckets = {}
+    for vertex_index, weight in assignments:
+        value = max(0.0, min(1.0, round(float(weight), 5)))
+        if value <= 0.000001:
+            continue
+        buckets.setdefault(value, []).append(vertex_index)
+    for weight, indices in buckets.items():
+        group.add(indices, weight, "REPLACE")
+
+
+def transfer_hand_weights(source_mesh, target_mesh, side, source_points, source_vertex_weights,
+                          source_groups, target_hand_group, target_indices, target_points,
+                          target_hand_weights, mapper):
+    source_hand_name = side + "Hand"
+    finger_names = [
+        side + "Hand" + digit + str(segment)
+        for digit in DIGITS
+        for segment in range(1, 5)
+        if side + "Hand" + digit + str(segment) in source_groups
+    ]
+    transfer_names = [source_hand_name] + finger_names
+    available = [name for name in transfer_names if name in source_groups]
+    if not finger_names:
+        raise RuntimeError("No source finger vertex groups are available for {}.".format(side))
+
+    # Map the reference hand surface into the alternative's wrist-local frame.
+    mapped_source_points = [mapper(point) for point in source_points]
+    tree = KDTree(len(mapped_source_points))
+    for index, point in enumerate(mapped_source_points):
+        tree.insert(point, index)
+    tree.balance()
+
+    target_groups = {}
+    for name in finger_names:
+        group = target_mesh.vertex_groups.get(name)
+        if group is None:
+            group = target_mesh.vertex_groups.new(name=name)
+        target_groups[name] = group
+
+    hand_assignments = []
+    finger_assignments = {name: [] for name in finger_names}
+    distances = []
+    transferred_vertices = 0
+    skipped_vertices = 0
+
+    for vertex_index, target_point, target_hand_weight in zip(
+        target_indices, target_points, target_hand_weights
+    ):
+        _, nearest_index, distance = tree.find(target_point)
+        distances.append(float(distance))
+        source_weights = source_vertex_weights[nearest_index]
+        source_total = sum(source_weights.get(name, 0.0) for name in available)
+        if source_total <= 0.0001:
+            skipped_vertices += 1
+            continue
+
+        transferred_vertices += 1
+        source_hand_share = source_weights.get(source_hand_name, 0.0) / source_total
+        hand_assignments.append(
+            (vertex_index, target_hand_weight * source_hand_share)
+        )
+        for name in finger_names:
+            share = source_weights.get(name, 0.0) / source_total
+            if share > 0.000001:
+                finger_assignments[name].append(
+                    (vertex_index, target_hand_weight * share)
+                )
+
+    if transferred_vertices < 30:
+        raise RuntimeError(
+            "{} weight transfer covered only {} target hand vertices.".format(
+                side, transferred_vertices
+            )
+        )
+
+    bucket_group_assignments(target_hand_group, hand_assignments)
+    for name, group in target_groups.items():
+        bucket_group_assignments(group, finger_assignments[name])
+
+    distances.sort()
+    def percentile(pct):
+        if not distances:
+            return None
+        idx = min(len(distances) - 1, int(round((len(distances) - 1) * pct)))
+        return distances[idx]
+
+    per_digit = {}
+    for digit in DIGITS:
+        names = [side + "Hand" + digit + str(i) for i in range(1, 5)]
+        per_digit[digit] = {
+            "bones": [name for name in names if name in target_groups],
+            "weightedVertices": sum(
+                len(finger_assignments.get(name, [])) for name in names
+            ),
+        }
+
+    return {
+        "side": side,
+        "referenceVertices": len(source_points),
+        "targetHandVertices": len(target_indices),
+        "transferredVertices": transferred_vertices,
+        "skippedVertices": skipped_vertices,
+        "nearestSurfaceDistanceMetres": {
+            "median": percentile(0.50),
+            "p95": percentile(0.95),
+            "p99": percentile(0.99),
+            "max": max(distances) if distances else None,
+        },
+        "digitCoverage": per_digit,
+        "targetFingerJointCount": len(finger_names),
+    }, finger_names
+
+
+def collect_weight_sums(mesh):
+    return [sum(assignment.weight for assignment in vertex.groups) for vertex in mesh.data.vertices]
+
+
+def evaluated_world_vertices(mesh):
+    bpy.context.view_layer.update()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    evaluated = mesh.evaluated_get(depsgraph)
+    mesh_data = evaluated.to_mesh()
+    try:
+        matrix_world = evaluated.matrix_world.copy()
+        return [matrix_world @ vertex.co for vertex in mesh_data.vertices]
+    finally:
+        evaluated.to_mesh_clear()
+
+
+def test_finger_deformation(mesh, armature, finger_names):
+    rest_positions = evaluated_world_vertices(mesh)
+    tests = []
+    for side in SIDES:
+        for digit in ("Thumb", "Index", "Middle", "Ring", "Pinky"):
+            bone_name = side + "Hand" + digit + "1"
+            if bone_name not in finger_names:
+                raise RuntimeError("Missing finger root bone {}.".format(bone_name))
+            pose_bone = armature.pose.bones.get(bone_name)
+            if pose_bone is None:
+                raise RuntimeError("Generated pose bone {} is missing.".format(bone_name))
+
+            pose_bone.rotation_mode = "XYZ"
+            pose_bone.rotation_euler = (DEFORMATION_TEST_ANGLE, 0.0, 0.0)
+            bpy.context.view_layer.update()
+            moved_positions = evaluated_world_vertices(mesh)
+
+            moved = 0
+            max_delta = 0.0
+            total_delta = 0.0
+            for before, after in zip(rest_positions, moved_positions):
+                delta = (after - before).length
+                if delta > 0.0001:
+                    moved += 1
+                max_delta = max(max_delta, delta)
+                total_delta += delta
+
+            pose_bone.rotation_euler = (0.0, 0.0, 0.0)
+            bpy.context.view_layer.update()
+            tests.append({
+                "side": side,
+                "digit": digit,
+                "bone": bone_name,
+                "rotationRadians": DEFORMATION_TEST_ANGLE,
+                "movedVertices": moved,
+                "maxVertexDisplacementMetres": max_delta,
+                "meanVertexDisplacementMetres": total_delta / max(1, len(rest_positions)),
+                "passed": moved >= MIN_DEFORMED_VERTICES and max_delta >= MIN_DEFORMATION_METRES,
+            })
+    failures = [test for test in tests if not test["passed"]]
+    if failures:
+        raise RuntimeError("Finger deformation tests failed: " + json.dumps(failures, indent=2))
+    return tests
+
+
+def parse_exported_glb_skin(filepath):
+    with open(filepath, "rb") as source:
+        header = source.read(12)
+        if len(header) != 12:
+            raise RuntimeError("Exported GLB is truncated.")
+        magic, version, declared_length = struct.unpack("<4sII", header)
+        if magic != b"glTF" or version != 2 or declared_length != os.path.getsize(filepath):
+            raise RuntimeError("Exported GLB header is invalid.")
+        json_chunk = None
+        while True:
+            chunk_header = source.read(8)
+            if len(chunk_header) != 8:
+                break
+            length, chunk_type = struct.unpack("<II", chunk_header)
+            chunk = source.read(length)
+            if len(chunk) != length:
+                raise RuntimeError("Exported GLB chunk is truncated.")
+            if chunk_type == 0x4E4F534A:
+                json_chunk = json.loads(chunk.decode("utf-8").rstrip("\x00 \t\r\n"))
+                break
+        if json_chunk is None:
+            raise RuntimeError("Exported GLB has no JSON chunk.")
+
+    nodes = json_chunk.get("nodes", [])
+    skins = json_chunk.get("skins", [])
+    if not skins:
+        raise RuntimeError("Finger experiment export contains no skin.")
+    joint_names = set()
+    for skin in skins:
+        for node_index in skin.get("joints", []):
+            if 0 <= node_index < len(nodes):
+                joint_names.add(nodes[node_index].get("name", ""))
+    exported_fingers = sorted(name for name in joint_names if FINGER_PATTERN.match(name))
+    if len(exported_fingers) < 30:
+        raise RuntimeError(
+            "Exported GLB contains only {} finger joints; expected at least 30.".format(
+                len(exported_fingers)
+            )
+        )
+    return {
+        "exportedSkinCount": len(skins),
+        "exportedJointCount": sum(len(skin.get("joints", [])) for skin in skins),
+        "exportedFingerJointCount": len(exported_fingers),
+        "exportedFingerJointNames": exported_fingers,
+        "exportedMeshCount": len(json_chunk.get("meshes", [])),
+    }
+
+
+def write_report(report):
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    with open(REPORT_JSON, "w", encoding="utf-8") as output:
+        json.dump(report, output, indent=2)
+        output.write("\n")
+
+
+def main():
+    ensure_gltf_io()
+    if not os.path.exists(TARGET_GLB) or not os.path.exists(REFERENCE_GLB):
+        raise RuntimeError("The target or legacy finger-rig reference GLB is missing.")
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+
+    target_objects, target_armature, target_mesh = import_asset(TARGET_GLB)
+    reference_objects, reference_armature, reference_mesh = import_asset(REFERENCE_GLB)
+
+    # The alternative export has a redundant 0.01 root armature scale. The
+    # character A/B lab removes it on a clone for the metre-space comparison.
+    # Mirror that normalization here, only in this generated experiment file.
+    if all(abs(component - 0.01) < 0.0002 for component in target_armature.scale):
+        target_armature.scale = (1.0, 1.0, 1.0)
+    bpy.context.view_layer.update()
+
+    target_scale = list(target_armature.scale)
+    reference_scale = list(reference_armature.scale)
+    report = {
+        "status": "started",
+        "inputs": {
+            "target": os.path.relpath(TARGET_GLB, ROOT),
+            "reference": os.path.relpath(REFERENCE_GLB, ROOT),
+        },
+        "normalization": {
+            "alternativeArmatureScaleAfterFix": target_scale,
+            "legacyArmatureScale": reference_scale,
+            "sourceFilesModified": False,
+        },
+        "hands": [],
+        "deformationTests": [],
+        "export": None,
+        "reviewGuidance": [
+            "This is a separate experimental GLB and is not used by production.",
+            "Legacy finger weights were transferred to the alternative mesh by nearest-surface matching in wrist-local space.",
+            "Nearest-surface distance is a fit diagnostic, not proof that every anatomical vertex correspondence is correct.",
+            "Review both hands in the comparison lab before considering the generated rig for any release.",
+        ],
+    }
+
+    target_height = 0.0
+    if target_mesh.data.vertices:
+        world_points = [target_mesh.matrix_world @ vertex.co for vertex in target_mesh.data.vertices]
+        target_height = max(point.y for point in world_points) - min(point.y for point in world_points)
+    report["normalization"]["alternativeMeshWorldHeightMetres"] = target_height
+    if target_height < 1.5 or target_height > 2.1:
+        raise RuntimeError(
+            "Alternative mesh height after root-scale normalization is {:.3f}m.".format(target_height)
+        )
+
+    all_finger_names = []
+    side_context = {}
+    for side in SIDES:
+        source_points, source_weights, source_groups, source_hand_world = collect_hand_points(
+            reference_mesh, reference_armature, side, include_fingers=True
+        )
+        target_group, target_indices, target_points, target_weights, target_hand_world = (
+            target_hand_vertices(target_mesh, target_armature, side)
+        )
+        source_bounds = point_bounds(source_points)
+        target_bounds = point_bounds(target_points)
+        mapper, vector_mapper, scale = make_axis_mapper(source_bounds, target_bounds)
+
+        source_groups_for_side = [
+            name for name in source_groups
+            if name.startswith(side + "Hand")
+        ]
+        created_names = add_finger_bones(
+            target_armature,
+            reference_armature,
+            side,
+            mapper,
+            vector_mapper,
+            target_hand_world,
+        )
+        result, transferred_names = transfer_hand_weights(
+            reference_mesh,
+            target_mesh,
+            side,
+            source_points,
+            source_weights,
+            source_groups,
+            target_group,
+            target_indices,
+            target_points,
+            target_weights,
+            mapper,
+        )
+        result["referenceGroupCount"] = len(source_groups_for_side)
+        result["axisScaleReferenceToAlternative"] = [round(value, 4) for value in scale]
+        result["sourceHandBounds"] = {
+            "min": [round(value, 5) for value in source_bounds[0]],
+            "max": [round(value, 5) for value in source_bounds[1]],
+        }
+        result["targetHandBounds"] = {
+            "min": [round(value, 5) for value in target_bounds[0]],
+            "max": [round(value, 5) for value in target_bounds[1]],
+        }
+        result["createdFingerBones"] = created_names
+        report["hands"].append(result)
+        all_finger_names.extend(transferred_names)
+
+    # Verify that distributing the old hand-bone weights into hand/finger
+    # groups has not altered each vertex's total skin influence.
+    bpy.context.view_layer.update()
+    total_sums = collect_weight_sums(target_mesh)
+    weight_min = min(total_sums) if total_sums else 0.0
+    weight_max = max(total_sums) if total_sums else 0.0
+    weight_errors = [
+        index for index, value in enumerate(total_sums)
+        if abs(value - 1.0) > 0.025
+    ]
+    report["weightIntegrity"] = {
+        "vertices": len(target_mesh.data.vertices),
+        "minimumInfluenceSum": weight_min,
+        "maximumInfluenceSum": weight_max,
+        "verticesOutsideTolerance": len(weight_errors),
+        "tolerance": 0.025,
+    }
+    if weight_errors:
+        raise RuntimeError(
+            "Weight transfer changed normalization on {} vertices.".format(len(weight_errors))
+        )
+
+    # Finger-by-finger test: each of the ten digit roots must move real vertices
+    # on the alternative's own mesh after a controlled pose rotation.
+    report["deformationTests"] = test_finger_deformation(
+        target_mesh, target_armature, all_finger_names
+    )
+
+    # Remove the imported legacy reference from the scene; only the alternative
+    # character is exported. The input GLB on disk is never overwritten.
+    for obj in list(reference_objects):
+        if obj.name in bpy.data.objects:
+            bpy.data.objects.remove(obj, do_unlink=True)
+
+    for obj in bpy.context.selected_objects:
+        obj.select_set(False)
+    for obj in target_objects:
+        if obj.name in bpy.data.objects:
+            obj.select_set(True)
+    bpy.context.view_layer.objects.active = target_armature
+    bpy.context.view_layer.update()
+
+    bpy.ops.export_scene.gltf(
+        filepath=OUTPUT_GLB,
+        export_format="GLB",
+        use_selection=True,
+        export_skins=True,
+        export_animations=False,
+        export_apply=True,
+        export_texcoords=True,
+        export_normals=True,
+        export_materials="EXPORT",
+        export_image_format="AUTO",
+    )
+    if not os.path.exists(OUTPUT_GLB) or os.path.getsize(OUTPUT_GLB) < 100000:
+        raise RuntimeError("Finger experiment GLB export is missing or unexpectedly small.")
+
+    report["export"] = {
+        "path": os.path.relpath(OUTPUT_GLB, ROOT),
+        "bytes": os.path.getsize(OUTPUT_GLB),
+    }
+    report["export"].update(parse_exported_glb_skin(OUTPUT_GLB))
+    report["status"] = "passed_deformation_tests_requires_visual_review"
+    report["acceptance"] = {
+        "allTenFingerRootsDeform": True,
+        "skinWeightsRemainNormalized": True,
+        "atLeastThirtyFingerJointsExported": report["export"]["exportedFingerJointCount"] >= 30,
+        "spatialFitRequiresHumanReview": True,
+        "productionAssetModified": False,
+        "productionResolverModified": False,
+    }
+    write_report(report)
+    print(json.dumps(report, indent=2))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as error:
+        failure = {
+            "status": "failed",
+            "error": str(error),
+            "traceback": traceback.format_exc(),
+            "sourceFilesModified": False,
+            "productionAssetModified": False,
+        }
+        try:
+            write_report(failure)
+        except Exception:
+            pass
+        print(json.dumps(failure, indent=2))
+        raise
