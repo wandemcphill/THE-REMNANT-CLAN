@@ -20,6 +20,8 @@ import json
 import math
 import os
 import re
+import itertools
+import numpy as np
 import struct
 import sys
 import traceback
@@ -95,25 +97,104 @@ def point_bounds(points):
     return mins, maxs, extents
 
 
-def make_axis_mapper(source_bounds, target_bounds):
-    source_min, source_max, source_extent = source_bounds
-    target_min, target_max, target_extent = target_bounds
-    scale = []
-    for axis in range(3):
-        if source_extent[axis] <= 1.0e-6 or target_extent[axis] <= 1.0e-6:
-            raise RuntimeError("Hand geometry has a degenerate local-space axis.")
-        scale.append(target_extent[axis] / source_extent[axis])
+def make_surface_mapper(source_points, target_points):
+    """
+    Align the two wrist-local hand point clouds with a best-fit PCA affine map.
 
+    Unlike matching axis-aligned bounding boxes, this searches all proper
+    principal-axis permutations/signs. The selected transform minimizes a
+    symmetric 95th-percentile nearest-surface distance. It preserves chirality
+    (positive determinant) and is used identically for source bone positions
+    and source mesh samples.
+    """
+    source_array = np.asarray([tuple(point) for point in source_points], dtype=np.float64)
+    target_array = np.asarray([tuple(point) for point in target_points], dtype=np.float64)
+    if len(source_array) < 30 or len(target_array) < 30:
+        raise RuntimeError("PCA hand registration requires at least 30 points per hand.")
+
+    source_centre = source_array.mean(axis=0)
+    target_centre = target_array.mean(axis=0)
+    source_zero = source_array - source_centre
+    target_zero = target_array - target_centre
+    source_cov = (source_zero.T @ source_zero) / max(1, len(source_zero))
+    target_cov = (target_zero.T @ target_zero) / max(1, len(target_zero))
+    source_values, source_axes = np.linalg.eigh(source_cov)
+    target_values, target_axes = np.linalg.eigh(target_cov)
+    source_order = np.argsort(source_values)[::-1]
+    target_order = np.argsort(target_values)[::-1]
+    source_values = np.maximum(source_values[source_order], 1.0e-10)
+    target_values = np.maximum(target_values[target_order], 1.0e-10)
+    source_axes = source_axes[:, source_order]
+    target_axes = target_axes[:, target_order]
+    source_std = np.sqrt(source_values)
+    target_std = np.sqrt(target_values)
+
+    target_tree = KDTree(len(target_points))
+    for index, point in enumerate(target_points):
+        target_tree.insert(point, index)
+    target_tree.balance()
+
+    best = None
+    for permutation in itertools.permutations((0, 1, 2)):
+        permuted_axes = target_axes[:, permutation]
+        permuted_std = target_std[list(permutation)]
+        diagonal_scale = permuted_std / source_std
+        for signs in itertools.product((-1.0, 1.0), repeat=3):
+            sign_matrix = np.diag(np.asarray(signs, dtype=np.float64))
+            matrix = permuted_axes @ sign_matrix @ np.diag(diagonal_scale) @ source_axes.T
+            if np.linalg.det(matrix) <= 0.0:
+                continue
+
+            mapped_array = (matrix @ source_zero.T).T + target_centre
+            mapped_vectors = [Vector(point.tolist()) for point in mapped_array]
+            source_tree = KDTree(len(mapped_vectors))
+            for index, point in enumerate(mapped_vectors):
+                source_tree.insert(point, index)
+            source_tree.balance()
+
+            source_to_target = sorted(
+                target_tree.find(point)[2] for point in mapped_vectors
+            )
+            target_to_source = sorted(
+                source_tree.find(point)[2] for point in target_points
+            )
+            source_p95 = source_to_target[min(len(source_to_target) - 1, int(0.95 * (len(source_to_target) - 1)))]
+            target_p95 = target_to_source[min(len(target_to_source) - 1, int(0.95 * (len(target_to_source) - 1)))]
+            score = float(source_p95 + target_p95)
+            if best is None or score < best["score"]:
+                best = {
+                    "score": score,
+                    "matrix": matrix,
+                    "sourceToTargetP95": float(source_p95),
+                    "targetToSourceP95": float(target_p95),
+                    "permutation": list(permutation),
+                    "signs": list(signs),
+                    "axisScale": [float(value) for value in diagonal_scale],
+                }
+
+    if best is None:
+        raise RuntimeError("Could not find a proper hand-frame alignment.")
+
+    matrix = best["matrix"]
     def map_point(point):
-        return Vector([
-            target_min[i] + (point[i] - source_min[i]) * scale[i]
-            for i in range(3)
-        ])
+        mapped = matrix @ (np.asarray(tuple(point), dtype=np.float64) - source_centre) + target_centre
+        return Vector(mapped.tolist())
 
     def map_vector(vector):
-        return Vector([vector[i] * scale[i] for i in range(3)])
+        mapped = matrix @ np.asarray(tuple(vector), dtype=np.float64)
+        return Vector(mapped.tolist())
 
-    return map_point, map_vector, scale
+    best_report = {
+        "method": "pca_principal_axis_symmetric_nearest_surface",
+        "symmetricP95TargetHandUnits": best["score"],
+        "sourceToTargetP95TargetHandUnits": best["sourceToTargetP95"],
+        "targetToSourceP95TargetHandUnits": best["targetToSourceP95"],
+        "principalAxisPermutation": best["permutation"],
+        "principalAxisSigns": best["signs"],
+        "principalAxisScale": best["axisScale"],
+        "chiralityPreserved": True,
+    }
+    return map_point, map_vector, best["axisScale"], best_report
 
 
 def collect_hand_points(mesh, armature, side, include_fingers):
@@ -669,7 +750,7 @@ def main():
         )
         source_bounds = point_bounds(source_points)
         target_bounds = point_bounds(target_points)
-        mapper, vector_mapper, scale = make_axis_mapper(source_bounds, target_bounds)
+        mapper, vector_mapper, scale, registration = make_surface_mapper(source_points, target_points)
 
         source_groups_for_side = [
             name for name in source_groups
@@ -701,6 +782,7 @@ def main():
         )
         result["referenceGroupCount"] = len(source_groups_for_side)
         result["axisScaleReferenceToAlternative"] = [round(value, 4) for value in scale]
+        result["surfaceRegistration"] = registration
         result["sourceHandBounds"] = {
             "min": [round(value, 5) for value in source_bounds[0]],
             "max": [round(value, 5) for value in source_bounds[1]],
