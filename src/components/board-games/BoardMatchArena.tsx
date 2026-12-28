@@ -624,7 +624,7 @@ export function BoardMatchArena({
       <GiftStageOverlayHost matchId={matchId} giftContextType={game} />
 
       {/* Broadcast & Table Header */}
-      <div className={`sticky top-0 z-30 flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#131820]/95 px-4 py-3 backdrop-blur ${isFullscreen ? "shadow-xl" : ""}`}>
+      <div className={`flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#131820] px-4 py-3 ${isFullscreen ? "sticky top-0 z-30 bg-[#131820]/95 shadow-xl backdrop-blur" : ""}`}>
         <div className="flex items-center gap-3">
           <Link
             href={`/games/${game}/rooms`}
