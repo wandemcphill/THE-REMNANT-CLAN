@@ -3,6 +3,7 @@ import {
   CALIBRATED_RACE_SPEED_MULTIPLIER,
   createRaceRoom,
   joinRaceRoom,
+  parseStrictRaceProgressPayload,
   startRaceRoom,
   validateAndApplyRaceProgress,
 } from '../game/challenge/multiplayerRaceService';
@@ -47,7 +48,7 @@ describe('Phases 1 & 2 — Race Sync Reliability & Authoritative Spatial Validat
     return { t0, room: r2 };
   };
 
-  it('enforces idempotent replay protection on duplicate txId or stale progressSeq without duplicate finish', () => {
+  it('enforces idempotent replay protection on duplicate txId and rejects stale concurrent sequence with 409', () => {
     const { t0, room } = setupRace();
     const step1 = validateAndApplyRaceProgress(
       room,
@@ -56,8 +57,10 @@ describe('Phases 1 & 2 — Race Sync Reliability & Authoritative Spatial Validat
         distanceRemainingM: room.totalDistanceM - 80,
         speedKmh: 45,
         posX: -230,
+        posY: 0,
         posZ: 84,
         heading: 1.57,
+        expectedProgressSeq: 0,
         progressSeq: 1,
         txId: 'tx_1',
       },
@@ -67,14 +70,19 @@ describe('Phases 1 & 2 — Race Sync Reliability & Authoritative Spatial Validat
     expect(step1.ok).toBe(true);
     expect(step1.idempotentReplay).toBe(false);
 
-    // Duplicate txId returns 200 idempotentReplay without altering state
+    // Exact duplicate txId retry (same seq 0->1) returns 200 idempotentReplay without altering state
     const dupTx = validateAndApplyRaceProgress(
       step1.room!,
       {
         playerId: 'host-a',
         distanceRemainingM: room.totalDistanceM - 160,
         speedKmh: 45,
-        progressSeq: 2,
+        posX: -220,
+        posY: 0,
+        posZ: 84,
+        heading: 1.57,
+        expectedProgressSeq: 0,
+        progressSeq: 1,
         txId: 'tx_1',
       },
       t0 + 12_000,
@@ -85,20 +93,97 @@ describe('Phases 1 & 2 — Race Sync Reliability & Authoritative Spatial Validat
       room.totalDistanceM - 80,
     );
 
-    // Out-of-order / stale sequence number returns idempotent replay
+    // Rival concurrent request with a DIFFERENT txId sharing stale expectedProgressSeq=0 -> 409 Conflict!
     const staleSeq = validateAndApplyRaceProgress(
       step1.room!,
       {
         playerId: 'host-a',
         distanceRemainingM: room.totalDistanceM - 120,
         speedKmh: 40,
+        posX: -220,
+        posY: 0,
+        posZ: 84,
+        heading: 1.57,
+        expectedProgressSeq: 0,
         progressSeq: 1,
-        txId: 'tx_stale',
+        txId: 'tx_stale_rival',
       },
       t0 + 12_000,
     );
-    expect(staleSeq.ok).toBe(true);
-    expect(staleSeq.idempotentReplay).toBe(true);
+    expect(staleSeq.ok).toBe(false);
+    expect(staleSeq.httpStatus).toBe(409);
+    expect(staleSeq.error).toMatch(/Stale progress sequence conflict/i);
+  });
+
+  it('rejects missing fields, non-consecutive sequence jumps, negative sequences, and unsafe integers with 400', () => {
+    const validBase = {
+      distanceRemainingM: 4000,
+      speedKmh: 42,
+      posX: -230,
+      posY: 0,
+      posZ: 84,
+      heading: 1.57,
+      expectedProgressSeq: 0,
+      progressSeq: 1,
+      txId: 'tx_strict_1',
+    };
+    expect(parseStrictRaceProgressPayload(validBase).ok).toBe(true);
+
+    // Every single required field missing -> 400
+    for (const field of [
+      'progressSeq',
+      'expectedProgressSeq',
+      'txId',
+      'posX',
+      'posY',
+      'posZ',
+      'heading',
+      'distanceRemainingM',
+      'speedKmh',
+    ] as const) {
+      const partial = { ...validBase } as Record<string, unknown>;
+      delete partial[field];
+      const res = parseStrictRaceProgressPayload(partial);
+      expect(res.ok).toBe(false);
+      if (!res.ok) expect(res.httpStatus).toBe(400);
+    }
+
+    // Arbitrary sequence jump (expected 0 -> progressSeq 5) -> 400
+    const jump = parseStrictRaceProgressPayload({ ...validBase, expectedProgressSeq: 0, progressSeq: 5 });
+    expect(jump.ok).toBe(false);
+    if (!jump.ok) expect(jump.httpStatus).toBe(400);
+
+    // Negative sequence -> 400
+    const neg = parseStrictRaceProgressPayload({ ...validBase, expectedProgressSeq: -1, progressSeq: 0 });
+    expect(neg.ok).toBe(false);
+    if (!neg.ok) expect(neg.httpStatus).toBe(400);
+
+    // Beyond Number.MAX_SAFE_INTEGER -> 400
+    const unsafe = parseStrictRaceProgressPayload({
+      ...validBase,
+      expectedProgressSeq: Number.MAX_SAFE_INTEGER,
+      progressSeq: Number.MAX_SAFE_INTEGER + 1,
+    });
+    expect(unsafe.ok).toBe(false);
+    if (!unsafe.ok) expect(unsafe.httpStatus).toBe(400);
+
+    // Attempting to omit posX/posZ cannot bypass mapped-road proximity checks!
+    const { t0, room } = setupRace();
+    const noCoords = validateAndApplyRaceProgress(
+      room,
+      {
+        playerId: 'host-a',
+        distanceRemainingM: room.totalDistanceM - 40,
+        speedKmh: 40,
+        expectedProgressSeq: 0,
+        progressSeq: 1,
+        txId: 'tx_no_coords',
+      },
+      t0 + 10_000,
+      { mappedSegments: sampleRoad },
+    );
+    expect(noCoords.ok).toBe(false);
+    expect(noCoords.httpStatus).toBe(400);
   });
 
   it('rejects off-road coordinates, world teleports, and stationary distance-claim spoofing (422)', () => {
@@ -113,9 +198,12 @@ describe('Phases 1 & 2 — Race Sync Reliability & Authoritative Spatial Validat
         distanceRemainingM: room.totalDistanceM - 20,
         speedKmh: 30,
         posX: -230,
+        posY: 0,
         posZ: 300,
         heading: 0,
+        expectedProgressSeq: 0,
         progressSeq: 1,
+        txId: 'tx_offroad',
       },
       t0 + 10_000,
       { mappedSegments: sampleRoad },
@@ -131,9 +219,12 @@ describe('Phases 1 & 2 — Race Sync Reliability & Authoritative Spatial Validat
         distanceRemainingM: room.totalDistanceM - 40,
         speedKmh: 36,
         posX: -238,
+        posY: 0,
         posZ: 84,
         heading: 1.57,
+        expectedProgressSeq: 0,
         progressSeq: 1,
+        txId: 'tx_valid1',
       },
       t0 + 10_000,
       { mappedSegments: sampleRoad },
@@ -148,9 +239,12 @@ describe('Phases 1 & 2 — Race Sync Reliability & Authoritative Spatial Validat
         distanceRemainingM: room.totalDistanceM - 160,
         speedKmh: 50,
         posX: -238,
+        posY: 0,
         posZ: 84,
         heading: 1.57,
+        expectedProgressSeq: 1,
         progressSeq: 2,
+        txId: 'tx_stationary',
       },
       t0 + 14_000,
       { mappedSegments: sampleRoad },
@@ -167,9 +261,12 @@ describe('Phases 1 & 2 — Race Sync Reliability & Authoritative Spatial Validat
         distanceRemainingM: room.totalDistanceM - 55,
         speedKmh: 45,
         posX: -108,
+        posY: 0,
         posZ: 84,
         heading: 1.57,
+        expectedProgressSeq: 1,
         progressSeq: 2,
+        txId: 'tx_teleport',
       },
       t0 + 11_000,
       { mappedSegments: sampleRoad },
@@ -199,6 +296,7 @@ describe('Phases 1 & 2 — Race Sync Reliability & Authoritative Spatial Validat
         posZ: 84,
         heading: 1.57,
         progressSeq: 1,
+        expectedProgressSeq: 0,
         txId: 'tx_retry_ok',
       },
       {
@@ -325,6 +423,7 @@ describe('Phases 1 & 2 — Race Sync Reliability & Authoritative Spatial Validat
         posZ: 0,
         heading: 0,
         progressSeq: 3,
+        expectedProgressSeq: 2,
         txId: 'tx_cheat',
       },
       {

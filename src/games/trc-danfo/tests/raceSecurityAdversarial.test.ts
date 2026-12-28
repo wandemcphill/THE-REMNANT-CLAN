@@ -57,7 +57,18 @@ describe('Phase 2 — Adversarial Multiplayer Race Integrity Guards', () => {
     const { t0, started } = setupActiveRace();
     const outsiderRes = validateAndApplyRaceProgress(
       started,
-      { playerId: 'spectator-uuid-c', distanceRemainingM: 0, speedKmh: 40 },
+      {
+        playerId: 'spectator-uuid-c',
+        distanceRemainingM: 0,
+        speedKmh: 40,
+        posX: 0,
+        posY: 0,
+        posZ: 0,
+        heading: 0,
+        expectedProgressSeq: 0,
+        progressSeq: 1,
+        txId: 'tx_outsider_1',
+      },
       t0 + 10_000,
     );
     expect(outsiderRes.ok).toBe(false);
@@ -68,7 +79,18 @@ describe('Phase 2 — Adversarial Multiplayer Race Integrity Guards', () => {
     const { t0, started } = setupActiveRace();
     const cheat = validateAndApplyRaceProgress(
       started,
-      { playerId: 'rival-uuid-b', distanceRemainingM: 0, speedKmh: 500 },
+      {
+        playerId: 'rival-uuid-b',
+        distanceRemainingM: 0,
+        speedKmh: 500,
+        posX: 0,
+        posY: 0,
+        posZ: 0,
+        heading: 0,
+        expectedProgressSeq: 0,
+        progressSeq: 1,
+        txId: 'tx_cheat_1',
+      },
       t0 + 5_000, // only 1s after countdown ends
     );
     expect(cheat.ok).toBe(false);
@@ -80,7 +102,18 @@ describe('Phase 2 — Adversarial Multiplayer Race Integrity Guards', () => {
     const { t0, started } = setupActiveRace();
     const early = validateAndApplyRaceProgress(
       started,
-      { playerId: 'host-uuid-a', distanceRemainingM: started.totalDistanceM - 10, speedKmh: 30 },
+      {
+        playerId: 'host-uuid-a',
+        distanceRemainingM: started.totalDistanceM - 10,
+        speedKmh: 30,
+        posX: 0,
+        posY: 0,
+        posZ: 0,
+        heading: 0,
+        expectedProgressSeq: 0,
+        progressSeq: 1,
+        txId: 'tx_early_1',
+      },
       t0 + 2_000, // before startsAtIso (t0 + 4000)
     );
     expect(early.ok).toBe(false);
@@ -95,7 +128,18 @@ describe('Phase 2 — Adversarial Multiplayer Race Integrity Guards', () => {
     })!;
     const inLobby = validateAndApplyRaceProgress(
       lobbyRoom,
-      { playerId: 'host-uuid-a', distanceRemainingM: lobbyRoom.totalDistanceM - 10, speedKmh: 30 },
+      {
+        playerId: 'host-uuid-a',
+        distanceRemainingM: lobbyRoom.totalDistanceM - 10,
+        speedKmh: 30,
+        posX: 0,
+        posY: 0,
+        posZ: 0,
+        heading: 0,
+        expectedProgressSeq: 0,
+        progressSeq: 1,
+        txId: 'tx_lobby_1',
+      },
       t0 + 5_000,
     );
     expect(inLobby.ok).toBe(false);
@@ -106,7 +150,18 @@ describe('Phase 2 — Adversarial Multiplayer Race Integrity Guards', () => {
     const { t0, started, aiId } = setupActiveRace();
     const aiProg = validateAndApplyRaceProgress(
       started,
-      { playerId: aiId, distanceRemainingM: started.totalDistanceM - 20, speedKmh: 40 },
+      {
+        playerId: aiId,
+        distanceRemainingM: started.totalDistanceM - 20,
+        speedKmh: 40,
+        posX: 0,
+        posY: 0,
+        posZ: 0,
+        heading: 0,
+        expectedProgressSeq: 0,
+        progressSeq: 1,
+        txId: 'tx_ai_1',
+      },
       t0 + 10_000,
     );
     expect(aiProg.ok).toBe(false);
@@ -125,7 +180,18 @@ describe('Phase 2 — Adversarial Multiplayer Race Integrity Guards', () => {
     const { t0, started } = setupActiveRace();
     const stepped = validateAndApplyRaceProgress(
       started,
-      { playerId: 'host-uuid-a', distanceRemainingM: started.totalDistanceM - 100, speedKmh: 45, posX: 12, posY: 0, posZ: -45, heading: 1.5 },
+      {
+        playerId: 'host-uuid-a',
+        distanceRemainingM: started.totalDistanceM - 100,
+        speedKmh: 45,
+        posX: 12,
+        posY: 0,
+        posZ: -45,
+        heading: 1.5,
+        expectedProgressSeq: 0,
+        progressSeq: 1,
+        txId: 'tx_step_1',
+      },
       t0 + 10_000,
     );
     expect(stepped.ok).toBe(true);
@@ -134,7 +200,18 @@ describe('Phase 2 — Adversarial Multiplayer Race Integrity Guards', () => {
     // Backtracking attempt is clamped monotonically
     const back = validateAndApplyRaceProgress(
       stepped.room!,
-      { playerId: 'host-uuid-a', distanceRemainingM: started.totalDistanceM, speedKmh: 10 },
+      {
+        playerId: 'host-uuid-a',
+        distanceRemainingM: started.totalDistanceM,
+        speedKmh: 10,
+        posX: 14,
+        posY: 0,
+        posZ: -45,
+        heading: 1.5,
+        expectedProgressSeq: 1,
+        progressSeq: 2,
+        txId: 'tx_step_2',
+      },
       t0 + 15_000,
     );
     expect(back.ok).toBe(true);
@@ -145,7 +222,18 @@ describe('Phase 2 — Adversarial Multiplayer Race Integrity Guards', () => {
     const disc = markParticipantDisconnected(back.room!, 'host-uuid-a');
     const whileDisc = validateAndApplyRaceProgress(
       disc,
-      { playerId: 'host-uuid-a', distanceRemainingM: started.totalDistanceM - 120, speedKmh: 40 },
+      {
+        playerId: 'host-uuid-a',
+        distanceRemainingM: started.totalDistanceM - 120,
+        speedKmh: 40,
+        posX: 18,
+        posY: 0,
+        posZ: -45,
+        heading: 1.5,
+        expectedProgressSeq: 2,
+        progressSeq: 3,
+        txId: 'tx_step_3',
+      },
       t0 + 20_000,
     );
     expect(whileDisc.ok).toBe(false);

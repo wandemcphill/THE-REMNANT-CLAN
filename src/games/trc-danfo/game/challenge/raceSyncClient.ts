@@ -24,7 +24,7 @@ export interface RaceProgressSubmission {
   posZ: number;
   heading: number;
   progressSeq: number;
-  expectedProgressSeq?: number;
+  expectedProgressSeq: number;
   txId: string;
 }
 
@@ -166,9 +166,7 @@ export async function submitRaceProgressResilient(
             posZ: payload.posZ,
             heading: payload.heading,
             progressSeq: payload.progressSeq,
-            ...(payload.expectedProgressSeq !== undefined
-              ? { expectedProgressSeq: payload.expectedProgressSeq }
-              : {}),
+            expectedProgressSeq: payload.expectedProgressSeq,
             txId: payload.txId,
           }),
         },

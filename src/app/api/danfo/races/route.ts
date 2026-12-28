@@ -10,6 +10,7 @@ import {
   isAllowedRaceVehicle,
   joinRaceRoom,
   markParticipantDisconnected,
+  parseStrictRaceProgressPayload,
   rankParticipants,
   startRaceRoom,
   validateAndApplyRaceProgress,
@@ -396,31 +397,27 @@ export async function POST(request: Request) {
     }
 
     if (action === 'progress') {
-      const distNum = Number(body.distanceRemainingM);
-      const speedNum = Number(body.speedKmh ?? 0);
-      if (!Number.isFinite(distNum) || !Number.isFinite(speedNum)) {
-        return NextResponse.json({ error: 'Invalid numeric progress values' }, { status: 400 });
+      const parsed = parseStrictRaceProgressPayload(body);
+      if (!parsed.ok) {
+        return NextResponse.json({ error: parsed.error }, { status: parsed.httpStatus });
       }
-      const progressSeq =
-        body.progressSeq !== undefined && Number.isFinite(Number(body.progressSeq))
-          ? Math.max(0, Math.floor(Number(body.progressSeq)))
-          : 0;
-      const txId = body.txId ? String(body.txId).slice(0, 80) : undefined;
+      const clean = parsed.data;
       const mappedSegments = loadMappedRoadSegmentsOnce();
 
       const result = validateAndApplyRaceProgress(
         existing,
         {
           playerId: user.id,
-          distanceRemainingM: distNum,
-          speedKmh: speedNum,
-          routeLabel: body.routeLabel ? String(body.routeLabel).slice(0, 64) : undefined,
-          posX: body.posX !== undefined && Number.isFinite(Number(body.posX)) ? Number(body.posX) : undefined,
-          posY: body.posY !== undefined && Number.isFinite(Number(body.posY)) ? Number(body.posY) : undefined,
-          posZ: body.posZ !== undefined && Number.isFinite(Number(body.posZ)) ? Number(body.posZ) : undefined,
-          heading: body.heading !== undefined && Number.isFinite(Number(body.heading)) ? Number(body.heading) : undefined,
-          progressSeq,
-          txId,
+          distanceRemainingM: clean.distanceRemainingM,
+          speedKmh: clean.speedKmh,
+          routeLabel: clean.routeLabel,
+          posX: clean.posX,
+          posY: clean.posY,
+          posZ: clean.posZ,
+          heading: clean.heading,
+          progressSeq: clean.progressSeq,
+          expectedProgressSeq: clean.expectedProgressSeq,
+          txId: clean.txId,
         },
         Date.now(),
         { mappedSegments },
@@ -435,13 +432,10 @@ export async function POST(request: Request) {
 
       const validatedPart = result.room.participants.find((p) => p.playerId === user.id)!;
       const vehSpec = VEHICLE_SPECS[validatedPart.vehicleClass] ?? VEHICLE_SPECS.yellow_danfo;
-      const expectedProgressSeq =
-        body.expectedProgressSeq !== undefined && Number.isFinite(Number(body.expectedProgressSeq))
-          ? Math.max(0, Math.floor(Number(body.expectedProgressSeq)))
-          : null;
 
-      // Persist atomically inside row-locked CAS Postgres transaction RPC (checks speed,
-      // elapsed time, world displacement, distance consistency & expected sequence under FOR UPDATE)
+      // Persist atomically inside row-locked CAS Postgres transaction RPC (enforces required
+      // fields, consecutive sequence, expected sequence CAS, speed ceiling, world displacement,
+      // and route consistency under FOR UPDATE row lock).
       const rpcRes = await withSupabaseRetry(async () => {
         const { data, error } = await admin.rpc('trc_danfo_apply_race_progress_cas', {
           p_room_id: existing.roomId,
@@ -450,13 +444,13 @@ export async function POST(request: Request) {
           p_eta_minutes: validatedPart.etaMinutes,
           p_speed_kmh: validatedPart.speedKmh,
           p_route_label: validatedPart.routeLabel,
-          p_pos_x: Number.isFinite(validatedPart.posX) ? Number(validatedPart.posX) : null,
-          p_pos_y: Number.isFinite(validatedPart.posY) ? Number(validatedPart.posY) : null,
-          p_pos_z: Number.isFinite(validatedPart.posZ) ? Number(validatedPart.posZ) : null,
-          p_heading: Number.isFinite(validatedPart.heading) ? Number(validatedPart.heading) : null,
-          p_progress_seq: progressSeq,
-          p_tx_id: txId ?? null,
-          p_expected_progress_seq: expectedProgressSeq,
+          p_pos_x: clean.posX,
+          p_pos_y: clean.posY,
+          p_pos_z: clean.posZ,
+          p_heading: Number(validatedPart.heading ?? clean.heading),
+          p_progress_seq: clean.progressSeq,
+          p_tx_id: clean.txId,
+          p_expected_progress_seq: clean.expectedProgressSeq,
           p_top_speed_kmh: vehSpec.topSpeedKmh,
           p_speed_multiplier: CALIBRATED_RACE_SPEED_MULTIPLIER,
           p_jitter_margin_m: CALIBRATED_RACE_JITTER_MARGIN_M,
