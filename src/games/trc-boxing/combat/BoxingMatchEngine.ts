@@ -1457,7 +1457,6 @@ export class BoxingMatchEngine {
     // slower tactical decision timer happens to run.
     if (this.simTime >= cpu.aiGuardUntil) {
       cpu.guardZones = [];
-      cpu.aiDefendedStrike = null;
     }
 
     // React to the real pending player strike, including manually triggered
