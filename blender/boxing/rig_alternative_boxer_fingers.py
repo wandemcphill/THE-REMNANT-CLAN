@@ -589,10 +589,14 @@ def inspect_digit_bone_alignment(mesh, armature, side, hand_world):
         # armature and GLB units are not assumed to be metres.
         hand_linear = hand_world.to_3x3()
         head_to_group_centroid = (hand_linear @ (root_head_hand - centroid_hand)).length
-        nearest_vertex_distance = min(
+        pivot_distances = sorted(
             (hand_linear @ (root_head_hand - point)).length
             for point in points_hand
         )
+        nearest_vertex_distance = pivot_distances[0]
+        def pivot_percentile(pct):
+            index = min(len(pivot_distances) - 1, int(round((len(pivot_distances) - 1) * pct)))
+            return pivot_distances[index]
         root_bone_length = (root_tail_world - root_head_world).length
         rows.append({
             "digit": digit,
@@ -601,6 +605,12 @@ def inspect_digit_bone_alignment(mesh, armature, side, hand_world):
             "rootBoneLengthMetres": root_bone_length,
             "rootHeadToAssignedRegionCentroidMetres": head_to_group_centroid,
             "rootHeadToNearestAssignedVertexMetres": nearest_vertex_distance,
+            "rootHeadToAssignedVerticesDistanceMetres": {
+                "p50": pivot_percentile(0.50),
+                "p95": pivot_percentile(0.95),
+                "p99": pivot_percentile(0.99),
+                "max": pivot_distances[-1],
+            },
             "rootHeadHandLocal": [round(value, 5) for value in root_head_hand],
             "rootTailHandLocal": [round(value, 5) for value in root_tail_hand],
             "assignedRegionCentroidHandLocal": [round(value, 5) for value in centroid_hand],
