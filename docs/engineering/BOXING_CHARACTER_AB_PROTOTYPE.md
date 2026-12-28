@@ -95,6 +95,20 @@ finger-specific joints, and calculates the number of uniquely weighted
 vertices and influence weight carried by each joint. It also checks that skin
 weights are approximately normalized and that joint indices are valid.
 
+The current report confirms that the alternative GLB has one skinned node,
+one skinned mesh with 171,483 weighted vertices, a 24-joint skin, two hand
+anchors, and no finger-specific joints. Every weighted vertex sums to
+approximately 1 (observed range 0.9998–1.0002), the mesh uses up to four
+influences per vertex, and the audit found no invalid joint indices. This
+distinguishes a structurally valid skin from a rig that has individual finger
+controls.
+
+The TRC glove pack is a separate static accessory GLB: it contains left/right
+glove nodes with three geometry primitives apiece and no skin. The comparison
+lab therefore includes a “Show TRC gloves” toggle so reviewers can inspect the
+underlying hand shape as well as the glove fit. Its live coverage panel reports
+the alternative's hand, finger, jaw/eye and glove-skinned-mesh counts.
+
 The report is uploaded as the
 `trc-boxing-alternative-rig-skinning` workflow artifact. Its purpose is to
 establish whether the hand vertices contain enough spatial and weighting
