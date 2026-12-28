@@ -474,9 +474,18 @@ try {
       throw new Error(
         "Held face/body guard did not produce a registered blocked strike; " +
         JSON.stringify({
-          bodyGuardZonesWhileHeld: heldGuardSnapshot.player.guardZones,
+          guardInputWhileHeld: {
+            headGuardHeld: heldGuardSnapshot.player.headGuardHeld,
+            bodyGuardZones: heldGuardSnapshot.player.guardZones,
+            phase: heldGuardSnapshot.phase,
+            simTimeSec: heldGuardSnapshot.simTimeSec,
+            updateTickCount: heldGuardSnapshot.updateTickCount,
+          },
+          renderState: await page.evaluate(() => window.__TRC_BOXING_ACCEPTANCE__?.getRenderState?.() ?? null),
+          visibility: await page.evaluate(() => ({ state: document.visibilityState, hasFocus: document.hasFocus(), now: performance.now() })),
           pendingCpuStrikesWhileHeld: heldGuardSnapshot.pendingStrikes.filter((strike) => strike.attackerSide === "cpu"),
           eventsAfterGuardStarted: afterGuard.events.filter((event) => event.id > guardCursor),
+          afterGuard: { phase: afterGuard.phase, simTimeSec: afterGuard.simTimeSec, updateTickCount: afterGuard.updateTickCount },
           recentEvents: finalSnapshot.events.slice(-20),
           playerHp: finalSnapshot.player.hp,
           cpuHp: finalSnapshot.cpu.hp,
