@@ -397,3 +397,31 @@ jobs:
           path: artifacts/trc-boxing-character-ab*.png
           if-no-files-found: warn
           retention-days: 7
+
+  alternative-finger-rig-experiment:
+    name: Blender isolated alternative finger-rig experiment
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y blender
+          blender --version
+
+      - name: Build isolated alternative boxer finger-rig experiment
+        run: blender --background --factory-startup --python blender/boxing/rig_alternative_boxer_fingers.py
+
+      - name: Upload experimental finger-rig GLB and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trc-boxing-finger-rig-experiment
+          path: |
+            artifacts/boxer-rigged-fingers-experiment.glb
+            artifacts/boxer-rigged-fingers-experiment-report.json
+          if-no-files-found: warn
+          retention-days: 7
