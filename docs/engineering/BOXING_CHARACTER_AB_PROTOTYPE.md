@@ -176,6 +176,23 @@ backup, hidden legacy reference, instructions text and armature modifier before
 the workspace artifact is considered valid. The artist can paint and validate
 each digit without re-importing the assets or losing the original skinning.
 
+After painting, run the manual validator from the repository root:
+
+```bash
+blender --background artifacts/boxer-finger-weight-paint-workspace.blend \
+  --python-exit-code 1 --python blender/boxing/validate_manual_finger_weights.py
+```
+
+validate_manual_finger_weights.py checks that all 30 segment groups contain
+painted vertices, at least 30% of each original hand region has finger weights,
+all skin influence sums stay within 0.025 of one, no vertex has more than four
+active influences, and all 10 finger roots deform within the existing 6 cm
+maximum / 3 cm mean displacement limits. It writes a detailed JSON report.
+A review GLB is exported to a new artifact only when every check passes. Failed
+checks produce a no_go_manual_paint_required report and no GLB. Existing review
+files and both source GLBs are never overwritten. Use -- --output <new-file.glb>
+--report <report.json> after the Blender script path to select custom locations.
+
 The original boxer-rigged.glb, boxer_male_base.glb, Ara3D production model and
 production fighter resolver are never rewritten or switched by this job.
 
