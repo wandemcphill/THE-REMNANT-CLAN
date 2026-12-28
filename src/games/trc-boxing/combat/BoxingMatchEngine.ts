@@ -35,7 +35,10 @@ import {
   type UpperBodyZone,
 } from "./TargetingAssist";
 import type { BoxingSoundEngine } from "./BoxingSoundEngine";
-import { resolveGloveContact } from "./PunchCollision";
+import {
+  canResolveStrikeOnAnimatedContact,
+  resolveGloveContact,
+} from "./PunchCollision";
 import type { BoxingImpactKind } from "../engine/BoxingImpactEffects";
 import type { ImpactVfxKind } from "./CombatVfxSystem";
 export type { UpperBodyZone } from "./TargetingAssist";
@@ -2022,6 +2025,17 @@ export class BoxingMatchEngine {
         targetCollider.radius,
         0.145 * (1 - strike.accuracyPenalty),
       );
+      if (
+        canResolveStrikeOnAnimatedContact(
+          measurement.hit,
+          this.simTime - strike.startedAtSec,
+        )
+      ) {
+        // Retarget impact to the real GLB glove-contact frame. Resolving later
+        // at the nominal clip fraction can sample the glove after it has passed
+        // the anatomy target, producing a visible near-hit that registers as miss.
+        strike.impactAtSec = Math.min(strike.impactAtSec, this.simTime);
+      }
       if (measurement.distance < strike.bestContactDistance) {
         strike.bestContactDistance = measurement.distance;
         strike.bestContactAtSec = this.simTime;
