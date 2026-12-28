@@ -3015,7 +3015,7 @@ export class LagosEngineController {
                 if (nm.includes('LagosUrbanEnvironment')) { bucket = 'urban'; triBucket = 'urban'; break; }
                 if (nm.includes('LOD1Proxy')) { bucket = 'tile'; triBucket = 'tileLod1'; break; }
                 if (nm.includes('Tile_')) { bucket = 'tile'; triBucket = 'tileLod0'; break; }
-                if (nm.includes('OshodiBaseBatched') || nm.includes('OshodiV5')) { bucket = 'tile'; triBucket = 'tileBase'; break; }
+                if (nm.includes('OshodiBaseBatched') || nm.includes('OshodiBaseLod1Batched') || nm.includes('OshodiV5')) { bucket = 'tile'; triBucket = 'tileBase'; break; }
                 if (nm.includes('InstancedCrowdProxies') || nm.includes('MediumArticulatedCrowd')) { bucket = 'crowdProxy'; triBucket = 'crowdProxy'; break; }
                 if (nm.includes('Billboard')) { bucket = 'billboard'; triBucket = 'billboard'; break; }
                 if (cur === this.vehicleRig?.root) { bucket = 'other'; triBucket = 'playerVehicle'; break; }
@@ -3070,6 +3070,8 @@ export class LagosEngineController {
             webglDrawCalls: this.renderer.info.render.calls,
             cameraFar: this.camera.far,
             baseLoaded: s.baseLoaded,
+            baseLod1Loaded: s.baseLod1Loaded,
+            activeBaseLod: s.activeBaseLod,
             baseMeshCount: s.baseMeshCount,
             lod0Count: s.lod0Count,
             lod1Count: s.lod1Count,

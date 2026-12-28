@@ -66,6 +66,32 @@ export const QUALITY_STREAMING_PRESETS: Record<GraphicsQuality, QualityStreaming
   high: { lod0RadiusM: 720, lod1RadiusM: 1750, unloadRadiusM: 2100, maxConcurrentLoads: 3 },
 };
 
+/** Independent, reversible decimated V9 base-world LOD1 GLB (protected V9 base remains untouched). */
+export const OSHODI_BASE_LOD1_URL = '/assets/world/oshodi_v9_lod/oshodi_core_base_lod1_r1.glb';
+
+/**
+ * Selects high-detail V9 base (`lod0`) vs decimated `oshodi_core_base_lod1_r1.glb` (`lod1`)
+ * using preset tier and distance hysteresis around Oshodi Interchange `(0, 85)` to prevent popping.
+ */
+export function selectBaseWorldLod(params: {
+  playerX: number;
+  playerZ: number;
+  quality: GraphicsQuality;
+  currentLod: 'lod0' | 'lod1';
+}): 'lod0' | 'lod1' {
+  const { playerX, playerZ, quality, currentLod } = params;
+  if (quality === 'ultra_low' || quality === 'low') {
+    return 'lod1';
+  }
+  const distFromCore = Math.hypot(playerX, playerZ - 85);
+  const enterLod1 = quality === 'medium' ? 330 : 600;
+  const enterLod0 = quality === 'medium' ? 275 : 520;
+  if (currentLod === 'lod0') {
+    return distFromCore > enterLod1 ? 'lod1' : 'lod0';
+  }
+  return distFromCore < enterLod0 ? 'lod0' : 'lod1';
+}
+
 export const V5_DISTRICT_LABELS: Record<string, string> = {
   oshodi_interchange: 'Oshodi Interchange',
   ikeja: 'Ikeja',
@@ -224,6 +250,8 @@ export interface OshodiTileStreamer {
   setSuppressBaseRoadRibbons: (suppress: boolean) => void;
   getStats: () => {
     baseLoaded: boolean;
+    baseLod1Loaded: boolean;
+    activeBaseLod: 'lod0' | 'lod1';
     baseMeshCount: number;
     v5Bbox: [number, number, number, number, number, number] | null;
     activeTiles: number;
@@ -729,11 +757,17 @@ export function createOshodiTileStreamer(scene: THREE.Scene, mats?: MaterialLibr
   scene.add(rootGroup);
 
   let baseLoaded = false;
+  let baseLod1Loaded = false;
+  let activeBaseLod: 'lod0' | 'lod1' = 'lod0';
+  let baseLod0Loading = false;
+  let baseLod1Loading = false;
+  let baseLod1Failed = false;
   let baseMeshCount = 0;
   let batchedFromMeshes = 0;
   let batchedDrawCalls = 0;
   let v5Bbox: [number, number, number, number, number, number] | null = null;
-  let baseObject: THREE.Object3D | null = null;
+  let baseLod0Object: THREE.Object3D | null = null;
+  let baseLod1Object: THREE.Object3D | null = null;
   let suppressBaseRoadRibbons = false;
   let terminalDetails: { dispose: () => void } | null = null;
 
@@ -745,12 +779,132 @@ export function createOshodiTileStreamer(scene: THREE.Scene, mats?: MaterialLibr
     name === 'Verified_AtGrade_JunctionSurfaces_v3';
 
   const applyBaseRoadRibbonSuppression = () => {
-    if (!baseObject) return;
-    baseObject.traverse((obj) => {
-      if (isLegacyBaseRoadRibbon(obj.name || '')) {
-        obj.visible = !suppressBaseRoadRibbons;
+    if (baseLod0Object) {
+      baseLod0Object.traverse((obj) => {
+        if (isLegacyBaseRoadRibbon(obj.name || '')) {
+          obj.visible = !suppressBaseRoadRibbons;
+        }
+      });
+    }
+    if (baseLod1Object) {
+      baseLod1Object.traverse((obj) => {
+        if (isLegacyBaseRoadRibbon(obj.name || '')) {
+          obj.visible = !suppressBaseRoadRibbons;
+        }
+      });
+    }
+  };
+
+  /** Guarantees strict mutual exclusion: base LOD0 and LOD1 NEVER overlap simultaneously. */
+  const syncBaseLodVisibility = (desired: 'lod0' | 'lod1') => {
+    const resolved: 'lod0' | 'lod1' =
+      desired === 'lod1' && baseLod1Object
+        ? 'lod1'
+        : desired === 'lod0' && baseLod0Object
+          ? 'lod0'
+          : baseLod1Object
+            ? 'lod1'
+            : 'lod0';
+    activeBaseLod = resolved;
+    if (baseLod0Object) baseLod0Object.visible = resolved === 'lod0';
+    if (baseLod1Object) baseLod1Object.visible = resolved === 'lod1';
+  };
+
+  const finalizeLoadedBase = (
+    rawScene: THREE.Object3D,
+    lodKind: 'lod0' | 'lod1',
+  ) => {
+    rawScene.name = lodKind === 'lod0' ? 'OshodiV5CoreBase' : 'OshodiV5CoreBaseLod1';
+    applyV5Materials(rawScene);
+    const batchedBase = batchStaticMeshesByMaterial(rawScene, {
+      namePrefix: lodKind === 'lod0' ? 'OshodiBaseBatched' : 'OshodiBaseLod1Batched',
+      exclude: (o) => isLegacyBaseRoadRibbon(o.name || ''),
+      castShadow: false,
+      receiveShadow: lodKind === 'lod0',
+    });
+    batchedFromMeshes += batchedBase.originalMeshCount;
+    batchedDrawCalls += batchedBase.batchedMeshCount;
+    let meshes = 0;
+    batchedBase.group.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) {
+        o.receiveShadow = lodKind === 'lod0';
+        meshes += 1;
       }
     });
+    if (lodKind === 'lod0') {
+      baseLod0Object = batchedBase.group;
+      baseMeshCount = meshes;
+    } else {
+      baseLod1Object = batchedBase.group;
+      baseLod1Loaded = true;
+      if (baseMeshCount === 0) baseMeshCount = meshes;
+    }
+    if (!v5Bbox) {
+      const box = new THREE.Box3().setFromObject(batchedBase.group);
+      v5Bbox = [
+        Number(box.min.x.toFixed(2)),
+        Number(box.min.y.toFixed(2)),
+        Number(box.min.z.toFixed(2)),
+        Number(box.max.x.toFixed(2)),
+        Number(box.max.y.toFixed(2)),
+        Number(box.max.z.toFixed(2)),
+      ];
+    }
+    applyBaseRoadRibbonSuppression();
+    rootGroup.add(batchedBase.group);
+    if (mats && !terminalDetails) {
+      terminalDetails = mountOshodiTerminalArchitecture(rootGroup, mats);
+    }
+    baseLoaded = true;
+    const desired = selectBaseWorldLod({
+      playerX: Number.isNaN(lastEvalX) ? 0 : lastEvalX,
+      playerZ: Number.isNaN(lastEvalZ) ? 85 : lastEvalZ,
+      quality: currentQuality,
+      currentLod: activeBaseLod,
+    });
+    syncBaseLodVisibility(desired);
+  };
+
+  const ensureBaseLodLoaded = (targetLod: 'lod0' | 'lod1') => {
+    if (disposed || !manifest) return;
+    if (targetLod === 'lod1' && !baseLod1Object && !baseLod1Loading && !baseLod1Failed) {
+      baseLod1Loading = true;
+      loader.load(
+        OSHODI_BASE_LOD1_URL,
+        (gltf) => {
+          baseLod1Loading = false;
+          if (disposed) {
+            disposeObject3D(gltf.scene);
+            return;
+          }
+          finalizeLoadedBase(gltf.scene, 'lod1');
+        },
+        undefined,
+        () => {
+          baseLod1Loading = false;
+          baseLod1Failed = true;
+          // Reversible fallback: load protected V9 base if independent LOD1 GLB is absent
+          ensureBaseLodLoaded('lod0');
+        },
+      );
+    } else if (targetLod === 'lod0' && !baseLod0Object && !baseLod0Loading) {
+      baseLod0Loading = true;
+      loader.load(
+        manifest.baseUrl,
+        (gltf) => {
+          baseLod0Loading = false;
+          if (disposed) {
+            disposeObject3D(gltf.scene);
+            return;
+          }
+          finalizeLoadedBase(gltf.scene, 'lod0');
+        },
+        undefined,
+        () => {
+          baseLod0Loading = false;
+        },
+      );
+    }
   };
   let manifest: StreamingManifest | null = null;
   let navData: V5NavData | null = null;
@@ -794,55 +948,19 @@ export function createOshodiTileStreamer(scene: THREE.Scene, mats?: MaterialLibr
         });
       }
 
-      // Load base corridor GLB
-      loader.load(
-        manifest.baseUrl,
-        (gltf) => {
-          if (disposed) {
-            disposeObject3D(gltf.scene);
-            return;
-          }
-          baseObject = gltf.scene;
-          baseObject.name = 'OshodiV5CoreBase';
-          applyV5Materials(baseObject);
-          const batchedBase = batchStaticMeshesByMaterial(baseObject, {
-            namePrefix: 'OshodiBaseBatched',
-            exclude: (o) => isLegacyBaseRoadRibbon(o.name || ''),
-            castShadow: false,
-            receiveShadow: true,
-          });
-          baseObject = batchedBase.group;
-          batchedFromMeshes += batchedBase.originalMeshCount;
-          batchedDrawCalls += batchedBase.batchedMeshCount;
-          applyBaseRoadRibbonSuppression();
-          let meshes = 0;
-          baseObject.traverse((o) => {
-            if ((o as THREE.Mesh).isMesh) {
-              o.receiveShadow = true;
-              meshes += 1;
-            }
-          });
-          baseMeshCount = meshes;
-          const box = new THREE.Box3().setFromObject(baseObject);
-          v5Bbox = [
-            Number(box.min.x.toFixed(2)),
-            Number(box.min.y.toFixed(2)),
-            Number(box.min.z.toFixed(2)),
-            Number(box.max.x.toFixed(2)),
-            Number(box.max.y.toFixed(2)),
-            Number(box.max.z.toFixed(2)),
-          ];
-          rootGroup.add(baseObject);
-          if (mats && !terminalDetails) {
-            terminalDetails = mountOshodiTerminalArchitecture(rootGroup, mats);
-          }
-          baseLoaded = true;
-        },
-        undefined,
-        () => {
-          // Non-fatal: synthetic base remains active
-        },
-      );
+      // Load fast decimated LOD1 base immediately for instant startup & low-end presets;
+      // high-detail protected V9 base loads on demand for medium/high close-up views.
+      const initialBaseLod = selectBaseWorldLod({
+        playerX: 0,
+        playerZ: 85,
+        quality: currentQuality,
+        currentLod: activeBaseLod,
+      });
+      ensureBaseLodLoaded(initialBaseLod);
+      if (initialBaseLod === 'lod0') {
+        // Pre-warm LOD1 in background for seamless distance switching without popping
+        ensureBaseLodLoaded('lod1');
+      }
     } catch {
       // Non-fatal if offline or assets missing in unit test env
     }
@@ -922,6 +1040,17 @@ export function createOshodiTileStreamer(scene: THREE.Scene, mats?: MaterialLibr
     if (disposed || tileRecords.size === 0) return;
     currentQuality = quality;
     const cfg = QUALITY_STREAMING_PRESETS[quality];
+
+    // Switch V9 base corridor between full LOD0 and decimated LOD1 (`oshodi_core_base_lod1_r1.glb`)
+    const desiredBaseLod = selectBaseWorldLod({
+      playerX,
+      playerZ,
+      quality,
+      currentLod: activeBaseLod,
+    });
+    ensureBaseLodLoaded(desiredBaseLod);
+    syncBaseLodVisibility(desiredBaseLod);
+
     tickCount += 1;
     const movedDist = Number.isNaN(lastEvalX)
       ? Infinity
@@ -1020,6 +1149,8 @@ export function createOshodiTileStreamer(scene: THREE.Scene, mats?: MaterialLibr
     }
     return {
       baseLoaded,
+      baseLod1Loaded,
+      activeBaseLod,
       baseMeshCount,
       v5Bbox,
       activeTiles,
@@ -1049,9 +1180,13 @@ export function createOshodiTileStreamer(scene: THREE.Scene, mats?: MaterialLibr
       terminalDetails.dispose();
       terminalDetails = null;
     }
-    if (baseObject) {
-      disposeObject3D(baseObject, sharedV5Mats);
-      baseObject = null;
+    if (baseLod0Object) {
+      disposeObject3D(baseLod0Object, sharedV5Mats);
+      baseLod0Object = null;
+    }
+    if (baseLod1Object) {
+      disposeObject3D(baseLod1Object, sharedV5Mats);
+      baseLod1Object = null;
     }
     scene.remove(rootGroup);
   }
