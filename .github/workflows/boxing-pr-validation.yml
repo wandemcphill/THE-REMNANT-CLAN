@@ -429,6 +429,27 @@ jobs:
             test -s artifacts/boxer-rigged-fingers-experiment.glb
           fi
 
+      - name: Verify manual finger-weight validator fails closed on the automatic no-go
+        run: |
+          STATUS="$(python3 -c 'import json; print(json.load(open("artifacts/boxer-rigged-fingers-experiment-report.json")).get("status", ""))')"
+          if [ "$STATUS" = "no_go_requires_manual_blender_weight_paint" ]; then
+            NUMPY_PATH="$(python3 -c 'import numpy, os; print(os.path.dirname(os.path.dirname(numpy.__file__)))')"
+            PYTHONPATH="$NUMPY_PATH" blender --background artifacts/boxer-finger-weight-paint-workspace.blend --python-exit-code 1 --python blender/boxing/validate_manual_finger_weights.py -- --report artifacts/manual-finger-weight-validation.json --output artifacts/manual-finger-review-must-not-export.glb
+            python3 - <<'PY'
+          import json
+          import os
+          path = "artifacts/manual-finger-weight-validation.json"
+          with open(path, encoding="utf-8") as handle:
+              report = json.load(handle)
+          assert report.get("status") == "no_go_manual_paint_required", report.get("status")
+          assert report.get("reviewGlbExported") is False
+          assert report.get("productionAssetModified") is False
+          assert report.get("sourceGlbModified") is False
+          assert not os.path.exists("artifacts/manual-finger-review-must-not-export.glb")
+          print("Manual finger validator correctly withheld the unsafe review GLB.")
+          PY
+          fi
+
       - name: Upload alternative finger-rig diagnostic report
         if: always()
         uses: actions/upload-artifact@v4
