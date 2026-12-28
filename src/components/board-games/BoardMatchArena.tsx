@@ -19,6 +19,7 @@ import {
   Handshake,
   Maximize2,
   Minimize2,
+  Move,
   Play,
   RefreshCw,
   RotateCcw,
@@ -125,6 +126,15 @@ export function BoardMatchArena({
   const { mode: viewMode, choose: setViewMode } = useGameViewPreference(game === "checkers" ? "checkers" : "scrabble", "2d");
   const [selectedSq, setSelectedSq] = useState<BoardCoord | null>(null);
   const [boardFlipped, setBoardFlipped] = useState(false);
+  const [boardOffset, setBoardOffset] = useState({ x: 0, y: 0 });
+  const [boardDragActive, setBoardDragActive] = useState(false);
+  const boardDragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    offsetX: number;
+    offsetY: number;
+  } | null>(null);
 
   // Scrabble UI states
   const [selectedTileId, setSelectedTileId] = useState<string | null>(null);
@@ -294,6 +304,12 @@ export function BoardMatchArena({
   useEffect(() => {
     if (myCheckersPlayer) setBoardFlipped(myCheckersPlayer.color === "light");
   }, [myCheckersPlayer?.color]);
+
+  useEffect(() => {
+    setBoardOffset({ x: 0, y: 0 });
+    boardDragRef.current = null;
+    setBoardDragActive(false);
+  }, [matchId, game]);
 
   useEffect(() => {
     if (!myScrabblePlayer) return;
@@ -510,6 +526,48 @@ export function BoardMatchArena({
     };
   }, [isFullscreen]);
 
+  const boardPositionStyle = {
+    transform: boardOffset.x === 0 && boardOffset.y === 0
+      ? undefined
+      : `translate3d(${boardOffset.x}px, ${boardOffset.y}px, 0)`,
+    transition: boardDragActive ? "none" : "transform 160ms ease-out",
+    willChange: boardDragActive || boardOffset.x !== 0 || boardOffset.y !== 0 ? "transform" : undefined,
+  };
+
+  const startBoardReposition = (event: React.PointerEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    boardDragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      offsetX: boardOffset.x,
+      offsetY: boardOffset.y,
+    };
+    setBoardDragActive(true);
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const updateBoardReposition = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = boardDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    event.preventDefault();
+    const limit = Math.min(isFullscreen ? 200 : 120, Math.max(48, window.innerWidth * 0.22));
+    setBoardOffset({
+      x: Math.max(-limit, Math.min(limit, drag.offsetX + event.clientX - drag.startX)),
+      y: Math.max(-limit, Math.min(limit, drag.offsetY + event.clientY - drag.startY)),
+    });
+  };
+
+  const finishBoardReposition = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = boardDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    boardDragRef.current = null;
+    setBoardDragActive(false);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  };
+
   const toggleFullscreen = async () => {
     const arena = shellRef.current;
     if (!arena) return;
@@ -624,6 +682,34 @@ export function BoardMatchArena({
                 <Box className="h-3.5 w-3.5" /> 3D
               </button>
             </div>
+          ) : null}
+
+          {checkers || scrabble ? (
+            <>
+              <button
+                type="button"
+                onPointerDown={startBoardReposition}
+                onPointerMove={updateBoardReposition}
+                onPointerUp={finishBoardReposition}
+                onPointerCancel={finishBoardReposition}
+                aria-label="Drag to reposition game board"
+                title="Press and drag this handle to reposition the board"
+                className={`inline-flex touch-none select-none items-center gap-1.5 rounded-lg border bg-[#0B0E14] px-2.5 py-1.5 text-xs font-medium ${boardDragActive ? "cursor-grabbing border-[#D4A359] text-[#F2D399]" : "cursor-grab border-white/10 text-slate-300 hover:border-[#D4A359]/50 hover:text-white"}`}
+              >
+                <Move className="h-3.5 w-3.5" /> Move board
+              </button>
+              {(boardOffset.x !== 0 || boardOffset.y !== 0) ? (
+                <button
+                  type="button"
+                  onClick={() => setBoardOffset({ x: 0, y: 0 })}
+                  aria-label="Recenter game board"
+                  title="Return the board to the centre"
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-[#0B0E14] px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:text-white"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" /> Recenter
+                </button>
+              ) : null}
+            </>
           ) : null}
 
           {checkers ? (
@@ -932,6 +1018,7 @@ export function BoardMatchArena({
                 ) : null}
               </div>
             ) : null}
+            <div className="w-full min-w-0" style={boardPositionStyle}>
             {checkers ? (
               viewMode === "2d" ? (
                 <CheckersBoard2D
@@ -1026,6 +1113,7 @@ export function BoardMatchArena({
                 }}
               />
             ) : null}
+            </div>
 
             <FloatingReactionOverlay reactions={reactions} />
           </div>
