@@ -312,30 +312,41 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
     // synchronous toDataURL() can stall the combat RAF while the browser drains
     // the WebGL command queue, especially on mobile and software renderers.
     let pendingHighlightSnap = false;
+    let captureInProgress = false;
     let lastHighlightSnapSec = -10;
     const captureHighlightFrame = () => {
       const canvas = renderer?.domElement;
-      if (!canvas) return;
+      if (!canvas || captureInProgress) return;
+      captureInProgress = true;
+      const finishCapture = () => {
+        captureInProgress = false;
+      };
       try {
         canvas.toBlob((blob) => {
-          if (!blob || disposed) return;
+          if (!blob || disposed) {
+            finishCapture();
+            return;
+          }
           const reader = new FileReader();
           reader.onload = () => {
-            if (disposed || typeof reader.result !== "string") return;
-            replayFramesRef.current.push(reader.result);
-            // Keep a 12-second rolling window sampled at about 8fps. The
-            // exporter can then render moving fight footage instead of a sparse
-            // slideshow, while the async JPEG capture stays off the combat loop.
-            if (replayFramesRef.current.length > 96) {
-              replayFramesRef.current.shift();
+            if (!disposed && typeof reader.result === "string") {
+              replayFramesRef.current.push(reader.result);
+              // Keep a 12-second rolling window sampled at about 8fps.
+              // The exporter renders these real arena frames into social video.
+              if (replayFramesRef.current.length > 96) {
+                replayFramesRef.current.shift();
+              }
             }
+            finishCapture();
           };
           reader.onerror = () => {
             // Highlight capture is best-effort and must never affect combat.
+            finishCapture();
           };
           reader.readAsDataURL(blob);
         }, "image/jpeg", 0.52);
       } catch {
+        finishCapture();
         // Ignore canvas readback restriction gracefully.
       }
     };
