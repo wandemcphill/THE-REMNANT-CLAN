@@ -665,7 +665,6 @@ export function BoardMatchArena({
           <button
             type="button"
             onClick={toggleFullscreen}
-            aria-label="Toggle fullscreen broadcast"
             aria-pressed={isFullscreen}
             aria-label={isFullscreen ? "Exit fullscreen match" : "Expand match to fullscreen"}
             title={isFullscreen ? "Exit fullscreen" : "Fullscreen match"}
