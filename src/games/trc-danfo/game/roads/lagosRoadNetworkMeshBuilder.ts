@@ -18,6 +18,7 @@
  */
 
 import * as THREE from 'three';
+import type { GraphicsQuality } from '../../types';
 import type {
   RealLaneNetworkData,
   RealRoadLaneSegment,
@@ -25,6 +26,15 @@ import type {
 import type { LagosRoadMaterialSet } from './lagosRoadMaterials';
 
 export type RoadSurfaceTier = 'expressway' | 'urban' | 'residential';
+
+export const ROAD_SPATIAL_CELL_SIZE_M = 200;
+
+export const ROAD_VISIBILITY_RADIUS_M: Record<GraphicsQuality, number> = {
+  ultra_low: 320,
+  low: 420,
+  medium: 600,
+  high: 960,
+};
 
 export interface RoadNetworkGeometryAudit {
   segmentCount: number;
@@ -44,12 +54,24 @@ export interface RoadNetworkGeometryAudit {
   boundsMaxX: number;
   boundsMinZ: number;
   boundsMaxZ: number;
+  spatialCellSizeM: number;
+  spatialCellCount: number;
+  visibleCellCount: number;
+  visibleTriangles: number;
+  visibleDrawCalls: number;
 }
 
 export interface LagosRoadNetworkRuntime {
   group: THREE.Group;
   puddlesMesh: THREE.Mesh | null;
+  puddleMeshes: THREE.Mesh[];
   audit: RoadNetworkGeometryAudit;
+  updateVisibility: (params: {
+    playerX: number;
+    playerZ: number;
+    camera: THREE.Camera;
+    quality: GraphicsQuality;
+  }) => void;
   updateWeather: (isRaining: boolean, isHeavyRain: boolean) => void;
   dispose: () => void;
 }
@@ -264,8 +286,83 @@ class GeometryAccumulator {
     geo.setAttribute('normal', new THREE.Float32BufferAttribute(this.normals, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(this.uvs, 2));
     geo.setIndex(this.indices);
+    geo.computeBoundingBox();
     geo.computeBoundingSphere();
     return geo;
+  }
+}
+
+/**
+ * Spatial cell router that partitions geometry primitives into ~200m × 200m cells
+ * while preserving exact vertex positions (seamless cell boundaries, zero cracks).
+ */
+class SpatialGeometryAccumulator {
+  private readonly cells = new Map<string, GeometryAccumulator>();
+  private readonly cellSizeM: number;
+
+  constructor(cellSizeM = ROAD_SPATIAL_CELL_SIZE_M) {
+    this.cellSizeM = cellSizeM;
+  }
+
+  private getCell(cx: number, cz: number): GeometryAccumulator {
+    const gx = Math.floor(cx / this.cellSizeM);
+    const gz = Math.floor(cz / this.cellSizeM);
+    const key = `${gx}_${gz}`;
+    let acc = this.cells.get(key);
+    if (!acc) {
+      acc = new GeometryAccumulator();
+      this.cells.set(key, acc);
+    }
+    return acc;
+  }
+
+  public addQuad(
+    p0: [number, number, number],
+    p1: [number, number, number],
+    p2: [number, number, number],
+    p3: [number, number, number],
+    desiredNormal: [number, number, number],
+    uv0: [number, number],
+    uv1: [number, number],
+    uv2: [number, number],
+    uv3: [number, number],
+  ): void {
+    const cx = (p0[0] + p1[0] + p2[0] + p3[0]) * 0.25;
+    const cz = (p0[2] + p1[2] + p2[2] + p3[2]) * 0.25;
+    this.getCell(cx, cz).addQuad(p0, p1, p2, p3, desiredNormal, uv0, uv1, uv2, uv3);
+  }
+
+  public addPolygonFan(
+    cx: number,
+    cy: number,
+    cz: number,
+    radius: number,
+    sides: number,
+    uvScale: number,
+  ): void {
+    this.getCell(cx, cz).addPolygonFan(cx, cy, cz, radius, sides, uvScale);
+  }
+
+  public addOrientedBoxAlongSegment(params: Parameters<GeometryAccumulator['addOrientedBoxAlongSegment']>[0]): void {
+    const midOff = (params.offsetInner + params.offsetOuter) * 0.5;
+    const cx = (params.ax + params.bx) * 0.5 + params.rx * midOff;
+    const cz = (params.az + params.bz) * 0.5 + params.rz * midOff;
+    this.getCell(cx, cz).addOrientedBoxAlongSegment(params);
+  }
+
+  public addColumn(
+    cx: number,
+    cz: number,
+    halfW: number,
+    halfD: number,
+    yBottom: number,
+    yTop: number,
+  ): void {
+    this.getCell(cx, cz).addColumn(cx, cz, halfW, halfD, yBottom, yTop);
+  }
+
+  public entries(): IterableIterator<[string, GeometryAccumulator]> {
+    return this.cells.entries();
   }
 }
 
@@ -312,7 +409,8 @@ export function buildSampledSegmentPoints(
   const isRamp = baseElev < 0.5 && (startElev > 0.5 || endElev > 0.5);
   const isElevated = baseElev > 0.5;
 
-  // Subdivide ramps or long curved segments into <= 10m slices for smooth elevation profiles
+  // Subdivide ramps into <= 10m slices and straightaways into <= 28m slices so
+  // every strip cleanly belongs to a single 200m spatial cell with seamless edges.
   const dense: [number, number, number][] = []; // [x, z, cumDist]
   let totalLen = 0;
   for (let i = 0; i < rawPts.length - 1; i++) {
@@ -320,7 +418,7 @@ export function buildSampledSegmentPoints(
     const [bx, bz] = rawPts[i + 1];
     const d = Math.hypot(bx - ax, bz - az);
     if (d < 0.05) continue;
-    const slices = isRamp ? Math.max(2, Math.ceil(d / 10)) : 1;
+    const slices = isRamp ? Math.max(2, Math.ceil(d / 10)) : Math.max(1, Math.ceil(d / 28));
     for (let s = 0; s < slices; s++) {
       const f = s / slices;
       dense.push([ax + (bx - ax) * f, az + (bz - az) * f, totalLen + d * f]);
@@ -441,7 +539,7 @@ export function getMappedRoadElevationAt(
 
 /** Helper to extrude a continuous flat or sloped strip along sampled points between lateral offsets [off0, off1]. */
 function addContinuousStrip(
-  acc: GeometryAccumulator,
+  acc: SpatialGeometryAccumulator,
   pts: readonly SampledPolylinePoint[],
   off0: number,
   off1: number,
@@ -473,7 +571,7 @@ function addContinuousStrip(
 
 /** Adds dashed road markings along a sampled polyline at a given lateral offset. */
 function addDashedLine(
-  acc: GeometryAccumulator,
+  acc: SpatialGeometryAccumulator,
   pts: readonly SampledPolylinePoint[],
   lateralOffset: number,
   lineHalfWidth: number,
@@ -535,27 +633,29 @@ function addDashedLine(
 export function buildLagosRoadNetworkMeshes(
   data: RealLaneNetworkData,
   mats: LagosRoadMaterialSet,
+  options?: { cellSizeM?: number },
 ): LagosRoadNetworkRuntime {
   const group = new THREE.Group();
   group.name = 'LagosRealTarmacRoadNetwork';
+  const cellSizeM = options?.cellSizeM ?? ROAD_SPATIAL_CELL_SIZE_M;
 
-  const accExpressway = new GeometryAccumulator();
-  const accUrban = new GeometryAccumulator();
-  const accResidential = new GeometryAccumulator();
-  const accJunction = new GeometryAccumulator();
-  const accKerbPainted = new GeometryAccumulator();
-  const accKerbConcrete = new GeometryAccumulator();
-  const accDrainage = new GeometryAccumulator();
-  const accDrainCover = new GeometryAccumulator();
-  const accSidewalk = new GeometryAccumulator();
-  const accVerge = new GeometryAccumulator();
-  const accMedian = new GeometryAccumulator();
-  const accBridge = new GeometryAccumulator();
-  const accMarkWhite = new GeometryAccumulator();
-  const accMarkYellow = new GeometryAccumulator();
-  const accBrtTint = new GeometryAccumulator();
-  const accPothole = new GeometryAccumulator();
-  const accPuddle = new GeometryAccumulator();
+  const accExpressway = new SpatialGeometryAccumulator(cellSizeM);
+  const accUrban = new SpatialGeometryAccumulator(cellSizeM);
+  const accResidential = new SpatialGeometryAccumulator(cellSizeM);
+  const accJunction = new SpatialGeometryAccumulator(cellSizeM);
+  const accKerbPainted = new SpatialGeometryAccumulator(cellSizeM);
+  const accKerbConcrete = new SpatialGeometryAccumulator(cellSizeM);
+  const accDrainage = new SpatialGeometryAccumulator(cellSizeM);
+  const accDrainCover = new SpatialGeometryAccumulator(cellSizeM);
+  const accSidewalk = new SpatialGeometryAccumulator(cellSizeM);
+  const accVerge = new SpatialGeometryAccumulator(cellSizeM);
+  const accMedian = new SpatialGeometryAccumulator(cellSizeM);
+  const accBridge = new SpatialGeometryAccumulator(cellSizeM);
+  const accMarkWhite = new SpatialGeometryAccumulator(cellSizeM);
+  const accMarkYellow = new SpatialGeometryAccumulator(cellSizeM);
+  const accBrtTint = new SpatialGeometryAccumulator(cellSizeM);
+  const accPothole = new SpatialGeometryAccumulator(cellSizeM);
+  const accPuddle = new SpatialGeometryAccumulator(cellSizeM);
 
   const segments = data.segments.filter((s) => s.points.length >= 2 && !s.isUnderpass);
   const segById = new Map(segments.map((s) => [s.id, s]));
@@ -1060,8 +1160,8 @@ export function buildLagosRoadNetworkMeshes(
     );
   }
 
-  // Finalize merged meshes (1 draw call per material bucket)
-  const buckets: [string, GeometryAccumulator, THREE.Material, boolean][] = [
+  // Finalize spatially chunked merged meshes (per ~200m cell & per shared material)
+  const buckets: [string, SpatialGeometryAccumulator, THREE.Material, boolean][] = [
     ['RoadExpresswayAsphalt', accExpressway, mats.expresswayAsphalt, true],
     ['RoadUrbanAsphalt', accUrban, mats.urbanAsphalt, true],
     ['RoadResidentialAsphalt', accResidential, mats.residentialAsphalt, true],
@@ -1081,29 +1181,94 @@ export function buildLagosRoadNetworkMeshes(
     ['RoadRainwaterPuddles', accPuddle, mats.wetPuddle, false],
   ];
 
+  interface RoadSpatialCell {
+    key: string;
+    group: THREE.Group;
+    box: THREE.Box3;
+    paddedBox: THREE.Box3;
+    triangles: number;
+    drawCalls: number;
+    puddleTriangles: number;
+    puddleMesh: THREE.Mesh | null;
+  }
+
   const geosToDispose: THREE.BufferGeometry[] = [];
+  const cellMap = new Map<string, RoadSpatialCell>();
+  const puddleMeshes: THREE.Mesh[] = [];
   let drawCallCount = 0;
   let totalTriangles = 0;
-  let puddlesMesh: THREE.Mesh | null = null;
+  let isRainActive = false;
 
-  for (const [name, acc, mat, receiveShadow] of buckets) {
-    const geo = acc.build();
-    if (!geo) continue;
-    geosToDispose.push(geo);
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.name = name;
-    mesh.castShadow = false;
-    mesh.receiveShadow = receiveShadow;
-    mesh.matrixAutoUpdate = false;
-    mesh.updateMatrix();
-    if (name === 'RoadRainwaterPuddles') {
-      mesh.visible = false; // Enabled dynamically during rain
-      puddlesMesh = mesh;
+  const ensureCell = (key: string): RoadSpatialCell => {
+    let cell = cellMap.get(key);
+    if (!cell) {
+      const cellGroup = new THREE.Group();
+      cellGroup.name = `RoadCell_${key}`;
+      cellGroup.matrixAutoUpdate = false;
+      cellGroup.updateMatrix();
+      group.add(cellGroup);
+      cell = {
+        key,
+        group: cellGroup,
+        box: new THREE.Box3(),
+        paddedBox: new THREE.Box3(),
+        triangles: 0,
+        drawCalls: 0,
+        puddleTriangles: 0,
+        puddleMesh: null,
+      };
+      cellMap.set(key, cell);
     }
-    group.add(mesh);
-    drawCallCount += 1;
-    totalTriangles += acc.triangleCount;
+    return cell;
+  };
+
+  for (const [name, spatialAcc, mat, receiveShadow] of buckets) {
+    for (const [cellKey, acc] of spatialAcc.entries()) {
+      const geo = acc.build();
+      if (!geo) continue;
+      geosToDispose.push(geo);
+      const cell = ensureCell(cellKey);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.name = `${name}_${cellKey}`;
+      mesh.castShadow = false;
+      mesh.receiveShadow = receiveShadow;
+      mesh.frustumCulled = true;
+      mesh.matrixAutoUpdate = false;
+      mesh.updateMatrix();
+      if (geo.boundingBox) {
+        cell.box.union(geo.boundingBox);
+      }
+      if (name === 'RoadRainwaterPuddles') {
+        mesh.visible = false; // Enabled dynamically during rain
+        puddleMeshes.push(mesh);
+        cell.puddleMesh = mesh;
+        cell.puddleTriangles += acc.triangleCount;
+      } else {
+        cell.triangles += acc.triangleCount;
+        cell.drawCalls += 1;
+      }
+      cell.group.add(mesh);
+      drawCallCount += 1;
+      totalTriangles += acc.triangleCount;
+    }
   }
+
+  const spatialCells: RoadSpatialCell[] = [];
+  for (const cell of cellMap.values()) {
+    // Pad frustum culling AABB generously (±16m XZ, ±8m Y) so neighbouring cells activate
+    // seamlessly before the camera or vehicle approaches any cell boundary (zero cracks/flashing).
+    cell.paddedBox.copy(cell.box).expandByVector(new THREE.Vector3(16, 8, 16));
+    spatialCells.push(cell);
+  }
+
+  const frustum = new THREE.Frustum();
+  const projScreenMatrix = new THREE.Matrix4();
+
+  const distToBox2D = (px: number, pz: number, box: THREE.Box3): number => {
+    const dx = Math.max(box.min.x - px, 0, px - box.max.x);
+    const dz = Math.max(box.min.z - pz, 0, pz - box.max.z);
+    return Math.hypot(dx, dz);
+  };
 
   const audit: RoadNetworkGeometryAudit = {
     segmentCount: segments.length,
@@ -1123,16 +1288,55 @@ export function buildLagosRoadNetworkMeshes(
     boundsMaxX: Number(boundsMaxX.toFixed(1)),
     boundsMinZ: Number(boundsMinZ.toFixed(1)),
     boundsMaxZ: Number(boundsMaxZ.toFixed(1)),
+    spatialCellSizeM: cellSizeM,
+    spatialCellCount: spatialCells.length,
+    visibleCellCount: spatialCells.length,
+    visibleTriangles: Math.round(totalTriangles),
+    visibleDrawCalls: drawCallCount,
   };
 
   return {
     group,
-    puddlesMesh,
+    puddlesMesh: puddleMeshes[0] ?? null,
+    puddleMeshes,
     audit,
+    updateVisibility({ playerX, playerZ, camera, quality }) {
+      camera.updateMatrixWorld();
+      projScreenMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      frustum.setFromProjectionMatrix(projScreenMatrix);
+      const presetRadius = ROAD_VISIBILITY_RADIUS_M[quality];
+      const maxDist =
+        camera instanceof THREE.PerspectiveCamera
+          ? Math.max(presetRadius, Math.min(presetRadius + 120, camera.far + 60))
+          : presetRadius;
+
+      let visibleCells = 0;
+      let visibleTris = 0;
+      let visibleDcs = 0;
+
+      for (let i = 0; i < spatialCells.length; i++) {
+        const cell = spatialCells[i];
+        const dist = distToBox2D(playerX, playerZ, cell.box);
+        // Keep the player's own cell and immediate approach zone (<95m) always visible so
+        // rapid camera pans, reverse views, or junction turns never flash or show gaps.
+        const isVis = dist <= maxDist && (dist <= 95 || frustum.intersectsBox(cell.paddedBox));
+        cell.group.visible = isVis;
+        if (isVis) {
+          visibleCells += 1;
+          visibleTris += cell.triangles + (isRainActive ? cell.puddleTriangles : 0);
+          visibleDcs += cell.drawCalls + (isRainActive && cell.puddleMesh ? 1 : 0);
+        }
+      }
+
+      audit.visibleCellCount = visibleCells;
+      audit.visibleTriangles = Math.round(visibleTris);
+      audit.visibleDrawCalls = visibleDcs;
+    },
     updateWeather(isRaining: boolean, isHeavyRain: boolean) {
+      isRainActive = isRaining || isHeavyRain;
       mats.updateWeather(isRaining, isHeavyRain);
-      if (puddlesMesh) {
-        puddlesMesh.visible = isRaining || isHeavyRain;
+      for (let i = 0; i < puddleMeshes.length; i++) {
+        puddleMeshes[i].visible = isRainActive;
       }
     },
     dispose() {

@@ -1214,14 +1214,40 @@ describe('TRC Danfo — Road Lanes, Vehicle Navigation & Collision System (10 Sc
       expect(runtime.audit.potholeAndPatchCount).toBeGreaterThan(50);
       expect(runtime.audit.totalRoadSurfaceAreaM2).toBeGreaterThan(100_000);
 
-      // 3. Performance budget: entire 152-segment physical road network merged into <= 20 draw calls (zero shadow casters)
-      expect(runtime.audit.drawCallCount).toBeGreaterThanOrEqual(12);
-      expect(runtime.audit.drawCallCount).toBeLessThanOrEqual(20);
+      // 3. Spatial 200m chunking & frustum culling: road network is partitioned into 200m cells
+      // merged per cell & shared material (zero shadow casters), dramatically cutting visible tris!
+      expect(runtime.audit.spatialCellSizeM).toBe(200);
+      expect(runtime.audit.spatialCellCount).toBeGreaterThanOrEqual(9);
+      expect(runtime.audit.drawCallCount).toBeGreaterThanOrEqual(runtime.audit.spatialCellCount);
       runtime.group.traverse((obj) => {
         if ((obj as THREE.Mesh).isMesh) {
           expect(obj.castShadow).toBe(false);
         }
       });
+
+      const testCam = new THREE.PerspectiveCamera(60, 16 / 9, 0.5, 340);
+      testCam.position.set(0, 8, -10);
+      testCam.lookAt(0, 1, 90);
+      testCam.updateMatrixWorld();
+      testCam.updateProjectionMatrix();
+      runtime.updateVisibility({ playerX: 0, playerZ: 0, camera: testCam, quality: 'ultra_low' });
+      expect(runtime.audit.visibleCellCount).toBeGreaterThanOrEqual(2);
+      expect(runtime.audit.visibleCellCount).toBeLessThan(runtime.audit.spatialCellCount);
+      expect(runtime.audit.visibleTriangles).toBeGreaterThan(5_000);
+      expect(runtime.audit.visibleTriangles).toBeLessThan(runtime.audit.totalTriangles * 0.65);
+
+      // Seamless boundary check: cell containing player (0,0) and adjacent approached cell (0,100) are both visible
+      const approachCam = new THREE.PerspectiveCamera(60, 16 / 9, 0.5, 420);
+      approachCam.position.set(0, 8, 185);
+      approachCam.lookAt(0, 1, 260);
+      approachCam.updateMatrixWorld();
+      approachCam.updateProjectionMatrix();
+      runtime.updateVisibility({ playerX: 0, playerZ: 195, camera: approachCam, quality: 'low' });
+      const cellNamesVisible = runtime.group.children
+        .filter((c) => c.visible)
+        .map((c) => c.name);
+      expect(cellNamesVisible).toContain('RoadCell_0_0');
+      expect(cellNamesVisible).toContain('RoadCell_0_1');
 
       // 4. Visual flyover elevation agrees with getMappedRoadElevationAt()
       const flyoverSeg = lanesData.segments.find((s) => s.id === 'edge_00338')!;

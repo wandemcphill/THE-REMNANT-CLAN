@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   EXPANDED_LANE_ENFORCEMENT_BOUNDARY_M,
@@ -39,8 +40,17 @@ describe('Phase 2 — Expanded Real OSM Oshodi–Ikeja Road Geography', () => {
     const urbanRuntime = buildLagosUrbanEnvironment(expanded, { maxRadiusM: 1050 });
     try {
       expect(roadRuntime.audit.segmentCount).toBe(expanded.segmentCount);
-      expect(roadRuntime.audit.drawCallCount).toBeLessThanOrEqual(20);
+      expect(roadRuntime.audit.spatialCellSizeM).toBe(200);
+      expect(roadRuntime.audit.spatialCellCount).toBeGreaterThanOrEqual(16);
       expect(roadRuntime.audit.totalRoadSurfaceAreaM2).toBeGreaterThan(200_000);
+      const cam = new THREE.PerspectiveCamera(60, 16 / 9, 0.5, 360);
+      cam.position.set(0, 8, -10);
+      cam.lookAt(0, 1, 100);
+      cam.updateMatrixWorld();
+      cam.updateProjectionMatrix();
+      roadRuntime.updateVisibility({ playerX: 0, playerZ: 0, camera: cam, quality: 'ultra_low' });
+      expect(roadRuntime.audit.visibleCellCount).toBeLessThan(roadRuntime.audit.spatialCellCount);
+      expect(roadRuntime.audit.visibleTriangles).toBeLessThan(roadRuntime.audit.totalTriangles * 0.45);
       expect(urbanRuntime.audit.roadClearanceViolations).toBe(0);
       expect(urbanRuntime.audit.drawCallCount).toBeLessThanOrEqual(32);
     } finally {
