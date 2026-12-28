@@ -89,8 +89,10 @@ def main():
         fail("Reference collections must be hidden by default.")
 
     readme = bpy.data.texts.get("TRC_FINGER_WEIGHT_PAINT_README")
-    if readme is None or "manual" not in readme.as_string().lower():
-        fail("The TRC finger weight-paint instructions text block is missing.")
+    readme_text = readme.as_string().lower() if readme is not None else ""
+    if "painting guidance" not in readme_text or "quality gate" not in readme_text:
+        available_texts = [text_block.name for text_block in bpy.data.texts]
+        fail("The TRC finger weight-paint instructions are incomplete. Available text blocks: {}.".format(available_texts))
 
     if not any(modifier.type == "ARMATURE" for modifier in active.modifiers):
         fail("The active target mesh no longer has its armature modifier.")
