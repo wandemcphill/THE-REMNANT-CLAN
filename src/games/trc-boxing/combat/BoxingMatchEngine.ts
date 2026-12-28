@@ -1487,9 +1487,18 @@ export class BoxingMatchEngine {
         cpu.aiNextThinkAt = Math.max(cpu.aiNextThinkAt, this.simTime + 0.2);
 
         if (defensiveChoice === "guard") {
-          // Exact-zone guard remains active through the scheduled impact.
+          // Exact-zone coverage and the matching guard animation stay active
+          // through impact; collision-only blocking looked like the CPU was
+          // taking hits without visibly raising its hands.
           cpu.guardZones = [incoming.targetZone];
           cpu.aiGuardUntil = incoming.impactAtSec + 0.08;
+          this.playCue(
+            cpu,
+            resolveFighterClip(cpu.profile, "guarding", cpu.attrs.handSpeed),
+            false,
+            undefined,
+            true,
+          );
         } else {
           cpu.guardZones = [];
           cpu.aiGuardUntil = 0;
