@@ -223,16 +223,27 @@ try {
 
     await page.goto(BOXING_URL, { waitUntil: "domcontentloaded", timeout: 60000 });
     await waitLoaded(page, 60000);
-    await page.waitForFunction(
-      () => typeof window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot === "function",
-      undefined,
-      { timeout: 10000 },
-    );
-
     const readSnapshot = () =>
       page.evaluate(() => window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.() ?? null);
+    try {
+      await page.waitForFunction(
+        () => window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.() !== null &&
+          window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.() !== undefined,
+        undefined,
+        { timeout: 60000 },
+      );
+    } catch {
+      const bootState = await page.evaluate(() => ({
+        bridgeInstalled: typeof window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot === "function",
+        renderState: window.__TRC_BOXING_ACCEPTANCE__?.getRenderState?.() ?? null,
+        bodyText: document.body.innerText.slice(0, 2400),
+        visibility: document.visibilityState,
+        hasFocus: document.hasFocus(),
+      }));
+      throw new Error(`Exhibition engine did not become ready for live combat acceptance: ${JSON.stringify(bootState)}`);
+    }
     const initial = await readSnapshot();
-    if (!initial) throw new Error("Live combat diagnostic bridge did not return an initial snapshot");
+    if (!initial) throw new Error("Live combat diagnostic bridge returned no engine snapshot after ready wait");
 
     const startButton = page.getByRole("button", { name: /Touch Gloves/i });
     // Trigger the same React button handler without Playwright's pointer/stability
