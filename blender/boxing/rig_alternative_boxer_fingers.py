@@ -43,6 +43,7 @@ MIN_TARGET_HAND_WEIGHT = 0.012
 DEFORMATION_TEST_ANGLE = 0.32
 MIN_DEFORMED_VERTICES = 5
 MIN_DEFORMATION_METRES = 0.0005
+MAX_FINGER_WEIGHT_TRANSFER_DISTANCE_METRES = 0.035
 
 
 def ensure_gltf_io():
@@ -450,7 +451,15 @@ def transfer_hand_weights(source_mesh, target_mesh, side, source_points, source_
         delta_in_hand_space = target_point - mapped_source_points[nearest_index]
         delta_in_world_space = target_hand_world.to_3x3() @ delta_in_hand_space
         distances_target_hand_units.append(float(local_distance))
-        distances_world.append(float(delta_in_world_space.length))
+        world_distance = float(delta_in_world_space.length)
+        distances_world.append(world_distance)
+        if world_distance > MAX_FINGER_WEIGHT_TRANSFER_DISTANCE_METRES:
+            skipped_vertices += 1
+            # Do not spread finger weights across regions that do not have a
+            # trustworthy nearby counterpart in the reference hand.
+            hand_assignments.append((vertex_index, target_hand_weight))
+            continue
+
         source_weights = source_vertex_weights[nearest_index]
         source_total = sum(source_weights.get(name, 0.0) for name in available)
         if source_total <= 0.0001:
@@ -510,6 +519,8 @@ def transfer_hand_weights(source_mesh, target_mesh, side, source_points, source_
         "targetHandVertices": len(target_indices),
         "transferredVertices": transferred_vertices,
         "skippedVertices": skipped_vertices,
+        "fingerTransferCoverage": transferred_vertices / max(1, len(target_indices)),
+        "maximumAcceptedTransferDistanceMetres": MAX_FINGER_WEIGHT_TRANSFER_DISTANCE_METRES,
         "nearestSurfaceDistanceMetres": {
             "median": percentile(distances_world, 0.50),
             "p95": percentile(distances_world, 0.95),
