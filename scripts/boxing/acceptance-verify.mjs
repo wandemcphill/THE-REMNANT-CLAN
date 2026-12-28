@@ -268,6 +268,25 @@ try {
     await page.waitForTimeout(1600);
     const afterCpuApproach = await readSnapshot();
 
+    // Close to practical glove range using the same forward control a player
+    // uses, then keep advancing through the punch sequence so both hands get
+    // an honest chance to make contact against the moving opponent.
+    await page.keyboard.down("KeyW");
+    try {
+      await page.waitForFunction(
+        () => {
+          const snapshot = window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.();
+          return Boolean(snapshot && snapshot.fighterDistance <= 0.98);
+        },
+        undefined,
+        { timeout: 7000, polling: 120 },
+      );
+    } catch {
+      throw new Error(
+        `Player could not close to glove range for the hand-contact test: ${JSON.stringify(await readSnapshot())}`,
+      );
+    }
+
     const playerActions = [
       { key: "KeyJ", action: "jab", state: "attack_jab", hand: "left" },
       { key: "KeyK", action: "cross", state: "attack_cross", hand: "right" },
@@ -371,6 +390,7 @@ try {
       });
       await page.waitForTimeout(180);
     }
+    await page.keyboard.up("KeyW");
 
     // Space is face guard; C is body guard. C must not also invoke
     // lean-back, because an evasion would make the CPU punch miss instead
@@ -412,10 +432,30 @@ try {
     await page.keyboard.up("Space");
     await page.keyboard.up("KeyC");
     const afterGuard = await readSnapshot();
+    const postGuardCursor = Math.max(0, ...afterGuard.events.map((event) => event.id));
 
-    // Allow the CPU to keep fighting so its attack pattern, footwork and
-    // deterministic defence cadence are represented in the recorded session.
-    await page.waitForTimeout(1800);
+    // With both manual guards released, the CPU must demonstrate an actual
+    // unblocked scoring contact, not merely animate attacks or block the player.
+    let cpuLandedAfterGuard = false;
+    try {
+      await page.waitForFunction(
+        ({ cursor }) => {
+          const events = window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.()?.events ?? [];
+          return events.some((event) =>
+            event.id > cursor &&
+            event.type === "strike_resolved" &&
+            event.actorSide === "cpu" &&
+            (event.result === "hit" || event.result === "knockdown"),
+          );
+        },
+        { cursor: postGuardCursor },
+        { timeout: 9000, polling: 250 },
+      );
+      cpuLandedAfterGuard = true;
+    } catch {
+      // Capture the complete live state below so a failed offensive acceptance
+      // explains whether the CPU was out of range, evaded, blocked or stalled.
+    }
     const finalSnapshot = await readSnapshot();
 
     const allEvents = finalSnapshot.events;
@@ -435,6 +475,15 @@ try {
     );
     const playerHands = [...new Set(playerStarts.map((event) => event.physicalArm))];
     const cpuHands = [...new Set(cpuStarts.map((event) => event.physicalArm))];
+    const playerContactHands = [...new Set(resolutions
+      .filter((event) => event.actorSide === "player" &&
+        (event.result === "hit" || event.result === "blocked" || event.result === "knockdown"))
+      .map((event) => event.physicalArm))];
+    const cpuHitsAfterGuard = resolutions.filter((event) =>
+      event.id > postGuardCursor &&
+      event.actorSide === "cpu" &&
+      (event.result === "hit" || event.result === "knockdown"),
+    );
     const cpuMovement = Math.hypot(
       finalSnapshot.cpu.position[0] - initial.cpu.position[0],
       finalSnapshot.cpu.position[2] - initial.cpu.position[2],
@@ -454,6 +503,8 @@ try {
       },
       playerActions: playerActionResults,
       playerHands,
+      playerContactHands,
+      cpuHitsAfterGuard,
       cpuActions: cpuStarts.map((event) => ({
         action: event.action,
         physicalArm: event.physicalArm,
@@ -493,6 +544,7 @@ try {
         playerLanded: finalSnapshot.player.landed,
         cpuThrown: finalSnapshot.cpu.thrown,
         cpuLanded: finalSnapshot.cpu.landed,
+      cpuLandedAfterGuard,
       },
       allEvents,
     };
@@ -502,6 +554,23 @@ try {
     }
     if (!cpuHands.includes("left") || !cpuHands.includes("right")) {
       throw new Error("Live combat did not demonstrate both CPU gloves");
+    }
+    if (!playerContactHands.includes("left") || !playerContactHands.includes("right")) {
+      throw new Error(
+        "Both player gloves did not make confirmed hit/block contact: " +
+        JSON.stringify({ playerContactHands, playerActions: playerActionResults, resolutions: combat.resolutions }),
+      );
+    }
+    if (!cpuLandedAfterGuard || cpuHitsAfterGuard.length === 0) {
+      throw new Error(
+        "CPU did not land an unblocked scoring punch after the player released both guards: " +
+        JSON.stringify({
+          cpuActions: combat.cpuActions,
+          cpuHitsAfterGuard,
+          final: combat.final,
+          recentEvents: allEvents.slice(-24),
+        }),
+      );
     }
     if (cpuDefense.length === 0) {
       throw new Error("CPU did not record a defensive reaction to the player's real incoming strikes");
