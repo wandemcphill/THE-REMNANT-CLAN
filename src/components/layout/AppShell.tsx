@@ -275,11 +275,12 @@ export function AppShell({
   }, []);
 
   useEffect(() => {
-    const userId = currentUser?.id;
-    if (!userId) {
+    const sessionUserId = currentUser?.id;
+    if (typeof sessionUserId !== "string" || sessionUserId.length === 0) {
       setLiveWalletSnapshot(null);
       return;
     }
+    const userId: string = sessionUserId;
 
     const supabase = createClient();
     let active = true;
