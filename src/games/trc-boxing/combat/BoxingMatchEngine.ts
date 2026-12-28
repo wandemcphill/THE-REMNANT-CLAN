@@ -29,6 +29,7 @@ import type { MatchTimelineEvent } from "@/lib/boxing/ecosystem-types";
 import {
   chooseAlternatingBasicPunch,
   findBestTargetTechniqueIndex,
+  resolveBodyTargetPunchState,
   isBodyTargetZone,
   isUpperBodyZoneGuarded,
   resolveDirectionalGuardZone,
@@ -969,12 +970,17 @@ export class BoxingMatchEngine {
         strikeTargetZone = "face_left";
       }
     } else if (isBody) {
-      // The target map must match the animation: attacks aimed below the chest
-      // line use a body strike, not a head punch with body-zone damage.
-      if (action === "jab" || action === "hook_left" || action === "uppercut_left") {
-        attackState = "attack_body_left";
-      } else if (action === "cross" || action === "hook_right" || action === "uppercut_right") {
-        attackState = "attack_body_right";
+      // Aim the jab/cross/hooks at the body while preserving dedicated uppercut
+      // animations. The right uppercut's imported take is specifically body-authored.
+      if (
+        action === "jab" ||
+        action === "cross" ||
+        action === "hook_left" ||
+        action === "hook_right" ||
+        action === "uppercut_left" ||
+        action === "uppercut_right"
+      ) {
+        attackState = resolveBodyTargetPunchState(action, attackState);
       }
     }
 
