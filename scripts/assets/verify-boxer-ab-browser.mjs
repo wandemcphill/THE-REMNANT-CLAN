@@ -294,13 +294,25 @@ try{
 
   const samples=[
     {kind:"boxing idle",id:"fighting_idle",expected:["Hips","Spine","Spine1","Spine2"]},
-    {kind:"jab",id:"long_head_jab",expected:["LeftArm","LeftForeArm","LeftHand"]},
+    {kind:"guarded fight bounce",id:"bouncing_fight_idle_with_guard_up",expected:["LeftArm","RightArm","LeftForeArm","RightForeArm","Spine"]},
+    {kind:"lead jab",id:"long_head_jab",expected:["LeftArm","LeftForeArm","LeftHand"]},
+    {kind:"jab-cross combo",id:"jab_cross_long",expected:["LeftArm","RightArm","LeftForeArm","RightForeArm","LeftHand","RightHand"]},
+    {kind:"short jab-cross combo",id:"short_jab_cross",expected:["LeftArm","RightArm","LeftForeArm","RightForeArm"]},
+    {kind:"medium jab-cross to head",id:"medium_jab_cross_to_the_head",expected:["LeftArm","RightArm","LeftForeArm","RightForeArm"]},
+    {kind:"body jab-cross combo",id:"body_jab_cross_long",expected:["LeftArm","RightArm","LeftForeArm","RightForeArm","Spine","Spine1"]},
     {kind:"head hook",id:"mid_hook_punch_to_the_head",expected:["LeftArm","RightArm","LeftForeArm","RightForeArm"]},
+    {kind:"long head hook",id:"long_hook_punch_to_the_head",expected:["LeftArm","RightArm","LeftForeArm","RightForeArm","Spine"]},
     {kind:"body uppercut",id:"uppercut_to_the_body",expected:["LeftArm","RightArm","Spine","Spine1","Spine2"]},
     {kind:"body hook",id:"hook_to_body",expected:["LeftArm","RightArm","Spine","Spine1","Spine2"]},
-    {kind:"high block",id:"high_center_block",expected:["LeftArm","RightArm","LeftForeArm","RightForeArm"]},
-    {kind:"knockdown",id:"knocked_out_falling_on_back",expected:["Hips","Spine","Spine1","Spine2"]},
-    {kind:"recovery",id:"getting_up_from_back",expected:["Hips","Spine","Spine1","Spine2"]},
+    {kind:"dodge and advance",id:"boxing_dodge_advance",expected:["Hips","Spine","LeftUpLeg","RightUpLeg","LeftLeg","RightLeg"]},
+    {kind:"advancing footwork",id:"walking_advancing_forward",expected:["Hips","LeftUpLeg","RightUpLeg","LeftLeg","RightLeg","LeftFoot","RightFoot"]},
+    {kind:"high centre block",id:"high_center_block",expected:["LeftArm","RightArm","LeftForeArm","RightForeArm"]},
+    {kind:"high left block",id:"high_left_block",expected:["LeftArm","LeftForeArm","LeftHand"]},
+    {kind:"low centre block",id:"low_center_block",expected:["LeftArm","RightArm","LeftForeArm","RightForeArm"]},
+    {kind:"knockdown backwards",id:"knocked_out_falling_on_back",expected:["Hips","Spine","Spine1","Spine2"]},
+    {kind:"knockdown forwards",id:"knocked_out_falling_on_stomach",expected:["Hips","Spine","Spine1","Spine2","LeftArm","RightArm"]},
+    {kind:"recovery from back",id:"getting_up_from_back",expected:["Hips","Spine","Spine1","Spine2"]},
+    {kind:"recovery from stomach",id:"getting_up_from_stomach",expected:["Hips","Spine","Spine1","Spine2","LeftArm","RightArm"]},
     {kind:"victory",id:"victory_1",expected:["Hips","Spine","LeftArm","RightArm"]}
   ];
 
@@ -400,6 +412,49 @@ try{
   }
   result.animationTransition={from:"fighting_idle",to:"long_head_jab",durationSeconds:.22,midpointWeights,movedDuringBlend:midpointQuaternion.angleTo(endingQuaternion)>.002,passed:true};
   transitionMixer.stopAllAction();
+  resetPose(alternativeMesh);
+
+  // Also verify a live jab-to-defence hand-off, not only the idle-to-jab path.
+  const defensiveFromClip=transitionClip("long_head_jab");
+  const defensiveToClip=transitionClip("high_left_block");
+  const defensiveMixer=new THREE.AnimationMixer(alternativeMesh);
+  const defensiveFrom=defensiveMixer.clipAction(defensiveFromClip);
+  defensiveFrom.reset();
+  defensiveFrom.setLoop(THREE.LoopOnce,1);
+  defensiveFrom.clampWhenFinished=true;
+  defensiveFrom.play();
+  defensiveMixer.update(.10);
+  const defensiveTo=defensiveMixer.clipAction(defensiveToClip);
+  defensiveTo.reset();
+  defensiveTo.setLoop(THREE.LoopOnce,1);
+  defensiveTo.clampWhenFinished=true;
+  defensiveTo.play();
+  defensiveTo.crossFadeFrom(defensiveFrom,.22,false);
+  defensiveMixer.update(.11);
+  const defensiveMidpointWeights={
+    jab:Number(defensiveFrom.getEffectiveWeight().toFixed(3)),
+    block:Number(defensiveTo.getEffectiveWeight().toFixed(3))
+  };
+  const defensiveArm=alternativeMesh.skeleton.bones.find((bone)=>bone.name==="LeftArm");
+  if(!defensiveArm)throw new Error("Alternative rig has no LeftArm for defence transition validation.");
+  const defensiveMidpoint=defensiveArm.quaternion.clone();
+  defensiveMixer.update(.14);
+  const defensiveEnd=defensiveArm.quaternion.clone();
+  if(defensiveMidpointWeights.jab<=0||defensiveMidpointWeights.block<=0){
+    throw new Error("Jab-to-block cross-fade did not blend both actions at its midpoint.");
+  }
+  if(![defensiveMidpoint.x,defensiveMidpoint.y,defensiveMidpoint.z,defensiveMidpoint.w,defensiveEnd.x,defensiveEnd.y,defensiveEnd.z,defensiveEnd.w].every(Number.isFinite)){
+    throw new Error("Jab-to-block cross-fade produced a non-finite bone transform.");
+  }
+  result.defenseTransition={
+    from:"long_head_jab",
+    to:"high_left_block",
+    durationSeconds:.22,
+    midpointWeights:defensiveMidpointWeights,
+    movedDuringBlend:defensiveMidpoint.angleTo(defensiveEnd)>.002,
+    passed:true
+  };
+  defensiveMixer.stopAllAction();
   resetPose(alternativeMesh);
 
   // Use the actual fighting-idle stance for the comparison stills rather than
