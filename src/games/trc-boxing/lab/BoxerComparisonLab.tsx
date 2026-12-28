@@ -918,7 +918,7 @@ export function BoxerComparisonLab() {
                 {diagnostics.handJoints.length} hand anchors · {diagnostics.fingerJoints.length} finger joints · {diagnostics.facialJoints.length} jaw/eye joints.
               </p>
               <p className="mt-1 text-slate-400">
-                The hand surfaces follow the existing hand/arm skin weights; there are no independent finger or facial deformation channels.
+                The hand surfaces follow the existing hand/arm skin weights; there are no independent finger or facial deformation channels. TRC’s current core boxing clips contain no finger-scale tracks, so this is mainly a future bare-hand/gesture limitation rather than a missing control in the existing gloved punch-and-guard set.
               </p>
             </div>
             <div>
