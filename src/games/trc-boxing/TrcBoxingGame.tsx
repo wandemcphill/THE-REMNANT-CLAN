@@ -527,7 +527,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
             if (effectivePreset.postFence) fenceGpuFrame(gl);
           }
 
-          markFrameStage("post_render_work");
+          markFrameStage("hud_sync_start");
           hudSyncAccum += dt;
           if (hudSyncAccum >= 0.08) {
             hudSyncAccum = 0;
@@ -539,7 +539,9 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
               if (sub) bridge.submitMatchResult(sub).catch(() => {});
             }
           }
+          markFrameStage("hud_sync_end");
 
+          markFrameStage("scoreboard_update_start");
           sbAccum += dt;
           if (sbAccum >= 0.25 && venue) {
             sbAccum = 0;
@@ -555,8 +557,10 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
               statusText: snap.bannerText,
             });
           }
+          markFrameStage("scoreboard_update_end");
 
           if (fpsElapsed >= 1.0) {
+            markFrameStage("fps_telemetry_start");
             const fps = Math.round(fpsFrames / fpsElapsed);
             setFpsDisplay(fps);
             bridge.onWebglStateChange?.({ contextLost: false, fps, tier: activeTier });
@@ -596,7 +600,9 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
 
             fpsFrames = 0;
             fpsElapsed = 0;
+            markFrameStage("fps_telemetry_end");
           }
+          markFrameStage("frame_complete");
         };
 
         rafId = requestAnimationFrame(frame);
