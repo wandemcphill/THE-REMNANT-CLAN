@@ -439,9 +439,14 @@ try {
       acceptance?.setDefenseAssist(false);
     });
     const afterGuard = await readSnapshot();
-    if (afterGuard.player.headGuardHeld || afterGuard.player.guardZones.length > 0) {
+    if (
+      afterGuard.player.headGuardHeld ||
+      afterGuard.player.guardZones.length > 0 ||
+      afterGuard.player.skillGuardZone !== null ||
+      afterGuard.player.skillGuardActive
+    ) {
       throw new Error(
-        "Player guard remained active after explicit input reset: " +
+        "Player guard/parry remained active after explicit input reset: " +
         JSON.stringify({ player: afterGuard.player, renderState: await page.evaluate(
           () => window.__TRC_BOXING_ACCEPTANCE__?.getRenderState?.() ?? null,
         ) }),
@@ -561,6 +566,7 @@ try {
         cpuLanded: finalSnapshot.cpu.landed,
         cpuLandedAfterGuard,
         playerDefenseAssistDisabledForScoringPhase: true,
+      playerGuardResetVerified: true,
       },
       allEvents,
     };
