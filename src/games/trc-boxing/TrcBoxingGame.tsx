@@ -237,7 +237,17 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
       // Keep user-requested tier on manual switch, only downgrade if initial load was software.
       activeTier = setup.qualityTier === qualityTier ? "medium" : qualityTier;
     }
-    const effectivePreset = QUALITY_PRESETS[activeTier];
+    const effectivePreset = acceptanceEnabled && isSoftware
+      ? {
+          // Headless SwiftShader is a test renderer, not a gameplay GPU. Keep
+          // the live combat simulation light enough to run at stable cadence.
+          ...QUALITY_PRESETS.low,
+          maxDpr: 0.5,
+          crowdCount: 12,
+          maxLights: 2,
+          vfxBudget: 8,
+        }
+      : QUALITY_PRESETS[activeTier];
     applyRendererQuality(renderer, effectivePreset);
     renderer.setSize(width, height, false);
     renderer.domElement.style.width = "100%";
