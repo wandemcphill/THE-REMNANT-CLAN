@@ -39,7 +39,7 @@ SIDES = ("Left", "Right")
 DIGITS = ("Thumb", "Index", "Middle", "Ring", "Pinky")
 FINGER_PATTERN = re.compile(r"^(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([1-4])$")
 MIN_SOURCE_HAND_WEIGHT = 0.015
-MIN_TARGET_HAND_WEIGHT = 0.012
+MIN_TARGET_HAND_WEIGHT = 0.50
 DEFORMATION_TEST_ANGLE = 0.32
 MIN_DEFORMED_VERTICES = 5
 MIN_DEFORMATION_METRES = 0.0005
@@ -517,6 +517,7 @@ def transfer_hand_weights(source_mesh, target_mesh, side, source_points, source_
         "side": side,
         "referenceVertices": len(source_points),
         "targetHandVertices": len(target_indices),
+        "minimumTargetHandBoneWeight": MIN_TARGET_HAND_WEIGHT,
         "transferredVertices": transferred_vertices,
         "skippedVertices": skipped_vertices,
         "fingerTransferCoverage": transferred_vertices / max(1, len(target_indices)),
