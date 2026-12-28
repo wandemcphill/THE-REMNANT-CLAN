@@ -12,6 +12,7 @@ export function getHighlightCanvasSize(aspectRatio: BoxingHighlightAspectRatio):
     case "4:5": return { width: 864, height: 1080 };
     case "1:1": return { width: 1080, height: 1080 };
     case "16:9": return { width: 1280, height: 720 };
+    default: throw new Error(`Unsupported highlight aspect ratio: ${aspectRatio}`);
   }
 }
 
