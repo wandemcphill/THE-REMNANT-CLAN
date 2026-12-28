@@ -66,6 +66,17 @@ declare global {
     __TRC_BOXING_PERF__?: BoxingPerfTelemetry;
     __TRC_BOXING_ACCEPTANCE__?: {
       getSnapshot: () => BoxingCombatAcceptanceSnapshot | null;
+      getRenderState: () => {
+        frameCount: number;
+        lastFrameAtMs: number;
+        contextLostCount: number;
+        contextRestoredCount: number;
+        sceneEpoch: number;
+        activeTier: QualityTier;
+        effectDisposed: boolean;
+        documentVisibility: DocumentVisibilityState;
+        documentHasFocus: boolean;
+      };
     };
   }
 }
@@ -148,6 +159,10 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
 
     let disposed = false;
     let rafId = 0;
+    let renderFrameCount = 0;
+    let lastRenderFrameAtMs = 0;
+    let contextLostCount = 0;
+    let contextRestoredCount = 0;
     let acceptanceBridge: Window["__TRC_BOXING_ACCEPTANCE__"] | null = null;
     const acceptanceEnabled =
       new URLSearchParams(window.location.search).get("trc_accept") === "1" &&
@@ -200,11 +215,13 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
     container.appendChild(renderer.domElement);
 
     const onContextLost = (e: Event) => {
+      contextLostCount += 1;
       e.preventDefault();
       setContextLost(true);
       bridge.onWebglStateChange?.({ contextLost: true, fps: 0, tier: activeTier });
     };
     const onContextRestored = () => {
+      contextRestoredCount += 1;
       setContextLost(false);
       setSceneEpoch((n) => n + 1);
       bridge.onWebglStateChange?.({ contextLost: false, fps: 60, tier: activeTier });
@@ -356,6 +373,17 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
         if (acceptanceEnabled) {
           acceptanceBridge = {
             getSnapshot: () => engineRef.current?.getAcceptanceSnapshot() ?? null,
+            getRenderState: () => ({
+              frameCount: renderFrameCount,
+              lastFrameAtMs: Number(lastRenderFrameAtMs.toFixed(1)),
+              contextLostCount,
+              contextRestoredCount,
+              sceneEpoch,
+              activeTier,
+              effectDisposed: disposed,
+              documentVisibility: document.visibilityState,
+              documentHasFocus: document.hasFocus(),
+            }),
           };
           window.__TRC_BOXING_ACCEPTANCE__ = acceptanceBridge;
         }
@@ -377,6 +405,8 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
 
         const frame = (nowMs: number) => {
           if (disposed) return;
+          renderFrameCount += 1;
+          lastRenderFrameAtMs = performance.now();
           rafId = requestAnimationFrame(frame);
 
           const rawFrameMs = Math.max(1, nowMs - prevMs);
