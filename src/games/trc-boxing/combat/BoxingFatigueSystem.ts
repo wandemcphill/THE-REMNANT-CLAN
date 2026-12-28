@@ -52,7 +52,8 @@ export function resolveStrikeArmRole(attackState: string): StrikeArmRole {
     attackState === "attack_jab" ||
     attackState === "attack_hook_left" ||
     attackState === "attack_uppercut_left" ||
-    attackState === "attack_body_left"
+    attackState === "attack_body_left" ||
+    attackState === "attack_body_jab_long"
   ) return "lead";
 
   if (
