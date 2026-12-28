@@ -918,7 +918,7 @@ export function BoxerComparisonLab() {
                 {diagnostics.handJoints.length} hand anchors · {diagnostics.fingerJoints.length} finger joints · {diagnostics.facialJoints.length} jaw/eye joints.
               </p>
               <p className="mt-1 text-slate-400">
-                The current alternative has rigid hand geometry between the hand anchors; it cannot animate individual fingers or facial features.
+                The hand surfaces follow the existing hand/arm skin weights; there are no independent finger or facial deformation channels.
               </p>
             </div>
             <div>
