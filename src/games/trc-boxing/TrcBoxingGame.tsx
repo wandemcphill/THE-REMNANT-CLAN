@@ -188,7 +188,10 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
 
     const width = Math.max(300, container.clientWidth);
     const height = Math.max(240, container.clientHeight);
-    let activeTier: QualityTier = qualityTier;
+    // SwiftShader has no real GPU queue; use the low-cost preset in the
+    // isolated live acceptance route so combat timing is not dominated by
+    // software shadow/PBR/crowd rendering. Normal player quality selection is unchanged.
+    let activeTier: QualityTier = acceptanceEnabled ? "low" : qualityTier;
     if (acceptanceEnabled) {
       acceptanceBridge = {
         getSnapshot: () => engineRef.current?.getAcceptanceSnapshot() ?? null,
