@@ -336,7 +336,9 @@ try {
             ) ?? false;
           },
           { startId: started.id, attackState: step.state },
-          { timeout: 12000, polling: 250 },
+          // The software-only WebGL runner advances the 3D simulation
+          // slower than wall-clock time; leave enough margin for the impact tick.
+          { timeout: 25000, polling: 350 },
         );
         terminalEvent = await handle.jsonValue();
       } catch {
