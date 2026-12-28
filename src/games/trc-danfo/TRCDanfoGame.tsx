@@ -151,6 +151,10 @@ import {
 } from './game/encounters/decisionQueue';
 import { SpectatorPanel, type SpectatorSessionCard, type WatchedRaceParticipant } from './ui/SpectatorPanel';
 import type { MultiplayerRaceRoom, RaceParticipant } from './game/challenge/multiplayerRaceService';
+import {
+  submitRaceProgressResilient,
+  type RaceNetworkStatus,
+} from './game/challenge/raceSyncClient';
 import { InteractiveLagosMapModal } from './ui/InteractiveLagosMapModal';
 import { evaluateLagosCalendar } from './game/clock/lagosCalendar';
 import { buildSimulatedTrafficFeed } from './game/traffic/trafficProvider';
@@ -334,11 +338,13 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
   const [activeRaceRoom, setActiveRaceRoom] = useState<MultiplayerRaceRoom | null>(null);
   const [raceBusy, setRaceBusy] = useState<boolean>(false);
   const [raceError, setRaceError] = useState<string | null>(null);
+  const [raceNetworkStatus, setRaceNetworkStatus] = useState<RaceNetworkStatus>('online');
   const activeRaceRoomRef = useRef<MultiplayerRaceRoom | null>(null);
   const raceOdometerMRef = useRef<number>(0);
   const raceLastPosRef = useRef<{ x: number; z: number } | null>(null);
   const raceProgressInFlightRef = useRef<boolean>(false);
   const raceMutationSeqRef = useRef<number>(0);
+  const raceProgressSeqRef = useRef<number>(0);
   const [boardingDeskOpen, setBoardingDeskOpen] = useState<boolean>(false);
   const [boardingDeskTab, setBoardingDeskTab] = useState<BoardingDeskTab>('boarding');
   const [serviceDeskOpen, setServiceDeskOpen] = useState<boolean>(false);
@@ -507,8 +513,21 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
         if (json.room) {
           if (opts?.resetOdometer) {
             raceOdometerMRef.current = 0;
+            raceProgressSeqRef.current = 0;
             raceLastPosRef.current = { x: worldPoseRef.current.x, z: worldPoseRef.current.z };
           }
+          // Reconcile local odometer if reconnecting to an in-progress room with prior server progress
+          const myPart = json.room.participants.find((p) => p.playerId === player.playerId);
+          if (myPart && !opts?.resetOdometer) {
+            const serverCovered = Math.max(0, json.room.totalDistanceM - myPart.distanceRemainingM);
+            if (serverCovered > raceOdometerMRef.current) {
+              raceOdometerMRef.current = serverCovered;
+            }
+            if ((myPart.lastProgressSeq ?? 0) > raceProgressSeqRef.current) {
+              raceProgressSeqRef.current = myPart.lastProgressSeq ?? 0;
+            }
+          }
+          setRaceNetworkStatus('online');
           setActiveRaceRoom(json.room);
           if (opts?.applyRoute) applyRaceRoute(json.room);
           if (opts?.successToast) showToast(opts.successToast);
@@ -559,31 +578,36 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
             if (!raceProgressInFlightRef.current) {
               raceProgressInFlightRef.current = true;
               const seqAtStart = raceMutationSeqRef.current;
+              const nextSeq = raceProgressSeqRef.current + 1;
+              raceProgressSeqRef.current = nextSeq;
               try {
                 const distRem = Math.max(0, Math.round(totalDistM - raceOdometerMRef.current));
-                const pRes = await fetch('/api/danfo/races', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    action: 'progress',
+                const syncRes = await submitRaceProgressResilient(
+                  {
                     roomId,
+                    roomCode,
                     distanceRemainingM: distRem,
                     speedKmh: Number(speedKmh.toFixed(1)),
                     posX: Number(pose.x.toFixed(2)),
                     posY: 0,
                     posZ: Number(pose.z.toFixed(2)),
                     heading: Number(pose.heading.toFixed(3)),
-                  }),
-                });
-                if (pRes.ok && raceMutationSeqRef.current === seqAtStart) {
-                  const pJson = (await pRes.json()) as { room?: MultiplayerRaceRoom };
-                  if (pJson.room) {
-                    setActiveRaceRoom(pJson.room);
-                    return;
-                  }
+                    progressSeq: nextSeq,
+                    txId: `${roomId}_${player.playerId}_${nextSeq}`,
+                  },
+                  {
+                    maxAttempts: 3,
+                    baseDelayMs: 250,
+                    timeoutMs: 8000,
+                    onStatusChange: setRaceNetworkStatus,
+                  },
+                );
+                if (syncRes.ok && syncRes.room && raceMutationSeqRef.current === seqAtStart) {
+                  setActiveRaceRoom(syncRes.room);
+                  return;
                 }
               } catch {
-                // Transient error; next poll recovers cleanly
+                setRaceNetworkStatus('offline');
               } finally {
                 raceProgressInFlightRef.current = false;
               }
@@ -2881,6 +2905,7 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
           availableRaceRooms={liveRaceRooms}
           raceBusy={raceBusy}
           raceError={raceError}
+          raceNetworkStatus={raceNetworkStatus}
           onCreateRaceRoom={(presetId, includeSimulatedAi) => {
             const cal = evaluateLagosCalendar(economy.currentDay, worldTimeMinutes);
             void runRaceAction(
@@ -2946,18 +2971,31 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
         />
       )}
 
-      {/* 3a. COMPACT LIVE MULTIPLAYER RACE HUD (while driving) */}
+      {/* 3a. COMPACT LIVE MULTIPLAYER RACE HUD (clear of navbar, top-right buttons & minimap) */}
       {phase === 'playing' && activeRaceRoom && !mapModalOpen && !hubOpen && (
         <div
           data-testid="live-race-hud"
-          className="fixed bottom-[230px] right-4 z-30 w-64 rounded-lg border border-emerald-500/50 p-2.5 text-[11px] text-slate-100 shadow-xl space-y-1.5"
+          className="fixed left-4 top-[235px] z-30 w-64 rounded-lg border border-emerald-500/50 p-2.5 text-[11px] text-slate-100 shadow-xl space-y-1.5"
           style={{ backgroundColor: 'rgba(9, 14, 22, 0.92)' }}
         >
           <div className="flex items-center justify-between gap-1 border-b border-slate-800 pb-1">
             <span className="font-mono font-bold text-amber-300">ROOM {activeRaceRoom.roomCode}</span>
-            <span className="rounded bg-emerald-600/25 border border-emerald-500/40 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-200">
-              {activeRaceRoom.status}
-            </span>
+            <div className="flex items-center gap-1">
+              <span
+                className={`rounded px-1 py-0.5 text-[8px] font-bold uppercase ${
+                  raceNetworkStatus === 'online'
+                    ? 'bg-emerald-600/25 text-emerald-300'
+                    : raceNetworkStatus === 'offline'
+                      ? 'bg-red-600/30 text-red-300'
+                      : 'bg-amber-600/30 text-amber-300'
+                }`}
+              >
+                {raceNetworkStatus}
+              </span>
+              <span className="rounded bg-emerald-600/25 border border-emerald-500/40 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-200">
+                {activeRaceRoom.status}
+              </span>
+            </div>
           </div>
           {activeRaceRoom.participants.slice(0, 4).map((p) => (
             <div key={p.playerId} className="flex items-center justify-between text-[10px]">

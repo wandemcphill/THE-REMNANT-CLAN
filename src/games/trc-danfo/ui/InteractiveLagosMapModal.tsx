@@ -36,6 +36,7 @@ import type {
 } from '../types';
 import type { RealLaneNetworkData } from '../game/roads/laneNetwork';
 import type { MultiplayerRaceRoom } from '../game/challenge/multiplayerRaceService';
+import type { RaceNetworkStatus } from '../game/challenge/raceSyncClient';
 import { LAGOS_ROAD_CHALLENGE_PRESETS } from '../game/challenge/roadChallengeService';
 import {
   computeAlternativeRoutes,
@@ -72,6 +73,7 @@ interface InteractiveLagosMapModalProps {
   availableRaceRooms?: MultiplayerRaceRoom[];
   raceBusy?: boolean;
   raceError?: string | null;
+  raceNetworkStatus?: RaceNetworkStatus;
   onCreateRaceRoom?: (presetId: string, includeSimulatedAi: boolean) => void;
   onJoinRaceRoom?: (roomCode: string) => void;
   onStartRaceRoom?: () => void;
@@ -116,6 +118,7 @@ export const InteractiveLagosMapModal: React.FC<InteractiveLagosMapModalProps> =
   availableRaceRooms = [],
   raceBusy = false,
   raceError = null,
+  raceNetworkStatus = 'online',
   onCreateRaceRoom,
   onJoinRaceRoom,
   onStartRaceRoom,
@@ -484,9 +487,24 @@ export const InteractiveLagosMapModal: React.FC<InteractiveLagosMapModalProps> =
                 <span className="flex items-center gap-1.5 text-xs font-bold text-emerald-300">
                   <Users className="h-3.5 w-3.5" /> Online Multiplayer Race
                 </span>
-                <span className="rounded border border-emerald-500/40 bg-emerald-600/20 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-200">
-                  LIVE SERVER
-                </span>
+                <div className="flex items-center gap-1">
+                  {activeRaceRoom && (
+                    <span
+                      className={`rounded border px-1.5 py-0.5 text-[8px] font-bold uppercase ${
+                        raceNetworkStatus === 'online'
+                          ? 'border-emerald-500/40 bg-emerald-600/20 text-emerald-200'
+                          : raceNetworkStatus === 'offline'
+                            ? 'border-red-500/40 bg-red-600/25 text-red-200'
+                            : 'border-amber-500/40 bg-amber-600/25 text-amber-200'
+                      }`}
+                    >
+                      NET: {raceNetworkStatus}
+                    </span>
+                  )}
+                  <span className="rounded border border-emerald-500/40 bg-emerald-600/20 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-200">
+                    LIVE SERVER
+                  </span>
+                </div>
               </div>
 
               {raceError && (

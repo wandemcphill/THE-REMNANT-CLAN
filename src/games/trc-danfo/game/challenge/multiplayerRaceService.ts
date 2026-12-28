@@ -8,7 +8,8 @@
 
 import { VEHICLE_SPECS } from '../config/gameData';
 import { LAGOS_ROAD_CHALLENGE_PRESETS } from './roadChallengeService';
-import { computeRoutePlan } from '../roads/roadGraph';
+import { computeRoutePlan, NODE_MAP } from '../roads/roadGraph';
+import type { RealRoadLaneSegment } from '../roads/laneNetwork';
 import type { VehicleClassId, WeatherType } from '../../types';
 
 export const ALLOWED_RACE_VEHICLES: readonly VehicleClassId[] = [
@@ -40,6 +41,8 @@ export interface RaceParticipant {
   posY?: number | null;
   posZ?: number | null;
   heading?: number | null;
+  lastProgressSeq?: number;
+  lastTxId?: string | null;
 }
 
 export interface MultiplayerRaceRoom {
@@ -64,8 +67,37 @@ export interface MultiplayerRaceRoom {
 export interface ProgressValidationResult {
   ok: boolean;
   httpStatus: number;
+  idempotentReplay?: boolean;
   error?: string;
   room?: MultiplayerRaceRoom;
+}
+
+export const CALIBRATED_RACE_SPEED_MULTIPLIER = 3.6;
+export const CALIBRATED_RACE_JITTER_MARGIN_M = 25;
+const PLAYABLE_WORLD_BOUND_M = 1350;
+
+function normalizeHeadingRad(h: number): number {
+  let a = h;
+  while (a > Math.PI) a -= Math.PI * 2;
+  while (a < -Math.PI) a += Math.PI * 2;
+  return a;
+}
+
+function minDistToRoadSegmentsM(x: number, z: number, segments: readonly RealRoadLaneSegment[]): number {
+  let best = Infinity;
+  for (const seg of segments) {
+    for (let i = 0; i < seg.points.length - 1; i++) {
+      const [ax, az] = seg.points[i];
+      const [bx, bz] = seg.points[i + 1];
+      const vx = bx - ax;
+      const vz = bz - az;
+      const l2 = vx * vx + vz * vz;
+      const t = l2 < 1e-4 ? 0 : Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / l2));
+      const d = Math.hypot(x - (ax + vx * t), z - (az + vz * t)) - seg.widthM * 0.5;
+      if (d < best) best = d;
+    }
+  }
+  return best;
 }
 
 function makeRoomCode(seed: number): string {
@@ -246,13 +278,16 @@ export function validateAndApplyRaceProgress(
     posY?: number;
     posZ?: number;
     heading?: number;
+    progressSeq?: number;
+    txId?: string;
   },
   nowMs = Date.now(),
-  options?: { maxGameSpeedMultiplier?: number },
+  options?: {
+    maxGameSpeedMultiplier?: number;
+    jitterMarginM?: number;
+    mappedSegments?: readonly RealRoadLaneSegment[];
+  },
 ): ProgressValidationResult {
-  if (room.status !== 'racing') {
-    return { ok: false, httpStatus: 409, error: `Cannot submit progress when race is ${room.status}.` };
-  }
   const participant = room.participants.find((p) => p.playerId === update.playerId);
   if (!participant) {
     return { ok: false, httpStatus: 403, error: 'Not a participant in this race.' };
@@ -260,11 +295,24 @@ export function validateAndApplyRaceProgress(
   if (participant.isSimulatedAi) {
     return { ok: false, httpStatus: 403, error: 'Simulated AI entry cannot accept human progress.' };
   }
+
+  // Idempotent replay & duplicate-finish protection (returns 200 without mutating state)
+  if (
+    (update.txId && participant.lastTxId && update.txId === participant.lastTxId) ||
+    (typeof update.progressSeq === 'number' &&
+      update.progressSeq > 0 &&
+      typeof participant.lastProgressSeq === 'number' &&
+      update.progressSeq <= participant.lastProgressSeq) ||
+    participant.finishedAtIso !== null
+  ) {
+    return { ok: true, httpStatus: 200, idempotentReplay: true, room };
+  }
+
+  if (room.status !== 'racing') {
+    return { ok: false, httpStatus: 409, error: `Cannot submit progress when race is ${room.status}.` };
+  }
   if (!participant.connected) {
     return { ok: false, httpStatus: 409, error: 'Disconnected participant must reconnect before submitting progress.' };
-  }
-  if (participant.finishedAtIso) {
-    return { ok: true, httpStatus: 200, room };
   }
 
   const startsMs = room.startsAtIso ? Date.parse(room.startsAtIso) : Date.parse(room.createdAtIso);
@@ -277,13 +325,14 @@ export function validateAndApplyRaceProgress(
   const monotonicDist = Math.min(participant.distanceRemainingM, requestedDist);
   const deltaDistM = participant.distanceRemainingM - monotonicDist;
 
-  // Anti-teleport speed check against elapsed server time since last sync (or race start)
+  // Anti-teleport speed check calibrated to 3.0x client world scale + jitter allowance
   const refMs = Math.max(startsMs, Date.parse(participant.lastSyncAtIso));
   const elapsedSec = Math.max(0.5, (nowMs - refMs) / 1000);
   const spec = VEHICLE_SPECS[participant.vehicleClass] ?? VEHICLE_SPECS.yellow_danfo;
-  const speedMultiplier = options?.maxGameSpeedMultiplier ?? 4.5;
+  const speedMultiplier = options?.maxGameSpeedMultiplier ?? CALIBRATED_RACE_SPEED_MULTIPLIER;
+  const jitterMarginM = options?.jitterMarginM ?? CALIBRATED_RACE_JITTER_MARGIN_M;
   const maxAllowedMps = (spec.topSpeedKmh / 3.6) * speedMultiplier;
-  const maxAllowedDeltaM = maxAllowedMps * elapsedSec + 35; // generous network jitter margin
+  const maxAllowedDeltaM = maxAllowedMps * elapsedSec + jitterMarginM;
 
   if (deltaDistM > maxAllowedDeltaM) {
     return {
@@ -291,6 +340,70 @@ export function validateAndApplyRaceProgress(
       httpStatus: 422,
       error: `Progress rejected: moved ${deltaDistM}m in ${elapsedSec.toFixed(1)}s (max ${Math.round(maxAllowedDeltaM)}m allowed for ${spec.name}).`,
     };
+  }
+
+  // World-coordinate, corridor, road-proximity, heading & distance-consistency validation
+  const hasNewPos = Number.isFinite(update.posX) && Number.isFinite(update.posZ);
+  let normalizedHeading: number | undefined;
+  if (update.heading !== undefined) {
+    if (!Number.isFinite(update.heading)) {
+      return { ok: false, httpStatus: 400, error: 'Invalid non-finite vehicle heading.' };
+    }
+    normalizedHeading = Number(normalizeHeadingRad(update.heading).toFixed(3));
+  }
+
+  if (hasNewPos) {
+    const nx = Number(update.posX);
+    const nz = Number(update.posZ);
+    if (Math.abs(nx) > PLAYABLE_WORLD_BOUND_M || Math.abs(nz) > PLAYABLE_WORLD_BOUND_M) {
+      return { ok: false, httpStatus: 422, error: 'Vehicle world position is outside playable Lagos corridor.' };
+    }
+
+    // Validate against actual race route corridor envelope (with Oshodi playable margin)
+    const fromNode = NODE_MAP[room.fromNodeId];
+    const toNode = NODE_MAP[room.toNodeId];
+    if (fromNode && toNode) {
+      const corridorPad = 720;
+      const minX = Math.min(fromNode.x, toNode.x, -360) - corridorPad;
+      const maxX = Math.max(fromNode.x, toNode.x, 360) + corridorPad;
+      const minZ = Math.min(fromNode.z, toNode.z, -360) - corridorPad;
+      const maxZ = Math.max(fromNode.z, toNode.z, 360) + corridorPad;
+      if (nx < minX || nx > maxX || nz < minZ || nz > maxZ) {
+        return { ok: false, httpStatus: 422, error: 'Vehicle position fell outside the assigned race corridor.' };
+      }
+    }
+
+    if (options?.mappedSegments && options.mappedSegments.length > 0) {
+      const roadDist = minDistToRoadSegmentsM(nx, nz, options.mappedSegments);
+      if (roadDist > 65) {
+        return {
+          ok: false,
+          httpStatus: 422,
+          error: `Vehicle position is ${Math.round(roadDist)}m off mapped Lagos road geometry.`,
+        };
+      }
+    }
+
+    const hasPrevPos = Number.isFinite(participant.posX) && Number.isFinite(participant.posZ);
+    if (hasPrevPos) {
+      const worldStepM = Math.hypot(nx - Number(participant.posX), nz - Number(participant.posZ));
+      const maxWorldStepM = (spec.topSpeedKmh / 3.6) * 1.45 * elapsedSec + 18;
+      if (worldStepM > maxWorldStepM) {
+        return {
+          ok: false,
+          httpStatus: 422,
+          error: `World teleport rejected: moved ${Math.round(worldStepM)}m in ${elapsedSec.toFixed(1)}s.`,
+        };
+      }
+      // Consistency check: reported route progress must match real world displacement (<= 3.6x + 28m)
+      if (deltaDistM > 30 && deltaDistM > worldStepM * speedMultiplier + 28) {
+        return {
+          ok: false,
+          httpStatus: 422,
+          error: `Inconsistent progress: claimed ${deltaDistM}m route gain with only ${Math.round(worldStepM)}m world movement.`,
+        };
+      }
+    }
   }
 
   const clampedSpeedKmh = Math.max(0, Math.min(spec.topSpeedKmh * 1.15, Number(update.speedKmh) || 0));
@@ -312,10 +425,15 @@ export function validateAndApplyRaceProgress(
       routeLabel: update.routeLabel ?? p.routeLabel,
       lastSyncAtIso: nowIso,
       finishedAtIso,
-      posX: Number.isFinite(update.posX) ? Number(update.posX) : p.posX,
+      posX: hasNewPos ? Number(update.posX) : p.posX,
       posY: Number.isFinite(update.posY) ? Number(update.posY) : p.posY,
-      posZ: Number.isFinite(update.posZ) ? Number(update.posZ) : p.posZ,
-      heading: Number.isFinite(update.heading) ? Number(update.heading) : p.heading,
+      posZ: hasNewPos ? Number(update.posZ) : p.posZ,
+      heading: normalizedHeading !== undefined ? normalizedHeading : p.heading,
+      lastProgressSeq:
+        typeof update.progressSeq === 'number' && update.progressSeq > 0
+          ? Math.max(p.lastProgressSeq ?? 0, update.progressSeq)
+          : (p.lastProgressSeq ?? 0),
+      lastTxId: update.txId ?? p.lastTxId ?? null,
     };
   });
 
@@ -327,6 +445,7 @@ export function validateAndApplyRaceProgress(
   return {
     ok: true,
     httpStatus: 200,
+    idempotentReplay: false,
     room: {
       ...room,
       participants: ranked,
