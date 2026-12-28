@@ -423,6 +423,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: trc-boxing-finger-rig-diagnostic
-          path: artifacts/boxer-rigged-fingers-experiment-report.json
+          path: |
+            artifacts/boxer-rigged-fingers-experiment-report.json
+            artifacts/boxer-finger-weight-paint-workspace.blend
           if-no-files-found: warn
           retention-days: 7
