@@ -1709,8 +1709,9 @@ export class BoxingMatchEngine {
     const style = cpu.profile.fightingStyle;
     const preferredDistance =
       style === "out_boxer" ? 1.52 :
-      style === "swarmer" ? 1.08 :
-      style === "slugger" ? 1.24 : 1.32;
+      style === "swarmer" ? 1.02 :
+      style === "slugger" ? 1.08 :
+      style === "boxer_puncher" ? 1.2 : 1.32;
     const moveSpeed = 1.65 + (cpu.attrs.footwork / 100) * 0.9;
 
     // Expire timed CPU guard coverage every simulation tick, not only when the
@@ -1800,7 +1801,7 @@ export class BoxingMatchEngine {
       if (sequence % 3 === 0) cpu.aiStrafeDir *= -1;
 
       const playerIsRecovering = this.simTime <= player.invulnerableUntil;
-      if (!(isSparring && playerIsRecovering) && distance <= 1.68 && cpu.stamina > 16) {
+      if (!(isSparring && playerIsRecovering) && distance <= preferredDistance + 0.04 && cpu.stamina > 16) {
         const targetZone = chooseCpuTargetZone(
           player.guardZones,
           this.guardHeld,
