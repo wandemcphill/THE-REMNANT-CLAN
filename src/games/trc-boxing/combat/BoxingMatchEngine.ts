@@ -1467,7 +1467,11 @@ export class BoxingMatchEngine {
       (strike) => !strike.resolved && strike.attackerSide === "player",
     ) ?? null;
 
-    if (!isBusy && incoming && cpu.aiDefendedStrike !== incoming) {
+    if (
+      this.simTime >= cpu.defenseCancelAt &&
+      incoming &&
+      cpu.aiDefendedStrike !== incoming
+    ) {
       const timeToImpact = incoming.impactAtSec - this.simTime;
       const reactionLead = 0.18 + (cpu.attrs.reflexVision / 100) * 0.24;
       if (timeToImpact <= reactionLead && timeToImpact >= -0.02) {
