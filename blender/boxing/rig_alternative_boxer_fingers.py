@@ -479,6 +479,28 @@ def test_finger_deformation(mesh, armature, finger_names):
             if pose_bone is None:
                 raise RuntimeError("Generated pose bone {} is missing.".format(bone_name))
 
+            # Measure only the vertices assigned to this digit chain. Whole-mesh
+            # displacement can otherwise be dominated by unrelated skinned regions.
+            digit_groups = [
+                mesh.vertex_groups.get(side + "Hand" + digit + str(segment))
+                for segment in (1, 2, 3)
+            ]
+            digit_groups = [group for group in digit_groups if group is not None]
+            if not digit_groups:
+                raise RuntimeError("No weighted vertex groups were created for {}.".format(bone_name))
+            digit_group_indices = {group.index for group in digit_groups}
+            digit_vertex_indices = [
+                vertex.index for vertex in mesh.data.vertices
+                if any(
+                    assignment.group in digit_group_indices and assignment.weight > 0.0001
+                    for assignment in vertex.groups
+                )
+            ]
+            if len(digit_vertex_indices) < MIN_DEFORMED_VERTICES:
+                raise RuntimeError(
+                    "{} has only {} assigned vertices.".format(bone_name, len(digit_vertex_indices))
+                )
+
             pose_bone.rotation_mode = "XYZ"
             pose_bone.rotation_euler = (DEFORMATION_TEST_ANGLE, 0.0, 0.0)
             bpy.context.view_layer.update()
@@ -487,8 +509,8 @@ def test_finger_deformation(mesh, armature, finger_names):
             moved = 0
             max_delta = 0.0
             total_delta = 0.0
-            for before, after in zip(rest_positions, moved_positions):
-                delta = (after - before).length
+            for vertex_index in digit_vertex_indices:
+                delta = (moved_positions[vertex_index] - rest_positions[vertex_index]).length
                 if delta > 0.0001:
                     moved += 1
                 max_delta = max(max_delta, delta)
@@ -501,9 +523,10 @@ def test_finger_deformation(mesh, armature, finger_names):
                 "digit": digit,
                 "bone": bone_name,
                 "rotationRadians": DEFORMATION_TEST_ANGLE,
+                "assignedDigitVertices": len(digit_vertex_indices),
                 "movedVertices": moved,
                 "maxVertexDisplacementMetres": max_delta,
-                "meanVertexDisplacementMetres": total_delta / max(1, len(rest_positions)),
+                "meanMovedRegionDisplacementMetres": total_delta / max(1, len(digit_vertex_indices)),
                 "passed": moved >= MIN_DEFORMED_VERTICES and max_delta >= MIN_DEFORMATION_METRES,
             })
     failures = [test for test in tests if not test["passed"]]
