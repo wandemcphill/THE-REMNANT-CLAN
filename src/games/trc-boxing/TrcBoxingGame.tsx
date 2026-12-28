@@ -12,6 +12,7 @@ import {
   type AttackActionKey,
   type HudSnapshot,
   type UpperBodyZone,
+  type BoxingCombatAcceptanceSnapshot,
 } from "./combat/BoxingMatchEngine";
 import { BoxingSoundEngine } from "./combat/BoxingSoundEngine";
 import { CombatVfxSystem } from "./combat/CombatVfxSystem";
@@ -63,6 +64,9 @@ interface BoxingPerfTelemetry {
 declare global {
   interface Window {
     __TRC_BOXING_PERF__?: BoxingPerfTelemetry;
+    __TRC_BOXING_ACCEPTANCE__?: {
+      getSnapshot: () => BoxingCombatAcceptanceSnapshot | null;
+    };
   }
 }
 
@@ -144,6 +148,11 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
 
     let disposed = false;
     let rafId = 0;
+    let acceptanceBridge: Window["__TRC_BOXING_ACCEPTANCE__"] | null = null;
+    const acceptanceEnabled =
+      new URLSearchParams(window.location.search).get("trc_accept") === "1" &&
+      setup.mode === "sparring_drill" &&
+      setup.fighter.id === "exhibition_red_corner";
     let renderer: THREE.WebGLRenderer | null = null;
     let scene: THREE.Scene | null = null;
     let pmremTarget: THREE.WebGLRenderTarget | null = null;
@@ -344,6 +353,12 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
           },
         });
         engineRef.current = matchEngine;
+        if (acceptanceEnabled) {
+          acceptanceBridge = {
+            getSnapshot: () => engineRef.current?.getAcceptanceSnapshot() ?? null,
+          };
+          window.__TRC_BOXING_ACCEPTANCE__ = acceptanceBridge;
+        }
         const assetLoadMs = Math.round(performance.now() - loadStartMs);
         const dbgExt = gl.getExtension("WEBGL_debug_renderer_info");
         const gpuRendererStr = dbgExt
@@ -542,6 +557,9 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
       disposed = true;
       cancelAnimationFrame(rafId);
       resizeObs?.disconnect();
+      if (acceptanceBridge && window.__TRC_BOXING_ACCEPTANCE__ === acceptanceBridge) {
+        delete window.__TRC_BOXING_ACCEPTANCE__;
+      }
       engineRef.current = null;
       sound?.dispose();
       soundRef.current = null;
