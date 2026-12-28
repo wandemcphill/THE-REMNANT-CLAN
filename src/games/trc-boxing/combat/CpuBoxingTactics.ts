@@ -63,6 +63,23 @@ function asHeadPunch(action: CpuPunchAction, sequence: number): CpuPunchAction {
   return action;
 }
 
+export type CpuFootworkIntent = "escape_rope" | "advance" | "retreat" | "circle";
+
+/** Stable distance-and-ring-edge movement intent used by the 3D CPU controller. */
+export function chooseCpuFootworkIntent(
+  position: { x: number; z: number },
+  distance: number,
+  preferredDistance: number,
+  edgeMargin = 1.92,
+): CpuFootworkIntent {
+  if (Math.abs(position.x) > edgeMargin || Math.abs(position.z) > edgeMargin) {
+    return "escape_rope";
+  }
+  if (distance > preferredDistance + 0.14) return "advance";
+  if (distance < preferredDistance - 0.22) return "retreat";
+  return "circle";
+}
+
 /** A repeatable style-specific combination pattern that uses both lead and rear hands. */
 export function chooseCpuAttack(
   style: FightingStyle,
