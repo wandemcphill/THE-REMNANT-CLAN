@@ -66,6 +66,7 @@ declare global {
     __TRC_BOXING_PERF__?: BoxingPerfTelemetry;
     __TRC_BOXING_ACCEPTANCE__?: {
       getSnapshot: () => BoxingCombatAcceptanceSnapshot | null;
+      setDefenseAssist: (enabled: boolean) => void;
       getRenderState: () => {
         frameCount: number;
         lastFrameAtMs: number;
@@ -203,6 +204,8 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
     if (acceptanceEnabled) {
       acceptanceBridge = {
         getSnapshot: () => engineRef.current?.getAcceptanceSnapshot() ?? null,
+        // Only exposed by the explicit acceptance-test query route.
+        setDefenseAssist: (enabled) => engineRef.current?.setDefenseAssist(enabled),
         getRenderState: () => ({
           frameCount: renderFrameCount,
           lastFrameAtMs: Number(lastRenderFrameAtMs.toFixed(1)),
