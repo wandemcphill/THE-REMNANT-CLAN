@@ -20,6 +20,7 @@ import type {
   FightRequestKind,
   FightRequestRecord,
   LeaderboardCategory,
+  MatchHighlightAspectRatio,
   MatchHighlightRecord,
   MatchTimelineEvent,
   OfficialChampionshipRecord,
@@ -48,6 +49,12 @@ import type { FighterRecord, LockedFighterSnapshot, MatchOutcome } from "./types
 import { computeServerMatchRewards, sanitizeText } from "./validation";
 
 const OFFICIAL_SEASON_1_ID = "11111111-1111-4111-8111-111111110001";
+
+function normalizeMatchHighlightAspectRatio(value: unknown): MatchHighlightAspectRatio {
+  return value === "16:9" || value === "4:5" || value === "1:1" || value === "9:16"
+    ? value
+    : "9:16";
+}
 
 interface InternalFighterRuntimeState {
   fighterId: string;
@@ -3061,7 +3068,7 @@ export class BoxingEcosystemService {
     roomId?: string | null;
     matchId?: string | null;
     title: string;
-    aspectRatio: "9:16" | "16:9";
+    aspectRatio: MatchHighlightAspectRatio;
     durationSec: number;
     eventsIncluded?: MatchHighlightRecord["eventsIncluded"];
   }): Promise<MatchHighlightRecord> {
@@ -3076,7 +3083,7 @@ export class BoxingEcosystemService {
     }
 
     const cleanTitle = sanitizeText(params.title, 80) || `${fighter.name} Ring Highlights`;
-    const aspectRatio = params.aspectRatio === "16:9" ? "16:9" : "9:16";
+    const aspectRatio: MatchHighlightAspectRatio = params.aspectRatio;
     const durationSec = Math.max(3, Math.min(60, Math.round(params.durationSec)));
     const eventsIncluded = params.eventsIncluded ?? [];
 
@@ -3105,7 +3112,7 @@ export class BoxingEcosystemService {
         matchId: data.match_id ? String(data.match_id) : null,
         fighterId: fighter.id,
         title: String(data.title),
-        aspectRatio: data.aspect_ratio === "16:9" ? "16:9" : "9:16",
+        aspectRatio: normalizeMatchHighlightAspectRatio(data.aspect_ratio),
         durationSec: Number(data.duration_sec),
         eventsIncluded: (data.events_included as MatchTimelineEvent[]) ?? [],
         isPublic: Boolean(data.is_public),
@@ -3150,7 +3157,7 @@ export class BoxingEcosystemService {
         matchId: h.match_id ? String(h.match_id) : null,
         fighterId: String(h.fighter_id),
         title: String(h.title),
-        aspectRatio: h.aspect_ratio === "16:9" ? "16:9" : "9:16",
+        aspectRatio: normalizeMatchHighlightAspectRatio(h.aspect_ratio),
         durationSec: Number(h.duration_sec),
         eventsIncluded: (h.events_included as MatchTimelineEvent[]) ?? [],
         isPublic: Boolean(h.is_public),
