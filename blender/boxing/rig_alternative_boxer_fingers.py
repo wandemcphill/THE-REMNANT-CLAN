@@ -773,7 +773,7 @@ def test_finger_deformation(mesh, armature, finger_names):
                 max_delta = max(max_delta, delta)
                 total_delta += delta
 
-            pose_bone.rotation_euler = (0.0, 0.0, 0.0)
+            pose_bone.rotation_euler = initial_rotation
             bpy.context.view_layer.update()
             tests.append({
                 "side": side,
