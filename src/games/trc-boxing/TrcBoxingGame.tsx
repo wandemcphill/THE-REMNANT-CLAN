@@ -174,7 +174,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
     let acceptanceBridge: Window["__TRC_BOXING_ACCEPTANCE__"] | null = null;
     const acceptanceEnabled =
       new URLSearchParams(window.location.search).get("trc_accept") === "1" &&
-      setup.mode === "sparring_drill" &&
+      (setup.mode === "sparring_drill" || setup.mode === "cpu_bout") &&
       setup.fighter.id === "exhibition_red_corner";
     let renderer: THREE.WebGLRenderer | null = null;
     let scene: THREE.Scene | null = null;
