@@ -219,8 +219,18 @@ def add_finger_bones(target_armature, source_armature, side, mapper, vector_mapp
         name for name in weighted_source_names
         if FINGER_PATTERN.match(name) and name.startswith(side + "Hand")
     )
-    if not finger_names:
-        raise RuntimeError("No finger reference bones found for {}.".format(side))
+    required = {
+        side + "Hand" + digit + str(segment)
+        for digit in DIGITS
+        for segment in (1, 2, 3)
+    }
+    missing = sorted(required - set(finger_names))
+    if missing:
+        raise RuntimeError(
+            "{} reference is missing weighted finger segments: {}.".format(
+                side, ", ".join(missing)
+            )
+        )
 
     source_hand_world = source_armature.matrix_world @ source_hand.matrix_local
     source_hand_world_inv = source_hand_world.inverted()
@@ -230,6 +240,7 @@ def add_finger_bones(target_armature, source_armature, side, mapper, vector_mapp
     source_finger_data = {name: source_data_bones[name] for name in finger_names}
     target_hand_local = target_hand.matrix_local
 
+    bpy.ops.object.select_all(action="DESELECT")
     bpy.context.view_layer.objects.active = target_armature
     target_armature.select_set(True)
     bpy.ops.object.mode_set(mode="EDIT")
@@ -412,6 +423,11 @@ def transfer_hand_weights(source_mesh, target_mesh, side, source_points, source_
         },
         "digitCoverage": per_digit,
         "targetFingerJointCount": len(finger_names),
+        "spatialFitBand": (
+            "tight" if percentile(0.95) is not None and percentile(0.95) <= 0.012
+            else "review" if percentile(0.95) is not None and percentile(0.95) <= 0.030
+            else "poor-fit-review-required"
+        ),
     }, finger_names
 
 
