@@ -544,7 +544,7 @@ def transfer_hand_weights(source_mesh, target_mesh, side, source_points, source_
     }, finger_names
 
 
-def inspect_digit_bone_alignment(mesh, armature, side, hand_world):
+def inspect_digit_bone_alignment(mesh, armature, side, hand_world, target_hand_indices, target_hand_points):
     hand_world_inv = hand_world.inverted()
     evaluated_positions = evaluated_world_vertices(mesh)
     rows = []
@@ -598,6 +598,38 @@ def inspect_digit_bone_alignment(mesh, armature, side, hand_world):
             index = min(len(pivot_distances) - 1, int(round((len(pivot_distances) - 1) * pct)))
             return pivot_distances[index]
         root_bone_length = (root_tail_world - root_head_world).length
+        # Independently measure whether the mapped bone segments actually
+        # pass through target hand geometry. This is separate from the nearest
+        # source-vertex weight transfer and is useful for judging a capsule-paint
+        # fallback before creating any additional weights.
+        hand_vertices_near_segments = []
+        thresholds = (0.01, 0.02, 0.03)
+        for segment in (1, 2, 3):
+            segment_name = side + "Hand" + digit + str(segment)
+            segment_bone = armature.data.bones.get(segment_name)
+            if segment_bone is None:
+                continue
+            head_world = armature.matrix_world @ segment_bone.head_local
+            tail_world = armature.matrix_world @ segment_bone.tail_local
+            head_hand = hand_world_inv @ head_world
+            tail_hand = hand_world_inv @ tail_world
+            axis = tail_hand - head_hand
+            axis_length_squared = max(1.0e-10, axis.length_squared)
+            distances = []
+            for point in target_hand_points:
+                amount = max(0.0, min(1.0, (point - head_hand).dot(axis) / axis_length_squared))
+                closest = head_hand + axis * amount
+                distances.append((hand_linear @ (point - closest)).length)
+            distances.sort()
+            hand_vertices_near_segments.append({
+                "segment": segment,
+                "bone": segment_name,
+                "segmentLengthMetres": (tail_world - head_world).length,
+                "targetHandVerticesWithin1cm": sum(value <= thresholds[0] for value in distances),
+                "targetHandVerticesWithin2cm": sum(value <= thresholds[1] for value in distances),
+                "targetHandVerticesWithin3cm": sum(value <= thresholds[2] for value in distances),
+                "nearestTargetVertexMetres": distances[0] if distances else None,
+            })
         rows.append({
             "digit": digit,
             "rootBone": root_name,
@@ -611,6 +643,7 @@ def inspect_digit_bone_alignment(mesh, armature, side, hand_world):
                 "p99": pivot_percentile(0.99),
                 "max": pivot_distances[-1],
             },
+            "segmentSurfaceCoverage": hand_vertices_near_segments,
             "rootHeadHandLocal": [round(value, 5) for value in root_head_hand],
             "rootTailHandLocal": [round(value, 5) for value in root_tail_hand],
             "assignedRegionCentroidHandLocal": [round(value, 5) for value in centroid_hand],
@@ -879,7 +912,7 @@ def main():
         }
         result["createdFingerBones"] = created_names
         result["digitBoneAlignment"] = inspect_digit_bone_alignment(
-            target_mesh, target_armature, side, target_hand_world
+            target_mesh, target_armature, side, target_hand_world, target_indices, target_points
         )
         report["hands"].append(result)
         all_finger_names.extend(transferred_names)
