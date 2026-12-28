@@ -14,10 +14,13 @@ export type CpuPunchAction =
 export type CpuDefenseAction = "slip_left" | "slip_right" | "bob_weave" | "lean_back";
 
 const ATTACK_PATTERNS: Record<FightingStyle, readonly CpuPunchAction[]> = {
-  out_boxer: ["jab", "cross", "jab", "cross", "hook_left", "hook_right"],
-  slugger: ["cross", "hook_right", "uppercut_right", "hook_left", "cross", "body_hook_right"],
+  // Each six-punch combination deliberately alternates lead/rear opportunities.
+  // Stance conversion happens later, so these patterns stay balanced for orthodox
+  // and southpaw opponents alike.
+  out_boxer: ["jab", "cross", "hook_left", "cross", "jab", "hook_right"],
+  slugger: ["cross", "hook_left", "uppercut_right", "jab", "hook_right", "body_hook_left"],
   swarmer: ["body_hook_left", "hook_right", "body_hook_right", "hook_left", "jab", "cross"],
-  counter_puncher: ["jab", "cross", "hook_right", "uppercut_right", "hook_left", "body_hook_left"],
+  counter_puncher: ["jab", "cross", "hook_right", "uppercut_left", "hook_left", "body_hook_right"],
   boxer_puncher: ["jab", "cross", "hook_left", "hook_right", "uppercut_right", "body_hook_left"],
 };
 
@@ -75,8 +78,8 @@ export function chooseCpuFootworkIntent(
   if (Math.abs(position.x) > edgeMargin || Math.abs(position.z) > edgeMargin) {
     return "escape_rope";
   }
-  if (distance > preferredDistance + 0.14) return "advance";
-  if (distance < preferredDistance - 0.22) return "retreat";
+  if (distance > preferredDistance + 0.04) return "advance";
+  if (distance < preferredDistance - 0.12) return "retreat";
   return "circle";
 }
 
