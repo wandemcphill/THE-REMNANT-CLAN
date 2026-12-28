@@ -139,8 +139,12 @@ def collect_hand_points(mesh, armature, side, include_fingers):
     # Work in the actual wrist-bone rest frame, accounting for the GLB object's
     # root transforms. This avoids mixing the target's centimetre bone data
     # with its metre-space vertex positions.
-    hand_world = armature.matrix_world @ hand_bone.matrix_local
+    hand_pose = armature.pose.bones.get(hand_name)
+    if hand_pose is None:
+        raise RuntimeError("Armature has no evaluated pose bone {}.".format(hand_name))
+    hand_world = armature.matrix_world @ hand_pose.matrix
     world_to_hand = hand_world.inverted()
+    evaluated_positions = evaluated_world_vertices(mesh)
     points = []
     vertex_weights = []
     weighted_group_names = set()
@@ -160,7 +164,7 @@ def collect_hand_points(mesh, armature, side, include_fingers):
             total += assignment.weight
         if total < MIN_SOURCE_HAND_WEIGHT:
             continue
-        world_point = mesh.matrix_world @ vertex.co
+        world_point = evaluated_positions[vertex.index]
         hand_point = world_to_hand @ world_point
         points.append(hand_point)
         vertex_weights.append(weights)
@@ -183,8 +187,12 @@ def target_hand_vertices(mesh, armature, side):
     if hand_bone is None:
         raise RuntimeError("Alternative armature is missing {}.".format(hand_name))
 
-    hand_world = armature.matrix_world @ hand_bone.matrix_local
+    hand_pose = armature.pose.bones.get(hand_name)
+    if hand_pose is None:
+        raise RuntimeError("Alternative armature has no evaluated pose bone {}.".format(hand_name))
+    hand_world = armature.matrix_world @ hand_pose.matrix
     world_to_hand = hand_world.inverted()
+    evaluated_positions = evaluated_world_vertices(mesh)
     indices = []
     points = []
     weights = []
@@ -192,7 +200,7 @@ def target_hand_vertices(mesh, armature, side):
         weight = group_weight_for_vertex(vertex, group.index)
         if weight < MIN_TARGET_HAND_WEIGHT:
             continue
-        world_point = mesh.matrix_world @ vertex.co
+        world_point = evaluated_positions[vertex.index]
         hand_point = world_to_hand @ world_point
         indices.append(vertex.index)
         points.append(hand_point)
@@ -570,10 +578,7 @@ def main():
     bpy.context.view_layer.update()
 
     def measure_target_world_height():
-        world_points = [
-            target_mesh.matrix_world @ vertex.co
-            for vertex in target_mesh.data.vertices
-        ]
+        world_points = evaluated_world_vertices(target_mesh)
         return max(point.y for point in world_points) - min(point.y for point in world_points)
 
     height_after_armature_scale_fix = measure_target_world_height()
