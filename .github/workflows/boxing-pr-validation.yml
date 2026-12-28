@@ -418,6 +418,17 @@ jobs:
           NUMPY_PATH="$(python3 -c 'import numpy, os; print(os.path.dirname(os.path.dirname(numpy.__file__)))')"
           PYTHONPATH="$NUMPY_PATH" blender --background --factory-startup --python-exit-code 1 --python blender/boxing/rig_alternative_boxer_fingers.py
 
+      - name: Reopen and verify the manual weight-paint workspace on no-go
+        run: |
+          STATUS="$(python3 -c 'import json; print(json.load(open("artifacts/boxer-rigged-fingers-experiment-report.json")).get("status", ""))')"
+          if [ "$STATUS" = "no_go_requires_manual_blender_weight_paint" ]; then
+            test -s artifacts/boxer-finger-weight-paint-workspace.blend
+            NUMPY_PATH="$(python3 -c 'import numpy, os; print(os.path.dirname(os.path.dirname(numpy.__file__)))')"
+            PYTHONPATH="$NUMPY_PATH" blender --background artifacts/boxer-finger-weight-paint-workspace.blend --python-exit-code 1 --python blender/boxing/verify_finger_weight_paint_workspace.py
+          else
+            test -s artifacts/boxer-rigged-fingers-experiment.glb
+          fi
+
       - name: Upload alternative finger-rig diagnostic report
         if: always()
         uses: actions/upload-artifact@v4
