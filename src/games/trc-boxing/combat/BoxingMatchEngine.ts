@@ -48,6 +48,11 @@ import {
   type BoxerFatigueState,
   type StrikeArmRole,
 } from "./BoxingFatigueSystem";
+import {
+  chooseCpuAttack,
+  chooseCpuDefense,
+  chooseCpuTargetZone,
+} from "./CpuBoxingTactics";
 
 export type AttackActionKey =
   | "jab"
@@ -174,6 +179,8 @@ interface FighterSim {
   roundKdsScored: number;
   aiNextThinkAt: number;
   aiStrafeDir: number;
+  aiDecisionSequence?: number;
+  aiDefendedStrike?: ActiveStrike | null;
   targetZone: UpperBodyZone;
   guardZones: UpperBodyZone[];
   aiGuardUntil: number;
@@ -359,6 +366,8 @@ export class BoxingMatchEngine {
       roundKdsScored: 0,
       aiNextThinkAt: 0.6,
       aiStrafeDir: -1,
+      aiDecisionSequence: 0,
+      aiDefendedStrike: null,
       targetZone: "face_right",
       guardZones: [],
       aiGuardUntil: 0,
@@ -1431,104 +1440,128 @@ export class BoxingMatchEngine {
 
   private updateCpuAi(dt: number): void {
     const cpu = this.cpu;
-    const pl = this.player;
+    const player = this.player;
     const isBusy = this.simTime < cpu.busyUntil;
 
-    const toPl = new THREE.Vector3().subVectors(pl.pos, cpu.pos);
-    const dist = toPl.length();
-    const fwd = toPl.clone().normalize();
-    const perp = new THREE.Vector3(-fwd.z, 0, fwd.x);
+    const toPlayer = new THREE.Vector3().subVectors(player.pos, cpu.pos).setY(0);
+    const distance = toPlayer.length();
+    const forward = distance > 1e-4
+      ? toPlayer.clone().multiplyScalar(1 / distance)
+      : new THREE.Vector3(0, 0, 1);
+    const perpendicular = new THREE.Vector3(-forward.z, 0, forward.x);
 
     const style = cpu.profile.fightingStyle;
-    const preferredDist =
-      style === "out_boxer" ? 1.52 : style === "swarmer" ? 1.08 : style === "slugger" ? 1.24 : 1.32;
+    const preferredDistance =
+      style === "out_boxer" ? 1.52 :
+      style === "swarmer" ? 1.08 :
+      style === "slugger" ? 1.24 : 1.32;
     const moveSpeed = 1.65 + (cpu.attrs.footwork / 100) * 0.9;
+
+    // Expire timed CPU guard coverage every simulation tick, not only when the
+    // slower tactical decision timer happens to run.
+    if (this.simTime >= cpu.aiGuardUntil) {
+      cpu.guardZones = [];
+      cpu.aiDefendedStrike = null;
+    }
+
+    // React to the real pending player strike, including manually triggered
+    // punches. The previous implementation only read the player's auto-target
+    // selector, so ordinary keyboard/touch attacks were invisible to CPU guard.
+    const incoming = this.activeStrikes.find(
+      (strike) => !strike.resolved && strike.attackerSide === "player",
+    ) ?? null;
+
+    if (!isBusy && incoming && cpu.aiDefendedStrike !== incoming) {
+      const timeToImpact = incoming.impactAtSec - this.simTime;
+      const reactionLead = 0.18 + (cpu.attrs.reflexVision / 100) * 0.24;
+      if (timeToImpact <= reactionLead && timeToImpact >= -0.02) {
+        const sequence = cpu.aiDecisionSequence ?? 0;
+        const defensiveChoice = chooseCpuDefense(
+          style,
+          incoming.attackState,
+          cpu.stamina,
+          cpu.attrs.evasionSlip,
+          sequence,
+        );
+        cpu.aiDefendedStrike = incoming;
+        cpu.aiNextThinkAt = Math.max(cpu.aiNextThinkAt, this.simTime + 0.2);
+
+        if (defensiveChoice === "guard") {
+          // Exact-zone guard remains active through the scheduled impact.
+          cpu.guardZones = [incoming.targetZone];
+          cpu.aiGuardUntil = incoming.impactAtSec + 0.08;
+        } else {
+          cpu.guardZones = [];
+          cpu.aiGuardUntil = 0;
+          this.executeCombatCommand(cpu, player, defensiveChoice);
+          return;
+        }
+      }
+    } else if (!incoming && cpu.aiDefendedStrike) {
+      cpu.aiDefendedStrike = null;
+    }
 
     if (!isBusy && this.simTime >= cpu.aiNextThinkAt) {
       const isSparring = this.setup.mode === "sparring_drill";
-      const reactionBase = isSparring ? 1.48 : 0.92;
+      // Deterministic reaction cadence: higher ring vision shortens the interval.
+      // Sparring deliberately leaves the player more room to practise.
+      const baseInterval = 0.72 - (cpu.attrs.reflexVision / 100) * 0.34;
       const reactionInterval = Math.max(
-        isSparring ? 0.92 : 0.32,
-        reactionBase - (cpu.attrs.reflexVision / 100) * (isSparring ? 0.36 : 0.45),
+        isSparring ? 0.58 : 0.28,
+        baseInterval * (isSparring ? 1.28 : 1),
       );
-      cpu.aiNextThinkAt = this.simTime + reactionInterval * (0.8 + Math.random() * 0.5);
-      if (Math.random() < 0.3) cpu.aiStrafeDir = -cpu.aiStrafeDir;
+      cpu.aiNextThinkAt = this.simTime + reactionInterval;
+      cpu.aiDecisionSequence = (cpu.aiDecisionSequence ?? 0) + 1;
+      const sequence = cpu.aiDecisionSequence;
 
-      // The CPU telegraphs its own intended upper-body target. It also reads
-      // the player's held target and sometimes closes the matching guard zone.
-      const aimZones: UpperBodyZone[] =
-        style === "swarmer"
-          ? ["ribs_left", "ribs_right", "solar_plexus", "face_left", "face_right"]
-          : style === "slugger"
-            ? ["face_left", "face_right", "ribs_left", "solar_plexus"]
-            : ["face_left", "face_right", "ribs_left", "ribs_right"];
-      cpu.targetZone = aimZones[Math.floor(Math.random() * aimZones.length)];
-      if (this.playerAutoAttackZone && Math.random() < 0.28 + cpu.attrs.reflexVision / 210) {
-        cpu.guardZones = [this.playerAutoAttackZone];
-        cpu.aiGuardUntil = this.simTime + reactionInterval * 1.2;
-      } else if (this.simTime >= cpu.aiGuardUntil) {
-        cpu.guardZones = [];
-      }
+      // Change circling direction on a deliberate cadence instead of a random
+      // 30% flip. This keeps the AI reproducible in automated fights.
+      if (sequence % 3 === 0) cpu.aiStrafeDir *= -1;
 
-      // Give fighters realistic breathing room after getting back up or when hurt in sparring
-      if (isSparring && this.simTime <= pl.invulnerableUntil) {
-        return;
-      }
-
-      const playerAttacking = this.activeStrikes.some(
-        (st) => !st.resolved && st.attackerSide === "player",
-      );
-      if (playerAttacking && Math.random() < 0.35 + (cpu.attrs.evasionSlip / 300)) {
-        const defMove: AttackActionKey =
-          style === "swarmer"
-            ? "bob_weave"
-            : Math.random() < 0.3
-              ? "lean_back"
-              : Math.random() < 0.5
-                ? "slip_left"
-                : "slip_right";
-        this.executeCombatCommand(cpu, pl, defMove);
-        return;
-      }
-
-      if (dist <= 1.6 && cpu.stamina > 16) {
-        const roll = Math.random();
-        if (style === "out_boxer") {
-          this.executeCombatCommand(cpu, pl, roll < 0.55 ? "jab" : roll < 0.85 ? "cross" : "hook_left");
-        } else if (style === "slugger") {
-          this.executeCombatCommand(
-            cpu,
-            pl,
-            roll < 0.3 ? "jab" : roll < 0.65 ? "cross" : roll < 0.85 ? "uppercut_right" : "hook_right",
-          );
-        } else if (style === "swarmer") {
-          this.executeCombatCommand(
-            cpu,
-            pl,
-            roll < 0.35 ? "body_hook_left" : roll < 0.7 ? "hook_left" : "cross",
-          );
-        } else {
-          this.executeCombatCommand(cpu, pl, roll < 0.45 ? "jab" : roll < 0.75 ? "cross" : "uppercut_right");
-        }
+      const playerIsRecovering = this.simTime <= player.invulnerableUntil;
+      if (!(isSparring && playerIsRecovering) && distance <= 1.68 && cpu.stamina > 16) {
+        const targetZone = chooseCpuTargetZone(
+          player.guardZones,
+          this.guardHeld,
+          sequence,
+        );
+        cpu.targetZone = targetZone;
+        const attack = chooseCpuAttack(style, sequence - 1, targetZone, cpu.stamina);
+        this.executeCombatCommand(cpu, player, attack, targetZone);
         return;
       }
     }
 
-    // Inertia-based ring positioning. Fighters retain a little footwork during recovery.
-    let moveState: CombatStateName = cpu.stamina < 22 ? "low_stamina_idle" : "idle";
+    // Ring-aware footwork: first escape rope-side pressure, then recover the
+    // style's preferred distance, and finally circle with the selected stance.
     const moveDirection = new THREE.Vector3();
-    if (dist > preferredDist + 0.14) {
-      moveDirection.copy(fwd);
+    let moveState: CombatStateName = cpu.stamina < 22 ? "low_stamina_idle" : "idle";
+    const edgeMargin = 1.92;
+    const ringCenterCorrection = new THREE.Vector3(
+      Math.abs(cpu.pos.x) > edgeMargin ? (cpu.pos.x > 0 ? -1 : 1) : 0,
+      0,
+      Math.abs(cpu.pos.z) > edgeMargin ? (cpu.pos.z > 0 ? -1 : 1) : 0,
+    );
+
+    if (ringCenterCorrection.lengthSq() > 0) {
+      ringCenterCorrection.normalize();
+      moveDirection.copy(ringCenterCorrection)
+        .addScaledVector(perpendicular, cpu.aiStrafeDir * 0.22);
+      moveState = ringCenterCorrection.dot(perpendicular) >= 0
+        ? "strafing_right"
+        : "strafing_left";
+    } else if (distance > preferredDistance + 0.14) {
+      moveDirection.copy(forward);
       moveState = "moving_forward";
-    } else if (dist < preferredDist - 0.24) {
-      moveDirection.copy(fwd).negate().multiplyScalar(0.8);
+    } else if (distance < preferredDistance - 0.22) {
+      moveDirection.copy(forward).multiplyScalar(-0.82);
       moveState = "moving_back";
     } else {
-      moveDirection.copy(perp).multiplyScalar(cpu.aiStrafeDir * 0.6);
+      moveDirection.copy(perpendicular).multiplyScalar(cpu.aiStrafeDir * 0.62);
       moveState = cpu.aiStrafeDir > 0 ? "strafing_right" : "strafing_left";
     }
 
-    const busyScale = isBusy ? 0.28 : 1;
+    const busyScale = this.simTime < cpu.busyUntil ? 0.24 : 1;
     const desiredVelocity = moveDirection.multiplyScalar(moveSpeed * busyScale);
     cpu.velocity.lerp(desiredVelocity, 1 - Math.exp(-12 * dt));
     cpu.velocity.y = 0;
@@ -1537,10 +1570,11 @@ export class BoxingMatchEngine {
     cpu.impactVelocity.multiplyScalar(Math.exp(-5.5 * dt));
     this.clampToRing(cpu.pos);
 
-    if (!isBusy && this.simTime >= cpu.lockedAnimUntil) {
+    if (this.simTime >= cpu.busyUntil && this.simTime >= cpu.lockedAnimUntil) {
       this.playCue(cpu, resolveFighterClip(cpu.profile, moveState, cpu.attrs.handSpeed), false);
     }
   }
+
   private updatePlayerMovement(dt: number): void {
     const p = this.player;
     const c = this.cpu;
