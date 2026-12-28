@@ -1492,6 +1492,10 @@ export class BoxingMatchEngine {
           // taking hits without visibly raising its hands.
           cpu.guardZones = [incoming.targetZone];
           cpu.aiGuardUntil = incoming.impactAtSec + 0.08;
+          // Hold the guarding pose until the block resolves so the normal
+          // footwork animation cannot replace it in this same simulation tick.
+          cpu.busyUntil = Math.max(cpu.busyUntil, incoming.impactAtSec + 0.06);
+          cpu.lockedAnimUntil = Math.max(cpu.lockedAnimUntil, incoming.impactAtSec + 0.06);
           this.playCue(
             cpu,
             resolveFighterClip(cpu.profile, "guarding", cpu.attrs.handSpeed),
