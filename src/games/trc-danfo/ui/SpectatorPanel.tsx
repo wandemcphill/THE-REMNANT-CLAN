@@ -3,16 +3,18 @@
  *
  * Allows non-playing users to watch active drivers & live Road Challenges.
  * Strictly read-only: spectators can switch watched drivers or exit, never control
- * a vehicle or mutate player earnings/state.
+ * a vehicle or mutate player earnings, progress, or career state.
  *
  * Honestly distinguishes:
- * - `READ-ONLY SPECTATOR CAMERA`: live world coordinates (`posX/posZ/heading`) driving the 3D chase camera
- * - `LIVE TELEMETRY VIEWER`: live server-polled metrics without 3D world coordinates yet
+ * - `READ-ONLY SPECTATOR CAMERA`: local 3D rendering of server-polled vehicle pose (NOT remote video streaming)
+ * - `LIVE TELEMETRY VIEWER`: live server-polled metrics without 3D coordinates yet
  */
 
 import React from 'react';
-import { Camera, Eye, Radio, ShieldCheck, Users, X } from 'lucide-react';
+import { AlertTriangle, Camera, Eye, Radio, RefreshCw, ShieldCheck, Users, X } from 'lucide-react';
 import type { MultiplayerRaceRoom, RaceParticipant } from '../game/challenge/multiplayerRaceService';
+
+export type SpectatorConnectionState = 'connected' | 'reconnecting' | 'lost';
 
 export interface SpectatorSessionCard {
   sessionId: string;
@@ -43,23 +45,62 @@ interface SpectatorPanelProps {
   availableSessions: SpectatorSessionCard[];
   activeRaces?: MultiplayerRaceRoom[];
   lastPollIso?: string | null;
+  connectionState?: SpectatorConnectionState;
+  onReconnect?: () => void;
   onWatchSession: (sessionId: string) => void;
   onWatchRaceParticipant?: (room: MultiplayerRaceRoom, participant: RaceParticipant) => void;
   onExitSpectator: () => void;
 }
 
-function getFreshnessBadge(iso?: string | null, connected = true): { label: string; className: string } {
+export function evaluateSpectatorFreshness(
+  iso?: string | null,
+  connected = true,
+  nowMs = Date.now(),
+): {
+  state: 'live' | 'lagging' | 'stale' | 'disconnected' | 'waiting';
+  ageSec: number | null;
+  label: string;
+  className: string;
+} {
   if (!connected) {
-    return { label: 'DISCONNECTED', className: 'bg-red-600/25 text-red-300 border-red-500/40' };
+    return {
+      state: 'disconnected',
+      ageSec: null,
+      label: 'DISCONNECTED',
+      className: 'bg-red-600/25 text-red-300 border-red-500/40',
+    };
   }
   if (!iso) {
-    return { label: 'WAITING', className: 'bg-slate-700/60 text-slate-300 border-slate-600' };
+    return {
+      state: 'waiting',
+      ageSec: null,
+      label: 'WAITING',
+      className: 'bg-slate-700/60 text-slate-300 border-slate-600',
+    };
   }
-  const ageSec = (Date.now() - Date.parse(iso)) / 1000;
+  const ageSec = Math.max(0, (nowMs - Date.parse(iso)) / 1000);
   if (!Number.isFinite(ageSec) || ageSec > 15) {
-    return { label: `STALE (${Number.isFinite(ageSec) ? Math.round(ageSec) : '?'}s)`, className: 'bg-amber-600/25 text-amber-300 border-amber-500/40' };
+    return {
+      state: 'stale',
+      ageSec: Number.isFinite(ageSec) ? Math.round(ageSec) : null,
+      label: `STALE (${Number.isFinite(ageSec) ? Math.round(ageSec) : '?'}s)`,
+      className: 'bg-red-600/25 text-red-200 border-red-500/45',
+    };
   }
-  return { label: 'LIVE', className: 'bg-emerald-600/25 text-emerald-300 border-emerald-500/40' };
+  if (ageSec > 6) {
+    return {
+      state: 'lagging',
+      ageSec: Math.round(ageSec),
+      label: `LAGGING (${Math.round(ageSec)}s)`,
+      className: 'bg-amber-600/25 text-amber-300 border-amber-500/40',
+    };
+  }
+  return {
+    state: 'live',
+    ageSec: Math.round(ageSec),
+    label: `LIVE (${Math.round(ageSec)}s)`,
+    className: 'bg-emerald-600/25 text-emerald-300 border-emerald-500/40',
+  };
 }
 
 export const SpectatorPanel: React.FC<SpectatorPanelProps> = ({
@@ -68,6 +109,8 @@ export const SpectatorPanel: React.FC<SpectatorPanelProps> = ({
   availableSessions,
   activeRaces = [],
   lastPollIso = null,
+  connectionState = 'connected',
+  onReconnect,
   onWatchSession,
   onWatchRaceParticipant,
   onExitSpectator,
@@ -80,11 +123,14 @@ export const SpectatorPanel: React.FC<SpectatorPanelProps> = ({
       : false;
 
   const modeLabel = activeHas3dCoords ? 'READ-ONLY SPECTATOR CAMERA' : 'LIVE TELEMETRY VIEWER';
+  const renderKindNote = activeHas3dCoords
+    ? 'Local 3D pose rendering (server-synced · not video stream)'
+    : 'Server telemetry feed (no 3D stream)';
 
   return (
     <div
       data-testid="spectator-panel"
-      className="fixed bottom-4 left-4 z-50 w-[360px] max-w-[calc(100vw-2rem)] rounded-xl border border-sky-500/45 p-3.5 text-slate-100 shadow-2xl space-y-2.5"
+      className="fixed bottom-4 left-4 z-50 w-[370px] max-w-[calc(100vw-2rem)] rounded-xl border border-sky-500/45 p-3.5 text-slate-100 shadow-2xl space-y-2.5"
       style={{ backgroundColor: 'rgba(10, 14, 22, 0.96)' }}
     >
       <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
@@ -102,6 +148,7 @@ export const SpectatorPanel: React.FC<SpectatorPanelProps> = ({
               <ShieldCheck className="h-3 w-3 shrink-0" />
               Controls locked · cannot steer or mutate earnings
             </div>
+            <div className="text-[9px] text-slate-400 truncate">{renderKindNote}</div>
           </div>
         </div>
         <button
@@ -114,17 +161,41 @@ export const SpectatorPanel: React.FC<SpectatorPanelProps> = ({
         </button>
       </div>
 
+      {/* Feed Connection / Recovery Banner */}
+      {connectionState !== 'connected' && (
+        <div className="flex items-center justify-between gap-2 rounded border border-amber-500/45 bg-amber-950/60 px-2.5 py-1.5 text-[10px] text-amber-200">
+          <span className="flex items-center gap-1.5">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+            {connectionState === 'reconnecting'
+              ? 'Feed reconnecting — retrying live sync...'
+              : 'Spectator feed connection lost.'}
+          </span>
+          {onReconnect && (
+            <button
+              type="button"
+              onClick={onReconnect}
+              className="flex items-center gap-1 rounded bg-amber-500 px-2 py-0.5 text-[9px] font-extrabold uppercase text-slate-950 hover:bg-amber-400 cursor-pointer"
+            >
+              <RefreshCw className="h-2.5 w-2.5" /> Retry
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Active Watched Target */}
       {watchedRaceParticipant ? (() => {
         const p = watchedRaceParticipant.participant;
-        const badge = getFreshnessBadge(p.lastSyncAtIso, p.connected);
+        const badge = evaluateSpectatorFreshness(p.lastSyncAtIso, p.connected);
         return (
           <div className="rounded-lg border border-sky-500/30 bg-slate-900/90 p-2.5 space-y-1 text-xs">
             <div className="flex items-center justify-between gap-2">
               <span className="font-bold text-white truncate">
                 #{p.rank ?? '-'} {p.driverName}
               </span>
-              <span className={`rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase ${badge.className}`}>
+              <span
+                data-testid="spectator-freshness-badge"
+                className={`rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase ${badge.className}`}
+              >
                 {badge.label}
               </span>
             </div>
@@ -138,9 +209,16 @@ export const SpectatorPanel: React.FC<SpectatorPanelProps> = ({
                 {p.isSimulatedAi ? 'SIMULATED AI' : 'LIVE PLAYER'}
               </span>
             </div>
+            {(badge.state === 'stale' || badge.state === 'disconnected') && (
+              <div className="rounded border border-amber-500/40 bg-amber-950/50 px-2 py-1 text-[10px] text-amber-200">
+                {badge.state === 'disconnected'
+                  ? 'Driver disconnected — camera holding last known road pose.'
+                  : `Stale camera feed (${badge.ageSec ?? '?'}s since last driver update).`}
+              </div>
+            )}
             {activeHas3dCoords ? (
-              <div className="text-[10px] text-emerald-300">
-                Tracking 3D world coords ({Number(p.posX).toFixed(0)}, {Number(p.posZ).toFixed(0)})
+              <div className="text-[10px] text-emerald-300" data-testid="spectator-3d-coords">
+                Tracking 3D world coords ({Number(p.posX).toFixed(1)}, {Number(p.posZ).toFixed(1)})
               </div>
             ) : (
               <div className="text-[10px] text-amber-300/90">
@@ -150,12 +228,15 @@ export const SpectatorPanel: React.FC<SpectatorPanelProps> = ({
           </div>
         );
       })() : activeSession ? (() => {
-        const badge = getFreshnessBadge(activeSession.lastUpdatedIso, true);
+        const badge = evaluateSpectatorFreshness(activeSession.lastUpdatedIso, true);
         return (
           <div className="rounded-lg border border-sky-500/30 bg-slate-900/90 p-2.5 space-y-1 text-xs">
             <div className="flex items-center justify-between">
               <span className="font-bold text-white">{activeSession.driverName}</span>
-              <span className={`rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase ${badge.className}`}>
+              <span
+                data-testid="spectator-freshness-badge"
+                className={`rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase ${badge.className}`}
+              >
                 {badge.label}
               </span>
             </div>
@@ -181,6 +262,7 @@ export const SpectatorPanel: React.FC<SpectatorPanelProps> = ({
           <span>Active Road Challenges ({activeRaces.length})</span>
           {lastPollIso && (
             <span className="font-normal text-[9px] text-slate-400">
+              {connectionState === 'connected' ? '● ' : '○ '}
               Synced {new Date(lastPollIso).toLocaleTimeString()}
             </span>
           )}
@@ -201,7 +283,7 @@ export const SpectatorPanel: React.FC<SpectatorPanelProps> = ({
                   const isWatching =
                     watchedRaceParticipant?.roomId === r.roomId &&
                     watchedRaceParticipant.participant.playerId === p.playerId;
-                  const freshness = getFreshnessBadge(p.lastSyncAtIso, p.connected);
+                  const freshness = evaluateSpectatorFreshness(p.lastSyncAtIso, p.connected);
                   return (
                     <button
                       key={p.playerId}
@@ -221,7 +303,7 @@ export const SpectatorPanel: React.FC<SpectatorPanelProps> = ({
                       </span>
                       <span className="font-mono shrink-0 ml-1 flex items-center gap-1">
                         <span className={`rounded border px-1 text-[8px] ${freshness.className}`}>
-                          {freshness.label === 'LIVE' ? '●' : freshness.label.slice(0, 4)}
+                          {freshness.state === 'live' ? 'LIVE' : freshness.state.toUpperCase().slice(0, 4)}
                         </span>
                         {p.distanceRemainingM}m
                       </span>

@@ -149,7 +149,12 @@ import {
   resolveActiveDecision,
   type DecisionQueueState,
 } from './game/encounters/decisionQueue';
-import { SpectatorPanel, type SpectatorSessionCard, type WatchedRaceParticipant } from './ui/SpectatorPanel';
+import {
+  SpectatorPanel,
+  type SpectatorConnectionState,
+  type SpectatorSessionCard,
+  type WatchedRaceParticipant,
+} from './ui/SpectatorPanel';
 import type { MultiplayerRaceRoom, RaceParticipant } from './game/challenge/multiplayerRaceService';
 import {
   submitRaceProgressResilient,
@@ -335,6 +340,8 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
   const watchedRaceParticipantRef = useRef<WatchedRaceParticipant | null>(null);
   watchedRaceParticipantRef.current = watchedRaceParticipant;
   const [spectatorLastPollIso, setSpectatorLastPollIso] = useState<string | null>(null);
+  const [spectatorConnState, setSpectatorConnState] = useState<SpectatorConnectionState>('connected');
+  const [spectatorReconnectTick, setSpectatorReconnectTick] = useState<number>(0);
   const [activeRaceRoom, setActiveRaceRoom] = useState<MultiplayerRaceRoom | null>(null);
   const [raceBusy, setRaceBusy] = useState<boolean>(false);
   const [raceError, setRaceError] = useState<string | null>(null);
@@ -1653,17 +1660,35 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
     };
   }, [bridge, phase, activeVehicleClass, player.playerId, player.displayName, driver.name]);
 
-  // Live Spectator Panel polling (2.5s) for real race rooms & active drivers
+  // Live Spectator Panel polling (1.5s) with timeout & reconnect state for fresh remote poses
   useEffect(() => {
     if (!spectatorPanelOpen) return;
     let cancelled = false;
+    let consecutiveFailures = 0;
+
+    const fetchJsonWithTimeout = async (url: string) => {
+      const ctrl = new AbortController();
+      const t = window.setTimeout(() => ctrl.abort(), 6000);
+      try {
+        return await fetch(url, { signal: ctrl.signal });
+      } finally {
+        window.clearTimeout(t);
+      }
+    };
+
     const pollSpectatorFeeds = async () => {
       try {
         const [sRes, rRes] = await Promise.all([
-          fetch('/api/danfo/sessions'),
-          fetch('/api/danfo/races'),
+          fetchJsonWithTimeout('/api/danfo/sessions'),
+          fetchJsonWithTimeout('/api/danfo/races'),
         ]);
         if (cancelled) return;
+        if (!rRes.ok && !sRes.ok) {
+          throw new Error(`Feed HTTP ${rRes.status}`);
+        }
+        consecutiveFailures = 0;
+        setSpectatorConnState('connected');
+
         if (sRes.ok) {
           const sj = (await sRes.json()) as { sessions?: SpectatorSessionCard[] };
           setLiveSpectatorCards(sj.sessions ?? []);
@@ -1701,16 +1726,18 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
           }
         }
       } catch {
-        // Non-fatal offline
+        if (cancelled) return;
+        consecutiveFailures += 1;
+        setSpectatorConnState(consecutiveFailures >= 3 ? 'lost' : 'reconnecting');
       }
     };
     void pollSpectatorFeeds();
-    const timer = window.setInterval(() => void pollSpectatorFeeds(), 2500);
+    const timer = window.setInterval(() => void pollSpectatorFeeds(), 1500);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [spectatorPanelOpen]);
+  }, [spectatorPanelOpen, spectatorReconnectTick]);
 
   // Live Multiplayer Spectator Discovery, Realtime Sync, Reconnect & Cleanup
   useEffect(() => {
@@ -3755,6 +3782,11 @@ export const TRCDanfoGame: React.FC<TRCDanfoGameProps> = ({
           availableSessions={liveSpectatorCards}
           activeRaces={liveRaceRooms}
           lastPollIso={spectatorLastPollIso}
+          connectionState={spectatorConnState}
+          onReconnect={() => {
+            setSpectatorConnState('reconnecting');
+            setSpectatorReconnectTick((n) => n + 1);
+          }}
           onWatchSession={(sid) => {
             setWatchedRaceParticipant(null);
             setWatchedSessionId(sid);
