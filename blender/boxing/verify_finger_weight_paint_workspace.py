@@ -23,8 +23,14 @@ def main():
     active = bpy.context.view_layer.objects.active
     if active is None or active.type != "MESH":
         fail("The saved workspace does not open with a target mesh active.")
-    if "boxer-rigged" not in active.name.lower():
-        fail("The active paint target is not the high-detail boxer-rigged mesh.")
+    if "boxer" not in active.name.lower() or "base" in active.name.lower():
+        fail("The active paint target is not the high-detail alternative boxer.")
+    if len(active.data.vertices) < 100000:
+        fail(
+            "The active paint target has only {} vertices; expected the high-detail alternative mesh.".format(
+                len(active.data.vertices)
+            )
+        )
 
     active_groups = {group.name for group in active.vertex_groups}
     finger_groups = sorted(name for name in active_groups if FINGER_GROUP.match(name))
