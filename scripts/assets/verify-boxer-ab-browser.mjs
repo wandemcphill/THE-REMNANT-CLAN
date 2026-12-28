@@ -632,8 +632,9 @@ try{
   const result=await page.evaluate(()=>window.__TRC_BOXER_AB__);
   if(result.error)throw new Error(result.error);
   if(browserErrors.length)throw new Error("Desktop browser errors: "+browserErrors.join(" | "));
-  if(!result.retarget?.passed||result.retarget.samples.length!==9)throw new Error("Not all nine animation retarget checks passed.");
+  if(!result.retarget?.passed||result.retarget.samples.length!==21)throw new Error("Not all 21 animation retarget checks passed.");
   if(!result.animationTransition?.passed||!result.animationTransition.movedDuringBlend)throw new Error("Idle-to-jab animation cross-fade did not pass.");
+  if(!result.defenseTransition?.passed||!result.defenseTransition.movedDuringBlend)throw new Error("Jab-to-high-left-block animation cross-fade did not pass.");
   if(result.models.alternative.bounds.size[1]<1.75||result.models.alternative.bounds.size[1]>1.9)throw new Error("Alternative visible mesh height assertion failed.");
   if(result.models.ara3d.gloves!==2||result.models.alternative.gloves!==2)throw new Error("Both gloves must remain attached after the animation tests.");
   for(const [fighter,targets] of [["Ara3D",result.models.ara3d.gloveFitTargets],["Alternative",result.models.alternative.gloveFitTargets]]){
