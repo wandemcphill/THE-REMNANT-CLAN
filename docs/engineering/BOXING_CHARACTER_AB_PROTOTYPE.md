@@ -134,6 +134,36 @@ inside the gloves. Therefore the alternative's missing finger joints are a
 future bare-hand/gesture capability gap; they do not by themselves invalidate
 the current gloved punch, guard, knockdown and recovery animations.
 
+## Isolated Blender finger-rig experiment
+
+The script at blender/boxing/rig_alternative_boxer_fingers.py is an isolated
+experiment that imports the high-detail alternative and the repository's
+legacy 66-joint male base into Blender. It uses the legacy model only as a
+finger-chain and skin-weight-pattern reference. The high-detail alternative's
+own mesh remains the output mesh.
+
+For each hand, the script normalizes the alternative's redundant 0.01 root
+armature scale in the cloned experiment, gathers source and target hand
+vertices in their respective wrist-local frames, maps the reference hand
+surface bounds to the target hand bounds, and transfers the reference
+hand/finger influence ratios using nearest-surface matching. It creates only
+finger segments that have nonzero weights on the reference mesh (15 per hand
+in the expected reference), and it keeps the alternative's original
+non-hand influences intact.
+
+Before export, Blender checks all 10 finger roots by rotating each root and
+measuring actual target-mesh vertex displacement. It also checks every
+vertex's total skin influence remains within 0.025 of 1.0. The report includes
+median, p95 and p99 nearest-surface distances; these are fit-quality
+diagnostics and still require visual review. A generated GLB is therefore a
+review candidate, not an approved rig.
+
+The Blender isolated alternative finger-rig experiment CI job uploads
+trc-boxing-finger-rig-experiment, containing the separate generated GLB
+and its JSON report. The original boxer-rigged.glb, boxer_male_base.glb,
+Ara3D production model and production fighter resolver are never rewritten
+or switched by this job.
+
 ## How to evaluate
 
 1. Open `/games/boxing/character-lab` on a preview deployment of this branch (Render PR previews are currently disabled for the production service).
