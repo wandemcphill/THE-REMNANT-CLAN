@@ -1,7 +1,8 @@
 import type { MatchTimelineEvent } from "@/lib/boxing/ecosystem-types";
 import type { MatchMethod, MatchOutcome } from "@/lib/boxing/types";
+import type { MatchHighlightAspectRatio } from "@/lib/boxing/ecosystem-types";
 
-export type BoxingHighlightAspectRatio = "9:16" | "4:5" | "1:1" | "16:9";
+export type BoxingHighlightAspectRatio = MatchHighlightAspectRatio;
 
 export function getHighlightCanvasSize(aspectRatio: BoxingHighlightAspectRatio): {
   width: number;
