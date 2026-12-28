@@ -142,6 +142,7 @@ def collect_hand_points(mesh, armature, side, include_fingers):
     world_to_hand = hand_world.inverted()
     points = []
     vertex_weights = []
+    weighted_group_names = set()
     for vertex in mesh.data.vertices:
         weights = {}
         total = 0.0
@@ -153,6 +154,8 @@ def collect_hand_points(mesh, armature, side, include_fingers):
             if name is None or assignment.weight <= 0.00001:
                 continue
             weights[name] = assignment.weight
+            if assignment.weight > 0.00001:
+                weighted_group_names.add(name)
             total += assignment.weight
         if total < MIN_SOURCE_HAND_WEIGHT:
             continue
@@ -167,7 +170,7 @@ def collect_hand_points(mesh, armature, side, include_fingers):
                 mesh.name, side, len(points)
             )
         )
-    return points, vertex_weights, groups, hand_world
+    return points, vertex_weights, groups, weighted_group_names, hand_world
 
 
 def target_hand_vertices(mesh, armature, side):
@@ -203,24 +206,19 @@ def target_hand_vertices(mesh, armature, side):
     return group, indices, points, weights, hand_world
 
 
-def add_finger_bones(target_armature, source_armature, side, mapper, vector_mapper, target_hand_world):
+def add_finger_bones(target_armature, source_armature, side, mapper, vector_mapper, target_hand_world, weighted_source_names):
     hand_name = side + "Hand"
     source_hand = source_armature.data.bones.get(hand_name)
     target_hand = target_armature.data.bones.get(hand_name)
     if source_hand is None or target_hand is None:
         raise RuntimeError("Missing source or target {} bone.".format(hand_name))
 
-    weighted_names = set()
-    source_mesh_group_names = set()
-    for group in source_armature.data.bones:
-        match = FINGER_PATTERN.match(group.name)
-        if match and match.group(1) == side:
-            weighted_names.add(group.name)
-
-    # Only create segments that are actually represented by source mesh groups.
-    # The fourth joints are end/helper bones in this reference and normally have
-    # no weighted vertices; those are deliberately not fabricated.
-    finger_names = sorted(weighted_names)
+    # Only create finger segments that actually deform weighted source vertices.
+    # Unweighted terminal/end helpers are omitted rather than added as fake joints.
+    finger_names = sorted(
+        name for name in weighted_source_names
+        if FINGER_PATTERN.match(name) and name.startswith(side + "Hand")
+    )
     if not finger_names:
         raise RuntimeError("No finger reference bones found for {}.".format(side))
 
@@ -309,14 +307,14 @@ def bucket_group_assignments(group, assignments):
 
 
 def transfer_hand_weights(source_mesh, target_mesh, side, source_points, source_vertex_weights,
-                          source_groups, target_hand_group, target_indices, target_points,
-                          target_hand_weights, mapper):
+                          source_groups, weighted_source_names, target_hand_group, target_indices,
+                          target_points, target_hand_weights, mapper):
     source_hand_name = side + "Hand"
     finger_names = [
         side + "Hand" + digit + str(segment)
         for digit in DIGITS
         for segment in range(1, 5)
-        if side + "Hand" + digit + str(segment) in source_groups
+        if side + "Hand" + digit + str(segment) in weighted_source_names
     ]
     transfer_names = [source_hand_name] + finger_names
     available = [name for name in transfer_names if name in source_groups]
@@ -352,6 +350,9 @@ def transfer_hand_weights(source_mesh, target_mesh, side, source_points, source_
         source_total = sum(source_weights.get(name, 0.0) for name in available)
         if source_total <= 0.0001:
             skipped_vertices += 1
+            # Keep the original hand influence for this vertex rather than
+            # dropping skin weight where the reference surface match is empty.
+            hand_assignments.append((vertex_index, target_hand_weight))
             continue
 
         transferred_vertices += 1
@@ -373,6 +374,9 @@ def transfer_hand_weights(source_mesh, target_mesh, side, source_points, source_
             )
         )
 
+    # Clear the previous hand weights first so zero hand-share samples do not
+    # retain the old full weight alongside their new finger weights.
+    target_hand_group.remove(target_indices)
     bucket_group_assignments(target_hand_group, hand_assignments)
     for name, group in target_groups.items():
         bucket_group_assignments(group, finger_assignments[name])
@@ -583,7 +587,7 @@ def main():
     all_finger_names = []
     side_context = {}
     for side in SIDES:
-        source_points, source_weights, source_groups, source_hand_world = collect_hand_points(
+        source_points, source_weights, source_groups, weighted_source_names, source_hand_world = collect_hand_points(
             reference_mesh, reference_armature, side, include_fingers=True
         )
         target_group, target_indices, target_points, target_weights, target_hand_world = (
@@ -604,6 +608,7 @@ def main():
             mapper,
             vector_mapper,
             target_hand_world,
+            weighted_source_names,
         )
         result, transferred_names = transfer_hand_weights(
             reference_mesh,
@@ -612,6 +617,7 @@ def main():
             source_points,
             source_weights,
             source_groups,
+            weighted_source_names,
             target_group,
             target_indices,
             target_points,
