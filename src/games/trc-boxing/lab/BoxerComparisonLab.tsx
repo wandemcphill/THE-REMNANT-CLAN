@@ -59,12 +59,17 @@ interface LabDiagnostics {
   targetBones: number;
   missingTargetBones: string[];
   sourceOnlyBones: number;
+  handJoints: string[];
+  fingerJoints: string[];
+  facialJoints: string[];
+  gloveSkinnedMeshes: number;
 }
 
 interface LabRuntime {
   play: (clipId: ClipId) => void;
   pause: (paused: boolean) => void;
   reset: () => void;
+  setGlovesVisible: (visible: boolean) => void;
   dispose: () => void;
 }
 
@@ -85,6 +90,14 @@ function findSkinnedMesh(root: THREE.Object3D): THREE.SkinnedMesh {
   const result = matches[0];
   if (!result) throw new Error("The GLB does not contain a skinned mesh.");
   return result;
+}
+
+function countSkinnedMeshes(root: THREE.Object3D): number {
+  let count = 0;
+  root.traverse((object) => {
+    if ((object as THREE.SkinnedMesh).isSkinnedMesh) count += 1;
+  });
+  return count;
 }
 
 function countTriangles(root: THREE.Object3D): number {
@@ -279,6 +292,7 @@ export function BoxerComparisonLab() {
   const [selectedClip, setSelectedClip] = useState<ClipId>("fighting_idle");
   const [paused, setPaused] = useState(false);
   const [autoRotate, setAutoRotate] = useState(true);
+  const [showGloves, setShowGloves] = useState(true);
   const [status, setStatus] = useState("Loading the two committed boxer models…");
   const [retargetStatus, setRetargetStatus] = useState("Waiting for models");
   const [diagnostics, setDiagnostics] = useState<LabDiagnostics | null>(null);
@@ -478,6 +492,13 @@ export function BoxerComparisonLab() {
         araStats.gloveFitMetres = TARGET_GLOVE_WORLD_DIMENSION_METRES;
         alternativeStats.gloveFitMetres = TARGET_GLOVE_WORLD_DIMENSION_METRES;
 
+        const targetBoneNames = alternativeMesh.skeleton.bones.map((bone) => bone.name);
+        const handJoints = targetBoneNames.filter((name) => /hand|wrist/i.test(name));
+        const fingerJoints = targetBoneNames.filter((name) =>
+          /(thumb|index|middle|ring|pinky|little|finger|phalange|metacarp)/i.test(name),
+        );
+        const facialJoints = targetBoneNames.filter((name) => /(jaw|eye|eyelid|brow)/i.test(name));
+
         setDiagnostics({
           ara: araStats,
           alternative: alternativeStats,
@@ -485,6 +506,10 @@ export function BoxerComparisonLab() {
           targetBones: alternativeMesh.skeleton.bones.length,
           missingTargetBones: profile.unmappedTargetBones,
           sourceOnlyBones: profile.sourceOnlyBones.length,
+          handJoints,
+          fingerJoints,
+          facialJoints,
+          gloveSkinnedMeshes: countSkinnedMeshes(loadedGloves.scene),
         });
 
         const play = (clipId: ClipId) => {
@@ -616,6 +641,15 @@ export function BoxerComparisonLab() {
             if (alternativeMixer) alternativeMixer.timeScale = value ? 0 : 1;
           },
           reset,
+          setGlovesVisible(visible) {
+            for (const root of [araRoot, alternativeRoot]) {
+              root?.traverse((object) => {
+                if (object.name.endsWith("-glove-left") || object.name.endsWith("-glove-right")) {
+                  object.visible = visible;
+                }
+              });
+            }
+          },
           dispose() {
             araMixer?.stopAllAction();
             alternativeMixer?.stopAllAction();
@@ -732,6 +766,10 @@ export function BoxerComparisonLab() {
     runtimeRef.current?.pause(paused);
   }, [paused]);
 
+  useEffect(() => {
+    runtimeRef.current?.setGlovesVisible(showGloves);
+  }, [showGloves]);
+
   const selectedLabel = CLIP_OPTIONS.find((clip) => clip.id === selectedClip)?.label ?? selectedClip;
 
   return (
@@ -755,15 +793,27 @@ export function BoxerComparisonLab() {
             <span className="text-sky-300">LEFT · CURRENT ARA3D</span>
             <span className="text-amber-300">RIGHT · ALTERNATIVE RIG</span>
           </div>
-          <label className="flex items-center gap-2 text-xs text-slate-300">
-            <input
-              type="checkbox"
-              checked={autoRotate}
-              onChange={(event) => setAutoRotate(event.target.checked)}
-              className="accent-amber-400"
-            />
-            Slow turntable
-          </label>
+          <div className="flex flex-wrap items-center gap-4">
+            <label className="flex items-center gap-2 text-xs text-slate-300">
+              <input
+                type="checkbox"
+                checked={autoRotate}
+                onChange={(event) => setAutoRotate(event.target.checked)}
+                className="accent-amber-400"
+              />
+              Slow turntable
+            </label>
+            <label className="flex items-center gap-2 text-xs text-slate-300">
+              <input
+                type="checkbox"
+                checked={showGloves}
+                disabled={loading || Boolean(error)}
+                onChange={(event) => setShowGloves(event.target.checked)}
+                className="accent-amber-400"
+              />
+              Show TRC gloves
+            </label>
+          </div>
         </div>
         <div ref={hostRef} className="relative h-[420px] w-full sm:h-[540px]" data-testid="boxing-character-ab-canvas">
           {loading && (
@@ -852,7 +902,7 @@ export function BoxerComparisonLab() {
         <p className="mt-1 text-sm font-semibold text-amber-200" role="status">{retargetStatus}</p>
 
         {diagnostics && (
-          <div className="mt-4 grid gap-3 border-t border-slate-700 pt-4 text-sm sm:grid-cols-2">
+          <div className="mt-4 grid gap-3 border-t border-slate-700 pt-4 text-sm sm:grid-cols-3">
             <div>
               <p className="font-bold text-white">Retarget profile</p>
               <p className="mt-1 text-slate-300">
@@ -863,12 +913,27 @@ export function BoxerComparisonLab() {
               </p>
             </div>
             <div>
-              <p className="font-bold text-white">Bones absent from alternative</p>
+              <p className="font-bold text-white">Hand and face articulation</p>
               <p className="mt-1 text-slate-300">
-                {diagnostics.sourceOnlyBones} Ara3D source bones are not represented, including finger, jaw and eye joints.
+                {diagnostics.handJoints.length} hand anchors · {diagnostics.fingerJoints.length} finger joints · {diagnostics.facialJoints.length} jaw/eye joints.
               </p>
               <p className="mt-1 text-slate-400">
-                These channels are intentionally omitted by retargeting; the test does not invent substitute joints.
+                The current alternative has rigid hand geometry between the hand anchors; it cannot animate individual fingers or facial features.
+              </p>
+            </div>
+            <div>
+              <p className="font-bold text-white">Glove rigging</p>
+              <p className="mt-1 text-slate-300">
+                {diagnostics.gloveSkinnedMeshes === 0 ? "Static TRC glove accessories" : diagnostics.gloveSkinnedMeshes + " skinned glove meshes"}.
+              </p>
+              <p className="mt-1 text-slate-400">
+                Use “Show TRC gloves” to compare the underlying hand shape. The glove meshes follow the wrist/hand anchors but do not articulate independently.
+              </p>
+            </div>
+            <div className="sm:col-span-3">
+              <p className="font-bold text-white">Bones absent from alternative</p>
+              <p className="mt-1 text-slate-300">
+                {diagnostics.sourceOnlyBones} Ara3D source bones are not represented by this rig. Their channels are intentionally omitted rather than assigned to invented substitutes.
               </p>
             </div>
           </div>
