@@ -52,6 +52,7 @@ import {
 import {
   chooseCpuAttack,
   chooseCpuDefense,
+  chooseCpuFootworkIntent,
   chooseCpuTargetZone,
 } from "./CpuBoxingTactics";
 import { expectedPhysicalHandForMove } from "../animations/AnimationCatalogue";
@@ -1529,23 +1530,29 @@ export class BoxingMatchEngine {
     const moveDirection = new THREE.Vector3();
     let moveState: CombatStateName = cpu.stamina < 22 ? "low_stamina_idle" : "idle";
     const edgeMargin = 1.92;
+    const footworkIntent = chooseCpuFootworkIntent(
+      cpu.pos,
+      distance,
+      preferredDistance,
+      edgeMargin,
+    );
     const ringCenterCorrection = new THREE.Vector3(
       Math.abs(cpu.pos.x) > edgeMargin ? (cpu.pos.x > 0 ? -1 : 1) : 0,
       0,
       Math.abs(cpu.pos.z) > edgeMargin ? (cpu.pos.z > 0 ? -1 : 1) : 0,
     );
 
-    if (ringCenterCorrection.lengthSq() > 0) {
+    if (footworkIntent === "escape_rope") {
       ringCenterCorrection.normalize();
       moveDirection.copy(ringCenterCorrection)
         .addScaledVector(perpendicular, cpu.aiStrafeDir * 0.22);
       moveState = ringCenterCorrection.dot(perpendicular) >= 0
         ? "strafing_right"
         : "strafing_left";
-    } else if (distance > preferredDistance + 0.14) {
+    } else if (footworkIntent === "advance") {
       moveDirection.copy(forward);
       moveState = "moving_forward";
-    } else if (distance < preferredDistance - 0.22) {
+    } else if (footworkIntent === "retreat") {
       moveDirection.copy(forward).multiplyScalar(-0.82);
       moveState = "moving_back";
     } else {
