@@ -6,6 +6,8 @@ import {
   MIXAMO_PACK_ID,
   mixamoMappedClipNames,
   mirrorClipForSouthpaw,
+  clipHasPhysicalHand,
+  expectedPhysicalHandForMove,
   shouldMirrorClipForPunchHand,
   type PhysicalPunchHand,
 } from "./AnimationCatalogue";
@@ -59,7 +61,7 @@ export class BoxingClipLibrary {
     // shared with FighterRigBuilder, so the mesh/texture is fetched and decoded once.
     const mixamoGltf = await loadBoxingGlb("/assets/boxing/characters/boxer_male_ara.glb");
     const mixamoClips = mixamoGltf.animations.filter((clip) => clip.name.startsWith(`${MIXAMO_PACK_ID}/`));
-    if (mixamoClips.length > 0) {
+    {
       if (mixamoClips.length !== MIXAMO_EXPECTED_CLIP_COUNT) {
         throw new Error(
           `Ara Mixamo production pack is incomplete: expected ${MIXAMO_EXPECTED_CLIP_COUNT} clips (97 boxing + 7 celebrations), found ${mixamoClips.length}.`,
@@ -76,6 +78,27 @@ export class BoxingClipLibrary {
       if (missingMixamo.length > 0) {
         throw new Error(`Ara Mixamo boxing import is incomplete; missing mapped clips: ${missingMixamo.join(", ")}`);
       }
+    }
+
+    // Every single-hand punch source must animate at least one articulated arm.
+    // If it animates the opposite arm, getClip() mirrors it deterministically
+    // into the expected hand; a clip with no arm channels is a release blocker.
+    const invalidPunchSources: string[] = [];
+    for (const [key, descriptor] of Object.entries(CLIP_CATALOGUE)) {
+      const expectedHand = expectedPhysicalHandForMove(descriptor.move);
+      if (expectedHand !== "left" && expectedHand !== "right") continue;
+      const clip =
+        (descriptor.mixamoClipName ? this.baseClips.get(descriptor.mixamoClipName) : undefined) ??
+        this.baseClips.get(descriptor.clipName);
+      if (!clip ||
+          (!clipHasPhysicalHand(clip, "left") && !clipHasPhysicalHand(clip, "right"))) {
+        invalidPunchSources.push(key);
+      }
+    }
+    if (invalidPunchSources.length > 0) {
+      throw new Error(
+        `Boxing punch animations have no left/right arm channels: ${invalidPunchSources.join(", ")}`,
+      );
     }
   }
 
