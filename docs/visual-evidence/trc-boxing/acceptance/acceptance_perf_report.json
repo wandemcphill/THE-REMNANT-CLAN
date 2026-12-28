@@ -1,0 +1,162 @@
+{
+  "capturedAt": "2026-12-27T01:28:53.026Z",
+  "baseUrl": "http://127.0.0.1:3099",
+  "browserVersion": "159.0.4402.78",
+  "usedSoftwareFallback": false,
+  "gpuInfo": {
+    "found": true,
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "vendor": "Google Inc. (Intel)",
+    "renderer": "ANGLE (Intel, Intel(R) HD Graphics 620 (0x00005916) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "canvasW": 1150,
+    "canvasH": 345,
+    "clientW": 1150,
+    "clientH": 346,
+    "dpr": 1
+  },
+  "consoleErrors": [],
+  "consoleWarnings": [],
+  "pageErrors": [],
+  "assetErrors": [],
+  "perfByTier": {
+    "low": {
+      "initialNavLoadMs": 4152,
+      "tierSwitchLoadMs": 4597,
+      "gpuRenderer": "ANGLE (Intel, Intel(R) HD Graphics 620 (0x00005916) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "canvasResolution": "1150x345",
+      "introPerf": {
+        "fps": 57,
+        "frameTimeMs": 82.2,
+        "p95FrameTimeMs": 16.8,
+        "drawCalls": 124,
+        "triangles": 267818,
+        "geometries": 100,
+        "textures": 47,
+        "crowdCount": 168,
+        "tier": "low",
+        "assetProvider": "TRC Production Blender GLB Asset Provider"
+      },
+      "activeCombatWorkload": {
+        "frameSamples": 426,
+        "totalSampledMs": 7416,
+        "avgFps": 57.4,
+        "minFps": 8.6,
+        "onePercentLowFps": 30,
+        "avgFrameTimeMs": 17.41,
+        "p95FrameTimeMs": 17.5,
+        "maxFrameTimeMs": 116.7,
+        "enginePerf": {
+          "fps": 56,
+          "frameTimeMs": 17.6,
+          "p95FrameTimeMs": 17.8,
+          "drawCalls": 124,
+          "triangles": 253486,
+          "geometries": 102,
+          "textures": 47,
+          "crowdCount": 168,
+          "tier": "low",
+          "assetProvider": "TRC Production Blender GLB Asset Provider"
+        },
+        "memory": {
+          "usedHeapMb": 42.9,
+          "totalHeapMb": 65,
+          "heapLimitMb": 4146.8
+        }
+      }
+    },
+    "medium": {
+      "initialNavLoadMs": 5602,
+      "tierSwitchLoadMs": 9128,
+      "gpuRenderer": "ANGLE (Intel, Intel(R) HD Graphics 620 (0x00005916) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "canvasResolution": "1150x345",
+      "introPerf": {
+        "fps": 43,
+        "frameTimeMs": 157.4,
+        "p95FrameTimeMs": 49.9,
+        "drawCalls": 195,
+        "triangles": 521104,
+        "geometries": 107,
+        "textures": 51,
+        "crowdCount": 346,
+        "tier": "medium",
+        "assetProvider": "TRC Production Blender GLB Asset Provider"
+      },
+      "activeCombatWorkload": {
+        "frameSamples": 404,
+        "totalSampledMs": 8816,
+        "avgFps": 45.8,
+        "minFps": 7.5,
+        "onePercentLowFps": 12,
+        "avgFrameTimeMs": 21.82,
+        "p95FrameTimeMs": 33.7,
+        "maxFrameTimeMs": 133.2,
+        "enginePerf": {
+          "fps": 48,
+          "frameTimeMs": 21.7,
+          "p95FrameTimeMs": 34.1,
+          "drawCalls": 184,
+          "triangles": 491026,
+          "geometries": 108,
+          "textures": 51,
+          "crowdCount": 346,
+          "tier": "medium",
+          "assetProvider": "TRC Production Blender GLB Asset Provider"
+        },
+        "memory": {
+          "usedHeapMb": 30.5,
+          "totalHeapMb": 60.5,
+          "heapLimitMb": 4146.8
+        }
+      }
+    },
+    "high": {
+      "initialNavLoadMs": 3911,
+      "tierSwitchLoadMs": 729,
+      "gpuRenderer": "ANGLE (Intel, Intel(R) HD Graphics 620 (0x00005916) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "canvasResolution": "1150x345",
+      "introPerf": {
+        "fps": 54,
+        "frameTimeMs": 18.7,
+        "p95FrameTimeMs": 33.4,
+        "drawCalls": 195,
+        "triangles": 729076,
+        "geometries": 108,
+        "textures": 51,
+        "crowdCount": 541,
+        "tier": "high",
+        "assetProvider": "TRC Production Blender GLB Asset Provider"
+      },
+      "activeCombatWorkload": {
+        "frameSamples": 511,
+        "totalSampledMs": 10300,
+        "avgFps": 49.6,
+        "minFps": 10,
+        "onePercentLowFps": 15,
+        "avgFrameTimeMs": 20.16,
+        "p95FrameTimeMs": 33.6,
+        "maxFrameTimeMs": 99.9,
+        "enginePerf": {
+          "fps": 48,
+          "frameTimeMs": 20.2,
+          "p95FrameTimeMs": 33.4,
+          "drawCalls": 181,
+          "triangles": 698960,
+          "geometries": 110,
+          "textures": 51,
+          "crowdCount": 541,
+          "tier": "high",
+          "assetProvider": "TRC Production Blender GLB Asset Provider"
+        },
+        "memory": {
+          "usedHeapMb": 28.8,
+          "totalHeapMb": 62.6,
+          "heapLimitMb": 4146.8
+        }
+      }
+    }
+  },
+  "tierSwitchCheck": {},
+  "mobile": {},
+  "gestures": {},
+  "screenshots": []
+}

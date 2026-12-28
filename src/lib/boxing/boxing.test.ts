@@ -355,6 +355,10 @@ describe("TRC Boxing Championship — persistence, ownership, training, shop & a
       "animations/boxing_core_clips.glb",
       "animations/boxing_showcase_clips.glb",
       "venue/boxing_ring.glb",
+      "venue/boxing_arena_shell.glb",
+      "venue/crowd_spectators.glb",
+      "venue/corner_crew.glb",
+      "characters/referee_rig.glb",
     ];
     const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
     for (const rel of requiredGlbs) {
@@ -367,6 +371,22 @@ describe("TRC Boxing Championship — persistence, ownership, training, shop & a
     const coreAnimDoc = await io.read(
       path.join(baseDir, "animations/boxing_core_clips.glb"),
     );
-    expect(coreAnimDoc.getRoot().listAnimations().length).toBeGreaterThanOrEqual(50);
+    const coreClipNames = coreAnimDoc.getRoot().listAnimations().map((a) => a.getName());
+    expect(coreClipNames.length).toBeGreaterThanOrEqual(85);
+    for (const requiredClip of [
+      "bx_pro_idle",
+      "bx_guard_high",
+      "bx_block_impact",
+      "bx_jab_left",
+      "bx_cross_right",
+      "bx_hook_left_pro",
+      "bx_uppercut_right_pro",
+      "bx_body_hook_left_pro",
+      "bx_knockdown_drop",
+      "bx_grounded_down",
+      "bx_get_up_fight",
+    ]) {
+      expect(coreClipNames).toContain(requiredClip);
+    }
   });
 });

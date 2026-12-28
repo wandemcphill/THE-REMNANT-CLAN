@@ -22,16 +22,30 @@ export function BoxingRoomSpectatorClient({
   const [room, setRoom] = useState(initialRoom);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [reconnecting, setReconnecting] = useState(false);
   const [showHighlightModal, setShowHighlightModal] = useState(false);
 
   const myIds = new Set(myFighters.map((f) => f.id));
-  const isParticipant =
-    myIds.has(room.redFighterId) || (room.blueFighterId ? myIds.has(room.blueFighterId) : false);
+  const actorCorner: "red" | "blue" | null = myIds.has(room.redFighterId)
+    ? "red"
+    : room.blueFighterId && myIds.has(room.blueFighterId)
+      ? "blue"
+      : null;
+  const isParticipant = actorCorner !== null;
 
   const refresh = useCallback(async () => {
-    const res = await fetch(`/api/boxing/rooms/${room.id}`, { cache: "no-store" });
-    const j = await res.json();
-    if (res.ok && j.room) setRoom(j.room);
+    try {
+      const res = await fetch(`/api/boxing/rooms/${room.id}`, { cache: "no-store" });
+      if (!res.ok) {
+        setReconnecting(true);
+        return;
+      }
+      const j = await res.json();
+      if (j.room) setRoom(j.room);
+      setReconnecting(false);
+    } catch {
+      setReconnecting(true);
+    }
   }, [room.id]);
 
   useEffect(() => {
@@ -96,6 +110,12 @@ export function BoxingRoomSpectatorClient({
         </div>
       </div>
 
+      {reconnecting && (
+        <div className="rounded-xl border border-rose-500/40 bg-rose-950/50 px-3 py-2 text-xs text-rose-200">
+          Connection interrupted — reconnecting to live match authority...
+        </div>
+      )}
+
       {msg && (
         <div className="rounded-xl border border-amber-500/40 bg-amber-950/40 px-3 py-2 text-xs text-amber-200">
           {msg}
@@ -157,6 +177,25 @@ export function BoxingRoomSpectatorClient({
           <div className="mt-4 flex flex-wrap gap-2">
             {(
               [
+                [
+                  {
+                    type: "move",
+                    dx: actorCorner === "red" ? 1 : -1,
+                    dz: actorCorner === "red" ? -1 : 1,
+                    guard: false,
+                  },
+                  "Step In",
+                ],
+                [
+                  {
+                    type: "move",
+                    dx: actorCorner === "red" ? -1 : 1,
+                    dz: actorCorner === "red" ? 1 : -1,
+                    guard: false,
+                  },
+                  "Step Back",
+                ],
+                [{ type: "move", dx: 0, dz: 0, guard: true }, "Hold Guard"],
                 [{ type: "strike", strikeKind: "jab" }, "Jab"],
                 [{ type: "strike", strikeKind: "cross" }, "Cross"],
                 [{ type: "strike", strikeKind: "hook" }, "Hook"],
@@ -172,7 +211,11 @@ export function BoxingRoomSpectatorClient({
                 type="button"
                 disabled={busy}
                 onClick={() => sendCommand(cmd as AuthoritativeInputCommand)}
-                className="rounded-xl bg-red-600 px-3 py-2 text-xs font-black text-white hover:bg-red-500"
+                className={
+                  cmd.type === "move"
+                    ? "rounded-xl border border-slate-600 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-100 hover:bg-slate-700"
+                    : "rounded-xl bg-red-600 px-3 py-2 text-xs font-black text-white hover:bg-red-500"
+                }
               >
                 {label}
               </button>

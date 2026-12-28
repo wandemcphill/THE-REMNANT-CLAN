@@ -2003,72 +2003,87 @@ export class BoxingEcosystemService {
   }): Promise<BoxingRoomRecord> {
     if (this.persistent) {
       const db = createSupabaseServiceClient();
-      const { data: raw, error } = await db
-        .from("trc_bx_rooms")
-        .select("*")
-        .eq("id", params.roomId)
-        .maybeSingle();
-      if (error) throw new BoxingDomainError("DB_ERROR", error.message, 500);
-      if (!raw) throw new BoxingDomainError("NOT_FOUND", "Room not found.", 404);
-      if (!raw.blue_snapshot || !raw.blue_fighter_id) {
-        throw new BoxingDomainError("WAITING_FOR_OPPONENT", "Opponent has not joined yet.", 409);
+      // Optimistic compare-and-swap retry on tickSeq so concurrent Red/Blue punches never lose updates
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const { data: raw, error } = await db
+          .from("trc_bx_rooms")
+          .select("*")
+          .eq("id", params.roomId)
+          .maybeSingle();
+        if (error) throw new BoxingDomainError("DB_ERROR", error.message, 500);
+        if (!raw) throw new BoxingDomainError("NOT_FOUND", "Room not found.", 404);
+        if (!raw.blue_snapshot || !raw.blue_fighter_id) {
+          throw new BoxingDomainError("WAITING_FOR_OPPONENT", "Opponent has not joined yet.", 409);
+        }
+
+        const actorCorner =
+          String(raw.red_user_id) === params.userId
+            ? "red"
+            : String(raw.blue_user_id) === params.userId
+              ? "blue"
+              : null;
+        if (!actorCorner) {
+          throw new BoxingDomainError(
+            "SPECTATOR_READ_ONLY",
+            "Spectators cannot submit combat controls in a live bout.",
+            403,
+          );
+        }
+
+        const prevState = raw.combat_state as AuthoritativeBoutState;
+        const prevEventCount = Array.isArray(prevState.events) ? prevState.events.length : 0;
+        const redSnap = raw.red_snapshot as LockedFighterSnapshot;
+        const blueSnap = raw.blue_snapshot as LockedFighterSnapshot;
+
+        const nextState = applyAuthoritativeCombatInput({
+          state: prevState,
+          actorCorner,
+          actorSnapshot: actorCorner === "red" ? redSnap : blueSnap,
+          defenderSnapshot: actorCorner === "red" ? blueSnap : redSnap,
+          command: params.command,
+          nowMs: Date.now(),
+        });
+
+        const { data: updatedRow, error: upErr } = await db
+          .from("trc_bx_rooms")
+          .update({ combat_state: nextState })
+          .eq("id", params.roomId)
+          .filter("combat_state->>tickSeq", "eq", String(prevState.tickSeq))
+          .select("id")
+          .maybeSingle();
+        if (upErr) throw new BoxingDomainError("DB_ERROR", upErr.message, 500);
+        if (!updatedRow) {
+          // Concurrent update from opponent bumped tickSeq — retry cleanly against fresh state
+          continue;
+        }
+
+        const newEvents: MatchTimelineEvent[] = nextState.events.slice(prevEventCount);
+        if (newEvents.length > 0) {
+          await db.from("trc_bx_match_events").insert(
+            newEvents.map((ev) => ({
+              room_id: params.roomId,
+              round_number: ev.roundNumber,
+              timestamp_sec: ev.timestampSec,
+              event_type: ev.eventType,
+              actor_fighter_id:
+                ev.actorCorner === "red" ? String(raw.red_fighter_id) : String(raw.blue_fighter_id),
+              payload: { summary: ev.summary, actorCorner: ev.actorCorner },
+            })),
+          );
+        }
+
+        if (raw.status !== "completed" && nextState.phase === "completed" && nextState.outcome) {
+          return this.finalizeCompletedPersistentRoom(
+            mapDbRoomRow({ ...raw, combat_state: nextState }),
+          );
+        }
+        return mapDbRoomRow({ ...raw, combat_state: nextState });
       }
-
-      const actorCorner =
-        String(raw.red_user_id) === params.userId
-          ? "red"
-          : String(raw.blue_user_id) === params.userId
-            ? "blue"
-            : null;
-      if (!actorCorner) {
-        throw new BoxingDomainError(
-          "SPECTATOR_READ_ONLY",
-          "Spectators cannot submit combat controls in a live bout.",
-          403,
-        );
-      }
-
-      const prevState = raw.combat_state as AuthoritativeBoutState;
-      const prevEventCount = Array.isArray(prevState.events) ? prevState.events.length : 0;
-      const redSnap = raw.red_snapshot as LockedFighterSnapshot;
-      const blueSnap = raw.blue_snapshot as LockedFighterSnapshot;
-
-      const nextState = applyAuthoritativeCombatInput({
-        state: prevState,
-        actorCorner,
-        actorSnapshot: actorCorner === "red" ? redSnap : blueSnap,
-        defenderSnapshot: actorCorner === "red" ? blueSnap : redSnap,
-        command: params.command,
-        nowMs: Date.now(),
-      });
-
-      const { error: upErr } = await db
-        .from("trc_bx_rooms")
-        .update({ combat_state: nextState })
-        .eq("id", params.roomId);
-      if (upErr) throw new BoxingDomainError("DB_ERROR", upErr.message, 500);
-
-      const newEvents: MatchTimelineEvent[] = nextState.events.slice(prevEventCount);
-      if (newEvents.length > 0) {
-        await db.from("trc_bx_match_events").insert(
-          newEvents.map((ev) => ({
-            room_id: params.roomId,
-            round_number: ev.roundNumber,
-            timestamp_sec: ev.timestampSec,
-            event_type: ev.eventType,
-            actor_fighter_id:
-              ev.actorCorner === "red" ? String(raw.red_fighter_id) : String(raw.blue_fighter_id),
-            payload: { summary: ev.summary, actorCorner: ev.actorCorner },
-          })),
-        );
-      }
-
-      if (raw.status !== "completed" && nextState.phase === "completed" && nextState.outcome) {
-        return this.finalizeCompletedPersistentRoom(
-          mapDbRoomRow({ ...raw, combat_state: nextState }),
-        );
-      }
-      return mapDbRoomRow({ ...raw, combat_state: nextState });
+      throw new BoxingDomainError(
+        "CONFLICT",
+        "High ring activity — please retry your action.",
+        409,
+      );
     }
 
     const room = this.mem.rooms.get(params.roomId);

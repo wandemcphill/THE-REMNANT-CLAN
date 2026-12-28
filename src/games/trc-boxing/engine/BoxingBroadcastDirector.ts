@@ -29,7 +29,8 @@ export const BROADCAST_RIG_LABELS: ReadonlyArray<{ id: BroadcastCameraRig; label
 
 /**
  * Pure presentation-only camera director isolated from match physics/state.
- * Automatically cuts between TV rigs on fight triggers or respects manual spectator choice.
+ * Keeps gameplay visibility rock-steady during live combat exchanges while delivering
+ * cinematic framing on entrances, knockdowns, round breaks, and victories.
  */
 export function resolveBroadcastPose(params: {
   selectedRig: BroadcastCameraRig;
@@ -41,6 +42,8 @@ export function resolveBroadcastPose(params: {
   aspect: number;
   outPos: THREE.Vector3;
   outLook: THREE.Vector3;
+  zoomPunch?: number;
+  winnerPos?: THREE.Vector3;
 }): Exclude<BroadcastCameraRig, "auto"> {
   const {
     selectedRig,
@@ -52,6 +55,8 @@ export function resolveBroadcastPose(params: {
     aspect,
     outPos,
     outLook,
+    zoomPunch = 0,
+    winnerPos,
   } = params;
 
   const isPortrait = aspect < 0.78;
@@ -59,7 +64,7 @@ export function resolveBroadcastPose(params: {
   const midZ = (playerPos.z + opponentPos.z) * 0.5;
   let dx = opponentPos.x - playerPos.x;
   let dz = opponentPos.z - playerPos.z;
-  const sep = Math.max(0.8, Math.hypot(dx, dz));
+  const sep = Math.max(0.85, Math.hypot(dx, dz));
   dx /= sep;
   dz /= sep;
   const px = -dz;
@@ -77,61 +82,97 @@ export function resolveBroadcastPose(params: {
   } else if (phase === "round_break") {
     activeRig = "corner_cam";
   } else {
-    // Smooth broadcast rotation every 18 seconds between main & side broadcast angles
-    const slot = Math.floor(elapsedSec / 18) % 3;
-    activeRig =
-      slot === 0 ? "elevated_broadcast" : slot === 1 ? "ringside_left" : "ringside_right";
+    // Gameplay-first smart broadcast angle: stays consistent so controls never flip unexpectedly!
+    activeRig = "elevated_broadcast";
   }
 
   switch (activeRig) {
-    case "entrance_cam":
-      outPos.set(playerPos.x + 1.85, ringSurfaceY + 1.75, playerPos.z + 2.75);
-      outLook.set(playerPos.x, ringSurfaceY + 1.25, playerPos.z);
-      break;
-    case "knockdown_cam":
-      outPos.set(midX + px * (isPortrait ? 3.8 : 2.95), ringSurfaceY + 1.22, midZ + pz * (isPortrait ? 3.8 : 2.95));
-      outLook.set(midX, ringSurfaceY + 0.55, midZ);
-      break;
-    case "victory_cam":
+    case "entrance_cam": {
+      // Sweeping TV establishing view showcasing full stadium bowl, lighting trusses, crowd & both fighters
+      const sweep = Math.sin(elapsedSec * 0.45) * 0.45;
       outPos.set(
-        playerPos.x + px * 2.0 - dx * 2.0,
-        ringSurfaceY + 1.62,
-        playerPos.z + pz * 2.0 - dz * 2.0,
+        midX + px * (isPortrait ? 4.4 : 3.85) - dx * (1.2 + sweep),
+        ringSurfaceY + (isPortrait ? 2.15 : 1.85),
+        midZ + pz * (isPortrait ? 4.4 : 3.85) - dz * (1.2 + sweep),
       );
-      outLook.set(playerPos.x, ringSurfaceY + 1.2, playerPos.z);
+      outLook.set(midX, ringSurfaceY + 1.25, midZ);
       break;
+    }
+    case "knockdown_cam": {
+      // Low dramatic broadcast angle framing both downed boxer, standing opponent, and referee count
+      const kdDist = isPortrait ? 3.85 : 3.1;
+      outPos.set(
+        midX + px * kdDist - dx * 0.5,
+        ringSurfaceY + 1.28,
+        midZ + pz * kdDist - dz * 0.5,
+      );
+      outLook.set(midX, ringSurfaceY + 0.72, midZ);
+      break;
+    }
+    case "victory_cam": {
+      const target = winnerPos ?? playerPos;
+      const orbit = elapsedSec * 0.55;
+      const rad = isPortrait ? 3.2 : 2.65;
+      outPos.set(
+        target.x + Math.cos(orbit) * rad,
+        ringSurfaceY + 1.62,
+        target.z + Math.sin(orbit) * rad,
+      );
+      outLook.set(target.x, ringSurfaceY + 1.25, target.z);
+      break;
+    }
     case "overhead_tactical":
-      outPos.set(midX, ringSurfaceY + (isPortrait ? 6.4 : 5.4), midZ + 0.9);
-      outLook.set(midX, ringSurfaceY + 0.85, midZ);
+      // Positioned cleanly beneath the overhead jumbotron (bottom ~y=5.52m) so canvas & fighters are never occluded
+      outPos.set(midX, ringSurfaceY + (isPortrait ? 4.3 : 4.1), midZ + 1.45);
+      outLook.set(midX, ringSurfaceY + 0.65, midZ);
       break;
     case "ringside_left":
-      outPos.set(midX + px * (isPortrait ? 3.9 : 3.35), ringSurfaceY + 1.45, midZ + pz * (isPortrait ? 3.9 : 3.35));
-      outLook.set(midX, ringSurfaceY + 1.25, midZ);
+      outPos.set(
+        midX + px * (isPortrait ? 4.1 : 3.55),
+        ringSurfaceY + 1.52,
+        midZ + pz * (isPortrait ? 4.1 : 3.55),
+      );
+      outLook.set(midX, ringSurfaceY + 1.24, midZ);
       break;
     case "ringside_right":
-      outPos.set(midX - px * (isPortrait ? 3.9 : 3.35), ringSurfaceY + 1.45, midZ - pz * (isPortrait ? 3.9 : 3.35));
-      outLook.set(midX, ringSurfaceY + 1.25, midZ);
+      outPos.set(
+        midX - px * (isPortrait ? 4.1 : 3.55),
+        ringSurfaceY + 1.52,
+        midZ - pz * (isPortrait ? 4.1 : 3.55),
+      );
+      outLook.set(midX, ringSurfaceY + 1.24, midZ);
       break;
     case "fighter_closeup":
-      outPos.set(playerPos.x + px * 2.1 - dx * 1.15, ringSurfaceY + 1.5, playerPos.z + pz * 2.1 - dz * 1.15);
+      outPos.set(
+        playerPos.x + px * 2.1 - dx * 1.15,
+        ringSurfaceY + 1.5,
+        playerPos.z + pz * 2.1 - dz * 1.15,
+      );
       outLook.set(opponentPos.x, ringSurfaceY + 1.32, opponentPos.z);
       break;
     case "corner_cam":
-      outPos.set(-3.15, ringSurfaceY + 1.65, 3.15);
-      outLook.set(midX, ringSurfaceY + 1.05, midZ);
+      outPos.set(-3.35, ringSurfaceY + 1.72, 3.35);
+      outLook.set(midX, ringSurfaceY + 1.1, midZ);
       break;
     case "referee_cam":
-      outPos.set(midX + px * 2.25, ringSurfaceY + 1.68, midZ + pz * 2.25);
+      outPos.set(midX + px * 2.35, ringSurfaceY + 1.68, midZ + pz * 2.35);
       outLook.set(midX, ringSurfaceY + 1.22, midZ);
       break;
     case "elevated_broadcast":
     default: {
-      const lat = (isPortrait ? 3.65 : 3.18) + (sep - 1.3) * 0.4;
-      const behind = isPortrait ? 1.55 : 1.72;
-      outPos.set(midX + px * lat - dx * behind, ringSurfaceY + (isPortrait ? 1.92 : 1.64), midZ + pz * lat - dz * behind);
-      outPos.x = THREE.MathUtils.clamp(outPos.x, -4.6, 4.6);
-      outPos.z = THREE.MathUtils.clamp(outPos.z, -4.6, 4.6);
-      outLook.set(midX, ringSurfaceY + 1.2, midZ);
+      // Adaptive framing that pulls back cleanly when boxers separate and subtly punches in on heavy hits!
+      const zoomOffset = Math.max(0, Math.min(0.45, zoomPunch));
+      const baseLat = isPortrait ? 4.05 : 3.52;
+      const lat = baseLat + Math.max(0, sep - 1.25) * 0.55 - zoomOffset * 0.55;
+      const behind = (isPortrait ? 1.48 : 1.62) - zoomOffset * 0.25;
+      outPos.set(
+        midX + px * lat - dx * behind,
+        ringSurfaceY + (isPortrait ? 2.04 : 1.76) - zoomOffset * 0.14,
+        midZ + pz * lat - dz * behind,
+      );
+      outPos.x = THREE.MathUtils.clamp(outPos.x, -5.2, 5.2);
+      outPos.z = THREE.MathUtils.clamp(outPos.z, -5.2, 5.2);
+      outLook.set(midX, ringSurfaceY + 1.22, midZ);
       break;
     }
   }

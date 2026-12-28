@@ -17,9 +17,11 @@ export type CombatStateName =
   | "pivoting_right"
   | "retreating"
   | "guarding"
+  | "block_impact"
   | "slipping_left"
   | "slipping_right"
   | "bobbing"
+  | "leaning_back"
   | "shoulder_rolling"
   | "rope_a_doping"
   | "attack_jab"
@@ -39,11 +41,13 @@ export type CombatStateName =
   | "hit_heavy"
   | "staggered"
   | "knocked_down"
+  | "grounded_down"
   | "recovering_getup"
   | "ring_walk"
   | "salute"
   | "victory"
-  | "victory_dance";
+  | "victory_dance"
+  | "defeat";
 
 export interface FighterAnimationProfile {
   fightingStyle: FightingStyle;
@@ -66,18 +70,18 @@ export interface ExchangeAnimationPair {
 }
 
 const STYLE_IDLE_CLIP: Record<FightingStyle, string> = {
-  out_boxer: "idle_ara",
-  slugger: "idle_ara",
-  swarmer: "idle_m2m",
-  counter_puncher: "idle_ara",
-  boxer_puncher: "idle_m2m",
+  out_boxer: "idle_pro",
+  slugger: "idle_pro",
+  swarmer: "idle_pro",
+  counter_puncher: "idle_pro",
+  boxer_puncher: "idle_pro",
 };
 
 const STYLE_JAB_CLIP: Record<FightingStyle, string> = {
-  out_boxer: "jab_fast",
+  out_boxer: "jab_pro",
   slugger: "jab_snap",
-  swarmer: "jab_fast",
-  counter_puncher: "jab_fast",
+  swarmer: "jab_pro",
+  counter_puncher: "jab_pro",
   boxer_puncher: "jab_snap",
 };
 
@@ -98,11 +102,16 @@ export function resolveFighterClip(
   const handSpeedScalar = 0.88 + (handSpeedAttr / 100) * 0.28;
   const equippedSet = new Set(profile.equippedTechniques);
 
-  const pick = (key: string): ResolvedAnimationCue => ({
-    descriptor: CLIP_CATALOGUE[key] ?? CLIP_CATALOGUE.idle_ara,
-    mirrorForSouthpaw,
-    handSpeedScalar,
-  });
+  const pick = (key: string): ResolvedAnimationCue => {
+    const descriptor = CLIP_CATALOGUE[key] ?? CLIP_CATALOGUE.idle_pro;
+    // XOR lets us cleanly reuse FK-verified opposite-hand clips for symmetric Left & Right strikes
+    const shouldMirror = Boolean(descriptor.mirror) !== mirrorForSouthpaw;
+    return {
+      descriptor,
+      mirrorForSouthpaw: shouldMirror,
+      handSpeedScalar,
+    };
+  };
 
   switch (state) {
     case "idle":
@@ -125,7 +134,9 @@ export function resolveFighterClip(
       return pick("retreat_dodge");
     case "guarding":
       if (equippedSet.has("tech_rope_a_dope")) return pick("rope_a_dope");
-      return pick(profile.fightingStyle === "counter_puncher" ? "guard_ara" : "guard_m2m");
+      return pick("guard_pro");
+    case "block_impact":
+      return pick("block_impact");
     case "rope_a_doping":
       return pick("rope_a_dope");
     case "shoulder_rolling":
@@ -140,18 +151,20 @@ export function resolveFighterClip(
           equippedSet.has("tech_dempsey_weave") ||
           profile.fightingStyle === "swarmer"
           ? "bob_weave"
-          : "slip_right",
+          : "bob_weave",
       );
+    case "leaning_back":
+      return pick("lean_back");
     case "slipping_left":
       return pick("slip_left");
     case "slipping_right":
       return pick("slip_right");
     case "attack_jab":
-      return pick(equippedSet.has("tech_snap_jab") ? "jab_fast" : STYLE_JAB_CLIP[profile.fightingStyle]);
+      return pick(equippedSet.has("tech_snap_jab") ? "jab_pro" : STYLE_JAB_CLIP[profile.fightingStyle]);
     case "attack_cross":
       return pick(equippedSet.has("tech_heavy_cross") ? "cross_power" : STYLE_CROSS_CLIP[profile.fightingStyle]);
     case "attack_hook_left":
-      return pick("hook_left");
+      return pick(profile.fightingStyle === "slugger" ? "hook_left" : "hook_left_pro");
     case "attack_hook_right":
       return pick("hook_right");
     case "attack_uppercut_left":
@@ -189,6 +202,8 @@ export function resolveFighterClip(
       return pick("stagger");
     case "knocked_down":
       return pick("knockdown");
+    case "grounded_down":
+      return pick("grounded");
     case "recovering_getup":
       return pick("get_up");
     case "ring_walk":
@@ -205,6 +220,8 @@ export function resolveFighterClip(
       return pick("victory_fist_pump");
     case "victory_dance":
       return pick("celebration_groove");
+    case "defeat":
+      return pick("defeat_slump");
   }
 }
 
@@ -229,7 +246,9 @@ export function resolveSynchronizedExchange(params: {
 
   let receiverState: CombatStateName = "hit_head";
   if (params.outcome === "blocked") {
-    receiverState = "guarding";
+    receiverState = params.receiverProfile.equippedTechniques.includes("tech_rope_a_dope")
+      ? "guarding"
+      : "block_impact";
   } else if (params.outcome === "evaded") {
     receiverState =
       params.attackState === "attack_hook_left" || params.attackState === "attack_hook_right"
@@ -252,9 +271,27 @@ export function resolveSynchronizedExchange(params: {
   }
 
   const receiverCue = resolveFighterClip(params.receiverProfile, receiverState, 70);
-  const impactFraction = attackerCue.descriptor.impactFraction ?? 0.45;
-  // Calibrated clip duration impact trigger (ms) accounting for attacker hand-speed scaling
-  const impactDelayMs = Math.round((impactFraction * 780) / attackerCue.handSpeedScalar);
+  const impactFraction = attackerCue.descriptor.impactFraction ?? 0.44;
+  // Estimate matches actual GLB clip durations for FK-verified Ara3D/M2M boxing clips
+  const approxClipSec =
+    attackerCue.descriptor.clipName === "m2m_punch_jab"
+      ? 1.042
+      : attackerCue.descriptor.clipName === "m2m_punch_cross" ||
+          attackerCue.descriptor.clipName === "bx_uppercut_right"
+        ? 1.208
+        : attackerCue.descriptor.clipName === "bx_uppercut_left"
+          ? 0.875
+          : attackerCue.descriptor.clipName === "ara_punch_low"
+            ? 1.025
+            : attackerCue.descriptor.clipName === "ara_punch"
+              ? 0.9
+              : attackerCue.descriptor.clipName === "ara_punch_combo"
+                ? 1.6
+                : 0.667;
+  const impactDelayMs = Math.round(
+    (approxClipSec * impactFraction * 1000) /
+      (attackerCue.descriptor.timeScale * attackerCue.handSpeedScalar),
+  );
 
   return {
     attackerCue,
@@ -277,9 +314,11 @@ export const ALL_SUPPORTED_MOVES: readonly CombatMoveType[] = [
   "body_hook_right",
   "combo",
   "guard_high",
+  "block_impact",
   "slip_left",
   "slip_right",
   "bob_weave",
+  "lean_back",
   "shoulder_roll",
   "rope_a_dope",
   "footwork_forward",
@@ -296,10 +335,12 @@ export const ALL_SUPPORTED_MOVES: readonly CombatMoveType[] = [
   "hit_heavy",
   "stagger",
   "knockdown",
+  "grounded",
   "get_up",
   "recovery_shakeoff",
   "entrance_walk",
   "entrance_salute",
   "victory",
   "victory_dance",
+  "defeat",
 ];

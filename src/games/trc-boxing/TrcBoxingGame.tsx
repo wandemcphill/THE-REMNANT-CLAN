@@ -6,12 +6,14 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { TECHNIQUE_CATALOG } from "@/lib/boxing/rules";
 import { BoxingClipLibrary } from "./animations/ClipLibraryLoader";
 import { buildBoxerRig, type LoadedFighterRig } from "./characters/FighterRigBuilder";
+import { buildBoxingReferee, type RefereeHandle } from "./characters/RefereeController";
 import {
   BoxingMatchEngine,
   type AttackActionKey,
   type HudSnapshot,
 } from "./combat/BoxingMatchEngine";
 import { BoxingSoundEngine } from "./combat/BoxingSoundEngine";
+import { CombatVfxSystem } from "./combat/CombatVfxSystem";
 import { BoxingCameraController } from "./engine/BoxingCameraController";
 import {
   BROADCAST_RIG_LABELS,
@@ -28,7 +30,38 @@ import {
 } from "./engine/QualityManager";
 import type { TrcBoxingGameModuleProps } from "./integration/TrcBoxingBridge";
 import { trcProductionAssetProvider } from "./integration/BoxingAssetProvider";
-import { buildBoxingVenue, type BoxingVenueHandle } from "./venue/BoxingVenueBuilder";
+import {
+  buildBoxingVenue,
+  type ArenaLightingPhase,
+  type BoxingVenueHandle,
+} from "./venue/BoxingVenueBuilder";
+
+interface BoxingPerfTelemetry {
+  fps: number;
+  avgFps: number;
+  minFps: number;
+  onePercentLowFps: number;
+  frameTimeMs: number;
+  p95FrameTimeMs: number;
+  maxFrameTimeMs: number;
+  assetLoadMs: number;
+  jsHeapMb: number | null;
+  gpuRenderer: string;
+  isSoftwareWebgl: boolean;
+  drawCalls: number;
+  triangles: number;
+  geometries: number;
+  textures: number;
+  crowdCount: number;
+  tier: QualityTier;
+  assetProvider: string;
+}
+
+declare global {
+  interface Window {
+    __TRC_BOXING_PERF__?: BoxingPerfTelemetry;
+  }
+}
 
 export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -38,6 +71,17 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
   const submittedRef = useRef(false);
   const replayFramesRef = useRef<string[]>([]);
 
+  // Hybrid touch/pointer gesture tracker on the 3D arena viewport
+  const gestureRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    startMs: number;
+    guardTimer: number | null;
+    guardTriggered: boolean;
+    swipeTriggered: boolean;
+  } | null>(null);
+
   const [qualityTier, setQualityTier] = useState<QualityTier>(setup.qualityTier);
   const [cameraRig, setCameraRig] = useState<BroadcastCameraRig>("auto");
   const [showHighlightModal, setShowHighlightModal] = useState(false);
@@ -46,7 +90,8 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [contextLost, setContextLost] = useState(false);
   const [muted, setMuted] = useState(false);
-  const [fpsDisplay, setFpsDisplay] = useState(60);
+  const [fpsDisplay, setFpsDisplay] = useState<number | null>(null);
+  const [gestureHint, setGestureHint] = useState<string | null>(null);
   const [hud, setHud] = useState<HudSnapshot>({
     phase: "intro",
     round: 1,
@@ -83,6 +128,8 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
     let scene: THREE.Scene | null = null;
     let pmremTarget: THREE.WebGLRenderTarget | null = null;
     let venue: BoxingVenueHandle | null = null;
+    let referee: RefereeHandle | null = null;
+    let vfx: CombatVfxSystem | null = null;
     let playerRig: LoadedFighterRig | null = null;
     let cpuRig: LoadedFighterRig | null = null;
     let sound: BoxingSoundEngine | null = null;
@@ -106,8 +153,9 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
     });
     const gl = renderer.getContext();
     const isSoftware = detectSoftwareWebGL(gl);
-    if (isSoftware && activeTier !== "low") {
-      activeTier = "low";
+    if (isSoftware && activeTier === "high") {
+      // Keep user-requested tier on manual switch, only downgrade if initial load was software
+      activeTier = setup.qualityTier === qualityTier ? "medium" : qualityTier;
     }
     const effectivePreset = QUALITY_PRESETS[activeTier];
     applyRendererQuality(renderer, effectivePreset);
@@ -135,15 +183,15 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
     renderer.domElement.addEventListener("webglcontextrestored", onContextRestored);
 
     scene = new THREE.Scene();
-    scene.background = new THREE.Color("#070b14");
-    scene.fog = new THREE.FogExp2("#070b14", 0.022);
+    scene.background = new THREE.Color("#060a14");
+    scene.fog = new THREE.FogExp2("#080d1a", 0.014);
 
     if (effectivePreset.usePbrEnv) {
       const pmrem = new THREE.PMREMGenerator(renderer);
       const roomEnv = new RoomEnvironment();
       pmremTarget = pmrem.fromScene(roomEnv, 0.04);
       scene.environment = pmremTarget.texture;
-      scene.environmentIntensity = 0.65;
+      scene.environmentIntensity = 0.34;
       roomEnv.dispose();
       pmrem.dispose();
     }
@@ -162,12 +210,30 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
     });
     resizeObs.observe(container);
 
+    // Event-driven highlight snapshot capture (NEVER stalls every frame like old 280ms toDataURL!)
+    let pendingHighlightSnap = false;
+    let lastHighlightSnapSec = -10;
+    const captureHighlightFrame = () => {
+      if (!renderer) return;
+      try {
+        const frameUrl = renderer.domElement.toDataURL("image/jpeg", 0.52);
+        replayFramesRef.current.push(frameUrl);
+        if (replayFramesRef.current.length > 24) {
+          replayFramesRef.current.shift();
+        }
+      } catch {
+        // Ignore canvas readback restriction gracefully
+      }
+    };
+
     (async () => {
       try {
         setLoading(true);
         setLoadError(null);
-        const [loadedVenue, pRig, cRig] = await Promise.all([
+        const loadStartMs = performance.now();
+        const [loadedVenue, loadedRef, pRig, cRig] = await Promise.all([
           buildBoxingVenue(effectivePreset),
+          buildBoxingReferee(1.05, effectivePreset.shadows),
           buildBoxerRig({
             gender: setup.fighter.gender,
             heightCm: setup.fighter.heightCm,
@@ -200,15 +266,18 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
 
         if (disposed || !scene || !renderer) {
           loadedVenue.dispose();
+          loadedRef.dispose();
           pRig.dispose();
           cRig.dispose();
           return;
         }
 
         venue = loadedVenue;
+        referee = loadedRef;
         playerRig = pRig;
         cpuRig = cRig;
-        scene.add(venue.group, pRig.root, cRig.root);
+        vfx = new CombatVfxSystem(effectivePreset.vfxBudget);
+        scene.add(venue.group, referee.group, vfx.group, pRig.root, cRig.root);
 
         const matchEngine = new BoxingMatchEngine({
           setup,
@@ -218,30 +287,83 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
           sound: sound!,
           ringSurfaceY: venue.ringSurfaceY,
           onCameraShake: (strength) => camCtrl.triggerImpactShake(strength),
+          onCombatEvent: (ev) => {
+            if (ev.type === "impact" && ev.worldPos && ev.direction && ev.impactKind) {
+              vfx?.spawnImpact(ev.impactKind, ev.worldPos, ev.direction, camCtrl.camera.position);
+              if (ev.impactKind === "heavy" || ev.impactKind === "counter") {
+                venue?.setLightingPhase("fighting", 0.9);
+                venue?.triggerCrowdEvent("heavy_hit", 2.1);
+                pendingHighlightSnap = true;
+              } else if (ev.impactKind === "light" || ev.impactKind === "body") {
+                venue?.setLightingPhase("fighting", 0.4);
+                venue?.triggerCrowdEvent("exchange", 1.5);
+              }
+            } else if (ev.type === "knockdown") {
+              if (ev.worldPos) vfx?.spawnCanvasDust(ev.worldPos, 1.8);
+              venue?.setLightingPhase("knockdown", 1.0);
+              venue?.triggerCrowdEvent("knockdown", 6.5);
+              pendingHighlightSnap = true;
+            } else if (ev.type === "victory") {
+              venue?.setLightingPhase("celebration", 1.0);
+              venue?.triggerCrowdEvent("victory", 12.0);
+              pendingHighlightSnap = true;
+            } else if (ev.type === "glove_trail" && effectivePreset.gloveTrails && ev.worldPos) {
+              vfx?.spawnGloveTrail(ev.worldPos, ev.colorHex ?? "#facc15");
+            } else if (ev.type === "canvas_dust" && ev.worldPos) {
+              vfx?.spawnCanvasDust(ev.worldPos, ev.intensity ?? 0.5);
+            } else if (ev.type === "round_start") {
+              venue?.setLightingPhase("fighting", 0.5);
+              venue?.triggerCrowdEvent("exchange", 2.2);
+            } else if (ev.type === "get_up") {
+              venue?.setLightingPhase("fighting", 0.6);
+              venue?.triggerCrowdEvent("heavy_hit", 2.5);
+            }
+          },
         });
         engineRef.current = matchEngine;
+        const assetLoadMs = Math.round(performance.now() - loadStartMs);
+        const dbgExt = gl.getExtension("WEBGL_debug_renderer_info");
+        const gpuRendererStr = dbgExt
+          ? String(gl.getParameter(dbgExt.UNMASKED_RENDERER_WEBGL) ?? "Unknown")
+          : String(gl.getParameter(gl.RENDERER) ?? "Unknown");
         setLoading(false);
 
         let prevMs = performance.now();
         let hudSyncAccum = 0;
         let sbAccum = 0;
-        let replayAccum = 0;
         replayFramesRef.current = [];
         let fpsFrames = 0;
         let fpsElapsed = 0;
         let elapsedTotal = 0;
+        const frameTimes: number[] = [];
 
         const frame = (nowMs: number) => {
           if (disposed) return;
           rafId = requestAnimationFrame(frame);
 
-          const dt = Math.min(0.05, Math.max(0.001, (nowMs - prevMs) / 1000));
+          const rawFrameMs = Math.max(1, nowMs - prevMs);
+          const dt = Math.min(0.05, Math.max(0.001, rawFrameMs / 1000));
           prevMs = nowMs;
           elapsedTotal += dt;
           fpsFrames += 1;
           fpsElapsed += dt;
+          frameTimes.push(rawFrameMs);
+          if (frameTimes.length > 90) frameTimes.shift();
 
           const { excitement } = matchEngine.update(dt);
+          sound?.setCrowdExcitement(excitement);
+
+          const lightPhase: ArenaLightingPhase =
+            matchEngine.phase === "intro"
+              ? "intro"
+              : matchEngine.phase === "finished"
+                ? "celebration"
+                : matchEngine.phase === "knockdown"
+                  ? "knockdown"
+                  : matchEngine.phase === "round_break"
+                    ? "round_break"
+                    : "fighting";
+          venue?.setLightingPhase(lightPhase);
           venue?.update(elapsedTotal, excitement, matchEngine.phase === "fighting");
 
           const camPhase =
@@ -255,31 +377,59 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
                     ? "round_break"
                     : "fighting";
 
+          const winnerSide = matchEngine.getWinnerSide();
+          const winnerPos =
+            matchEngine.phase === "finished"
+              ? winnerSide === "cpu"
+                ? matchEngine.cpu.pos
+                : matchEngine.player.pos
+              : undefined;
+
           camCtrl.update({
             dt,
             playerPos: matchEngine.player.pos,
             opponentPos: matchEngine.cpu.pos,
             ringSurfaceY: venue?.ringSurfaceY ?? 1.05,
             phase: camPhase,
+            winnerPos,
           });
+
+          // Update Referee positioning & gestures
+          const refMode =
+            matchEngine.phase === "knockdown"
+              ? "count"
+              : matchEngine.phase === "finished"
+                ? "raise_winner"
+                : "officiate";
+          const refFocus =
+            matchEngine.phase === "knockdown"
+              ? matchEngine.whoIsDown === "player"
+                ? matchEngine.player.pos
+                : matchEngine.cpu.pos
+              : winnerPos;
+          referee?.update({
+            dt,
+            timeSec: elapsedTotal,
+            playerPos: matchEngine.player.pos,
+            cpuPos: matchEngine.cpu.pos,
+            cameraPos: camCtrl.camera.position,
+            ringSurfaceY: venue?.ringSurfaceY ?? 1.05,
+            mode: refMode,
+            countNumber: matchEngine.countNumber,
+            focusPos: refFocus,
+          });
+
+          vfx?.update(dt, camCtrl.camera.position);
 
           if (renderer && scene) {
             renderer.render(scene, camCtrl.camera);
-            replayAccum += dt;
             if (
-              replayAccum >= 0.28 &&
-              (matchEngine.phase === "fighting" || matchEngine.phase === "knockdown")
+              (pendingHighlightSnap || elapsedTotal - lastHighlightSnapSec >= 3.5) &&
+              (matchEngine.phase === "fighting" || matchEngine.phase === "knockdown" || matchEngine.phase === "finished")
             ) {
-              replayAccum = 0;
-              try {
-                const frameUrl = renderer.domElement.toDataURL("image/jpeg", 0.58);
-                replayFramesRef.current.push(frameUrl);
-                if (replayFramesRef.current.length > 28) {
-                  replayFramesRef.current.shift();
-                }
-              } catch {
-                // Ignore tainted canvas readback errors gracefully
-              }
+              pendingHighlightSnap = false;
+              lastHighlightSnapSec = elapsedTotal;
+              captureHighlightFrame();
             }
             if (effectivePreset.postFence) fenceGpuFrame(gl);
           }
@@ -316,6 +466,40 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
             const fps = Math.round(fpsFrames / fpsElapsed);
             setFpsDisplay(fps);
             bridge.onWebglStateChange?.({ contextLost: false, fps, tier: activeTier });
+
+            if (renderer && typeof window !== "undefined") {
+              const sorted = [...frameTimes].sort((a, b) => a - b);
+              const p95 = sorted[Math.floor(sorted.length * 0.95)] ?? rawFrameMs;
+              const p99 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.99))] ?? rawFrameMs;
+              const maxMs = sorted[sorted.length - 1] ?? rawFrameMs;
+              const avg = sorted.reduce((s, v) => s + v, 0) / Math.max(1, sorted.length);
+              const perfMem = (
+                performance as Performance & { memory?: { usedJSHeapSize: number } }
+              ).memory;
+              window.__TRC_BOXING_PERF__ = {
+                fps,
+                avgFps: avg > 0 ? Number((1000 / avg).toFixed(1)) : fps,
+                minFps: maxMs > 0 ? Number((1000 / maxMs).toFixed(1)) : fps,
+                onePercentLowFps: p99 > 0 ? Number((1000 / p99).toFixed(1)) : fps,
+                frameTimeMs: Number(avg.toFixed(1)),
+                p95FrameTimeMs: Number(p95.toFixed(1)),
+                maxFrameTimeMs: Number(maxMs.toFixed(1)),
+                assetLoadMs,
+                jsHeapMb: perfMem
+                  ? Number((perfMem.usedJSHeapSize / (1024 * 1024)).toFixed(1))
+                  : null,
+                gpuRenderer: gpuRendererStr,
+                isSoftwareWebgl: isSoftware,
+                drawCalls: renderer.info.render.calls,
+                triangles: renderer.info.render.triangles,
+                geometries: renderer.info.memory.geometries,
+                textures: renderer.info.memory.textures,
+                crowdCount: venue?.crowd.spectatorCount ?? 0,
+                tier: activeTier,
+                assetProvider: trcProductionAssetProvider.providerName,
+              };
+            }
+
             fpsFrames = 0;
             fpsElapsed = 0;
           }
@@ -337,6 +521,8 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
       engineRef.current = null;
       sound?.dispose();
       soundRef.current = null;
+      vfx?.dispose();
+      referee?.dispose();
       playerRig?.dispose();
       cpuRig?.dispose();
       venue?.dispose();
@@ -355,7 +541,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
     if (soundRef.current) soundRef.current.muted = muted;
   }, [muted]);
 
-  // Desktop keyboard bindings
+  // Desktop keyboard bindings + safe blur/visibility stuck-input guard
   useEffect(() => {
     const downKeys = new Set<string>();
     const syncMove = () => {
@@ -372,7 +558,13 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
       eng.guardHeld = downKeys.has("Space");
     };
 
+    const clearAll = () => {
+      downKeys.clear();
+      engineRef.current?.clearInputState();
+    };
+
     const onKeyDown = (e: KeyboardEvent) => {
+      soundRef.current?.unlock();
       if (e.repeat) return;
       downKeys.add(e.code);
       syncMove();
@@ -382,10 +574,14 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
         KeyJ: "jab",
         KeyK: "cross",
         KeyL: "hook_left",
+        KeyI: "hook_right",
+        KeyY: "uppercut_left",
         KeyU: "uppercut_right",
         KeyB: "body_hook_left",
+        KeyN: "body_hook_right",
         KeyQ: "slip_left",
         KeyE: "slip_right",
+        KeyC: "lean_back",
         ShiftLeft: "bob_weave",
         Digit1: "technique_0",
         Digit2: "technique_1",
@@ -404,25 +600,148 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
 
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", clearAll);
+    document.addEventListener("visibilitychange", clearAll);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", clearAll);
+      document.removeEventListener("visibilitychange", clearAll);
     };
   }, []);
 
+  const flashHint = useCallback((label: string) => {
+    setGestureHint(label);
+    window.setTimeout(() => {
+      setGestureHint((cur) => (cur === label ? null : cur));
+    }, 650);
+  }, []);
+
   const triggerAction = useCallback((action: AttackActionKey) => {
+    soundRef.current?.unlock();
     engineRef.current?.triggerPlayerAction(action);
   }, []);
 
   const setMoveDir = useCallback((x: number, z: number) => {
+    soundRef.current?.unlock();
     if (!engineRef.current) return;
     engineRef.current.moveInputX = x;
     engineRef.current.moveInputZ = z;
   }, []);
 
   const setGuard = useCallback((held: boolean) => {
+    soundRef.current?.unlock();
     if (!engineRef.current) return;
     engineRef.current.guardHeld = held;
+  }, []);
+
+  // Hybrid Canvas Gesture Controls (Tap = Jab/Cross, Early-Fire Swipes = Hooks/Uppercut/Body/Slips, Hold = Guard)
+  const fireSwipeGesture = useCallback(
+    (dx: number, dy: number, relX: number, relY: number) => {
+      if (Math.abs(dx) >= Math.abs(dy)) {
+        if (relY > 0.68) {
+          const slip: AttackActionKey = dx < 0 ? "slip_left" : "slip_right";
+          triggerAction(slip);
+          flashHint(slip === "slip_left" ? "SLIP LEFT" : "SLIP RIGHT");
+        } else {
+          const hook: AttackActionKey = dx > 0 ? "hook_left" : "hook_right";
+          triggerAction(hook);
+          flashHint(hook === "hook_left" ? "LEFT HOOK" : "RIGHT HOOK");
+        }
+      } else if (dy < 0) {
+        triggerAction("uppercut_right");
+        flashHint("UPPERCUT");
+      } else {
+        triggerAction(relX < 0.5 ? "body_hook_left" : "bob_weave");
+        flashHint(relX < 0.5 ? "BODY RIP" : "BOB & WEAVE");
+      }
+    },
+    [triggerAction, flashHint],
+  );
+
+  const onViewportPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest("button")) return;
+    soundRef.current?.unlock();
+    if (gestureRef.current?.guardTimer) {
+      window.clearTimeout(gestureRef.current.guardTimer);
+    }
+    const timer = window.setTimeout(() => {
+      if (
+        gestureRef.current &&
+        gestureRef.current.pointerId === e.pointerId &&
+        !gestureRef.current.swipeTriggered
+      ) {
+        gestureRef.current.guardTriggered = true;
+        if (engineRef.current) engineRef.current.guardHeld = true;
+        flashHint("HIGH GUARD");
+      }
+    }, 175);
+
+    gestureRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      startMs: performance.now(),
+      guardTimer: timer,
+      guardTriggered: false,
+      swipeTriggered: false,
+    };
+  }, [flashHint]);
+
+  const onViewportPointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    const g = gestureRef.current;
+    if (!g || g.pointerId !== e.pointerId || g.swipeTriggered || g.guardTriggered) return;
+    const dx = e.clientX - g.startX;
+    const dy = e.clientY - g.startY;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 18 && g.guardTimer) {
+      window.clearTimeout(g.guardTimer);
+      g.guardTimer = null;
+    }
+    // Fire swipe mid-gesture (~40px) so mobile touch feels instant without waiting for finger lift!
+    if (dist >= 40) {
+      g.swipeTriggered = true;
+      const rect = e.currentTarget.getBoundingClientRect();
+      const relY = (g.startY - rect.top) / Math.max(1, rect.height);
+      const relX = (g.startX - rect.left) / Math.max(1, rect.width);
+      fireSwipeGesture(dx, dy, relX, relY);
+    }
+  }, [fireSwipeGesture]);
+
+  const onViewportPointerEnd = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    const g = gestureRef.current;
+    if (!g || g.pointerId !== e.pointerId) return;
+    if (g.guardTimer) window.clearTimeout(g.guardTimer);
+    gestureRef.current = null;
+
+    if (g.guardTriggered) {
+      if (engineRef.current) engineRef.current.guardHeld = false;
+      return;
+    }
+    if (g.swipeTriggered) return;
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    const dx = e.clientX - g.startX;
+    const dy = e.clientY - g.startY;
+    const dist = Math.hypot(dx, dy);
+    const relY = (g.startY - rect.top) / Math.max(1, rect.height);
+    const relX = (g.startX - rect.left) / Math.max(1, rect.width);
+
+    if (dist < 24) {
+      const act: AttackActionKey = relX < 0.5 ? "jab" : "cross";
+      triggerAction(act);
+      flashHint(act === "jab" ? "JAB" : "CROSS");
+      return;
+    }
+
+    fireSwipeGesture(dx, dy, relX, relY);
+  }, [triggerAction, flashHint, fireSwipeGesture]);
+
+  const onViewportPointerCancel = useCallback(() => {
+    const g = gestureRef.current;
+    if (g?.guardTimer) window.clearTimeout(g.guardTimer);
+    gestureRef.current = null;
+    if (engineRef.current) engineRef.current.guardHeld = false;
   }, []);
 
   const mins = Math.floor(hud.clockSec / 60);
@@ -468,7 +787,9 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
           <span className="font-mono text-sm font-black text-white">
             {mins}:{secs}
           </span>
-          <span className="text-[10px] text-slate-400">{fpsDisplay} FPS</span>
+          <span className="text-[10px] text-slate-400">
+            {fpsDisplay === null ? "-- FPS" : `${fpsDisplay} FPS`}
+          </span>
         </div>
 
         <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -492,7 +813,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
           </div>
         </div>
 
-        {/* Quality Tier + Audio + Exit Controls */}
+        {/* Quality Tier + Camera + Audio + Exit Controls */}
         <div className="flex shrink-0 items-center gap-1.5">
           {(["low", "medium", "high"] as const).map((tier) => (
             <button
@@ -545,8 +866,15 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
         </div>
       </div>
 
-      {/* 3D WebGL Arena Viewport (responsive height across 360x800 portrait & 800x360 mobile landscape) */}
-      <div className="relative h-[46vh] min-h-[180px] sm:min-h-[260px] max-h-[540px] w-full bg-slate-950">
+      {/* 3D WebGL Arena Viewport with Hybrid Touch/Pointer Gesture Support */}
+      <div
+        className="relative h-[40vh] sm:h-[58vh] min-h-[220px] sm:min-h-[380px] max-h-[580px] w-full bg-slate-950"
+        onPointerDown={onViewportPointerDown}
+        onPointerMove={onViewportPointerMove}
+        onPointerUp={onViewportPointerEnd}
+        onPointerCancel={onViewportPointerCancel}
+        data-testid="boxing-gesture-viewport"
+      >
         <div ref={containerRef} className="h-full w-full" />
 
         {/* Live Match Status / Callout Overlay */}
@@ -566,12 +894,24 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
               COUNTER WINDOW!
             </div>
           )}
+          {gestureHint && (
+            <div className="rounded-full bg-amber-400/90 px-2.5 py-0.5 text-[10px] font-black tracking-wider text-slate-950">
+              {gestureHint}
+            </div>
+          )}
           {hud.lastCallout && hud.phase === "fighting" && (
             <div className="rounded bg-slate-950/75 px-2.5 py-0.5 text-[11px] font-semibold text-slate-200">
               {hud.lastCallout}
             </div>
           )}
         </div>
+
+        {/* Subtle Hybrid Gesture Legend */}
+        {hud.phase === "fighting" && !loading && (
+          <div className="pointer-events-none absolute bottom-1.5 right-2 hidden rounded bg-slate-950/65 px-2 py-0.5 text-[10px] text-slate-300 sm:block">
+            Ring Gestures: Tap Jab/Cross · Swipe Hook/Upper/Body · Hold Guard
+          </div>
+        )}
 
         {hud.phase === "intro" && !loading && (
           <div className="absolute bottom-3 left-1/2 -translate-x-1/2">
@@ -580,7 +920,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
               onClick={() => engineRef.current?.skipIntro()}
               className="rounded-full bg-amber-500 px-4 py-1.5 text-xs font-black text-slate-950 shadow-lg hover:bg-amber-400"
             >
-              Touch Gloves & Start Bell
+              Touch Gloves &amp; Start Bell
             </button>
           </div>
         )}
@@ -589,7 +929,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/90 text-center">
             <div className="h-8 w-8 animate-spin rounded-full border-2 border-amber-400 border-t-transparent" />
             <p className="mt-2 text-xs font-semibold text-slate-300">
-              Loading fighters, CC0 combat clips & TRC Championship Ring...
+              Loading fighters, Blender arena, crowd &amp; pro boxing animations...
             </p>
           </div>
         )}
@@ -621,13 +961,13 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
           </div>
         )}
 
-        {/* Post-Fight Decision Modal */}
+        {/* Post-Fight Decision Modal (docked low & semi-transparent so winner celebration remains visible!) */}
         {hud.phase === "finished" && hud.outcome && (
           <div
-            className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/88 p-4 backdrop-blur-sm"
+            className="pointer-events-none absolute inset-0 z-20 flex items-end justify-center bg-gradient-to-t from-slate-950/75 via-transparent to-transparent p-3"
             data-testid="boxing-match-summary"
           >
-            <div className="w-full max-w-sm rounded-2xl border border-amber-500/40 bg-slate-900 p-4 text-center shadow-2xl">
+            <div className="pointer-events-auto w-full max-w-md rounded-2xl border border-amber-500/50 bg-slate-900/90 p-3.5 text-center shadow-2xl backdrop-blur-sm">
               <p className="text-[11px] font-bold uppercase tracking-widest text-amber-400">
                 Official TRC Scorecard
               </p>
@@ -660,7 +1000,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
                   onClick={bridge.onExitBout}
                   className="w-full rounded-xl bg-amber-500 py-2.5 text-sm font-black text-slate-950 hover:bg-amber-400"
                 >
-                  Save Record & Return
+                  Save Record &amp; Return
                 </button>
               </div>
             </div>
@@ -684,12 +1024,12 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
         )}
       </div>
 
-      {/* Touch-Friendly Mobile + Desktop Control Deck */}
+      {/* Touch-Friendly Hybrid Accessible Mobile + Desktop Control Deck */}
       <div
         className="grid grid-cols-1 gap-2 border-t border-slate-800 bg-slate-900/95 p-2.5 sm:grid-cols-2"
         data-testid="boxing-mobile-controls"
       >
-        {/* Left: Footwork Pad + Guard / Slip */}
+        {/* Left: Footwork Pad + Guard / Slip / Lean */}
         <div className="flex items-center justify-between gap-2">
           <div className="grid grid-cols-3 gap-1">
             <div />
@@ -699,7 +1039,8 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
               onPointerDown={() => setMoveDir(0, -1)}
               onPointerUp={() => setMoveDir(0, 0)}
               onPointerLeave={() => setMoveDir(0, 0)}
-              className="h-10 w-10 rounded-lg bg-slate-800 text-xs font-bold active:bg-amber-500 active:text-slate-950"
+              onPointerCancel={() => setMoveDir(0, 0)}
+              className="h-11 w-11 rounded-lg bg-slate-800 text-xs font-bold active:bg-amber-500 active:text-slate-950"
             >
               FWD
             </button>
@@ -710,7 +1051,8 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
               onPointerDown={() => setMoveDir(-1, 0)}
               onPointerUp={() => setMoveDir(0, 0)}
               onPointerLeave={() => setMoveDir(0, 0)}
-              className="h-10 w-10 rounded-lg bg-slate-800 text-xs font-bold active:bg-amber-500 active:text-slate-950"
+              onPointerCancel={() => setMoveDir(0, 0)}
+              className="h-11 w-11 rounded-lg bg-slate-800 text-xs font-bold active:bg-amber-500 active:text-slate-950"
             >
               L
             </button>
@@ -720,7 +1062,8 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
               onPointerDown={() => setMoveDir(0, 1)}
               onPointerUp={() => setMoveDir(0, 0)}
               onPointerLeave={() => setMoveDir(0, 0)}
-              className="h-10 w-10 rounded-lg bg-slate-800 text-xs font-bold active:bg-amber-500 active:text-slate-950"
+              onPointerCancel={() => setMoveDir(0, 0)}
+              className="h-11 w-11 rounded-lg bg-slate-800 text-xs font-bold active:bg-amber-500 active:text-slate-950"
             >
               BCK
             </button>
@@ -730,42 +1073,71 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
               onPointerDown={() => setMoveDir(1, 0)}
               onPointerUp={() => setMoveDir(0, 0)}
               onPointerLeave={() => setMoveDir(0, 0)}
-              className="h-10 w-10 rounded-lg bg-slate-800 text-xs font-bold active:bg-amber-500 active:text-slate-950"
+              onPointerCancel={() => setMoveDir(0, 0)}
+              className="h-11 w-11 rounded-lg bg-slate-800 text-xs font-bold active:bg-amber-500 active:text-slate-950"
             >
               R
             </button>
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-1 flex-col gap-1.5">
             <button
               type="button"
               onPointerDown={() => setGuard(true)}
               onPointerUp={() => setGuard(false)}
               onPointerLeave={() => setGuard(false)}
+              onPointerCancel={() => setGuard(false)}
               data-testid="control-guard"
-              className="rounded-xl border border-sky-500/40 bg-sky-950/60 px-3 py-2 text-xs font-black text-sky-300 active:bg-sky-500 active:text-slate-950"
+              className="rounded-xl border border-sky-500/40 bg-sky-950/60 px-3 py-2.5 text-xs font-black text-sky-300 active:bg-sky-500 active:text-slate-950"
             >
               HOLD GUARD [Space]
             </button>
-            <div className="flex gap-1">
+            <div className="grid grid-cols-4 gap-1">
               <button
                 type="button"
-                onClick={() => triggerAction("slip_left")}
-                className="flex-1 rounded-lg bg-slate-800 px-2 py-2 text-[11px] font-bold hover:bg-slate-700"
+                onPointerDown={(e) => {
+                  if (e.button === 0 || e.pointerType !== "mouse") triggerAction("slip_left");
+                }}
+                onClick={(e) => {
+                  if (e.detail === 0) triggerAction("slip_left");
+                }}
+                className="rounded-lg bg-slate-800 px-1.5 py-2 text-[10px] font-bold hover:bg-slate-700 active:bg-slate-600"
               >
                 Slip L
               </button>
               <button
                 type="button"
-                onClick={() => triggerAction("bob_weave")}
-                className="flex-1 rounded-lg bg-slate-800 px-2 py-2 text-[11px] font-bold hover:bg-slate-700"
+                onPointerDown={(e) => {
+                  if (e.button === 0 || e.pointerType !== "mouse") triggerAction("bob_weave");
+                }}
+                onClick={(e) => {
+                  if (e.detail === 0) triggerAction("bob_weave");
+                }}
+                className="rounded-lg bg-slate-800 px-1.5 py-2 text-[10px] font-bold hover:bg-slate-700 active:bg-slate-600"
               >
                 Weave
               </button>
               <button
                 type="button"
-                onClick={() => triggerAction("slip_right")}
-                className="flex-1 rounded-lg bg-slate-800 px-2 py-2 text-[11px] font-bold hover:bg-slate-700"
+                onPointerDown={(e) => {
+                  if (e.button === 0 || e.pointerType !== "mouse") triggerAction("lean_back");
+                }}
+                onClick={(e) => {
+                  if (e.detail === 0) triggerAction("lean_back");
+                }}
+                className="rounded-lg bg-slate-800 px-1.5 py-2 text-[10px] font-bold hover:bg-slate-700 active:bg-slate-600"
+              >
+                Lean
+              </button>
+              <button
+                type="button"
+                onPointerDown={(e) => {
+                  if (e.button === 0 || e.pointerType !== "mouse") triggerAction("slip_right");
+                }}
+                onClick={(e) => {
+                  if (e.detail === 0) triggerAction("slip_right");
+                }}
+                className="rounded-lg bg-slate-800 px-1.5 py-2 text-[10px] font-bold hover:bg-slate-700 active:bg-slate-600"
               >
                 Slip R
               </button>
@@ -773,24 +1145,32 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
           </div>
         </div>
 
-        {/* Right: Punches + Equipped Specialized Techniques */}
+        {/* Right: Symmetric Left & Right Punches + Equipped Specialized Techniques */}
         <div className="flex flex-col gap-1.5">
-          <div className="grid grid-cols-5 gap-1">
+          <div className="grid grid-cols-4 gap-1">
             {(
               [
-                ["jab", "JAB (J)"],
-                ["cross", "CROSS (K)"],
-                ["hook_left", "HOOK (L)"],
-                ["uppercut_right", "UPPER (U)"],
-                ["body_hook_left", "BODY (B)"],
+                ["jab", "L JAB (J)", "from-red-600 to-red-800"],
+                ["cross", "R CROSS (K)", "from-orange-600 to-red-800"],
+                ["hook_left", "L HOOK (L)", "from-red-600 to-red-800"],
+                ["hook_right", "R HOOK (I)", "from-orange-600 to-red-800"],
+                ["uppercut_left", "L UPPER (Y)", "from-red-700 to-rose-900"],
+                ["uppercut_right", "R UPPER (U)", "from-orange-700 to-rose-900"],
+                ["body_hook_left", "L BODY (B)", "from-red-700 to-rose-900"],
+                ["body_hook_right", "R BODY (N)", "from-orange-700 to-rose-900"],
               ] as const
-            ).map(([act, label]) => (
+            ).map(([act, label, grad]) => (
               <button
                 key={act}
                 type="button"
-                onClick={() => triggerAction(act)}
+                onPointerDown={(e) => {
+                  if (e.button === 0 || e.pointerType !== "mouse") triggerAction(act);
+                }}
+                onClick={(e) => {
+                  if (e.detail === 0) triggerAction(act);
+                }}
                 data-testid={`control-${act}`}
-                className="rounded-xl bg-gradient-to-b from-red-600 to-red-800 px-1.5 py-2.5 text-[10px] font-black text-white shadow active:scale-95"
+                className={`rounded-lg bg-gradient-to-b ${grad} px-1 py-2 text-[10px] font-black text-white shadow active:scale-95`}
               >
                 {label}
               </button>
@@ -804,8 +1184,17 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
                 <button
                   key={techId}
                   type="button"
-                  onClick={() => triggerAction(`technique_${idx}` as AttackActionKey)}
-                  className="flex-1 rounded-lg border border-amber-500/40 bg-amber-950/50 px-2 py-1.5 text-[11px] font-bold text-amber-300 hover:bg-amber-900/60"
+                  onPointerDown={(e) => {
+                    if (e.button === 0 || e.pointerType !== "mouse") {
+                      triggerAction(`technique_${idx}` as AttackActionKey);
+                    }
+                  }}
+                  onClick={(e) => {
+                    if (e.detail === 0) {
+                      triggerAction(`technique_${idx}` as AttackActionKey);
+                    }
+                  }}
+                  className="flex-1 rounded-lg border border-amber-500/40 bg-amber-950/50 px-2 py-1.5 text-[11px] font-bold text-amber-300 hover:bg-amber-900/60 active:scale-95"
                 >
                   [{idx + 1}] {def.name}
                 </button>
