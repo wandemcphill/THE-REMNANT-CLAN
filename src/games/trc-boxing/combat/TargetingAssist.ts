@@ -13,6 +13,29 @@ export type TargetedBasicPunchAction =
   | "body_hook_left"
   | "body_hook_right";
 
+/** A manual punch whose selected hand/animation should remain intact when aimed low. */
+export type TargetedPunchAction =
+  | "jab"
+  | "cross"
+  | "hook_left"
+  | "hook_right"
+  | "uppercut_left"
+  | "uppercut_right";
+
+/**
+ * Convert straight punches and hooks to their body variants when aimed below
+ * the chest line. Uppercuts retain their dedicated state: in particular the
+ * right uppercut uses a body-authored clip, not the right body-hook clip.
+ */
+export function resolveBodyTargetPunchState<TState extends string>(
+  action: TargetedPunchAction,
+  currentState: TState,
+): TState | "attack_body_left" | "attack_body_right" {
+  if (action === "jab" || action === "hook_left") return "attack_body_left";
+  if (action === "cross" || action === "hook_right") return "attack_body_right";
+  return currentState;
+}
+
 export function chooseAlternatingBasicPunch(
   targetZone: UpperBodyZone,
   useLeadHand: boolean,
