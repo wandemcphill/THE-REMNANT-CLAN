@@ -532,6 +532,70 @@ def transfer_hand_weights(source_mesh, target_mesh, side, source_points, source_
     }, finger_names
 
 
+def inspect_digit_bone_alignment(mesh, armature, side, hand_world):
+    hand_world_inv = hand_world.inverted()
+    evaluated_positions = evaluated_world_vertices(mesh)
+    rows = []
+    for digit in DIGITS:
+        segment_names = [
+            side + "Hand" + digit + str(segment)
+            for segment in (1, 2, 3)
+        ]
+        segment_groups = [
+            mesh.vertex_groups.get(name)
+            for name in segment_names
+        ]
+        segment_groups = [group for group in segment_groups if group is not None]
+        if not segment_groups:
+            raise RuntimeError("Missing transferred vertex groups for {} {}.".format(side, digit))
+        group_indices = {group.index for group in segment_groups}
+        vertex_indices = [
+            vertex.index for vertex in mesh.data.vertices
+            if any(
+                assignment.group in group_indices and assignment.weight > 0.0001
+                for assignment in vertex.groups
+            )
+        ]
+        if not vertex_indices:
+            raise RuntimeError("No vertices were transferred for {} {}.".format(side, digit))
+
+        points_hand = [
+            hand_world_inv @ evaluated_positions[index]
+            for index in vertex_indices
+        ]
+        centroid_hand = sum(points_hand, Vector((0.0, 0.0, 0.0))) / len(points_hand)
+        root_name = side + "Hand" + digit + "1"
+        root_bone = armature.data.bones.get(root_name)
+        if root_bone is None:
+            raise RuntimeError("Missing generated root bone {}.".format(root_name))
+        root_head_world = armature.matrix_world @ root_bone.head_local
+        root_tail_world = armature.matrix_world @ root_bone.tail_local
+        root_head_hand = hand_world_inv @ root_head_world
+        root_tail_hand = hand_world_inv @ root_tail_world
+
+        # Convert distances through the hand frame's world linear transform;
+        # armature and GLB units are not assumed to be metres.
+        hand_linear = hand_world.to_3x3()
+        head_to_group_centroid = (hand_linear @ (root_head_hand - centroid_hand)).length
+        nearest_vertex_distance = min(
+            (hand_linear @ (root_head_hand - point)).length
+            for point in points_hand
+        )
+        root_bone_length = (root_tail_world - root_head_world).length
+        rows.append({
+            "digit": digit,
+            "rootBone": root_name,
+            "assignedVertices": len(vertex_indices),
+            "rootBoneLengthMetres": root_bone_length,
+            "rootHeadToAssignedRegionCentroidMetres": head_to_group_centroid,
+            "rootHeadToNearestAssignedVertexMetres": nearest_vertex_distance,
+            "rootHeadHandLocal": [round(value, 5) for value in root_head_hand],
+            "rootTailHandLocal": [round(value, 5) for value in root_tail_hand],
+            "assignedRegionCentroidHandLocal": [round(value, 5) for value in centroid_hand],
+        })
+    return rows
+
+
 def collect_weight_sums(mesh):
     return [sum(assignment.weight for assignment in vertex.groups) for vertex in mesh.data.vertices]
 
@@ -792,6 +856,9 @@ def main():
             "max": [round(value, 5) for value in target_bounds[1]],
         }
         result["createdFingerBones"] = created_names
+        result["digitBoneAlignment"] = inspect_digit_bone_alignment(
+            target_mesh, target_armature, side, target_hand_world
+        )
         report["hands"].append(result)
         all_finger_names.extend(transferred_names)
 
