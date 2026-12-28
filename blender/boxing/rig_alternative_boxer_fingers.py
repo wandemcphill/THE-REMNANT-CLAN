@@ -44,6 +44,9 @@ DEFORMATION_TEST_ANGLE = 0.32
 MIN_DEFORMED_VERTICES = 5
 MIN_DEFORMATION_METRES = 0.0005
 MAX_FINGER_WEIGHT_TRANSFER_DISTANCE_METRES = 0.035
+MAX_ACCEPTABLE_FINGER_MAX_VERTEX_DISPLACEMENT_METRES = 0.060
+MAX_ACCEPTABLE_FINGER_MEAN_VERTEX_DISPLACEMENT_METRES = 0.030
+MIN_ACCEPTABLE_FINGER_TRANSFER_COVERAGE = 0.30
 
 
 def ensure_gltf_io():
@@ -824,16 +827,27 @@ def test_finger_deformation(mesh, armature, finger_names):
                 "movedVertices": moved,
                 "maxVertexDisplacementMetres": max_delta,
                 "meanMovedRegionDisplacementMetres": total_delta / max(1, len(digit_vertex_indices)),
+                "movementDetected": (
+                    moved >= MIN_DEFORMED_VERTICES
+                    and max_delta >= MIN_DEFORMATION_METRES
+                ),
+                "deformationWithinBounds": (
+                    max_delta <= MAX_ACCEPTABLE_FINGER_MAX_VERTEX_DISPLACEMENT_METRES
+                    and total_delta / max(1, len(digit_vertex_indices))
+                    <= MAX_ACCEPTABLE_FINGER_MEAN_VERTEX_DISPLACEMENT_METRES
+                    and pivot_head_displacement <= 0.002
+                    and pivot_tail_displacement <= 0.08
+                ),
                 "passed": (
                     moved >= MIN_DEFORMED_VERTICES
                     and max_delta >= MIN_DEFORMATION_METRES
+                    and max_delta <= MAX_ACCEPTABLE_FINGER_MAX_VERTEX_DISPLACEMENT_METRES
+                    and total_delta / max(1, len(digit_vertex_indices))
+                    <= MAX_ACCEPTABLE_FINGER_MEAN_VERTEX_DISPLACEMENT_METRES
                     and pivot_head_displacement <= 0.002
                     and pivot_tail_displacement <= 0.08
                 ),
             })
-    failures = [test for test in tests if not test["passed"]]
-    if failures:
-        raise RuntimeError("Finger deformation tests failed: " + json.dumps(failures, indent=2))
     return tests
 
 
@@ -1037,11 +1051,57 @@ def main():
             "Weight transfer changed normalization on {} vertices.".format(len(weight_errors))
         )
 
-    # Finger-by-finger test: each of the ten digit roots must move real vertices
-    # on the alternative's own mesh after a controlled pose rotation.
+    # Finger-by-finger test: require meaningful but anatomically bounded
+    # movement on the alternative's own mesh after a controlled pose rotation.
     report["deformationTests"] = test_finger_deformation(
         target_mesh, target_armature, all_finger_names
     )
+
+    deformation_failures = [
+        test for test in report["deformationTests"] if not test["passed"]
+    ]
+    fit_failures = [
+        hand for hand in report["hands"]
+        if (
+            hand["fingerTransferCoverage"] < MIN_ACCEPTABLE_FINGER_TRANSFER_COVERAGE
+            or hand["nearestFingerCapsuleDistanceMetres"]["p95"] > 0.030
+        )
+    ]
+    report["qualityGate"] = {
+        "maximumAcceptedFingerVertexDisplacementMetres": MAX_ACCEPTABLE_FINGER_MAX_VERTEX_DISPLACEMENT_METRES,
+        "maximumAcceptedMeanFingerVertexDisplacementMetres": MAX_ACCEPTABLE_FINGER_MEAN_VERTEX_DISPLACEMENT_METRES,
+        "minimumAcceptedFingerTransferCoverage": MIN_ACCEPTABLE_FINGER_TRANSFER_COVERAGE,
+        "maximumAcceptedFingerCapsuleDistanceP95Metres": 0.030,
+        "deformationFailureCount": len(deformation_failures),
+        "spatialFitFailureSides": [hand["side"] for hand in fit_failures],
+    }
+
+    if deformation_failures or fit_failures:
+        # Never publish a GLB that deforms a finger region outside the limits.
+        # Keep the diagnostic JSON so the engineering team can review the
+        # failure measurements and proceed with manual Blender weight painting.
+        if os.path.exists(OUTPUT_GLB):
+            os.remove(OUTPUT_GLB)
+        report["status"] = "no_go_requires_manual_blender_weight_paint"
+        report["qualityFailures"] = {
+            "deformation": deformation_failures,
+            "spatialFit": fit_failures,
+        }
+        report["acceptance"] = {
+            "allTenFingerRootsMoveVertices": all(test["movementDetected"] for test in report["deformationTests"]),
+            "deformationWithinAnatomicalBounds": False,
+            "skinWeightsRemainNormalized": True,
+            "spatialFitAccepted": False,
+            "reviewGlbExported": False,
+            "productionAssetModified": False,
+            "productionResolverModified": False,
+        }
+        report["reviewGuidance"].append(
+            "Automatic capsule weighting did not meet the spatial-fit/deformation gate. Do not use this result as a boxer asset; manual hand-weight painting on the high-detail target mesh is required."
+        )
+        write_report(report)
+        print(json.dumps(report, indent=2))
+        return
 
     # Remove the imported legacy reference from the scene; only the alternative
     # character is exported. The input GLB on disk is never overwritten.
@@ -1077,9 +1137,9 @@ def main():
         "bytes": os.path.getsize(OUTPUT_GLB),
     }
     report["export"].update(parse_exported_glb_skin(OUTPUT_GLB))
-    report["status"] = "passed_deformation_tests_requires_visual_review"
+    report["status"] = "passed_automated_checks_requires_visual_review"
     report["acceptance"] = {
-        "allTenFingerRootsDeform": True,
+        "allTenFingerRootsDeformWithinBounds": all(test["passed"] for test in report["deformationTests"]),
         "skinWeightsRemainNormalized": True,
         "atLeastThirtyFingerJointsExported": report["export"]["exportedFingerJointCount"] >= 30,
         "spatialFitRequiresHumanReview": True,
