@@ -59,6 +59,7 @@ describe("board game rooms, escrow, and matches", () => {
       termsAccepted: true, visibility: "public" });
     expect(created.ok).toBe(true);
     if (created.ok) {
+      expect(created.room.turnTimerSeconds).toBe(45);
       expect(created.room.code).toBeNull();
       expect(created.roomView.code).toBeNull();
       const publicDetails = await games.roomDetail(B, created.room.id);
@@ -141,7 +142,10 @@ describe("board game rooms, escrow, and matches", () => {
     if (!partner.ok || !partner.matchId) return;
     const snapshot = await games.snapshot(A, partner.matchId);
     expect(snapshot.ok).toBe(true);
-    if (snapshot.ok) expect((snapshot.state as CheckersGameState).rulesetId).toBe("english_american");
+    if (snapshot.ok) {
+      expect((snapshot.state as CheckersGameState).rulesetId).toBe("english_american");
+      expect(snapshot.turnTimerSeconds).toBe(45);
+    }
 
     const otherStake = await games.enqueue(C, { game: "checkers", ruleset: "international_draughts", entryFee: 1000, termsAccepted: true });
     expect(otherStake.ok).toBe(true);
@@ -272,7 +276,7 @@ describe("board game rooms, escrow, and matches", () => {
     expect(move).toBeTruthy();
     if (!move) return;
 
-    advance(15_000);
+    advance(45_000);
     const lateMove = await games.act(A, joined.matchId, {
       expectedVersion: opening.version,
       clientActionId: "late-checkers-move",
@@ -293,7 +297,63 @@ describe("board game rooms, escrow, and matches", () => {
     expect((after?.state as CheckersGameState).history[0].playerId).toBe(A);
   });
 
-  it("auto-plays a basic legal Checkers move after 15 seconds instead of forfeiting", async () => {
+  it("shows captured pieces and the opponent's move history to both Checkers players", async () => {
+    const { games, store } = harness();
+    const room = await games.createRoom(A, {
+      game: "checkers",
+      name: "Capture visibility",
+      ruleset: "english_american",
+      visibility: "public",
+      entryFee: 0,
+    });
+    expect(room.ok).toBe(true);
+    if (!room.ok) return;
+    const joined = await games.joinRoom(B, room.room.id);
+    expect(joined.ok && joined.matchId).toBeTruthy();
+    if (!joined.ok || !joined.matchId) return;
+
+    const live = await store.match(joined.matchId);
+    expect(live).toBeTruthy();
+    if (!live) return;
+    const state = live.state as CheckersGameState;
+    state.board = Array.from({ length: 8 }, () => Array.from({ length: 8 }, () => null));
+    state.board[5][0] = { id: "dark-capturer", color: "dark", isKing: false };
+    state.board[4][1] = { id: "light-captured", color: "light", isKing: false };
+    state.board[2][7] = { id: "light-survivor", color: "light", isKing: false };
+    state.players[0].piecesRemaining = 1;
+    state.players[1].piecesRemaining = 2;
+    state.players[0].capturesMade = 0;
+    state.players[1].capturesMade = 0;
+    state.currentTurn = "dark";
+    state.turnNumber = 1;
+    state.history = [];
+    state.lastMove = null;
+    await store.insertMatch({ ...live, state });
+
+    const capture = getLegalCheckersMoves(state.board, "dark", state.rulesetId).find((move) => move.captured.length > 0);
+    expect(capture).toBeTruthy();
+    if (!capture) return;
+    const moved = await games.act(A, joined.matchId, {
+      expectedVersion: live.version,
+      clientActionId: "capture-visible-to-opponent",
+      kind: "move",
+      from: capture.from,
+      to: capture.to,
+      path: capture.path,
+    });
+    expect(moved.ok).toBe(true);
+    if (!moved.ok) return;
+
+    const opponentView = await games.snapshot(B, joined.matchId);
+    expect(opponentView.ok).toBe(true);
+    if (!opponentView.ok) return;
+    const opponentState = opponentView.state as CheckersGameState;
+    expect(opponentState.lastMove?.captured).toHaveLength(1);
+    expect(opponentState.history[opponentState.history.length - 1]?.captured).toHaveLength(1);
+    expect(opponentState.history[opponentState.history.length - 1]?.playerId).toBe(A);
+  });
+
+  it("auto-plays a basic legal Checkers move after 45 seconds instead of forfeiting", async () => {
     const { games, store, advance } = harness();
     const room = await games.createRoom(A, {
       game: "checkers",
@@ -310,8 +370,8 @@ describe("board game rooms, escrow, and matches", () => {
     if (!joined.ok || !joined.matchId) return;
 
     const before = await store.match(joined.matchId);
-    expect(before?.turnTimerSeconds).toBe(15);
-    advance(14_999);
+    expect(before?.turnTimerSeconds).toBe(45);
+    advance(44_999);
     const early = await games.processDue();
     expect(early.autoMoves).toBe(0);
 

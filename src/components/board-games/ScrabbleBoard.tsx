@@ -10,6 +10,7 @@ interface ScrabbleBoardProps {
   draftPlacements: PlacedTile[];
   lastTurnPlacements: Array<{ row: number; col: number }>;
   hintPlacements?: Array<{ row: number; col: number; letter: string }>;
+  fullScreen?: boolean;
   skinId?: BoardSkinId;
   canInteract: boolean;
   hasSelectedRackTile: boolean;
@@ -25,6 +26,7 @@ export function ScrabbleBoard({
   draftPlacements,
   lastTurnPlacements,
   hintPlacements = [],
+  fullScreen = false,
   skinId = DEFAULT_BOARD_SKIN,
   canInteract,
   hasSelectedRackTile,
@@ -41,7 +43,9 @@ export function ScrabbleBoard({
   const hintMap = new Map(hintPlacements.map((h) => [`${h.row},${h.col}`, h.letter]));
 
   return (
-    <div className="mx-auto w-full min-w-[280px] max-w-[min(600px,calc(100vh-260px))] select-none">
+    <div className={`mx-auto w-full min-w-[280px] select-none ${fullScreen
+      ? "max-w-[min(760px,calc(100vw-24px),calc(100dvh-190px))]"
+      : "max-w-[min(600px,calc(100vh-260px))]"}`}>
       <div
         data-testid="scrabble-board-frame"
         data-skin={skin.id}

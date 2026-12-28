@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import type { BoardCoord, CheckersMove, CheckersPiece } from "@/lib/games/checkers/types";
+import type { BoardCoord, CheckersColor, CheckersMove, CheckersPiece } from "@/lib/games/checkers/types";
 import { isDarkSquare } from "@/lib/games/checkers/engine";
 import { type BoardSkinId, DEFAULT_BOARD_SKIN, getBoardSkin } from "@/lib/board-games/skins";
 import { CheckersBoard2D } from "./CheckersBoard2D";
@@ -15,6 +15,8 @@ interface CheckersBoard3DProps {
   selectedCoord: BoardCoord | null;
   legalMoves: CheckersMove[];
   lastMove?: CheckersMove | null;
+  orientation?: CheckersColor;
+  fullScreen?: boolean;
   hintMove?: CheckersMove | null;
   skinId?: BoardSkinId;
   canInteract: boolean;
@@ -63,17 +65,20 @@ export function CheckersBoard3D({
   selectedCoord,
   legalMoves,
   lastMove = null,
+  orientation = "dark",
+  fullScreen = false,
   hintMove = null,
   skinId = DEFAULT_BOARD_SKIN,
   canInteract,
   onSquareClick,
 }: CheckersBoard3DProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
-  const propsRef = useRef({ board, boardSize, selectedCoord, legalMoves, skinId, canInteract, onSquareClick });
-  propsRef.current = { board, boardSize, selectedCoord, legalMoves, skinId, canInteract, onSquareClick };
+  const propsRef = useRef({ board, boardSize, selectedCoord, legalMoves, lastMove, orientation, skinId, canInteract, onSquareClick });
+  propsRef.current = { board, boardSize, selectedCoord, legalMoves, lastMove, orientation, skinId, canInteract, onSquareClick };
 
   const syncSceneRef = useRef<(() => void) | null>(null);
   const syncThemeRef = useRef<((nextSkinId: BoardSkinId) => void) | null>(null);
+  const syncViewRef = useRef<(() => void) | null>(null);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
   const activeSkin = getBoardSkin(skinId);
 
@@ -107,7 +112,7 @@ export function CheckersBoard3D({
     scene.fog = new THREE.Fog(0x0d1218, 18, 40);
 
     const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 80);
-    camera.position.set(0, 9.6, 8.8);
+    camera.position.set(0, 9.6, orientation === "light" ? -8.8 : 8.8);
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -210,6 +215,10 @@ export function CheckersBoard3D({
     });
 
     const boardSpan = 8.0;
+    // Share board geometry across rebuilds. Previously a fresh square geometry
+    // was allocated every time a player selected a piece, increasing GPU churn.
+    const sharedSquareGeo = new THREE.BoxGeometry(0.99, 0.06, 0.99);
+    const sharedCaptureRingGeo = new THREE.RingGeometry(0.28, 0.43, 24);
     const frameMesh = new THREE.Mesh(new THREE.BoxGeometry(boardSpan + 0.9, 0.32, boardSpan + 0.9), frameMat);
     frameMesh.position.y = -0.16;
     frameMesh.receiveShadow = true;
@@ -265,16 +274,21 @@ export function CheckersBoard3D({
       });
     }
 
+    const resetCameraView = () => {
+      camera.position.set(0, 9.6, propsRef.current.orientation === "light" ? -8.8 : 8.8);
+      controls.target.set(0, 0.1, 0);
+      controls.update();
+      requestRender();
+    };
+
     const rebuildDynamicScene = () => {
-      while (dynamicGroup.children.length > 0) {
-        dynamicGroup.remove(dynamicGroup.children[0]);
-      }
+      dynamicGroup.clear();
       clickables = [];
 
-      const { board: curBoard, boardSize: sz, selectedCoord: sel, legalMoves: moves } = propsRef.current;
+      const { board: curBoard, boardSize: sz, selectedCoord: sel, legalMoves: moves, lastMove: previousMove } = propsRef.current;
       const cellSize = boardSpan / sz;
       const pieceScale = cellSize * 0.95;
-      const sqGeo = new THREE.BoxGeometry(cellSize * 0.99, 0.06, cellSize * 0.99);
+      const lastCapturedSet = new Set((previousMove?.captured ?? []).map((coord) => `${coord.row},${coord.col}`));
 
       const selMoves = sel ? moves.filter((m) => m.from.row === sel.row && m.from.col === sel.col) : [];
       const destMap = new Map(selMoves.map((m) => [`${m.to.row},${m.to.col}`, m]));
@@ -301,12 +315,21 @@ export function CheckersBoard3D({
                 ? darkSqMat
                 : lightSqMat;
 
-          const sqMesh = new THREE.Mesh(sqGeo, mat);
+          const sqMesh = new THREE.Mesh(sharedSquareGeo, mat);
+          sqMesh.scale.set(cellSize, 1, cellSize);
           sqMesh.position.set(x, 0.03, z);
           sqMesh.receiveShadow = true;
           sqMesh.userData = { row: r, col: c };
           dynamicGroup.add(sqMesh);
           if (dark) clickables.push(sqMesh);
+
+          if (lastCapturedSet.has(key)) {
+            const captureRing = new THREE.Mesh(sharedCaptureRingGeo, captureHighlightMat);
+            captureRing.rotation.x = -Math.PI / 2;
+            captureRing.position.set(x, 0.085, z);
+            captureRing.scale.setScalar(cellSize);
+            dynamicGroup.add(captureRing);
+          }
 
           if (piece) {
             const pGroup = new THREE.Group();
@@ -395,6 +418,7 @@ export function CheckersBoard3D({
 
     syncSceneRef.current = rebuildDynamicScene;
     syncThemeRef.current = applySkinToScene;
+    syncViewRef.current = resetCameraView;
     rebuildDynamicScene();
 
     const raycaster = new THREE.Raycaster();
@@ -447,6 +471,8 @@ export function CheckersBoard3D({
       renderer.domElement.removeEventListener("pointerup", onPointerUp);
       ro.disconnect();
       renderer.dispose();
+      sharedSquareGeo.dispose();
+      sharedCaptureRingGeo.dispose();
       frameTex.dispose();
       lightTex.dispose();
       darkTex.dispose();
@@ -458,11 +484,15 @@ export function CheckersBoard3D({
 
   useEffect(() => {
     syncSceneRef.current?.();
-  }, [board, boardSize, selectedCoord, legalMoves]);
+  }, [board, boardSize, selectedCoord, legalMoves, lastMove]);
 
   useEffect(() => {
     syncThemeRef.current?.(skinId);
   }, [skinId]);
+
+  useEffect(() => {
+    syncViewRef.current?.();
+  }, [orientation]);
 
   if (webglUnavailable) {
     return (
@@ -473,6 +503,8 @@ export function CheckersBoard3D({
           selectedCoord={selectedCoord}
           legalMoves={legalMoves}
           lastMove={lastMove}
+          flipped={orientation === "light"}
+          fullScreen={fullScreen}
           hintMove={hintMove}
           skinId={skinId}
           canInteract={canInteract}
@@ -486,12 +518,12 @@ export function CheckersBoard3D({
   }
 
   return (
-    <div className="relative mx-auto w-full max-w-[660px]">
+    <div className={`relative mx-auto w-full ${fullScreen ? "max-w-none" : "max-w-[660px]"}`}>
       <div
         ref={mountRef}
         data-testid="checkers-3d-canvas"
         data-skin={activeSkin.id}
-        className={`h-[380px] w-full overflow-hidden rounded-2xl border bg-[#0D1218] shadow-2xl transition-colors duration-200 sm:h-[480px] ${activeSkin.checkers3d.canvasBorderClass}`}
+        className={`w-full overflow-hidden rounded-2xl border bg-[#0D1218] shadow-2xl transition-colors duration-200 ${fullScreen ? "h-[min(66dvh,720px)] min-h-[260px]" : "h-[380px] sm:h-[480px]"} ${activeSkin.checkers3d.canvasBorderClass}`}
         aria-label="Interactive 3D Checkers tabletop"
       />
       <p className="mt-2 text-center text-[11px] text-slate-400">

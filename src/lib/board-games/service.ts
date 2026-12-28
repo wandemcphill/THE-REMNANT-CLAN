@@ -309,9 +309,9 @@ export class BoardGameService {
     const rules = await this.rulesOk(game, input.ruleset, maxPlayers);
     if (!rules.ok) return rules;
     const settings = await this.store.settings(game);
-    // Competitive Checkers and Draughts use a fixed 15-second per-move clock.
+    // Competitive Checkers and Draughts use a fixed 45-second per-move clock.
     // A timeout auto-plays a basic legal move instead of forfeiting the match.
-    const turn = game === "checkers" ? 15 : input.turnTimerSeconds ?? 90;
+    const turn = game === "checkers" ? 45 : input.turnTimerSeconds ?? 90;
     const duration = input.matchDurationMinutes ?? 30;
     if (game === "scrabble" && (turn < settings.minTurnTimer || turn > settings.maxTurnTimer)) {
       return fail(400, "TIMER", `Turn timer must be between ${settings.minTurnTimer}s and ${settings.maxTurnTimer}s.`);
@@ -654,7 +654,7 @@ export class BoardGameService {
       ruleset: picked[0].ruleset,
       stake: picked[0].stake,
       formula: WINNER_TAKES_ALL,
-      turnTimerSeconds: picked[0].game === "scrabble" ? 90 : 15,
+      turnTimerSeconds: picked[0].game === "scrabble" ? 90 : 45,
       matchDurationMinutes: 30,
       allowSpectators: settings.spectatorsEnabled,
       allowSpectatorChat: settings.spectatorsEnabled,
@@ -853,7 +853,7 @@ export class BoardGameService {
       const deadline = await this.advanceCheckersDeadline(match);
       match = deadline.match;
       if (deadline.expired === "turn") {
-        return fail(409, "TURN_EXPIRED", "The 15-second move clock expired. TRC played a legal move; the board is being updated.");
+        return fail(409, "TURN_EXPIRED", `The ${match.turnTimerSeconds}-second move clock expired. TRC played a legal move; the board is being updated.`);
       }
       if (deadline.expired === "match") {
         return fail(409, "MATCH_EXPIRED", "The match time limit has expired.");
@@ -1501,7 +1501,7 @@ export class BoardGameService {
       const state = createCheckersGame({
         matchId: `solo-${sessionId}`,
         rulesetId: input.ruleset,
-        turnTimerSeconds: 15,
+        turnTimerSeconds: 45,
         allowUndo: true,
         darkPlayer: { id: sessionId, displayName: "You", avatarInitials: "YO", avatarColor: COLORS[0], rating: 1500 },
         lightPlayer: {

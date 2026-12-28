@@ -19,6 +19,7 @@ import {
   Handshake,
   Maximize2,
   Minimize2,
+  Move,
   Play,
   RefreshCw,
   RotateCcw,
@@ -124,6 +125,16 @@ export function BoardMatchArena({
   // Checkers UI states
   const { mode: viewMode, choose: setViewMode } = useGameViewPreference(game === "checkers" ? "checkers" : "scrabble", "2d");
   const [selectedSq, setSelectedSq] = useState<BoardCoord | null>(null);
+  const [boardFlipped, setBoardFlipped] = useState(false);
+  const [boardOffset, setBoardOffset] = useState({ x: 0, y: 0 });
+  const [boardDragActive, setBoardDragActive] = useState(false);
+  const boardDragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    offsetX: number;
+    offsetY: number;
+  } | null>(null);
 
   // Scrabble UI states
   const [selectedTileId, setSelectedTileId] = useState<string | null>(null);
@@ -175,10 +186,7 @@ export function BoardMatchArena({
       // not replace the local optimistic move while its POST is still pending.
       if (snap.version < prevVersionRef.current) return;
       if (pendingMoveRef.current && snap.version <= prevVersionRef.current) return;
-      setPayload(snap);
-      setTurnSec(snap.turnRemainingSeconds ?? 0);
-      setMatchSec(snap.matchRemainingSeconds ?? 0);
-
+      let hasNewSocial = false;
       // Process incoming social reactions
       if (!initializedSocialRef.current) {
         initializedSocialRef.current = true;
@@ -187,6 +195,7 @@ export function BoardMatchArena({
         for (const s of snap.social ?? []) {
           if (seenSocialRef.current.has(s.id)) continue;
           seenSocialRef.current.add(s.id);
+          hasNewSocial = true;
           if (s.kind === "emoji") {
             spawnReaction({ id: s.id, emoji: s.body, senderName: s.senderName, senderRole: s.senderRole });
           } else if (s.kind === "sticker") {
@@ -195,6 +204,15 @@ export function BoardMatchArena({
           }
         }
       }
+
+      if (snap.version === prevVersionRef.current && !hasNewSocial) {
+        setTurnSec(snap.turnRemainingSeconds ?? 0);
+        setMatchSec(snap.matchRemainingSeconds ?? 0);
+        return;
+      }
+      setPayload(snap);
+      setTurnSec(snap.turnRemainingSeconds ?? 0);
+      setMatchSec(snap.matchRemainingSeconds ?? 0);
 
       if (prevVersionRef.current > 0 && snap.version > prevVersionRef.current) {
         setDraft([]);
@@ -236,7 +254,7 @@ export function BoardMatchArena({
     // temporarily drops the Realtime subscription.
     const poll = window.setInterval(() => {
       if (document.visibilityState === "visible") void pullSnapshot();
-    }, game === "checkers" ? 700 : 2200);
+    }, game === "checkers" ? 500 : 2200);
 
     let teardownRealtime = () => {};
     try {
@@ -284,6 +302,16 @@ export function BoardMatchArena({
   const myCheckersPlayer = useMemo(() => checkers?.players.find((p) => p.id === mine), [checkers, mine]);
 
   useEffect(() => {
+    if (myCheckersPlayer) setBoardFlipped(myCheckersPlayer.color === "light");
+  }, [myCheckersPlayer?.color]);
+
+  useEffect(() => {
+    setBoardOffset({ x: 0, y: 0 });
+    boardDragRef.current = null;
+    setBoardDragActive(false);
+  }, [matchId, game]);
+
+  useEffect(() => {
     if (!myScrabblePlayer) return;
     const ids = myScrabblePlayer.rack.map((t) => t.id);
     setRackOrder((prev) => {
@@ -315,8 +343,10 @@ export function BoardMatchArena({
   const currentCheckersPlayer = checkers
     ? checkers.players.find((p) => p.color === checkers.currentTurn)
     : undefined;
+  const checkersClockMax = Math.max(1, payload?.turnTimerSeconds ?? 45);
+  const lastCheckersMove = checkers?.history[checkers.history.length - 1] ?? null;
   const checkersClockPercent = checkers
-    ? Math.max(0, Math.min(100, (turnSec / Math.max(1, payload?.turnTimerSeconds ?? 15)) * 100))
+    ? Math.max(0, Math.min(100, (turnSec / checkersClockMax) * 100))
     : 0;
   const checkersClockUrgent = Boolean(checkers && turnSec <= 5);
   const checkersClockWarning = Boolean(checkers && turnSec > 5 && turnSec <= 10);
@@ -477,12 +507,91 @@ export function BoardMatchArena({
     setSelectedTileId(null);
   };
 
-  const toggleFullscreen = () => {
-    if (!shellRef.current) return;
-    if (!document.fullscreenElement) {
-      shellRef.current.requestFullscreen?.().then(() => setIsFullscreen(true)).catch(() => {});
-    } else {
-      document.exitFullscreen?.().then(() => setIsFullscreen(false)).catch(() => {});
+  useEffect(() => {
+    const syncFullscreenState = () => {
+      setIsFullscreen(document.fullscreenElement === shellRef.current);
+    };
+    document.addEventListener("fullscreenchange", syncFullscreenState);
+    return () => document.removeEventListener("fullscreenchange", syncFullscreenState);
+  }, []);
+
+  // Some mobile browsers do not expose element fullscreen. Use the same
+  // immersive layout as a safe fallback rather than disabling the control.
+  useEffect(() => {
+    if (!isFullscreen || document.fullscreenElement === shellRef.current) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isFullscreen]);
+
+  const boardPositionStyle = {
+    transform: boardOffset.x === 0 && boardOffset.y === 0
+      ? undefined
+      : `translate3d(${boardOffset.x}px, ${boardOffset.y}px, 0)`,
+    transition: boardDragActive ? "none" : "transform 160ms ease-out",
+    willChange: boardDragActive || boardOffset.x !== 0 || boardOffset.y !== 0 ? "transform" : undefined,
+  };
+
+  const startBoardReposition = (event: React.PointerEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    boardDragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      offsetX: boardOffset.x,
+      offsetY: boardOffset.y,
+    };
+    setBoardDragActive(true);
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const updateBoardReposition = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = boardDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    event.preventDefault();
+    const limit = Math.min(isFullscreen ? 200 : 120, Math.max(48, window.innerWidth * 0.22));
+    setBoardOffset({
+      x: Math.max(-limit, Math.min(limit, drag.offsetX + event.clientX - drag.startX)),
+      y: Math.max(-limit, Math.min(limit, drag.offsetY + event.clientY - drag.startY)),
+    });
+  };
+
+  const finishBoardReposition = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = boardDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    boardDragRef.current = null;
+    setBoardDragActive(false);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  };
+
+  const toggleFullscreen = async () => {
+    const arena = shellRef.current;
+    if (!arena) return;
+    try {
+      if (document.fullscreenElement === arena) {
+        await document.exitFullscreen();
+        return;
+      }
+      if (isFullscreen && !document.fullscreenElement) {
+        setIsFullscreen(false);
+        return;
+      }
+      if (document.fullscreenElement) await document.exitFullscreen();
+      if (typeof arena.requestFullscreen === "function") {
+        try {
+          await arena.requestFullscreen({ navigationUI: "hide" });
+          return;
+        } catch {
+          // Continue with CSS fullscreen if the browser rejects the native API.
+        }
+      }
+      setIsFullscreen(true);
+    } catch {
+      setIsFullscreen(true);
     }
   };
 
@@ -503,11 +612,19 @@ export function BoardMatchArena({
     giftOptions.find((g) => g.userId === giftRecipientId) ?? giftOptions[0] ?? { userId: "", name: "Player" };
 
   return (
-    <div ref={shellRef} className="relative space-y-4 rounded-2xl bg-[#0C0F14] p-2 sm:p-4">
+    <div
+      ref={shellRef}
+      data-testid="board-match-arena-root"
+      data-fullscreen={isFullscreen ? "true" : "false"}
+      aria-label={`${game === "checkers" ? "Checkers" : "Scrabble"} active match arena`}
+      className={`relative min-w-0 bg-[#0C0F14] ${isFullscreen
+        ? "fixed inset-0 z-[100] flex h-[100dvh] w-screen flex-col gap-2 overflow-y-auto overflow-x-hidden overscroll-contain rounded-none p-2 sm:gap-3 sm:p-3"
+        : "space-y-4 rounded-2xl p-2 sm:p-4"}`}
+    >
       <GiftStageOverlayHost matchId={matchId} giftContextType={game} />
 
       {/* Broadcast & Table Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#131820] px-4 py-3">
+      <div className={`flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#131820] px-4 py-3 ${isFullscreen ? "sticky top-0 z-30 bg-[#131820]/95 shadow-xl backdrop-blur" : ""}`}>
         <div className="flex items-center gap-3">
           <Link
             href={`/games/${game}/rooms`}
@@ -523,7 +640,7 @@ export function BoardMatchArena({
                 ? `${payload.stake.toLocaleString()} TRC Buy-in (${(payload.commissionBps / 100).toFixed(1).replace(/\.0$/, "")}% fee)`
                 : "Free Ranked Table"}
               {scrabble ? ` · Dict ${scrabble.dictionaryVersion} · ${scrabble.tileBagCount} tiles left` : ""}
-              {checkers ? " · 15s per move; timeout auto-plays a basic legal move" : ""}
+              {checkers ? ` · ${payload.turnTimerSeconds}s per move; timeout auto-plays a basic legal move` : ""}
             </p>
           </div>
         </div>
@@ -567,6 +684,46 @@ export function BoardMatchArena({
             </div>
           ) : null}
 
+          {checkers || scrabble ? (
+            <>
+              <button
+                type="button"
+                onPointerDown={startBoardReposition}
+                onPointerMove={updateBoardReposition}
+                onPointerUp={finishBoardReposition}
+                onPointerCancel={finishBoardReposition}
+                aria-label="Drag to reposition game board"
+                title="Press and drag this handle to reposition the board"
+                className={`inline-flex touch-none select-none items-center gap-1.5 rounded-lg border bg-[#0B0E14] px-2.5 py-1.5 text-xs font-medium ${boardDragActive ? "cursor-grabbing border-[#D4A359] text-[#F2D399]" : "cursor-grab border-white/10 text-slate-300 hover:border-[#D4A359]/50 hover:text-white"}`}
+              >
+                <Move className="h-3.5 w-3.5" /> Move board
+              </button>
+              {(boardOffset.x !== 0 || boardOffset.y !== 0) ? (
+                <button
+                  type="button"
+                  onClick={() => setBoardOffset({ x: 0, y: 0 })}
+                  aria-label="Recenter game board"
+                  title="Return the board to the centre"
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-[#0B0E14] px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:text-white"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" /> Recenter
+                </button>
+              ) : null}
+            </>
+          ) : null}
+
+          {checkers ? (
+            <button
+              type="button"
+              onClick={() => setBoardFlipped((flipped) => !flipped)}
+              aria-label="Flip Checkers board orientation"
+              title="Flip the board to the opposite player's side"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#0B0E14] px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:border-[#D4A359]/50 hover:text-white"
+            >
+              <RotateCcw className="h-3.5 w-3.5" /> Flip board
+            </button>
+          ) : null}
+
           <AudioControlsPopover />
 
           {checkers ? (
@@ -594,8 +751,11 @@ export function BoardMatchArena({
           <button
             type="button"
             onClick={toggleFullscreen}
-            aria-label="Toggle fullscreen broadcast"
-            className="rounded-lg bg-white/5 p-2 text-slate-300 hover:bg-white/10 hover:text-white"
+            aria-pressed={isFullscreen}
+            aria-label={isFullscreen ? "Exit fullscreen match" : "Expand match to fullscreen"}
+            title={isFullscreen ? "Exit fullscreen" : "Fullscreen match"}
+            data-testid="board-match-fullscreen-toggle"
+            className="rounded-lg bg-white/5 p-2 text-slate-300 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D4A359]"
           >
             {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           </button>
@@ -603,7 +763,9 @@ export function BoardMatchArena({
       </div>
 
       {/* 3-Column Arena */}
-      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[270px_1fr_300px]">
+      <div className={`grid min-w-0 grid-cols-1 items-start gap-4 ${isFullscreen
+        ? "flex-1 xl:grid-cols-[minmax(200px,240px)_minmax(0,1fr)_minmax(240px,280px)] xl:gap-3"
+        : "xl:grid-cols-[270px_minmax(0,1fr)_300px]"}`}>
         {/* Left Column: Players & Move Log */}
         <div className="order-2 space-y-4 xl:order-1">
           <div className="space-y-2.5 rounded-xl border border-white/10 bg-[#131820] p-4">
@@ -759,8 +921,8 @@ export function BoardMatchArena({
         </div>
 
         {/* Center Board & Action Controls */}
-        <div className="order-1 space-y-3 xl:order-2">
-          <div className="relative mx-auto max-w-[660px]">
+        <div className="order-1 min-w-0 space-y-3 xl:order-2">
+          <div className={`relative mx-auto w-full ${isFullscreen ? "max-w-none" : "max-w-[660px]"}`}>
             {checkers ? (
               <div className="mb-3 space-y-2">
                 <div role="status" aria-live="polite" className="rounded-xl border border-[#D4A359]/35 bg-[#D4A359]/10 px-4 py-3 text-center">
@@ -785,6 +947,28 @@ export function BoardMatchArena({
                   </p>
                 </div>
 
+                {lastCheckersMove?.captured.length ? (
+                  <div
+                    data-testid="checkers-capture-event"
+                    role="status"
+                    aria-live="polite"
+                    className="rounded-xl border border-rose-400/45 bg-rose-950/25 px-4 py-3 shadow-lg"
+                  >
+                    <div className="flex flex-wrap items-center justify-center gap-2 text-center">
+                      <span className="rounded-full bg-rose-400/15 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-rose-200">
+                        Capture
+                      </span>
+                      <p className="text-xs font-semibold text-white">
+                        {lastCheckersMove.playerName} captured {lastCheckersMove.captured.length} {lastCheckersMove.captured.length === 1 ? "piece" : "pieces"}
+                      </p>
+                      <span className="font-mono text-xs font-bold text-rose-200">{lastCheckersMove.notation}</span>
+                    </div>
+                    <p className="mt-1 text-center text-[10px] text-slate-400">
+                      This capture is visible to both players in the live match.
+                    </p>
+                  </div>
+                ) : null}
+
                 {payload.status === "active" ? (
                   <div
                     data-testid="checkers-turn-clock"
@@ -793,7 +977,7 @@ export function BoardMatchArena({
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <p className={`text-[11px] font-extrabold uppercase tracking-[0.18em] ${checkersClockUrgent ? "text-rose-200" : checkersClockWarning ? "text-amber-200" : "text-[#F2D399]"}`}>
-                          15-second move clock
+                          {checkersClockMax}-second move clock
                         </p>
                         <p className="mt-1 text-[11px] text-slate-300">
                           {watching
@@ -816,8 +1000,8 @@ export function BoardMatchArena({
                       role="progressbar"
                       aria-label="Time remaining for this Checkers move"
                       aria-valuemin={0}
-                      aria-valuemax={15}
-                      aria-valuenow={Math.max(0, Math.min(15, turnSec))}
+                      aria-valuemax={checkersClockMax}
+                      aria-valuenow={Math.max(0, Math.min(checkersClockMax, turnSec))}
                       className="mt-3 h-3 overflow-hidden rounded-full bg-black/55"
                     >
                       <div
@@ -828,17 +1012,20 @@ export function BoardMatchArena({
                     <p className="mt-2 text-[10px] font-medium text-slate-400">
                       {checkersClockUrgent
                         ? "Hurry — TRC will play a legal move when time expires."
-                        : "The clock resets to 15 seconds when the turn changes. At zero, TRC plays a legal move."}
+                        : `The clock resets to ${checkersClockMax} seconds when the turn changes. At zero, TRC plays a legal move.`}
                     </p>
                   </div>
                 ) : null}
               </div>
             ) : null}
+            <div className="w-full min-w-0" style={boardPositionStyle}>
             {checkers ? (
               viewMode === "2d" ? (
                 <CheckersBoard2D
                   board={checkers.board}
                   boardSize={checkers.boardSize}
+                  flipped={boardFlipped}
+                  fullScreen={isFullscreen}
                   selectedCoord={selectedSq}
                   legalMoves={isMyTurn ? checkersMoves : []}
                   lastMove={checkers.lastMove}
@@ -873,6 +1060,8 @@ export function BoardMatchArena({
                 <CheckersBoard3D
                   board={checkers.board}
                   boardSize={checkers.boardSize}
+                  orientation={boardFlipped ? "light" : "dark"}
+                  fullScreen={isFullscreen}
                   selectedCoord={selectedSq}
                   legalMoves={isMyTurn ? checkersMoves : []}
                   lastMove={checkers.lastMove}
@@ -895,6 +1084,7 @@ export function BoardMatchArena({
             ) : scrabble ? (
               <ScrabbleBoard
                 board={scrabble.board}
+                fullScreen={isFullscreen}
                 draftPlacements={draft}
                 lastTurnPlacements={scrabble.lastTurnPlacements}
                 skinId={skinId}
@@ -923,6 +1113,7 @@ export function BoardMatchArena({
                 }}
               />
             ) : null}
+            </div>
 
             <FloatingReactionOverlay reactions={reactions} />
           </div>
