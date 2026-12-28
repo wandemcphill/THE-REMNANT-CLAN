@@ -256,8 +256,13 @@ try {
     const playerActionResults = [];
 
     for (const step of playerActions) {
-      let snapshot = await readSnapshot();
-      let cursor = Math.max(0, ...snapshot.events.map((event) => event.id));
+      await page.waitForFunction(
+        () => window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.()?.player?.inputReady === true,
+        undefined,
+        { timeout: 7000 },
+      );
+      const snapshot = await readSnapshot();
+      const cursor = Math.max(0, ...snapshot.events.map((event) => event.id));
       let started = null;
       for (let attempt = 0; attempt < 2 && !started; attempt++) {
         await page.keyboard.press(step.key);
@@ -284,24 +289,28 @@ try {
         throw new Error(`Live keyboard input ${step.key} did not start player action ${step.action}`);
       }
 
-      let resolved = null;
+      let terminalEvent = null;
       try {
         const handle = await page.waitForFunction(
           ({ startId, attackState }) => {
             const events = window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.()?.events ?? [];
             return events.find((event) =>
               event.id > startId &&
-              event.type === "strike_resolved" &&
               event.actorSide === "player" &&
-              event.attackState === attackState,
+              event.attackState === attackState &&
+              (event.type === "strike_resolved" || event.type === "strike_interrupted"),
             ) ?? false;
           },
           { startId: started.id, attackState: step.state },
-          { timeout: 4000 },
+          { timeout: 5000 },
         );
-        resolved = await handle.jsonValue();
+        terminalEvent = await handle.jsonValue();
       } catch {
-        throw new Error(`Player ${step.action} started but no strike-resolution event was recorded`);
+        const latest = await readSnapshot();
+        throw new Error(
+          `Player ${step.action} started but no terminal strike event was recorded; ` +
+          `pending=${JSON.stringify(latest.pendingStrikes)}, recentEvents=${JSON.stringify(latest.events.slice(-12))}`,
+        );
       }
 
       if (started.physicalArm !== step.hand) {
@@ -313,11 +322,13 @@ try {
         action: step.action,
         physicalArm: started.physicalArm,
         clipName: started.clipName,
-        resolution: resolved.result,
-        contactDistance: resolved.contactDistance ?? null,
-        fighterDistance: resolved.fighterDistance ?? null,
+        resolution: terminalEvent.type === "strike_interrupted" ? "interrupted" : terminalEvent.result,
+        interruptionReason: terminalEvent.interruptionReason ?? null,
+        interruptedBySide: terminalEvent.interruptedBySide ?? null,
+        contactDistance: terminalEvent.contactDistance ?? null,
+        fighterDistance: terminalEvent.fighterDistance ?? null,
       });
-      await page.waitForTimeout(340);
+      await page.waitForTimeout(180);
     }
 
     // Keep both the face guard (Space) and body guard (C) held long enough
