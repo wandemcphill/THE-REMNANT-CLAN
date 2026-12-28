@@ -170,8 +170,11 @@ workspace opens on the high-detail alternative in Weight Paint mode, retains
 the original alternative hand weights in a hidden backup collection, and keeps
 the legacy finger rig in a separate hidden reference collection. The
 automatically seeded finger weights are marked as diagnostic starting points,
-not accepted weights. The artist can paint and validate each digit without
-re-importing the assets or losing the original skinning.
+not accepted weights. A second Blender process reopens the saved file and
+checks the target mesh, all 30 finger groups, 54-bone armature, original-weight
+backup, hidden legacy reference, instructions text and armature modifier before
+the workspace artifact is considered valid. The artist can paint and validate
+each digit without re-importing the assets or losing the original skinning.
 
 The original boxer-rigged.glb, boxer_male_base.glb, Ara3D production model and
 production fighter resolver are never rewritten or switched by this job.
