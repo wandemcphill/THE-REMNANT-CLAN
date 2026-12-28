@@ -45,6 +45,7 @@ import {
   resolvePhysicalArm,
   createInitialFatigueState,
   recoverFatigueTick,
+  resolveStrikeArmRole,
   type BoxerFatigueState,
   type StrikeArmRole,
 } from "./BoxingFatigueSystem";
@@ -822,19 +823,7 @@ export class BoxingMatchEngine {
       return;
     }
 
-    const strikeArm: StrikeArmRole =
-      attackState === "attack_jab" ||
-      attackState === "attack_hook_left" ||
-      attackState === "attack_uppercut_left" ||
-      attackState === "attack_body_left"
-        ? "lead"
-        : attackState === "attack_cross" ||
-            attackState === "attack_hook_right" ||
-            attackState === "attack_uppercut_right" ||
-            attackState === "attack_body_right" ||
-            attackState === "attack_overhand"
-          ? "rear"
-          : "both";
+    const strikeArm: StrikeArmRole = resolveStrikeArmRole(attackState);
     const armPerf = computeArmPerformance({
       fatigue: actor.fatigue,
       stance: actor.profile.stance,
