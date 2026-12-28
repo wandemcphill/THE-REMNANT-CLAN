@@ -158,8 +158,9 @@ async function sampleWorkload(page, { durationMs = 7000, startCombat = true }) {
 
 await waitForServer(BOXING_URL);
 
-let browser = await launchBrowser(false);
-let usedSoftware = false;
+const forceSoftwareAtLaunch = process.env.TRC_ACCEPT_FORCE_SOFTWARE === "1";
+let browser = await launchBrowser(forceSoftwareAtLaunch);
+let usedSoftware = forceSoftwareAtLaunch;
 
 try {
   // Probe whether hardware D3D11 WebGL initialized properly
