@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { buildBoxerRetargetProfile } from "./BoxerRetargetProfile";
+import {
+  HAND_POSE_CLIP_NAMES,
+  buildBodyOnlyRetargetProfile,
+  buildBoxerRetargetProfile,
+  extractTrackBoneName,
+  isFingerBoneName,
+  shouldKeepTrackForHandSide,
+} from "./BoxerRetargetProfile";
 
 const TARGET_BONES = [
   "Hips", "LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase",
@@ -45,5 +52,41 @@ describe("boxer-rigged retarget profile", () => {
 
     expect(profile.names).toEqual({ Hips: "Hips", LeftArm: "LeftArm" });
     expect(profile.unmappedTargetBones).toEqual(["RightArm"]);
+  });
+});
+
+describe("54-joint alternative finger overlay helpers", () => {
+  const FINGERS = ["Thumb", "Index", "Middle", "Ring", "Pinky"].flatMap((digit) =>
+    [1, 2, 3].flatMap((seg) => [`LeftHand${digit}${seg}`, `RightHand${digit}${seg}`]),
+  );
+
+  it("exposes all 10 required hand-pose clip names", () => {
+    expect(HAND_POSE_CLIP_NAMES).toHaveLength(10);
+    expect(HAND_POSE_CLIP_NAMES).toContain("pose_open_hand");
+    expect(HAND_POSE_CLIP_NAMES).toContain("pose_closed_fist");
+    expect(HAND_POSE_CLIP_NAMES).toContain("pose_boxing_guard_closed_fists");
+  });
+
+  it("excludes all 30 finger bones from full-body retargeting", () => {
+    const profile = buildBodyOnlyRetargetProfile(
+      [...TARGET_BONES, ...FINGERS],
+      [...SOURCE_BONES, ...FINGERS],
+    );
+    expect(profile.mappedTargetBones).toHaveLength(22);
+    expect(profile.mappedTargetBones.some((name) => isFingerBoneName(name))).toBe(false);
+    expect(profile.names.LeftHand).toBe("LeftHand");
+    expect(profile.names.RightHand).toBe("RightHand");
+  });
+
+  it("isolates left and right finger tracks independently", () => {
+    expect(extractTrackBoneName(".bones[LeftHandIndex2].quaternion")).toBe("LeftHandIndex2");
+    expect(extractTrackBoneName("RightHandThumb1.quaternion")).toBe("RightHandThumb1");
+
+    expect(shouldKeepTrackForHandSide("LeftHandIndex2.quaternion", "left")).toBe(true);
+    expect(shouldKeepTrackForHandSide("RightHandIndex2.quaternion", "left")).toBe(false);
+    expect(shouldKeepTrackForHandSide("RightHandIndex2.quaternion", "right")).toBe(true);
+    expect(shouldKeepTrackForHandSide("LeftHandIndex2.quaternion", "right")).toBe(false);
+    expect(shouldKeepTrackForHandSide("LeftArm.quaternion", "left")).toBe(false);
+    expect(shouldKeepTrackForHandSide("LeftArm.quaternion", "both", true)).toBe(true);
   });
 });

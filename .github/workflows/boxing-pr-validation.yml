@@ -498,6 +498,18 @@ jobs:
           PY
           fi
 
+      - name: Validate committed runtime boxer GLB and fitted gloves
+        run: |
+          NUMPY_PATH="$(python3 -c 'import numpy, os; print(os.path.dirname(os.path.dirname(numpy.__file__)))')"
+          PYTHONPATH="$NUMPY_PATH" blender --background --factory-startup --python-exit-code 1 --python blender/boxing/validate_runtime_boxer_deliverable.py
+          python3 - <<'PY'
+          import json
+          report = json.load(open("artifacts/runtime-boxer-deliverable-report.json", encoding="utf-8"))
+          assert report.get("status") == "passed_runtime_deliverable_verified", report.get("status")
+          assert all(report["checks"].values()), report["checks"]
+          print("Committed runtime boxer GLB + fitted gloves passed all 11/11 checks.")
+          PY
+
       - name: Upload alternative finger-rig diagnostic and review artifacts
         if: always()
         uses: actions/upload-artifact@v4
@@ -511,6 +523,8 @@ jobs:
             artifacts/boxer-rigged-manual-fingers-review.glb
             artifacts/boxer-rigged-manual-fingers-review-report.json
             artifacts/boxer-rigged-manual-fingers-reimport-report.json
+            artifacts/runtime-boxer-deliverable-report.json
+            public/assets/boxing/lab/*.glb
             docs/engineering/reports/boxer-fingers/*.png
           if-no-files-found: warn
           retention-days: 7

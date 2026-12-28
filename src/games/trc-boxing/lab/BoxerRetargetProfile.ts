@@ -41,3 +41,62 @@ export function buildBoxerRetargetProfile(
     sourceOnlyBones: sourceBoneNames.filter((name) => !mappedSources.has(name)),
   };
 }
+
+export const HAND_POSE_CLIP_NAMES = [
+  "pose_open_hand",
+  "pose_relaxed_natural",
+  "pose_partial_curl",
+  "pose_closed_fist",
+  "pose_thumb_opposition",
+  "pose_thumb_touch_index",
+  "pose_index_extended",
+  "pose_indep_middle_ring_pinky_curls",
+  "pose_wide_spread",
+  "pose_boxing_guard_closed_fists",
+] as const;
+
+export type HandPoseClipName = (typeof HAND_POSE_CLIP_NAMES)[number];
+export type HandOverlaySide = "left" | "right" | "both";
+
+export const FINGER_BONE_NAME_RE =
+  /^(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)[1-3]$/;
+
+export function isFingerBoneName(boneName: string): boolean {
+  return FINGER_BONE_NAME_RE.test(boneName);
+}
+
+/**
+ * Retarget profile that excludes all 30 finger deform bones so full-body
+ * Ara3D boxing clips never overwrite the independent Left/Right hand-pose
+ * overlay mixers on the 54-joint experimental rig.
+ */
+export function buildBodyOnlyRetargetProfile(
+  targetBoneNames: readonly string[],
+  sourceBoneNames: readonly string[],
+): BoxerRetargetProfile {
+  const bodyTargets = targetBoneNames.filter((name) => !isFingerBoneName(name));
+  const bodySources = sourceBoneNames.filter((name) => !isFingerBoneName(name));
+  return buildBoxerRetargetProfile(bodyTargets, bodySources);
+}
+
+/** Extract target bone name from either `.bones[Name].prop` or `Name.prop` track names. */
+export function extractTrackBoneName(trackName: string): string | null {
+  const bracket = trackName.match(/\.bones\[([^\]]+)\]\./);
+  if (bracket?.[1]) return bracket[1];
+  const dotIdx = trackName.indexOf(".");
+  if (dotIdx > 0) return trackName.slice(0, dotIdx);
+  return null;
+}
+
+export function shouldKeepTrackForHandSide(
+  trackName: string,
+  side: HandOverlaySide,
+  includeBodyTracks = false,
+): boolean {
+  const boneName = extractTrackBoneName(trackName);
+  if (!boneName) return false;
+  if (!isFingerBoneName(boneName)) return includeBodyTracks;
+  if (side === "both") return true;
+  if (side === "left") return boneName.startsWith("LeftHand");
+  return boneName.startsWith("RightHand");
+}
