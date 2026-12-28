@@ -152,6 +152,11 @@ interface ActiveStrike {
   isBody: boolean;
   targetZone: UpperBodyZone;
   isCounterBoosted: boolean;
+  startedAtSec: number;
+  bestContactDistance: number;
+  bestContactAtSec: number;
+  bestGloveCenter: [number, number, number] | null;
+  bestTargetCenter: [number, number, number] | null;
 }
 
 export type BoxingCombatResolution =
@@ -191,6 +196,10 @@ export interface BoxingCombatDiagnosticEvent {
   targetCenter?: [number, number, number];
   targetRadius?: number;
   gloveRadius?: number;
+  bestContactDistance?: number;
+  bestContactFraction?: number;
+  bestGloveCenter?: [number, number, number];
+  bestTargetCenter?: [number, number, number];
   incomingAttackState?: CombatStateName;
 }
 
@@ -1072,6 +1081,11 @@ export class BoxingMatchEngine {
       isBody,
       targetZone: strikeTargetZone,
       isCounterBoosted,
+      startedAtSec: this.simTime,
+      bestContactDistance: Number.POSITIVE_INFINITY,
+      bestContactAtSec: this.simTime,
+      bestGloveCenter: null,
+      bestTargetCenter: null,
     });
     this.recordCombatDiagnostic({
       type: "strike_started",
@@ -1251,6 +1265,10 @@ export class BoxingMatchEngine {
         ],
         targetRadius: Number(targetCollider.radius.toFixed(3)),
         gloveRadius: Number((0.145 * (1 - s.accuracyPenalty)).toFixed(3)),
+        bestContactDistance: Number(s.bestContactDistance.toFixed(3)),
+        bestContactFraction: Number(((s.bestContactAtSec - s.startedAtSec) / Math.max(0.001, s.impactAtSec - s.startedAtSec)).toFixed(3)),
+        bestGloveCenter: s.bestGloveCenter ?? undefined,
+        bestTargetCenter: s.bestTargetCenter ?? undefined,
       });
       return;
     }
@@ -1986,6 +2004,39 @@ export class BoxingMatchEngine {
 
     this.player.rig.mixer.update(clampedDt);
     this.cpu.rig.mixer.update(clampedDt);
+
+    // Sample the animated glove against the target collider throughout the
+    // wind-up. This lets us calibrate the impact timestamp against the real
+    // GLB trajectory instead of guessing from the clip duration alone.
+    for (const strike of this.activeStrikes) {
+      if (strike.resolved) continue;
+      const attacker = strike.attackerSide === "player" ? this.player : this.cpu;
+      const defender = strike.attackerSide === "player" ? this.cpu : this.player;
+      attacker.rig.root.updateWorldMatrix(true, true);
+      defender.rig.root.updateWorldMatrix(true, true);
+      const targetCollider = this.getTargetCollider(defender, strike.targetZone);
+      const gloveCenters = this.getStrikeGloveCenters(attacker, strike.strikeArm);
+      const measurement = resolveGloveContact(
+        gloveCenters,
+        targetCollider.center,
+        targetCollider.radius,
+        0.145 * (1 - strike.accuracyPenalty),
+      );
+      if (measurement.distance < strike.bestContactDistance) {
+        strike.bestContactDistance = measurement.distance;
+        strike.bestContactAtSec = this.simTime;
+        strike.bestGloveCenter = [
+          Number(measurement.contactPoint.x.toFixed(3)),
+          Number(measurement.contactPoint.y.toFixed(3)),
+          Number(measurement.contactPoint.z.toFixed(3)),
+        ];
+        strike.bestTargetCenter = [
+          Number(targetCollider.center.x.toFixed(3)),
+          Number(targetCollider.center.y.toFixed(3)),
+          Number(targetCollider.center.z.toFixed(3)),
+        ];
+      }
+    }
 
     // Emit glove motion trail on active power punches
     for (const strike of this.activeStrikes) {
