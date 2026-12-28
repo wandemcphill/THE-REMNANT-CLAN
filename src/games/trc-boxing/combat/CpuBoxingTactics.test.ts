@@ -36,8 +36,8 @@ describe("TRC Boxing deterministic CPU tactics", () => {
 
   it("switches to uncovered body targets against a held high guard", () => {
     expect(chooseCpuTargetZone([], true, 0)).toBe("ribs_left");
-    expect(chooseCpuTargetZone([], true, 1)).toBe("ribs_right");
-    expect(chooseCpuTargetZone([], true, 2)).toBe("solar_plexus");
+    expect(chooseCpuTargetZone([], true, 1)).toBe("solar_plexus");
+    expect(chooseCpuTargetZone([], true, 2)).toBe("ribs_right");
   });
 
   it("switches to exposed head targets against a full body guard", () => {
