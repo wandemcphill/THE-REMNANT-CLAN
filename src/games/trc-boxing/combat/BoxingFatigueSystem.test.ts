@@ -26,6 +26,7 @@ describe("BoxingFatigueSystem & Production Asset Provider", () => {
       "attack_hook_left",
       "attack_uppercut_left",
       "attack_body_left",
+      "attack_body_jab_long",
     ];
     const rearMoves = [
       "attack_cross",
