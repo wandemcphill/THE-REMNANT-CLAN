@@ -117,6 +117,23 @@ finger deformation; new joints and vertex weights would need a separate
 asset-generation step and visual validation before the alternative could be
 considered for production.
 
+## Existing TRC rig reference
+
+The repository also contains `boxer_male_base.glb`, a separate legacy male
+base mesh with a 66-joint skin including 40 finger-named joints. It is much
+lighter than the high-detail alternative (9,269 vertices and 15,608 triangles
+across 12 primitives), and the production male resolver does not select it:
+the live male fighter uses `boxer_male_ara.glb`. The legacy asset is useful as
+a reference for finger-chain hierarchy and hand-bone orientation, but it is
+not a drop-in replacement or a safe automatic weight donor for the
+`boxer-rigged.glb` mesh.
+
+The existing TRC Boxing rig builder also confirms that the current core
+boxing clip set has no finger-scale tracks and tucks its open finger chains
+inside the gloves. Therefore the alternative's missing finger joints are a
+future bare-hand/gesture capability gap; they do not by themselves invalidate
+the current gloved punch, guard, knockdown and recovery animations.
+
 ## How to evaluate
 
 1. Open `/games/boxing/character-lab` on a preview deployment of this branch (Render PR previews are currently disabled for the production service).
