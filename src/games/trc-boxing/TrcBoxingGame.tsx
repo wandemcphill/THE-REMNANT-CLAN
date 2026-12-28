@@ -189,6 +189,23 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
     const width = Math.max(300, container.clientWidth);
     const height = Math.max(240, container.clientHeight);
     let activeTier: QualityTier = qualityTier;
+    if (acceptanceEnabled) {
+      acceptanceBridge = {
+        getSnapshot: () => engineRef.current?.getAcceptanceSnapshot() ?? null,
+        getRenderState: () => ({
+          frameCount: renderFrameCount,
+          lastFrameAtMs: Number(lastRenderFrameAtMs.toFixed(1)),
+          contextLostCount,
+          contextRestoredCount,
+          sceneEpoch,
+          activeTier,
+          effectDisposed: disposed,
+          documentVisibility: document.visibilityState,
+          documentHasFocus: document.hasFocus(),
+        }),
+      };
+      window.__TRC_BOXING_ACCEPTANCE__ = acceptanceBridge;
+    }
     const preset = QUALITY_PRESETS[activeTier];
 
     renderer = new THREE.WebGLRenderer({
@@ -370,23 +387,6 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
           },
         });
         engineRef.current = matchEngine;
-        if (acceptanceEnabled) {
-          acceptanceBridge = {
-            getSnapshot: () => engineRef.current?.getAcceptanceSnapshot() ?? null,
-            getRenderState: () => ({
-              frameCount: renderFrameCount,
-              lastFrameAtMs: Number(lastRenderFrameAtMs.toFixed(1)),
-              contextLostCount,
-              contextRestoredCount,
-              sceneEpoch,
-              activeTier,
-              effectDisposed: disposed,
-              documentVisibility: document.visibilityState,
-              documentHasFocus: document.hasFocus(),
-            }),
-          };
-          window.__TRC_BOXING_ACCEPTANCE__ = acceptanceBridge;
-        }
         const assetLoadMs = Math.round(performance.now() - loadStartMs);
         const dbgExt = gl.getExtension("WEBGL_debug_renderer_info");
         const gpuRendererStr = dbgExt
