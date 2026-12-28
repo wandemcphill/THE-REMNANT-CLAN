@@ -309,7 +309,10 @@ try {
         const latest = await readSnapshot();
         throw new Error(
           `Player ${step.action} started but no terminal strike event was recorded; ` +
-          `pending=${JSON.stringify(latest.pendingStrikes)}, recentEvents=${JSON.stringify(latest.events.slice(-12))}`,
+          `phase=${latest.phase}, simTime=${latest.simTimeSec}, updateTicks=${latest.updateTickCount}, hitStop=${latest.hitStopRemainingSec}, ` +
+          `player=${JSON.stringify(latest.player)}, cpu=${JSON.stringify(latest.cpu)}, ` +
+          `pending=${JSON.stringify(latest.pendingStrikes)}, recentEvents=${JSON.stringify(latest.events.slice(-20))}, ` +
+          `pageErrors=${JSON.stringify(report.pageErrors.slice(-8))}, consoleErrors=${JSON.stringify(report.consoleErrors.slice(-8))}`,
         );
       }
 
