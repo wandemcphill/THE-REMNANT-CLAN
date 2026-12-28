@@ -227,8 +227,7 @@ try {
       page.evaluate(() => window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.() ?? null);
     try {
       await page.waitForFunction(
-        () => window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.() !== null &&
-          window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.() !== undefined,
+        () => window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.()?.cpu?.fightingStyle === "slugger",
         undefined,
         { timeout: 60000 },
       );
