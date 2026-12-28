@@ -224,6 +224,8 @@ export interface BoxingCombatAcceptanceSnapshot {
     clipName: string;
     guardZones: UpperBodyZone[];
     headGuardHeld: boolean;
+    skillGuardZone: UpperBodyZone | null;
+    skillGuardActive: boolean;
     leftArmFatigue: number;
     rightArmFatigue: number;
     leftGlove: [number, number, number];
@@ -736,6 +738,8 @@ export class BoxingMatchEngine {
     this.playerAutoGuardForStrike = null;
     this.playerAutoGuardZone = null;
     this.playerAutoGuardUntil = 0;
+    this.player.skillGuardZone = null;
+    this.player.skillGuardUntil = 0;
     this.bufferedAction = null;
   }
 
@@ -2255,6 +2259,8 @@ export class BoxingMatchEngine {
         clipName: this.player.currentClipName,
         guardZones: [...this.player.guardZones],
         headGuardHeld: this.guardHeld,
+        skillGuardZone: this.player.skillGuardZone,
+        skillGuardActive: this.simTime < this.player.skillGuardUntil,
         leftArmFatigue: Number(this.player.fatigue.leftArmFatigue.toFixed(2)),
         rightArmFatigue: Number(this.player.fatigue.rightArmFatigue.toFixed(2)),
         leftGlove: glovePosition(this.player, "left"),
