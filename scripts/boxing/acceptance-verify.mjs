@@ -310,6 +310,8 @@ try {
         throw new Error(
           `Player ${step.action} started but no terminal strike event was recorded; ` +
           `phase=${latest.phase}, simTime=${latest.simTimeSec}, updateTicks=${latest.updateTickCount}, hitStop=${latest.hitStopRemainingSec}, ` +
+          `renderState=${JSON.stringify(await page.evaluate(() => window.__TRC_BOXING_ACCEPTANCE__?.getRenderState?.() ?? null))}, ` +
+          `visibility=${JSON.stringify(await page.evaluate(() => ({ state: document.visibilityState, hasFocus: document.hasFocus(), now: performance.now() })))}, ` +
           `player=${JSON.stringify(latest.player)}, cpu=${JSON.stringify(latest.cpu)}, ` +
           `pending=${JSON.stringify(latest.pendingStrikes)}, recentEvents=${JSON.stringify(latest.events.slice(-20))}, ` +
           `pageErrors=${JSON.stringify(report.pageErrors.slice(-8))}, consoleErrors=${JSON.stringify(report.consoleErrors.slice(-8))}`,
