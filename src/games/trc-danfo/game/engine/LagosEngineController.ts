@@ -24,6 +24,7 @@ import type {
   DrivingMode,
   GamePhase,
   GameSettings,
+  GraphicsQuality,
   HUDTelemetrySnapshot,
   LagosCalendarState,
   OwnedVehicle,
@@ -63,8 +64,16 @@ import {
   loadUniversalAnimationLibrary,
   ualFitScale,
   type UalCharacter,
+  type UalRole,
   type UniversalAnimationLibrary,
 } from '../characters/universalAnimationLibrary';
+import {
+  CHARACTER_LOD_CONFIGS,
+  InstancedCrowdProxyPool,
+  resolveCharacterLodTier,
+  type CharacterLodTier,
+  type CrowdProxyEntry,
+} from '../characters/characterLodCrowd';
 import { evaluateWorldLighting, formatWorldClock, shouldAcceptWorldClock } from '../clock/worldClock';
 import {
   AUTO_DEALERSHIPS,
@@ -280,7 +289,19 @@ export class LagosEngineController {
   private ualLibrary: UniversalAnimationLibrary | null = null;
   private ualDriver: UalCharacter | null = null;
   private ualConductor: UalCharacter | null = null;
-  private ualMechanics: UalCharacter[] = [];
+  private ualMechanics: {
+    ual: UalCharacter;
+    x: number;
+    z: number;
+    rotY: number;
+    shirt: string;
+    skin: string;
+    role: UalRole;
+    lodTier: CharacterLodTier;
+  }[] = [];
+  private worldNpcCrowdPool: InstancedCrowdProxyPool;
+  private lastWorldNpcProxyRefreshSec = -99;
+  private qualityOverride: GraphicsQuality | null = null;
   private conductorRig: ArticulatedHumanRig | null = null;
   private mixamoConductor: LoadedMixamoCharacter | null = null;
   private seatedPassengerRigs: {
@@ -401,10 +422,13 @@ export class LagosEngineController {
     this.physics = createInitialVehiclePhysics(PLAYER_SPAWN_POSITION.x, PLAYER_SPAWN_POSITION.z, 0);
 
     // 1. Renderer setup with modern tone mapping & software-WebGL guard
-    const initQuality = this.isSoftwareGl ? 'low' : initialState.settings.graphicsQuality;
-    const initMaxPr = initQuality === 'low' ? 1.0 : initQuality === 'medium' ? 1.25 : 1.75;
+    const initQuality: GraphicsQuality = this.isSoftwareGl
+      ? 'ultra_low'
+      : initialState.settings.graphicsQuality;
+    const initMaxPr =
+      initQuality === 'ultra_low' ? 0.85 : initQuality === 'low' ? 1.0 : initQuality === 'medium' ? 1.25 : 1.75;
     this.renderer = new THREE.WebGLRenderer({
-      antialias: !this.isSoftwareGl && initQuality !== 'low',
+      antialias: !this.isSoftwareGl && initQuality !== 'low' && initQuality !== 'ultra_low',
       powerPreference: 'high-performance',
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -430,15 +454,18 @@ export class LagosEngineController {
     this.scene.background = new THREE.Color(0xc2dced);
     this.scene.fog = new THREE.FogExp2(0xb8d4e8, 0.0011);
 
-    const initFar = initQuality === 'low' ? 420 : initQuality === 'medium' ? 520 : 620;
+    const initFar =
+      initQuality === 'ultra_low' ? 260 : initQuality === 'low' ? 320 : initQuality === 'medium' ? 460 : 620;
     this.camera = new THREE.PerspectiveCamera(62, w / h, 0.2, initFar);
     this.camera.position.set(16, 9, -188);
 
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     this.envMapTexture = envTex;
-    this.scene.environment = initQuality === 'low' ? null : envTex;
+    this.scene.environment = initQuality === 'ultra_low' || initQuality === 'low' ? null : envTex;
     pmrem.dispose();
+    this.worldNpcCrowdPool = new InstancedCrowdProxyPool(32);
+    this.scene.add(this.worldNpcCrowdPool.group);
 
     // 3. Balanced Warm/Cool Lighting Rig
     this.hemiLight = new THREE.HemisphereLight(0x8ec5ea, 0x6f5a44, 0.85);
@@ -558,27 +585,51 @@ export class LagosEngineController {
 
     this.syncSeatedPassengers(next.passengers);
     this.billboards.updateCampaigns(next.adCampaigns, this.lastV5District);
-    const q = this.isSoftwareGl ? 'low' : next.settings.graphicsQuality;
-    const maxPr = q === 'low' ? 1.0 : q === 'medium' ? 1.25 : 1.75;
-    const nextPr = Math.max(0.58, Math.min(window.devicePixelRatio || 1, maxPr) * this.adaptiveScale);
-    if (Math.abs(nextPr - this.appliedPixelRatio) >= 0.04) {
-      this.appliedPixelRatio = nextPr;
-      this.renderer.setPixelRatio(nextPr);
-    }
-    this.renderer.shadowMap.enabled = q === 'high';
-    this.sunLight.castShadow = q === 'high';
-    this.scene.environment = q === 'low' ? null : this.envMapTexture;
-    const nextFar = q === 'low' ? 320 : q === 'medium' ? 460 : 620;
-    if (this.camera.far !== nextFar) {
-      this.camera.far = nextFar;
-      this.camera.updateProjectionMatrix();
-    }
+    this.applyGraphicsQualityProfile(this.getEffectiveQuality());
 
     // Auto-enable wipers during rain
     if (next.weather === 'light_rain' || next.weather === 'heavy_rain') {
       this.wipersOn = true;
     } else if (next.weather === 'clear') {
       this.wipersOn = false;
+    }
+  }
+
+  private getEffectiveQuality(): GraphicsQuality {
+    return this.qualityOverride ?? (this.isSoftwareGl ? 'ultra_low' : this.extState.settings.graphicsQuality);
+  }
+
+  private applyGraphicsQualityProfile(q: GraphicsQuality) {
+    const maxPr = q === 'ultra_low' ? 0.85 : q === 'low' ? 1.0 : q === 'medium' ? 1.25 : 1.75;
+    const minPr = q === 'ultra_low' ? 0.50 : 0.55;
+    const nextPr = Math.max(minPr, Math.min(window.devicePixelRatio || 1, maxPr) * this.adaptiveScale);
+    if (Math.abs(nextPr - this.appliedPixelRatio) >= 0.04) {
+      this.appliedPixelRatio = nextPr;
+      this.renderer.setPixelRatio(nextPr);
+    }
+    this.renderer.shadowMap.enabled = q === 'high';
+    this.sunLight.castShadow = q === 'high';
+    this.scene.environment = q === 'ultra_low' || q === 'low' ? null : this.envMapTexture;
+    const nextFar = q === 'ultra_low' ? 260 : q === 'low' ? 320 : q === 'medium' ? 460 : 620;
+    if (this.camera.far !== nextFar) {
+      this.camera.far = nextFar;
+      this.camera.updateProjectionMatrix();
+    }
+    const allowCabinSkinned = CHARACTER_LOD_CONFIGS[q].allowCabinSkinned;
+    if (this.ualDriver) {
+      this.ualDriver.root.visible = allowCabinSkinned;
+      if (this.driverRig) this.driverRig.root.visible = !allowCabinSkinned;
+    }
+    if (this.ualConductor) {
+      const hasConductor = Boolean(this.extState.hiredConductor && this.vehicleRig && VEHICLE_SPECS[this.vehicleRig.classId].requiresConductor);
+      this.ualConductor.root.visible = allowCabinSkinned && hasConductor;
+      if (this.conductorRig) this.conductorRig.root.visible = !allowCabinSkinned && hasConductor;
+    }
+    for (const entry of this.seatedPassengerRigs) {
+      if (entry.ual) {
+        entry.ual.root.visible = allowCabinSkinned;
+        entry.rig.root.visible = !allowCabinSkinned;
+      }
     }
   }
 
@@ -1318,7 +1369,8 @@ export class LagosEngineController {
   }
 
   private attachDriverToVehicleOrScene() {
-    if (this.ualDriver) {
+    const allowCabinSkinned = CHARACTER_LOD_CONFIGS[this.getEffectiveQuality()].allowCabinSkinned;
+    if (this.ualDriver && allowCabinSkinned) {
       if (this.mixamoDriver) this.mixamoDriver.root.visible = false;
       if (this.driverRig) this.driverRig.root.visible = false;
       this.ualDriver.root.visible = true;
@@ -1336,6 +1388,7 @@ export class LagosEngineController {
       }
       return;
     }
+    if (this.ualDriver) this.ualDriver.root.visible = false;
     if (this.mixamoDriver) {
       if (this.driverRig) this.driverRig.root.visible = false;
       if (this.onFoot || !this.vehicleRig) {
@@ -1395,6 +1448,8 @@ export class LagosEngineController {
   private spawnUalMechanics() {
     if (!this.ualLibrary || this.ualMechanics.length > 0) return;
     for (const [idx, mech] of MECHANIC_WORKSHOPS.entries()) {
+      const mx = mech.x - 1.8;
+      const mz = mech.z + 2.4;
       const mechanic = createUalCharacter(this.ualLibrary, {
         shirt: '#1e3a8a',
         skin: '#5a3520',
@@ -1402,11 +1457,21 @@ export class LagosEngineController {
         characterRole: 'mechanic',
         seed: `mechanic_${idx}`,
       });
-      mechanic.root.position.set(mech.x - 1.8, 0, mech.z + 2.4);
+      mechanic.root.position.set(mx, 0, mz);
       mechanic.root.rotation.y = Math.PI * 0.4;
       mechanic.play('fixing');
+      mechanic.root.visible = false;
       this.scene.add(mechanic.root);
-      this.ualMechanics.push(mechanic);
+      this.ualMechanics.push({
+        ual: mechanic,
+        x: mx,
+        z: mz,
+        rotY: Math.PI * 0.4,
+        shirt: '#1e3a8a',
+        skin: '#5a3520',
+        role: 'fixing',
+        lodTier: 'culled',
+      });
     }
     // Spawn rigged Nigerian Ojota Market Traders immediately alongside Ojota Motor Park
     const ojotaTraders = [
@@ -1424,8 +1489,18 @@ export class LagosEngineController {
       trader.root.position.set(tr.x, 0, tr.z);
       trader.root.rotation.y = tr.rotY;
       trader.play(tr.role);
+      trader.root.visible = false;
       this.scene.add(trader.root);
-      this.ualMechanics.push(trader);
+      this.ualMechanics.push({
+        ual: trader,
+        x: tr.x,
+        z: tr.z,
+        rotY: tr.rotY,
+        shirt: tr.shirt,
+        skin: tr.skin,
+        role: tr.role,
+        lodTier: 'culled',
+      });
     }
     // Hide any duplicate Mixamo mannequin world NPCs once PBR Nigerian traders are live
     for (const npc of this.mixamoWorldNpcs) {
@@ -2061,7 +2136,8 @@ export class LagosEngineController {
     const isRaining = isHeavyRain || activeWeather === 'light_rain';
     const inFlood = Boolean(loc.nearestEdge.floodProne && isHeavyRain && loc.distanceToEdge < 11);
     this.roadNetworkRuntime?.updateWeather(isRaining, isHeavyRain);
-    if ((!this.isSoftwareGl && this.extState.settings.graphicsQuality !== 'low') || this.frameCount % 4 === 0) {
+    const effQuality = this.getEffectiveQuality();
+    if ((effQuality !== 'ultra_low' && effQuality !== 'low') || this.frameCount % 4 === 0) {
       this.urbanEnvRuntime?.updateLighting({
         elapsedSec: this.elapsedSec,
         streetlightsIntensity: lightParams.streetlightsIntensity,
@@ -2600,6 +2676,7 @@ export class LagosEngineController {
     if (isPlaying) this.dropPaidPassengersIfAtDestination();
 
     // 4. Update Lagos World (Lagoon canoes, traffic lights, wet asphalt, flood puddles, rain)
+    const activeQuality: GraphicsQuality = this.getEffectiveQuality();
     this.world.update({
       elapsedSec: this.elapsedSec,
       dt: simDt,
@@ -2609,10 +2686,10 @@ export class LagosEngineController {
       isRaining,
       isHeavyRain,
       roadRoughness: isHeavyRain ? 0.16 : isRaining ? 0.3 : 0.85,
-      quality: this.isSoftwareGl ? 'low' : this.extState.settings.graphicsQuality,
+      quality: activeQuality,
     });
 
-    // 5. Update Traffic AI & Walking Bus-Stop Passengers
+    // 5. Update Traffic AI & Walking Bus-Stop Passengers (with distance-based Character LOD)
     this.computeDoorWorldPosition();
     this.trafficSys.tick({
       dt: simDt,
@@ -2624,6 +2701,7 @@ export class LagosEngineController {
       doorWorldZ: _doorWorldPos.z,
       trafficDensity: this.extState.settings.trafficDensity,
       rushHourMultiplier: lightParams.rushHourMultiplier,
+      quality: activeQuality,
       isGreenAtNode: (nodeId, t) => this.world.getTrafficSignalGreen(nodeId, t),
       onPassengerReachedDoor: (actor: WorldPassengerActor) => {
         this.audio.playCrowdReaction('boarding_chatter');
@@ -2676,19 +2754,42 @@ export class LagosEngineController {
       },
     });
 
-    // 5b. Step nearby Mixamo Lagos world NPCs (Workshop Mechanics & Ojota Traders)
-    const activeQuality: 'low' | 'medium' | 'high' = this.isSoftwareGl
-      ? 'low'
-      : this.extState.settings.graphicsQuality;
-    const npcAnimRadius = activeQuality === 'low' ? 45 : activeQuality === 'medium' ? 70 : 95;
-    for (const mechanic of this.ualMechanics) {
-      if (Math.hypot(px - mechanic.root.position.x, pz - mechanic.root.position.z) < npcAnimRadius) {
-        mechanic.play('fixing');
-        mechanic.update(simDt);
+    // 5b. Step Workshop Mechanics & Ojota Traders with distance-based Character LOD & GPU instanced proxies
+    const lodCfg = CHARACTER_LOD_CONFIGS[activeQuality];
+    let mechSkinnedSlots = Math.min(2, lodCfg.maxActiveSkinnedActors);
+    const mechProxies: CrowdProxyEntry[] = [];
+    for (const m of this.ualMechanics) {
+      const dist = Math.hypot(px - m.x, pz - m.z);
+      const tier = resolveCharacterLodTier({
+        distanceM: dist,
+        prevTier: m.lodTier,
+        quality: activeQuality,
+        hasSkinnedRig: true,
+        skinnedSlotsRemaining: mechSkinnedSlots,
+      });
+      m.lodTier = tier;
+      if (tier === 'near_skinned') {
+        mechSkinnedSlots = Math.max(0, mechSkinnedSlots - 1);
+        m.ual.root.visible = true;
+        m.ual.play(m.role);
+        m.ual.update(simDt);
+      } else if (tier === 'medium_rig' || tier === 'far_proxy') {
+        m.ual.root.visible = false;
+        mechProxies.push({ x: m.x, z: m.z, heading: m.rotY, shirtHex: m.shirt, skinHex: m.skin });
+      } else {
+        m.ual.root.visible = false;
       }
     }
+    if (
+      this.elapsedSec - this.lastWorldNpcProxyRefreshSec >= lodCfg.proxyRefreshSec ||
+      mechProxies.length !== this.worldNpcCrowdPool.getActiveCount()
+    ) {
+      this.worldNpcCrowdPool.updateEntries(mechProxies);
+      this.lastWorldNpcProxyRefreshSec = this.elapsedSec;
+    }
+    const npcAnimRadius = activeQuality === 'ultra_low' ? 18 : activeQuality === 'low' ? 32 : activeQuality === 'medium' ? 56 : 85;
     for (const npc of this.mixamoWorldNpcs) {
-      if (Math.hypot(px - npc.x, pz - npc.z) < npcAnimRadius) {
+      if (npc.rig.root.visible && Math.hypot(px - npc.x, pz - npc.z) < npcAnimRadius) {
         stepMixamoCharacter(npc.rig, npc.action, simDt);
       }
     }
@@ -2711,7 +2812,7 @@ export class LagosEngineController {
       this.billboards.updateCampaigns(this.extState.adCampaigns, currentV5District);
     }
 
-    if (activeQuality !== 'low' || this.frameCount % 3 === 0) {
+    if ((activeQuality !== 'ultra_low' && activeQuality !== 'low') || this.frameCount % (activeQuality === 'ultra_low' ? 6 : 3) === 0) {
       this.billboards.tick({
         elapsedSec: this.elapsedSec,
         dt: simDt,
@@ -2776,7 +2877,8 @@ export class LagosEngineController {
     this.renderMsEma = this.renderMsEma * 0.88 + renderMs * 0.12;
 
     if (!this.isSoftwareGl && this.frameCount > 18 && this.frameCount % 12 === 0) {
-      const floorScale = activeQuality === 'low' ? 0.55 : activeQuality === 'medium' ? 0.72 : 0.85;
+      const floorScale =
+        activeQuality === 'ultra_low' ? 0.50 : activeQuality === 'low' ? 0.58 : activeQuality === 'medium' ? 0.72 : 0.85;
       let nextScale = this.adaptiveScale;
       if (this.frameMsEma > 38 && nextScale > floorScale) {
         nextScale = Math.max(floorScale, Number((nextScale - 0.10).toFixed(2)));
@@ -2785,8 +2887,10 @@ export class LagosEngineController {
       }
       if (Math.abs(nextScale - this.adaptiveScale) >= 0.04) {
         this.adaptiveScale = nextScale;
-        const maxPr = activeQuality === 'low' ? 1.0 : activeQuality === 'medium' ? 1.25 : 1.75;
-        const targetPr = Math.max(0.55, Math.min(window.devicePixelRatio || 1, maxPr) * nextScale);
+        const maxPr =
+          activeQuality === 'ultra_low' ? 0.85 : activeQuality === 'low' ? 1.0 : activeQuality === 'medium' ? 1.25 : 1.75;
+        const minPr = activeQuality === 'ultra_low' ? 0.50 : 0.55;
+        const targetPr = Math.max(minPr, Math.min(window.devicePixelRatio || 1, maxPr) * nextScale);
         this.appliedPixelRatio = targetPr;
         this.renderer.setPixelRatio(targetPr);
       }
@@ -2866,6 +2970,11 @@ export class LagosEngineController {
             visibleMeshCount,
             visibleBuildingCount,
             skinnedMeshCount,
+            graphicsQuality: this.getEffectiveQuality(),
+            characterLodStats: {
+              ...this.trafficSys.getCharacterLodStats(),
+              worldNpcCrowdProxies: this.worldNpcCrowdPool.getActiveCount(),
+            },
             groupMeshCounts,
             adaptiveScale: this.adaptiveScale,
             pixelRatio: Number(this.renderer.getPixelRatio().toFixed(2)),
@@ -2971,6 +3080,11 @@ export class LagosEngineController {
         };
         win.__danfoStartChallenge = (presetId: string) => {
           this.startRoadChallenge(presetId);
+        };
+        win.__danfoSetGraphicsQuality = (q: GraphicsQuality | null) => {
+          this.qualityOverride = q;
+          this.adaptiveScale = 1.0;
+          this.applyGraphicsQualityProfile(this.getEffectiveQuality());
         };
       }
     }
@@ -3346,7 +3460,9 @@ export class LagosEngineController {
     this.mixamoDriver?.dispose();
     this.ualDriver?.dispose();
     this.ualConductor?.dispose();
-    this.ualMechanics.forEach((mechanic) => mechanic.dispose());
+    this.ualMechanics.forEach((m) => m.ual.dispose());
+    this.scene.remove(this.worldNpcCrowdPool.group);
+    this.worldNpcCrowdPool.dispose();
     this.conductorRig?.dispose();
     this.mixamoConductor?.dispose();
     this.seatedPassengerRigs.forEach((p) => {

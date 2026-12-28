@@ -15,6 +15,7 @@ import type {
   DanfoDuelSession,
   EconomyState,
   GameSettings,
+  GraphicsQuality,
   OwnedVehicle,
   RoutePlan,
   VehicleClassId,
@@ -1513,6 +1514,40 @@ export const OperationsHub: React.FC<OperationsHubProps> = ({
                 <h4 className="font-display text-lg font-bold uppercase text-white">
                   Performance, World Events & Career Save
                 </h4>
+                <div>
+                  <div className="flex justify-between mb-1">
+                    <span>Graphics Quality Preset</span>
+                    <span className="font-mono-num uppercase text-[#f4b806]">
+                      {settings.graphicsQuality.replace('_', '-')}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-4 gap-1.5" data-testid="graphics-quality-selector">
+                    {(
+                      [
+                        ['ultra_low', 'Ultra-Low'],
+                        ['low', 'Low'],
+                        ['medium', 'Medium'],
+                        ['high', 'High'],
+                      ] as Array<[GraphicsQuality, string]>
+                    ).map(([q, label]) => (
+                      <button
+                        key={q}
+                        type="button"
+                        onClick={() => onUpdateSettings({ graphicsQuality: q })}
+                        className={`py-1.5 rounded font-bold text-[11px] cursor-pointer border ${
+                          settings.graphicsQuality === q
+                            ? 'bg-[#f4b806] text-neutral-950 border-[#f4b806]'
+                            : 'bg-neutral-800 text-neutral-300 border-white/10 hover:bg-neutral-700'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mt-1 text-[10px] text-neutral-400">
+                    Ultra-Low disables distant character rigs and uses instanced crowd proxies for maximum FPS on integrated GPUs &amp; mobile. Gameplay physics and race fairness are unchanged.
+                  </p>
+                </div>
                 <div>
                   <div className="flex justify-between mb-1">
                     <span>Traffic Density</span>

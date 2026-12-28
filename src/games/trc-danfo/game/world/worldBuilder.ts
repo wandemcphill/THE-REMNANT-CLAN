@@ -13,6 +13,7 @@
  */
 
 import * as THREE from 'three';
+import type { GraphicsQuality } from '../../types';
 import type { MaterialLibrary } from '../assets/proceduralMaterials';
 import {
   AUTO_DEALERSHIPS,
@@ -58,7 +59,7 @@ export interface LagosWorldRuntime {
     isRaining: boolean;
     isHeavyRain: boolean;
     roadRoughness: number;
-    quality?: 'low' | 'medium' | 'high';
+    quality?: GraphicsQuality;
   }) => void;
   getTrafficSignalGreen: (nodeId: string, elapsedSec: number) => boolean;
   setV5BaseActive: (active: boolean) => void;
@@ -1262,8 +1263,17 @@ export function buildLagosWorld(
       roadRoughness,
       quality = 'medium',
     }) {
-      const propCullM = quality === 'low' ? 130 : quality === 'medium' ? 200 : 320;
-      const bldgCullM = v5BaseActive ? 0 : quality === 'low' ? 200 : quality === 'medium' ? 280 : 460;
+      const propCullM =
+        quality === 'ultra_low' ? 75 : quality === 'low' ? 130 : quality === 'medium' ? 200 : 320;
+      const bldgCullM = v5BaseActive
+        ? 0
+        : quality === 'ultra_low'
+          ? 130
+          : quality === 'low'
+            ? 200
+            : quality === 'medium'
+              ? 280
+              : 460;
       const bldgCullSq = bldgCullM * bldgCullM;
       suppliedProps.updateVisibility(playerX, playerZ, propCullM);
       syntheticGroup.visible = !v5BaseActive;

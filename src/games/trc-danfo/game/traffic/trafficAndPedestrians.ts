@@ -8,6 +8,14 @@
  */
 
 import * as THREE from 'three';
+import type { GraphicsQuality } from '../../types';
+import {
+  CHARACTER_LOD_CONFIGS,
+  InstancedCrowdProxyPool,
+  resolveCharacterLodTier,
+  type CharacterLodTier,
+  type CrowdProxyEntry,
+} from '../characters/characterLodCrowd';
 import type { MaterialLibrary } from '../assets/proceduralMaterials';
 import {
   createArticulatedHuman,
@@ -535,6 +543,7 @@ export interface WorldPassengerActor {
   gender: 'male' | 'female';
   groupId?: string;
   ual?: UalCharacter;
+  lodTier?: CharacterLodTier;
 }
 
 export interface CharterWalkerSpec {
@@ -558,6 +567,14 @@ interface RoadsideNpcActor {
   heading: number;
   isOfficial: boolean;
   action: AnimationActionKey;
+  lodTier?: CharacterLodTier;
+}
+
+export interface CharacterLodStats {
+  activeSkinnedActors: number;
+  mediumRigActors: number;
+  instancedCrowdProxies: number;
+  culledActors: number;
 }
 
 export interface TrafficAndPedestrianSystem {
@@ -590,6 +607,7 @@ export interface TrafficAndPedestrianSystem {
   spawnCharterGroup: (nodeId: string, groupId: string, members: CharterWalkerSpec[]) => WorldPassengerActor[];
   attachUniversalLibrary: (library: UniversalAnimationLibrary) => void;
   countWalkingToDoor: () => number;
+  getCharacterLodStats: () => CharacterLodStats;
   spawnAlightingPassenger: (
     doorWorldX: number,
     doorWorldZ: number,
@@ -605,6 +623,7 @@ export interface TrafficAndPedestrianSystem {
     doorWorldZ: number;
     trafficDensity: number;
     rushHourMultiplier: number;
+    quality?: GraphicsQuality;
     isGreenAtNode: (nodeId: string, elapsedSec: number) => boolean;
     onPassengerReachedDoor: (actor: WorldPassengerActor) => void;
     onCharterGroupBoarded: (members: WorldPassengerActor[]) => void;
@@ -641,6 +660,16 @@ export function createTrafficAndPedestrianSystem(
   let pedCrossings: RealPedestrianCrossing[] = [];
   let disposed = false;
   const settledCharters = new Set<string>();
+  const crowdProxyPool = new InstancedCrowdProxyPool(160);
+  scene.add(crowdProxyPool.group);
+  let lastProxyRefreshSec = -99;
+  let lodTickCounter = 0;
+  let lastLodStats: CharacterLodStats = {
+    activeSkinnedActors: 0,
+    mediumRigActors: 0,
+    instancedCrowdProxies: 0,
+    culledActors: 0,
+  };
 
   // 1. Spawn authentic, memory-efficient Lagos traffic fleet using a compact 5-GLB shared pool
   // (avoids loading all 23 multi-MB vehicles & 400+ textures simultaneously on integrated GPUs)
@@ -825,9 +854,9 @@ export function createTrafficAndPedestrianSystem(
     });
     ual.root.position.set(actor.x, 0, actor.z);
     ual.root.rotation.y = actor.heading;
+    ual.root.visible = false;
     scene.add(ual.root);
     actor.ual = ual;
-    actor.rig.root.visible = false;
     if (actor.mixamoRig) actor.mixamoRig.root.visible = false;
   };
 
@@ -1262,10 +1291,12 @@ export function createTrafficAndPedestrianSystem(
     countWalkingToDoor() {
       return worldPassengers.filter((pax) => pax.state === 'walking_to_door').length;
     },
+    getCharacterLodStats() {
+      return { ...lastLodStats };
+    },
     attachUniversalLibrary(library) {
       ualLibrary = library;
       for (const pax of worldPassengers) dressWithUal(pax);
-      // Upgrade Agbero & LASTMA roadside NPCs to rigged PBR Nigerian characters too (zero primitive figures left)
       roadsideNpcs.forEach((npc, idx) => {
         if (npc.ual || idx >= 4) return;
         const ual = createUalCharacter(library, {
@@ -1278,9 +1309,9 @@ export function createTrafficAndPedestrianSystem(
         ual.root.position.set(npc.x, 0, npc.z);
         ual.root.rotation.y = npc.heading;
         ual.play(npc.isOfficial ? 'pointing' : 'arguing');
+        ual.root.visible = false;
         scene.add(ual.root);
         npc.ual = ual;
-        npc.rig.root.visible = false;
         if (npc.mixamoRig) npc.mixamoRig.root.visible = false;
       });
     },
@@ -1347,6 +1378,7 @@ export function createTrafficAndPedestrianSystem(
       doorWorldZ,
       trafficDensity,
       rushHourMultiplier,
+      quality = isSoftwareGl ? 'low' : 'medium',
       isGreenAtNode,
       onPassengerReachedDoor,
       onCharterGroupBoarded,
@@ -1453,7 +1485,16 @@ export function createTrafficAndPedestrianSystem(
         agent.mesh.visible = Math.hypot(playerX - agent.x, playerZ - agent.z) <= 95;
       }
 
-      // Update waiting & boarding bus-stop passengers
+      // Update waiting & boarding bus-stop passengers with hysteresis distance-based Character LOD
+      lodTickCounter += 1;
+      const lodCfg = CHARACTER_LOD_CONFIGS[quality] ?? CHARACTER_LOD_CONFIGS.low;
+      let skinnedSlotsRemaining = lodCfg.maxActiveSkinnedActors;
+      const proxyEntries: CrowdProxyEntry[] = [];
+      let activeSkinnedActors = 0;
+      let mediumRigActors = 0;
+      let culledActors = 0;
+      const stepMediumAnim = lodTickCounter % Math.max(1, lodCfg.mediumAnimStride) === 0;
+
       for (const pax of worldPassengers) {
         if (pax.state === 'seated') {
           pax.rig.root.visible = false;
@@ -1465,40 +1506,16 @@ export function createTrafficAndPedestrianSystem(
           }
           continue;
         }
-        if (pax.state === 'waiting' && Math.hypot(playerX - pax.x, playerZ - pax.z) > 38) {
-          pax.rig.root.visible = false;
-          if (pax.mixamoRig) pax.mixamoRig.root.visible = false;
-          if (pax.ual) pax.ual.root.visible = false;
-          continue;
-        }
-        if (pax.mixamoRig) {
-          pax.mixamoRig.root.visible = true;
-          pax.rig.root.visible = false;
-        } else {
-          pax.rig.root.visible = true;
-        }
 
-        const poseUal = (role: UalRole) => {
-          if (!pax.ual || pax.state === 'seated') return false;
-          pax.ual.root.visible = true;
-          pax.ual.root.position.set(pax.x, 0, pax.z);
-          pax.ual.root.rotation.y = pax.heading;
-          pax.ual.play(role);
-          pax.ual.update(dt);
-          pax.rig.root.visible = false;
-          if (pax.mixamoRig) pax.mixamoRig.root.visible = false;
-          return true;
-        };
-
+        // Advance physical boarding movement regardless of visual LOD tier
         if (pax.state === 'walking_to_door') {
           const dx = doorWorldX - pax.x;
           const dz = doorWorldZ - pax.z;
           const dist = Math.hypot(dx, dz);
           const pulledAway = Math.abs(playerSpeedMps) > 4.5;
           if (pax.groupId && pulledAway) {
-            continue;
-          }
-          if (dist < 2.1 || pulledAway) {
+            // Charter group handles abort below
+          } else if (dist < 2.1 || pulledAway) {
             if (dist < 2.1) {
               pax.state = 'seated';
               pax.rig.root.visible = false;
@@ -1509,8 +1526,8 @@ export function createTrafficAndPedestrianSystem(
                 pax.ual = undefined;
               }
               if (!pax.groupId) onPassengerReachedDoor(pax);
+              continue;
             } else {
-              // Player drove away while passenger was walking -> return to stop
               pax.state = 'waiting';
             }
           } else {
@@ -1519,52 +1536,85 @@ export function createTrafficAndPedestrianSystem(
             pax.z += (dz / dist) * step;
             pax.heading = Math.atan2(dx, dz);
             pax.walkPhase += dt * 9.5;
-            if (poseUal('walking')) {
-              continue;
-            }
-            if (pax.mixamoRig) {
-              pax.mixamoRig.root.position.set(pax.x, 0, pax.z);
-              pax.mixamoRig.root.rotation.y = pax.heading;
-              stepMixamoCharacter(pax.mixamoRig, 'walking', dt);
-            } else {
-              pax.rig.root.position.set(pax.x, 0, pax.z);
-              pax.rig.root.rotation.y = pax.heading;
-              updateHumanAnimation(pax.rig, 'walking', pax.walkPhase);
-            }
-          }
-          continue;
-        }
-
-        // Hail passing player vehicle when nearby!
-        const distToPlayer = Math.hypot(playerX - pax.x, playerZ - pax.z);
-        if (distToPlayer < 24) {
-          pax.state = 'hailing';
-          pax.heading = Math.atan2(playerX - pax.x, playerZ - pax.z);
-          pax.walkPhase += dt * 3.5;
-          if (poseUal('hailing')) {
-            continue;
-          }
-          if (pax.mixamoRig) {
-            pax.mixamoRig.root.position.set(pax.x, 0, pax.z);
-            pax.mixamoRig.root.rotation.y = pax.heading;
-            stepMixamoCharacter(pax.mixamoRig, 'waving', dt);
-          } else {
-            pax.rig.root.rotation.y = pax.heading;
-            updateHumanAnimation(pax.rig, 'hailing', pax.walkPhase);
           }
         } else {
-          pax.state = 'waiting';
-          pax.walkPhase += dt * 1.4;
-          if (poseUal('idle')) {
-            continue;
-          }
-          if (pax.mixamoRig) {
-            if (distToPlayer < 90) {
-              stepMixamoCharacter(pax.mixamoRig, pax.idleAction, dt);
-            }
+          const distToPlayer = Math.hypot(playerX - pax.x, playerZ - pax.z);
+          if (distToPlayer < 24) {
+            pax.state = 'hailing';
+            pax.heading = Math.atan2(playerX - pax.x, playerZ - pax.z);
+            pax.walkPhase += dt * 3.5;
           } else {
-            updateHumanAnimation(pax.rig, 'standing_idle', pax.walkPhase);
+            pax.state = 'waiting';
+            pax.walkPhase += dt * 1.4;
           }
+        }
+
+        const distToPlayer = Math.hypot(playerX - pax.x, playerZ - pax.z);
+        const tier = resolveCharacterLodTier({
+          distanceM: distToPlayer,
+          prevTier: pax.lodTier ?? 'culled',
+          quality,
+          hasSkinnedRig: Boolean(pax.ual || pax.mixamoRig),
+          isInteractivePriority: pax.state === 'walking_to_door',
+          skinnedSlotsRemaining,
+        });
+        pax.lodTier = tier;
+
+        if (tier === 'near_skinned') {
+          skinnedSlotsRemaining = Math.max(0, skinnedSlotsRemaining - 1);
+          activeSkinnedActors += 1;
+          const ualRole: UalRole =
+            pax.state === 'walking_to_door' ? 'walking' : pax.state === 'hailing' ? 'hailing' : 'idle';
+          if (pax.ual) {
+            pax.ual.root.visible = true;
+            pax.ual.root.position.set(pax.x, 0, pax.z);
+            pax.ual.root.rotation.y = pax.heading;
+            pax.ual.play(ualRole);
+            pax.ual.update(dt);
+            pax.rig.root.visible = false;
+            if (pax.mixamoRig) pax.mixamoRig.root.visible = false;
+          } else if (pax.mixamoRig) {
+            pax.mixamoRig.root.visible = true;
+            pax.mixamoRig.root.position.set(pax.x, 0, pax.z);
+            pax.mixamoRig.root.rotation.y = pax.heading;
+            const mAct: AnimationActionKey =
+              pax.state === 'walking_to_door' ? 'walking' : pax.state === 'hailing' ? 'waving' : pax.idleAction;
+            stepMixamoCharacter(pax.mixamoRig, mAct, dt);
+            pax.rig.root.visible = false;
+          }
+        } else if (tier === 'medium_rig') {
+          mediumRigActors += 1;
+          if (pax.ual) pax.ual.root.visible = false;
+          if (pax.mixamoRig) pax.mixamoRig.root.visible = false;
+          pax.rig.root.visible = true;
+          pax.rig.root.position.set(pax.x, 0, pax.z);
+          pax.rig.root.rotation.y = pax.heading;
+          if (stepMediumAnim || pax.state === 'walking_to_door') {
+            const pAct =
+              pax.state === 'walking_to_door'
+                ? 'walking'
+                : pax.state === 'hailing'
+                  ? 'hailing'
+                  : 'standing_idle';
+            updateHumanAnimation(pax.rig, pAct, pax.walkPhase);
+          }
+        } else if (tier === 'far_proxy') {
+          pax.rig.root.visible = false;
+          if (pax.ual) pax.ual.root.visible = false;
+          if (pax.mixamoRig) pax.mixamoRig.root.visible = false;
+          proxyEntries.push({
+            x: pax.x,
+            z: pax.z,
+            heading: pax.heading,
+            shirtHex: pax.shirtColor,
+            skinHex: pax.skinTone,
+            scale: pax.gender === 'female' ? 0.96 : 1.0,
+          });
+        } else {
+          culledActors += 1;
+          pax.rig.root.visible = false;
+          if (pax.ual) pax.ual.root.visible = false;
+          if (pax.mixamoRig) pax.mixamoRig.root.visible = false;
         }
       }
 
@@ -1610,25 +1660,69 @@ export function createTrafficAndPedestrianSystem(
         onCharterGroupAborted(groupId);
       }
 
-      // Step nearby Agbero & LASTMA Traffic Official character animations
+      // Step nearby Agbero & LASTMA Traffic Official NPCs with identical hysteresis Character LOD
       for (const npc of roadsideNpcs) {
         const dist = Math.hypot(playerX - npc.x, playerZ - npc.z);
-        if (npc.ual) {
-          const inRange = dist < 44;
-          npc.ual.root.visible = inRange;
-          npc.rig.root.visible = false;
-          if (npc.mixamoRig) npc.mixamoRig.root.visible = false;
-          if (inRange) {
+        const tier = resolveCharacterLodTier({
+          distanceM: dist,
+          prevTier: npc.lodTier ?? 'culled',
+          quality,
+          hasSkinnedRig: Boolean(npc.ual || npc.mixamoRig),
+          skinnedSlotsRemaining,
+        });
+        npc.lodTier = tier;
+
+        if (tier === 'near_skinned') {
+          skinnedSlotsRemaining = Math.max(0, skinnedSlotsRemaining - 1);
+          activeSkinnedActors += 1;
+          if (npc.ual) {
+            npc.ual.root.visible = true;
             npc.ual.update(dt);
+            npc.rig.root.visible = false;
+            if (npc.mixamoRig) npc.mixamoRig.root.visible = false;
+          } else if (npc.mixamoRig) {
+            npc.mixamoRig.root.visible = true;
+            stepMixamoCharacter(npc.mixamoRig, npc.action, dt);
+            npc.rig.root.visible = false;
           }
-          continue;
-        }
-        npc.rig.root.visible = dist < 48;
-        if (!npc.mixamoRig) continue;
-        if (dist < 48) {
-          stepMixamoCharacter(npc.mixamoRig, npc.action, dt);
+        } else if (tier === 'medium_rig') {
+          mediumRigActors += 1;
+          if (npc.ual) npc.ual.root.visible = false;
+          if (npc.mixamoRig) npc.mixamoRig.root.visible = false;
+          npc.rig.root.visible = true;
+        } else if (tier === 'far_proxy') {
+          npc.rig.root.visible = false;
+          if (npc.ual) npc.ual.root.visible = false;
+          if (npc.mixamoRig) npc.mixamoRig.root.visible = false;
+          proxyEntries.push({
+            x: npc.x,
+            z: npc.z,
+            heading: npc.heading,
+            shirtHex: npc.isOfficial ? '#84cc16' : '#374151',
+            skinHex: '#5a3520',
+          });
+        } else {
+          culledActors += 1;
+          npc.rig.root.visible = false;
+          if (npc.ual) npc.ual.root.visible = false;
+          if (npc.mixamoRig) npc.mixamoRig.root.visible = false;
         }
       }
+
+      if (
+        elapsedSec - lastProxyRefreshSec >= lodCfg.proxyRefreshSec ||
+        proxyEntries.length !== crowdProxyPool.getActiveCount()
+      ) {
+        crowdProxyPool.updateEntries(proxyEntries);
+        lastProxyRefreshSec = elapsedSec;
+      }
+
+      lastLodStats = {
+        activeSkinnedActors,
+        mediumRigActors,
+        instancedCrowdProxies: crowdProxyPool.getActiveCount(),
+        culledActors,
+      };
 
       // Update alighting passengers walking away naturally
       for (let i = transientWalkers.length - 1; i >= 0; i--) {
@@ -1672,6 +1766,8 @@ export function createTrafficAndPedestrianSystem(
     },
     dispose() {
       disposed = true;
+      scene.remove(crowdProxyPool.group);
+      crowdProxyPool.dispose();
       worldPassengers.forEach((p) => {
         p.rig.dispose();
         p.ual?.dispose();

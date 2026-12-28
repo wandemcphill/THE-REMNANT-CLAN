@@ -482,8 +482,10 @@ export interface DanfoDuelSession {
   isLocalSimulation: boolean;
 }
 
+export type GraphicsQuality = 'ultra_low' | 'low' | 'medium' | 'high';
+
 export interface GameSettings {
-  graphicsQuality: 'low' | 'medium' | 'high';
+  graphicsQuality: GraphicsQuality;
   trafficDensity: number; // 0.3 - 1.0
   pedestrianDensity: number; // 0.3 - 1.0
   masterVolume: number; // 0 - 1
@@ -701,7 +703,7 @@ export interface HUDTelemetrySnapshot {
     lod1Count: number;
     totalTriangles: number;
     drawCalls: number;
-    qualityLevel: 'low' | 'medium' | 'high';
+    qualityLevel: GraphicsQuality;
     v5District: DistrictId;
   };
   // Dual driving modes, turn-by-turn navigation, traffic source & seasonal calendar

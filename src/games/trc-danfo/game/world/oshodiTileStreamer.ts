@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { DistrictId } from '../../types';
+import type { DistrictId, GraphicsQuality } from '../../types';
 import type { MaterialLibrary, V5MaterialSet } from '../assets/proceduralMaterials';
 
 export interface StreamingTileEntry {
@@ -59,7 +59,8 @@ export interface QualityStreamingConfig {
   maxConcurrentLoads: number;
 }
 
-export const QUALITY_STREAMING_PRESETS: Record<'low' | 'medium' | 'high', QualityStreamingConfig> = {
+export const QUALITY_STREAMING_PRESETS: Record<GraphicsQuality, QualityStreamingConfig> = {
+  ultra_low: { lod0RadiusM: 140, lod1RadiusM: 320, unloadRadiusM: 460, maxConcurrentLoads: 1 },
   low: { lod0RadiusM: 220, lod1RadiusM: 480, unloadRadiusM: 640, maxConcurrentLoads: 1 },
   medium: { lod0RadiusM: 420, lod1RadiusM: 920, unloadRadiusM: 1150, maxConcurrentLoads: 2 },
   high: { lod0RadiusM: 760, lod1RadiusM: 1750, unloadRadiusM: 2100, maxConcurrentLoads: 3 },
@@ -124,7 +125,7 @@ export interface OshodiTileStreamer {
     playerX: number;
     playerZ: number;
     camera: THREE.Camera;
-    quality: 'low' | 'medium' | 'high';
+    quality: GraphicsQuality;
   }) => void;
   setSuppressBaseRoadRibbons: (suppress: boolean) => void;
   getStats: () => {
@@ -664,7 +665,7 @@ export function createOshodiTileStreamer(scene: THREE.Scene, mats?: MaterialLibr
   let lastEvalX = Number.NaN;
   let lastEvalZ = Number.NaN;
   let tickCount = 0;
-  let currentQuality: 'low' | 'medium' | 'high' = 'medium';
+  let currentQuality: GraphicsQuality = 'medium';
 
   const tileRecords = new Map<string, LoadedTileRecord>();
   const frustum = new THREE.Frustum();
@@ -800,7 +801,7 @@ export function createOshodiTileStreamer(scene: THREE.Scene, mats?: MaterialLibr
     playerX: number;
     playerZ: number;
     camera: THREE.Camera;
-    quality: 'low' | 'medium' | 'high';
+    quality: GraphicsQuality;
   }): void {
     if (disposed || tileRecords.size === 0) return;
     currentQuality = quality;
