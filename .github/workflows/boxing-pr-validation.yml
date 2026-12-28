@@ -374,6 +374,18 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+      - name: Inspect alternative boxer GLB joints and vertex skin weights
+        run: node scripts/assets/inspect-boxer-rig-skinning.mjs
+
+      - name: Upload alternative boxer rig skinning report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trc-boxing-alternative-rig-skinning
+          path: artifacts/boxer-rig-skinning-report.json
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Render both boxer GLBs and verify retargeted combat clips
         run: node scripts/assets/verify-boxer-ab-browser.mjs
 
