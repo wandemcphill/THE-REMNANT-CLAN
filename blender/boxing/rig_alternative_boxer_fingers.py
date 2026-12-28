@@ -408,95 +408,141 @@ def bucket_group_assignments(group, assignments):
         group.add(indices, weight, "REPLACE")
 
 
-def transfer_hand_weights(source_mesh, target_mesh, side, source_points, source_vertex_weights,
-                          source_groups, weighted_source_names, target_hand_group, target_indices,
-                          target_points, target_hand_weights, mapper, target_hand_world):
-    source_hand_name = side + "Hand"
+def transfer_hand_weights(target_mesh, armature, side, weighted_source_names,
+                          target_hand_group, target_indices, target_points,
+                          target_hand_weights, target_hand_world):
+    """
+    Build conservative finger influences from the alternative's own hand mesh.
+
+    The legacy rig supplies finger bone positions only. Target hand vertices are
+    assigned to the closest finger capsule in world space, rather than copying
+    sparse legacy vertex indices/weights. Adjacent segments of the winning digit
+    share the finger influence smoothly. The original hand influence is retained
+    as the remaining weight.
+    """
     finger_names = [
         side + "Hand" + digit + str(segment)
         for digit in DIGITS
-        for segment in range(1, 5)
+        for segment in (1, 2, 3)
         if side + "Hand" + digit + str(segment) in weighted_source_names
     ]
-    transfer_names = [source_hand_name] + finger_names
-    available = [name for name in transfer_names if name in source_groups]
-    if not finger_names:
-        raise RuntimeError("No source finger vertex groups are available for {}.".format(side))
+    if len(finger_names) != 15:
+        raise RuntimeError(
+            "{} expected 15 weighted finger bones, found {}.".format(side, len(finger_names))
+        )
 
-    # Map the reference hand surface into the alternative's wrist-local frame.
-    mapped_source_points = [mapper(point) for point in source_points]
-    tree = KDTree(len(mapped_source_points))
-    for index, point in enumerate(mapped_source_points):
-        tree.insert(point, index)
-    tree.balance()
-
+    hand_linear = target_hand_world.to_3x3()
+    finger_segments = {}
     target_groups = {}
-    for name in finger_names:
-        group = target_mesh.vertex_groups.get(name)
-        if group is None:
-            group = target_mesh.vertex_groups.new(name=name)
-        target_groups[name] = group
+    for digit in DIGITS:
+        digit_names = [side + "Hand" + digit + str(segment) for segment in (1, 2, 3)]
+        segments = []
+        for name in digit_names:
+            bone = armature.data.bones.get(name)
+            if bone is None:
+                raise RuntimeError("Missing target finger bone {}.".format(name))
+            head = armature.matrix_world @ bone.head_local
+            tail = armature.matrix_world @ bone.tail_local
+            if (tail - head).length < 0.003:
+                raise RuntimeError("Target finger bone {} is degenerate.".format(name))
+            segments.append((name, head, tail))
+            group = target_mesh.vertex_groups.get(name)
+            if group is None:
+                group = target_mesh.vertex_groups.new(name=name)
+            target_groups[name] = group
+        finger_segments[digit] = segments
 
     hand_assignments = []
     finger_assignments = {name: [] for name in finger_names}
-    distances_world = []
-    distances_target_hand_units = []
+    distance_samples = []
+    digit_best_distance = {digit: [] for digit in DIGITS}
+    digit_covered_vertices = {digit: 0 for digit in DIGITS}
+    assigned_vertices = {digit: 0 for digit in DIGITS}
     transferred_vertices = 0
     skipped_vertices = 0
 
-    for vertex_index, target_point, target_hand_weight in zip(
+    cutoff = MAX_FINGER_WEIGHT_TRANSFER_DISTANCE_METRES
+    falloff_sigma = 0.012
+    max_finger_share = 0.85
+
+    for vertex_index, target_point, hand_weight in zip(
         target_indices, target_points, target_hand_weights
     ):
-        _, nearest_index, local_distance = tree.find(target_point)
-        delta_in_hand_space = target_point - mapped_source_points[nearest_index]
-        delta_in_world_space = target_hand_world.to_3x3() @ delta_in_hand_space
-        distances_target_hand_units.append(float(local_distance))
-        world_distance = float(delta_in_world_space.length)
-        distances_world.append(world_distance)
-        if world_distance > MAX_FINGER_WEIGHT_TRANSFER_DISTANCE_METRES:
+        world_point = target_hand_world @ target_point
+        per_digit = {}
+        for digit, segments in finger_segments.items():
+            segment_rows = []
+            for name, head, tail in segments:
+                axis = tail - head
+                length_sq = max(1.0e-10, axis.length_squared)
+                amount = max(0.0, min(1.0, (world_point - head).dot(axis) / length_sq))
+                closest = head + axis * amount
+                segment_rows.append((name, (world_point - closest).length))
+            per_digit[digit] = sorted(segment_rows, key=lambda row: row[1])
+
+        winning_digit = min(DIGITS, key=lambda digit: per_digit[digit][0][1])
+        winning_distance = per_digit[winning_digit][0][1]
+        distance_samples.append(float(winning_distance))
+        for digit in DIGITS:
+            digit_best_distance[digit].append(per_digit[digit][0][1])
+            if per_digit[digit][0][1] <= cutoff:
+                digit_covered_vertices[digit] += 1
+
+        if winning_distance > cutoff:
             skipped_vertices += 1
-            # Do not spread finger weights across regions that do not have a
-            # trustworthy nearby counterpart in the reference hand.
-            hand_assignments.append((vertex_index, target_hand_weight))
+            hand_assignments.append((vertex_index, hand_weight))
             continue
 
-        source_weights = source_vertex_weights[nearest_index]
-        source_total = sum(source_weights.get(name, 0.0) for name in available)
-        if source_total <= 0.0001:
+        # Smoothly fade from hand-only near the palm/wrist into a digit region
+        # as the surface approaches a mapped bone capsule.
+        finger_share = max_finger_share * math.exp(
+            -((winning_distance / falloff_sigma) ** 2)
+        )
+        if finger_share < 0.015:
             skipped_vertices += 1
-            # Keep the original hand influence for this vertex rather than
-            # dropping skin weight where the reference surface match is empty.
-            hand_assignments.append((vertex_index, target_hand_weight))
+            hand_assignments.append((vertex_index, hand_weight))
+            continue
+
+        nearest = per_digit[winning_digit]
+        local_rows = [
+            (name, distance)
+            for name, distance in nearest
+            if distance <= min(cutoff, nearest[0][1] + 0.014)
+        ]
+        scores = [
+            math.exp(-((distance - nearest[0][1]) / 0.010) ** 2)
+            for _, distance in local_rows
+        ]
+        score_total = sum(scores)
+        if score_total <= 1.0e-8:
+            skipped_vertices += 1
+            hand_assignments.append((vertex_index, hand_weight))
             continue
 
         transferred_vertices += 1
-        source_hand_share = source_weights.get(source_hand_name, 0.0) / source_total
-        hand_assignments.append(
-            (vertex_index, target_hand_weight * source_hand_share)
-        )
-        for name in finger_names:
-            share = source_weights.get(name, 0.0) / source_total
-            if share > 0.000001:
-                finger_assignments[name].append(
-                    (vertex_index, target_hand_weight * share)
-                )
+        assigned_vertices[winning_digit] += 1
+        hand_assignments.append((vertex_index, hand_weight * (1.0 - finger_share)))
+        for (name, _), score in zip(local_rows, scores):
+            share = finger_share * score / score_total
+            if share > 0.00001:
+                finger_assignments[name].append((vertex_index, hand_weight * share))
 
     if transferred_vertices < 30:
         raise RuntimeError(
-            "{} weight transfer covered only {} target hand vertices.".format(
+            "{} capsule weighting covered only {} target hand vertices.".format(
                 side, transferred_vertices
             )
         )
 
-    # Clear the previous hand weights first so zero hand-share samples do not
-    # retain the old full weight alongside their new finger weights.
+    # Replace the target hand group's previous weights for the strongly
+    # hand-influenced vertices, then apply the capsule-based finger shares.
     target_hand_group.remove(target_indices)
     bucket_group_assignments(target_hand_group, hand_assignments)
     for name, group in target_groups.items():
+        group.remove(target_indices)
         bucket_group_assignments(group, finger_assignments[name])
 
-    distances_world.sort()
-    distances_target_hand_units.sort()
+    distance_samples.sort()
     def percentile(values, pct):
         if not values:
             return None
@@ -505,42 +551,41 @@ def transfer_hand_weights(source_mesh, target_mesh, side, source_points, source_
 
     per_digit = {}
     for digit in DIGITS:
-        names = [side + "Hand" + digit + str(i) for i in range(1, 5)]
+        names = [side + "Hand" + digit + str(i) for i in (1, 2, 3)]
+        values = sorted(digit_best_distance[digit])
         per_digit[digit] = {
-            "bones": [name for name in names if name in target_groups],
-            "weightedVertices": sum(
+            "bones": names,
+            "targetHandVerticesWithin3_5cmOfCapsules": digit_covered_vertices[digit],
+            "verticesAssignedToFinger": assigned_vertices[digit],
+            "weightedVertexInfluences": sum(
                 len(finger_assignments.get(name, [])) for name in names
             ),
+            "nearestCapsuleDistanceMetres": {
+                "p50": percentile(values, 0.50),
+                "p95": percentile(values, 0.95),
+                "p99": percentile(values, 0.99),
+                "max": max(values) if values else None,
+            },
         }
 
     return {
         "side": side,
-        "referenceVertices": len(source_points),
         "targetHandVertices": len(target_indices),
         "minimumTargetHandBoneWeight": MIN_TARGET_HAND_WEIGHT,
         "transferredVertices": transferred_vertices,
         "skippedVertices": skipped_vertices,
         "fingerTransferCoverage": transferred_vertices / max(1, len(target_indices)),
-        "maximumAcceptedTransferDistanceMetres": MAX_FINGER_WEIGHT_TRANSFER_DISTANCE_METRES,
-        "nearestSurfaceDistanceMetres": {
-            "median": percentile(distances_world, 0.50),
-            "p95": percentile(distances_world, 0.95),
-            "p99": percentile(distances_world, 0.99),
-            "max": max(distances_world) if distances_world else None,
-        },
-        "nearestSurfaceDistanceTargetHandUnits": {
-            "median": percentile(distances_target_hand_units, 0.50),
-            "p95": percentile(distances_target_hand_units, 0.95),
-            "p99": percentile(distances_target_hand_units, 0.99),
-            "max": max(distances_target_hand_units) if distances_target_hand_units else None,
+        "maximumAcceptedBoneDistanceMetres": cutoff,
+        "maxFingerShare": max_finger_share,
+        "nearestFingerCapsuleDistanceMetres": {
+            "median": percentile(distance_samples, 0.50),
+            "p95": percentile(distance_samples, 0.95),
+            "p99": percentile(distance_samples, 0.99),
+            "max": max(distance_samples) if distance_samples else None,
         },
         "digitCoverage": per_digit,
         "targetFingerJointCount": len(finger_names),
-        "spatialFitBand": (
-            "tight" if percentile(distances_world, 0.95) is not None and percentile(distances_world, 0.95) <= 0.012
-            else "review" if percentile(distances_world, 0.95) is not None and percentile(distances_world, 0.95) <= 0.030
-            else "poor-fit-review-required"
-        ),
+        "weightingMethod": "target_mesh_nearest_finger_capsules_with_hand_remainder",
     }, finger_names
 
 
@@ -885,18 +930,14 @@ def main():
             weighted_source_names,
         )
         result, transferred_names = transfer_hand_weights(
-            reference_mesh,
             target_mesh,
+            target_armature,
             side,
-            source_points,
-            source_weights,
-            source_groups,
             weighted_source_names,
             target_group,
             target_indices,
             target_points,
             target_weights,
-            mapper,
             target_hand_world,
         )
         result["referenceGroupCount"] = len(source_groups_for_side)
