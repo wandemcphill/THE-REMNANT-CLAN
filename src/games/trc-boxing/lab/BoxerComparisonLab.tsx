@@ -16,13 +16,25 @@ const ANIMATION_CROSSFADE_SECONDS = 0.22;
 
 const CLIP_OPTIONS = [
   { id: "fighting_idle", label: "Boxing idle / stance", loop: true },
+  { id: "bouncing_fight_idle_with_guard_up", label: "Guarded fight bounce", loop: true },
   { id: "long_head_jab", label: "Lead jab", loop: false },
+  { id: "jab_cross_long", label: "Jab–cross combo", loop: false },
+  { id: "short_jab_cross", label: "Short jab–cross combo", loop: false },
+  { id: "medium_jab_cross_to_the_head", label: "Medium jab–cross to head", loop: false },
+  { id: "body_jab_cross_long", label: "Body jab–cross combo", loop: false },
   { id: "mid_hook_punch_to_the_head", label: "Head hook", loop: false },
+  { id: "long_hook_punch_to_the_head", label: "Long head hook", loop: false },
   { id: "uppercut_to_the_body", label: "Body uppercut", loop: false },
   { id: "hook_to_body", label: "Body hook", loop: false },
+  { id: "boxing_dodge_advance", label: "Dodge and advance", loop: false },
+  { id: "walking_advancing_forward", label: "Advancing footwork", loop: false },
   { id: "high_center_block", label: "High centre block", loop: false },
+  { id: "high_left_block", label: "High left block", loop: false },
+  { id: "low_center_block", label: "Low centre block", loop: false },
   { id: "knocked_out_falling_on_back", label: "Knockdown — fall backwards", loop: false },
-  { id: "getting_up_from_back", label: "Recovery — get up", loop: false },
+  { id: "knocked_out_falling_on_stomach", label: "Knockdown — fall forwards", loop: false },
+  { id: "getting_up_from_back", label: "Recovery — get up from back", loop: false },
+  { id: "getting_up_from_stomach", label: "Recovery — get up from stomach", loop: false },
   { id: "victory_1", label: "Victory", loop: false },
 ] as const;
 
