@@ -64,6 +64,11 @@ describe("TRC Boxing deterministic CPU tactics", () => {
     expect(chooseCpuDefense("counter_puncher", "attack_cross", 12, 99, 0)).toBe("guard");
   });
 
+  it("evades rather than relying on an exhausted guard", () => {
+    expect(chooseCpuDefense("slugger", "attack_cross", 50, 20, 4, 8))
+      .toBe("slip_right");
+  });
+
   it("selects predictable defensive responses from the incoming punch type", () => {
     expect(chooseCpuDefense("counter_puncher", "attack_cross", 90, 90, 0)).toBe("slip_right");
     expect(chooseCpuDefense("counter_puncher", "attack_hook_left", 90, 90, 0)).toBe("bob_weave");
