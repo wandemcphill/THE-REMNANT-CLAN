@@ -21,6 +21,7 @@ import math
 import os
 import re
 import struct
+import sys
 import traceback
 from mathutils import Matrix, Vector
 from mathutils.kdtree import KDTree
@@ -745,4 +746,4 @@ if __name__ == "__main__":
         except Exception:
             pass
         print(json.dumps(failure, indent=2))
-        raise
+        sys.exit(1)
