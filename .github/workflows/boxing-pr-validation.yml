@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/boxing-ara-mma-fighter
+      - feat/boxing-character-ab-prototype
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore:
@@ -38,7 +39,7 @@ jobs:
 
       - name: Focused boxing and mobile-control tests
         if: github.event_name == 'pull_request'
-        run: npm run test --ignore-scripts -- --pool=threads --maxWorkers=1 src/games/trc-boxing/animations/AnimationResolver.test.ts src/games/trc-boxing/characters/FighterRigBuilder.test.ts src/games/trc-boxing/combat/BoxingFatigueSystem.test.ts src/games/trc-boxing/combat/PunchCollision.test.ts src/games/trc-boxing/combat/TargetingAssist.test.ts src/games/trc-boxing/controls/TouchGestureMapper.test.ts src/games/trc-boxing/controls/HybridTouchControls.test.tsx src/games/trc-boxing/engine/BoxingImpactEffects.test.ts src/games/trc-boxing/venue/BoxingCrowdBuilder.test.ts src/games/trc-boxing/venue/BoxingRingCatalog.test.ts src/lib/boxing/validation.test.ts src/lib/boxing/combat-authority.test.ts
+        run: npm run test --ignore-scripts -- --pool=threads --maxWorkers=1 src/games/trc-boxing/animations/AnimationResolver.test.ts src/games/trc-boxing/characters/FighterRigBuilder.test.ts src/games/trc-boxing/combat/BoxingFatigueSystem.test.ts src/games/trc-boxing/combat/PunchCollision.test.ts src/games/trc-boxing/combat/TargetingAssist.test.ts src/games/trc-boxing/controls/TouchGestureMapper.test.ts src/games/trc-boxing/controls/HybridTouchControls.test.tsx src/games/trc-boxing/engine/BoxingImpactEffects.test.ts src/games/trc-boxing/venue/BoxingCrowdBuilder.test.ts src/games/trc-boxing/venue/BoxingRingCatalog.test.ts src/games/trc-boxing/lab/BoxerRetargetProfile.test.ts src/lib/boxing/validation.test.ts src/lib/boxing/combat-authority.test.ts src/lib/boxing/multiplayer-acceptance.test.ts
 
       - name: Unit tests
         if: github.event_name != 'pull_request'
@@ -370,5 +371,17 @@ jobs:
         with:
           name: trc-boxing-mma-browser-smoke
           path: artifacts/trc-boxing-mma-browser-smoke.png
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Render both boxer GLBs and verify retargeted combat clips
+        run: node scripts/assets/verify-boxer-ab-browser.mjs
+
+      - name: Upload A/B character comparison screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trc-boxing-character-ab
+          path: artifacts/trc-boxing-character-ab*.png
           if-no-files-found: warn
           retention-days: 7

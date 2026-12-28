@@ -1,0 +1,94 @@
+# TRC Boxing character A/B prototype
+
+## Scope
+
+This prototype lives at `/games/boxing/character-lab` on the
+`feat/boxing-character-ab-prototype` branch. It is intentionally not linked
+from the normal Boxing hub and does not change the production fighter resolver,
+the match engine, the production asset provider, or the female character.
+
+## Models under test
+
+- Current: `/assets/boxing/characters/boxer_male_ara.glb`
+- Alternative: `/assets/boxing/characters/boxer-rigged.glb`
+
+The viewer measures the skinned model bounds and normalises both displayed
+characters to 1.82 m so visual proportions can be compared under the same
+camera and lighting. The alternative GLB has metre-sized skinned vertices under
+a 0.01-scaled Armature parent. The lab removes that redundant parent scale in
+the isolated clone, restores a metre-space identity bind matrix and re-poses
+the 24-joint rig. The original GLB file is not modified. The displayed scale
+and final world bounds are reported in the browser diagnostics.
+
+## Animation test
+
+The left model plays the source clip directly. The right model uses
+Three.js `SkeletonUtils.retargetClip` with an explicit mapping from target
+bone names to source Ara3D bone names:
+
+- `Spine02 -> Spine` (lower trunk)
+- `Spine01 -> Spine1` (middle trunk)
+- `Spine -> Spine2` (upper trunk)
+- `neck -> Neck`
+- The other matching names are mapped directly.
+
+The spine aliases are intentionally based on rest-pose anatomical height:
+the alternative labels its spine chain in the reverse numeric order from Ara3D.
+Mapping only by matching numeric suffixes would rotate the torso segments out
+of anatomical order.
+
+The alternative has 24 joints. The profile is expected to map 22 of them;
+`head_end` and `headfront` have no corresponding source joints. Source-only
+jaw, eye and finger joints are omitted rather than fabricated. The viewer
+reports a retarget failure if the library throws or emits no target tracks.
+
+The test clip set covers idle stance, jab, hook, uppercut, body hook, guard,
+knockdown, recovery and victory. The lab cross-fades between selected clips so
+the two fighters do not snap between animations. Retargeted `Hips.position`
+tracks preserve vertical bob but are anchored horizontally to the target
+fighter's bind-pose slot; the authoritative ring movement system owns X/Z
+fighter movement. Chromium also tests an idle-to-jab blend, checking both
+action weights, finite target-bone transforms and that the alternative remains
+in its right-side comparison slot. This checks basic combat and presentation paths, but does not prove
+production-ready movement, contact timing or deformation quality.
+
+## Known gaps that remain out of scope
+
+- Production collision code still expects the current torso/head bones.
+- The A/B lab now attaches the existing TRC left/right glove pack to both rigs'
+  hand bones so fit and wrist alignment can be judged. Production glove
+  customization, cosmetic variants and entrance-robe skinning still need
+  separate integration work.
+- The commercial-use licence for the alternative model has been approved.
+- The 24-joint rig still lacks independent finger, jaw and eye joints. Hand
+  gripping, guard shape and facial articulation remain visible quality gaps.
+- A human visual review is still required for hand deformation, shoulder
+  deformation, skin shading, face detail, clipping and gameplay contact.
+- No production asset or runtime route is changed by this prototype.
+
+## Automated browser comparison
+
+The Boxing branch workflow runs `scripts/assets/verify-boxer-ab-browser.mjs` in Chromium with SwiftShader. It loads both real GLBs, normalises their displayed height, draws them under the same lighting, and attempts to retarget nine existing clips (idle, jab, hook, uppercut, body hook, block, knockdown, recovery and victory). It fails the job if any selected clip produces no relevant moved target bones or if the two meshes are not rendered.
+
+The workflow loads the actual `gloves_pack.glb` and attaches its left/right
+nodes to each fighter's `LeftHand` and `RightHand` bones. Each glove is fitted
+to a 0.19 m longest world-space dimension after attachment, compensating for
+the two skeletons' different world scales. The comparison stills show both
+characters in the fighting-idle stance rather than dissimilar authoring bind
+poses. The browser test fails if either fighter loses a glove or either
+glove's measured world size falls outside 0.17–0.21 m. It uploads a
+`trc-boxing-character-ab` artifact containing desktop and mobile screenshots. The 390px mobile pass
+uses vertically stacked full-character panels (Ara3D above, alternative below),
+then verifies the efficiency profile (1.0× pixel ratio, dynamic shadows off,
+30 FPS render target) and repeats the mesh visibility, glove attachment and
+retarget checks. This is a CI render check, not a substitute for checking the interactive lab on a real mid-range mobile GPU.
+
+## How to evaluate
+
+1. Open `/games/boxing/character-lab` on a preview deployment of this branch (Render PR previews are currently disabled for the production service).
+2. Compare the two fighters at matched displayed height and same lighting.
+3. Replay each available clip and watch shoulder, spine, hip, arm and leg
+   deformation on both models.
+4. Record any clip where retargeting fails or the alternative visibly deforms.
+5. Test on desktop and a mid-range mobile device before choosing a production
+   direction.
