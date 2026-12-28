@@ -323,7 +323,10 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
           reader.onload = () => {
             if (disposed || typeof reader.result !== "string") return;
             replayFramesRef.current.push(reader.result);
-            if (replayFramesRef.current.length > 24) {
+            // Keep a 12-second rolling window sampled at about 8fps. The
+            // exporter can then render moving fight footage instead of a sparse
+            // slideshow, while the async JPEG capture stays off the combat loop.
+            if (replayFramesRef.current.length > 96) {
               replayFramesRef.current.shift();
             }
           };
@@ -545,7 +548,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
             renderer.render(scene, camCtrl.camera);
             markFrameStage("render_end");
             if (
-              (pendingHighlightSnap || elapsedTotal - lastHighlightSnapSec >= 3.5) &&
+              (pendingHighlightSnap || elapsedTotal - lastHighlightSnapSec >= 0.125) &&
               (matchEngine.phase === "fighting" || matchEngine.phase === "knockdown" || matchEngine.phase === "finished")
             ) {
               pendingHighlightSnap = false;
