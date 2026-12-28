@@ -431,6 +431,10 @@ try {
     await page.keyboard.up("KeyW");
     await page.keyboard.up("Space");
     await page.keyboard.up("KeyC");
+    // Manual face/body guards are released. Disable only the separate smart
+    // guard assist through the acceptance-only bridge so this scoring phase
+    // measures CPU offence without player automation blocking every counter.
+    await page.evaluate(() => window.__TRC_BOXING_ACCEPTANCE__?.setDefenseAssist(false));
     const afterGuard = await readSnapshot();
     const postGuardCursor = Math.max(0, ...afterGuard.events.map((event) => event.id));
 
@@ -544,7 +548,8 @@ try {
         playerLanded: finalSnapshot.player.landed,
         cpuThrown: finalSnapshot.cpu.thrown,
         cpuLanded: finalSnapshot.cpu.landed,
-      cpuLandedAfterGuard,
+        cpuLandedAfterGuard,
+        playerDefenseAssistDisabledForScoringPhase: true,
       },
       allEvents,
     };
