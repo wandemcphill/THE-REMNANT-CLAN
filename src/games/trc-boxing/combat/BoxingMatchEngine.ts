@@ -187,6 +187,10 @@ export interface BoxingCombatDiagnosticEvent {
   clipName?: string;
   fighterDistance?: number;
   contactDistance?: number;
+  gloveCenter?: [number, number, number];
+  targetCenter?: [number, number, number];
+  targetRadius?: number;
+  gloveRadius?: number;
   incomingAttackState?: CombatStateName;
 }
 
@@ -1235,6 +1239,18 @@ export class BoxingMatchEngine {
         result: "miss",
         fighterDistance: Number(dist.toFixed(3)),
         contactDistance: Number(contact.distance.toFixed(3)),
+        gloveCenter: [
+          Number(contact.contactPoint.x.toFixed(3)),
+          Number(contact.contactPoint.y.toFixed(3)),
+          Number(contact.contactPoint.z.toFixed(3)),
+        ],
+        targetCenter: [
+          Number(targetCollider.center.x.toFixed(3)),
+          Number(targetCollider.center.y.toFixed(3)),
+          Number(targetCollider.center.z.toFixed(3)),
+        ],
+        targetRadius: Number(targetCollider.radius.toFixed(3)),
+        gloveRadius: Number((0.145 * (1 - s.accuracyPenalty)).toFixed(3)),
       });
       return;
     }
@@ -1282,6 +1298,18 @@ export class BoxingMatchEngine {
         result: "blocked",
         fighterDistance: Number(dist.toFixed(3)),
         contactDistance: Number(contact.distance.toFixed(3)),
+        gloveCenter: [
+          Number(contact.contactPoint.x.toFixed(3)),
+          Number(contact.contactPoint.y.toFixed(3)),
+          Number(contact.contactPoint.z.toFixed(3)),
+        ],
+        targetCenter: [
+          Number(targetCollider.center.x.toFixed(3)),
+          Number(targetCollider.center.y.toFixed(3)),
+          Number(targetCollider.center.z.toFixed(3)),
+        ],
+        targetRadius: Number(targetCollider.radius.toFixed(3)),
+        gloveRadius: Number((0.145 * (1 - s.accuracyPenalty)).toFixed(3)),
       });
       appliedDamage *= 0.24;
       defender.guard = Math.max(0, defender.guard - s.damageBase * 1.45);
@@ -1346,6 +1374,18 @@ export class BoxingMatchEngine {
         result: outcomeCategory === "knockdown" ? "knockdown" : "hit",
         fighterDistance: Number(dist.toFixed(3)),
         contactDistance: Number(contact.distance.toFixed(3)),
+        gloveCenter: [
+          Number(contact.contactPoint.x.toFixed(3)),
+          Number(contact.contactPoint.y.toFixed(3)),
+          Number(contact.contactPoint.z.toFixed(3)),
+        ],
+        targetCenter: [
+          Number(targetCollider.center.x.toFixed(3)),
+          Number(targetCollider.center.y.toFixed(3)),
+          Number(targetCollider.center.z.toFixed(3)),
+        ],
+        targetRadius: Number(targetCollider.radius.toFixed(3)),
+        gloveRadius: Number((0.145 * (1 - s.accuracyPenalty)).toFixed(3)),
       });
       if (outcomeCategory === "knockdown") {
         this.applyImpactImpulse(attacker, defender, 2.4);
