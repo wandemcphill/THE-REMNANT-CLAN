@@ -746,8 +746,21 @@ def test_finger_deformation(mesh, armature, finger_names):
                 )
 
             pose_bone.rotation_mode = "XYZ"
+            bpy.context.view_layer.update()
+            pose_matrix_before = armature.matrix_world @ pose_bone.matrix
+            local_head = Vector((0.0, 0.0, 0.0))
+            local_tail = Vector((0.0, pose_bone.bone.length, 0.0))
+            head_before = pose_matrix_before @ local_head
+            tail_before = pose_matrix_before @ local_tail
+            initial_rotation = tuple(pose_bone.rotation_euler)
+
             pose_bone.rotation_euler = (DEFORMATION_TEST_ANGLE, 0.0, 0.0)
             bpy.context.view_layer.update()
+            pose_matrix_after = armature.matrix_world @ pose_bone.matrix
+            head_after = pose_matrix_after @ local_head
+            tail_after = pose_matrix_after @ local_tail
+            pivot_head_displacement = (head_after - head_before).length
+            pivot_tail_displacement = (tail_after - tail_before).length
             moved_positions = evaluated_world_vertices(mesh)
 
             moved = 0
@@ -768,10 +781,20 @@ def test_finger_deformation(mesh, armature, finger_names):
                 "bone": bone_name,
                 "rotationRadians": DEFORMATION_TEST_ANGLE,
                 "assignedDigitVertices": len(digit_vertex_indices),
+                "initialPoseEulerRadians": list(initial_rotation),
+                "boneLengthMetres": (tail_before - head_before).length,
+                "posePivotHeadDisplacementMetres": pivot_head_displacement,
+                "posePivotTailDisplacementMetres": pivot_tail_displacement,
+                "expectedRigidTailArcDisplacementMetres": 2.0 * (tail_before - head_before).length * math.sin(DEFORMATION_TEST_ANGLE / 2.0),
                 "movedVertices": moved,
                 "maxVertexDisplacementMetres": max_delta,
                 "meanMovedRegionDisplacementMetres": total_delta / max(1, len(digit_vertex_indices)),
-                "passed": moved >= MIN_DEFORMED_VERTICES and max_delta >= MIN_DEFORMATION_METRES,
+                "passed": (
+                    moved >= MIN_DEFORMED_VERTICES
+                    and max_delta >= MIN_DEFORMATION_METRES
+                    and pivot_head_displacement <= 0.002
+                    and pivot_tail_displacement <= 0.08
+                ),
             })
     failures = [test for test in tests if not test["passed"]]
     if failures:
