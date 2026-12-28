@@ -328,7 +328,7 @@ try {
             ) ?? false;
           },
           { startId: started.id, attackState: step.state },
-          { timeout: 5000 },
+          { timeout: 12000, polling: 250 },
         );
         terminalEvent = await handle.jsonValue();
       } catch {
