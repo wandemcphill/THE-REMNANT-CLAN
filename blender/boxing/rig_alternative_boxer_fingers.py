@@ -560,12 +560,29 @@ def main():
     target_objects, target_armature, target_mesh = import_asset(TARGET_GLB)
     reference_objects, reference_armature, reference_mesh = import_asset(REFERENCE_GLB)
 
-    # The alternative export has a redundant 0.01 root armature scale. The
-    # character A/B lab removes it on a clone for the metre-space comparison.
-    # Mirror that normalization here, only in this generated experiment file.
+    # Match the character A/B lab's clone-only normalization: remove the
+    # alternative export's redundant 0.01 Armature scale, then normalize its
+    # displayed height to 1.82m. This is a visual comparison scale, not a claim
+    # about the source model's real-world scale. Neither input GLB is rewritten.
+    source_target_scale = list(target_armature.scale)
     if all(abs(component - 0.01) < 0.0002 for component in target_armature.scale):
         target_armature.scale = (1.0, 1.0, 1.0)
     bpy.context.view_layer.update()
+
+    def measure_target_world_height():
+        world_points = [
+            target_mesh.matrix_world @ vertex.co
+            for vertex in target_mesh.data.vertices
+        ]
+        return max(point.y for point in world_points) - min(point.y for point in world_points)
+
+    height_after_armature_scale_fix = measure_target_world_height()
+    if not math.isfinite(height_after_armature_scale_fix) or height_after_armature_scale_fix < 0.001:
+        raise RuntimeError("Alternative mesh height after armature-scale fix is invalid.")
+    display_scale = 1.82 / height_after_armature_scale_fix
+    target_armature.scale = tuple(component * display_scale for component in target_armature.scale)
+    bpy.context.view_layer.update()
+    target_height = measure_target_world_height()
 
     target_scale = list(target_armature.scale)
     reference_scale = list(reference_armature.scale)
@@ -576,8 +593,13 @@ def main():
             "reference": os.path.relpath(REFERENCE_GLB, ROOT),
         },
         "normalization": {
-            "alternativeArmatureScaleAfterFix": target_scale,
+            "sourceAlternativeArmatureScale": source_target_scale,
+            "alternativeArmatureScaleAfterDisplayNormalization": target_scale,
             "legacyArmatureScale": reference_scale,
+            "heightAfterRemovingRedundantScaleMetres": height_after_armature_scale_fix,
+            "displayScaleApplied": display_scale,
+            "alternativeDisplayedHeightMetres": target_height,
+            "displayHeightIsForVisualComparisonOnly": True,
             "sourceFilesModified": False,
         },
         "hands": [],
@@ -585,20 +607,16 @@ def main():
         "export": None,
         "reviewGuidance": [
             "This is a separate experimental GLB and is not used by production.",
+            "The alternative is normalized to 1.82m for visual comparison; this is not a claim about its real-world scale.",
             "Legacy finger weights were transferred to the alternative mesh by nearest-surface matching in wrist-local space.",
             "Nearest-surface distance is a fit diagnostic, not proof that every anatomical vertex correspondence is correct.",
             "Review both hands in the comparison lab before considering the generated rig for any release.",
         ],
     }
 
-    target_height = 0.0
-    if target_mesh.data.vertices:
-        world_points = [target_mesh.matrix_world @ vertex.co for vertex in target_mesh.data.vertices]
-        target_height = max(point.y for point in world_points) - min(point.y for point in world_points)
-    report["normalization"]["alternativeMeshWorldHeightMetres"] = target_height
-    if target_height < 1.5 or target_height > 2.1:
+    if not math.isfinite(target_height) or target_height < 1.75 or target_height > 1.90:
         raise RuntimeError(
-            "Alternative mesh height after root-scale normalization is {:.3f}m.".format(target_height)
+            "Alternative mesh display normalization produced {:.3f}m, not 1.82m.".format(target_height)
         )
 
     all_finger_names = []
