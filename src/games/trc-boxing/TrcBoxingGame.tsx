@@ -1166,7 +1166,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
                   onClick={() => setShowHighlightModal(true)}
                   className="w-full rounded-xl border border-emerald-500/40 bg-emerald-950/60 py-2 text-xs font-black text-emerald-300 hover:bg-emerald-900/60"
                 >
-                  Export 9:16 WhatsApp Status Video Highlight
+                  Download / Share Fight Highlight
                 </button>
                 <button
                   type="button"
