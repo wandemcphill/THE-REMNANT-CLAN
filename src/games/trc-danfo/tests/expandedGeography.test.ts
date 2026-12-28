@@ -52,7 +52,10 @@ describe('Phase 2 — Expanded Real OSM Oshodi–Ikeja Road Geography', () => {
       expect(roadRuntime.audit.visibleCellCount).toBeLessThan(roadRuntime.audit.spatialCellCount);
       expect(roadRuntime.audit.visibleTriangles).toBeLessThan(roadRuntime.audit.totalTriangles * 0.45);
       expect(urbanRuntime.audit.roadClearanceViolations).toBe(0);
-      expect(urbanRuntime.audit.drawCallCount).toBeLessThanOrEqual(32);
+      expect(urbanRuntime.audit.spatialCellCount).toBeGreaterThanOrEqual(9);
+      urbanRuntime.updateVisibility({ playerX: 0, playerZ: 0, camera: cam, quality: 'ultra_low' });
+      expect(urbanRuntime.audit.visibleCellCount).toBeLessThan(urbanRuntime.audit.spatialCellCount);
+      expect(urbanRuntime.audit.visibleTriangles).toBeLessThan(urbanRuntime.audit.totalTriangles * 0.55);
     } finally {
       roadRuntime.dispose();
       urbanRuntime.dispose();

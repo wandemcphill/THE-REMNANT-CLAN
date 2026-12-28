@@ -2902,12 +2902,18 @@ export class LagosEngineController {
 
     this.updateCamera(dt);
 
-    // 8b. Update 200m spatial road-cell visibility against the active camera frustum
+    // 8b. Update 200m spatial road-cell & urban-environment LOD visibility against active camera frustum
     const visFocusX =
       isSpectating && this.remoteSpectatorTarget ? this.remoteSpectatorTarget.x : px;
     const visFocusZ =
       isSpectating && this.remoteSpectatorTarget ? this.remoteSpectatorTarget.z : pz;
     this.roadNetworkRuntime?.updateVisibility({
+      playerX: visFocusX,
+      playerZ: visFocusZ,
+      camera: this.camera,
+      quality: activeQuality,
+    });
+    this.urbanEnvRuntime?.updateVisibility({
       playerX: visFocusX,
       playerZ: visFocusZ,
       camera: this.camera,

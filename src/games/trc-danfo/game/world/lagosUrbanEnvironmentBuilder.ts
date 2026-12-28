@@ -23,6 +23,18 @@ import type { RealJunctionNode, RealLaneNetworkData, RealRoadLaneSegment } from 
 import type { WorldObstacleBox } from '../vehicles/vehiclePhysics';
 import { classifyRoadSurfaceTier } from '../roads/lagosRoadNetworkMeshBuilder';
 
+export const URBAN_SPATIAL_CELL_SIZE_M = 200;
+
+export const URBAN_LOD_RADII_M: Record<
+  'ultra_low' | 'low' | 'medium' | 'high',
+  { maxVisibleM: number; detailM: number }
+> = {
+  ultra_low: { maxVisibleM: 260, detailM: 115 },
+  low: { maxVisibleM: 340, detailM: 170 },
+  medium: { maxVisibleM: 480, detailM: 290 },
+  high: { maxVisibleM: 640, detailM: 460 },
+};
+
 export interface LagosUrbanEnvAudit {
   streetlightCount: number;
   powerPoleCount: number;
@@ -38,6 +50,11 @@ export interface LagosUrbanEnvAudit {
   obstacleBoxCount: number;
   drawCallCount: number;
   totalTriangles: number;
+  spatialCellSizeM: number;
+  spatialCellCount: number;
+  visibleCellCount: number;
+  visibleTriangles: number;
+  visibleDrawCalls: number;
 }
 
 export interface LagosUrbanEnvRuntime {
@@ -48,6 +65,12 @@ export interface LagosUrbanEnvRuntime {
     elapsedSec: number;
     streetlightsIntensity: number;
     isRaining: boolean;
+  }) => void;
+  updateVisibility: (params: {
+    playerX: number;
+    playerZ: number;
+    camera: THREE.Camera;
+    quality: 'ultra_low' | 'low' | 'medium' | 'high';
   }) => void;
   setQuality: (quality: 'ultra_low' | 'low' | 'medium' | 'high') => void;
   dispose: () => void;
@@ -480,6 +503,8 @@ function fillInstanced(
   mesh.name = name;
   mesh.castShadow = false;
   mesh.receiveShadow = false;
+  // Spatial parent cellGroup handles exact world-space frustum & distance culling
+  mesh.frustumCulled = false;
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
   let useColors = false;
@@ -1020,6 +1045,12 @@ export function buildLagosUrbanEnvironment(
   const treeCanopyGeo = mergeSimpleGeometries([lobeC, lobeA]);
   const treeCanopyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, metalness: 0.0 });
 
+  // Simplified far-cell LOD geometries (75-90% fewer triangles for distant streets while keeping colour & silhouette)
+  const simpleKioskGeo = new THREE.BoxGeometry(4.2, 3.2, 3.2);
+  const simpleStallGeo = new THREE.BoxGeometry(2.8, 2.2, 2.0);
+  const simpleWallGeo = new THREE.BoxGeometry(0.42, 2.05, 9.5);
+  const simpleTreeGeo = new THREE.OctahedronGeometry(2.15, 0);
+
   disposables.push(
     poleGeo, poleMat, armGeo, bulbGeo, bulbMat,
     pPoleGeo, pPoleMat, crossArmGeo, crossArmMat,
@@ -1028,80 +1059,238 @@ export function buildLagosUrbanEnvironment(
     stallGeo, stallMat, canopyGeo, canopyMat,
     wallGeo, wallMat, boothGeo, boothMat, coneGeo, coneMat,
     trunkGeo, trunkMat, treeCanopyGeo, treeCanopyMat,
+    simpleKioskGeo, simpleStallGeo, simpleWallGeo, simpleTreeGeo,
   );
 
-  const meshes: Array<THREE.InstancedMesh | THREE.LineSegments> = [];
-  const addInst = (m: THREE.InstancedMesh | null) => {
-    if (!m) return;
-    group.add(m);
-    meshes.push(m);
+  // Partition instanced props into 200m × 200m spatial cells with near-detail & far-LOD sub-groups
+  const cellSizeM = URBAN_SPATIAL_CELL_SIZE_M;
+  const cellKeyOf = (x: number, z: number) =>
+    `${Math.floor(x / cellSizeM)}_${Math.floor(z / cellSizeM)}`;
+
+  const partitionByCell = (items: PlacementTransform[]): Map<string, PlacementTransform[]> => {
+    const map = new Map<string, PlacementTransform[]>();
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      const key = cellKeyOf(it.x, it.z);
+      let list = map.get(key);
+      if (!list) {
+        list = [];
+        map.set(key, list);
+      }
+      list.push(it);
+    }
+    return map;
   };
 
-  const safetyConeMesh = fillInstanced(coneGeo, coneMat, safetyCones, 'Urban_Safety_Cones');
-  const crossArmMesh = fillInstanced(crossArmGeo, crossArmMat, powerCrossArms, 'Urban_Power_CrossArms');
-  addInst(fillInstanced(poleGeo, poleMat, streetlights, 'Urban_Streetlights_Poles'));
-  addInst(fillInstanced(armGeo, poleMat, streetArms, 'Urban_Streetlights_Arms'));
-  addInst(fillInstanced(bulbGeo, bulbMat, streetBulbs, 'Urban_Streetlights_Bulbs'));
-  addInst(fillInstanced(pPoleGeo, pPoleMat, powerPoles, 'Urban_Power_Poles'));
-  addInst(crossArmMesh);
-  addInst(fillInstanced(tlPoleGeo, poleMat, trafficLightPoles, 'Urban_TrafficLights_Poles'));
-  addInst(fillInstanced(tlLightGeo, tlRedMat, tlRedItems, 'Urban_TrafficLights_Red'));
-  addInst(fillInstanced(tlLightGeo, tlAmberMat, tlAmberItems, 'Urban_TrafficLights_Amber'));
-  addInst(fillInstanced(tlLightGeo, tlGreenMat, tlGreenItems, 'Urban_TrafficLights_Green'));
-  addInst(fillInstanced(kioskGeo, kioskMat, kiosks, 'Urban_Commercial_Kiosks'));
-  addInst(fillInstanced(roofGeo, roofMat, kioskRoofs, 'Urban_Commercial_KioskRoofs'));
-  addInst(fillInstanced(awningGeo, awningMat, kioskAwnings, 'Urban_Commercial_KioskAwnings'));
-  addInst(fillInstanced(stallGeo, stallMat, stalls, 'Urban_Market_Stalls'));
-  addInst(fillInstanced(canopyGeo, canopyMat, stallCanopies, 'Urban_Market_StallCanopies'));
-  addInst(fillInstanced(wallGeo, wallMat, compoundWalls, 'Urban_Compound_Walls'));
-  addInst(fillInstanced(boothGeo, boothMat, checkpointBooths, 'Urban_Checkpoint_Booths'));
-  addInst(safetyConeMesh);
-  addInst(fillInstanced(trunkGeo, trunkMat, treeTrunks, 'Urban_Trees_Trunks'));
-  addInst(fillInstanced(treeCanopyGeo, treeCanopyMat, treeCanopies, 'Urban_Trees_Canopies'));
+  const layerDefs: Array<{
+    name: string;
+    geo: THREE.BufferGeometry;
+    mat: THREE.Material;
+    items: PlacementTransform[];
+    micro?: boolean;
+  }> = [
+    { name: 'Urban_Streetlights_Poles', geo: poleGeo, mat: poleMat, items: streetlights },
+    { name: 'Urban_Streetlights_Arms', geo: armGeo, mat: poleMat, items: streetArms, micro: true },
+    { name: 'Urban_Streetlights_Bulbs', geo: bulbGeo, mat: bulbMat, items: streetBulbs },
+    { name: 'Urban_Power_Poles', geo: pPoleGeo, mat: pPoleMat, items: powerPoles },
+    { name: 'Urban_Power_CrossArms', geo: crossArmGeo, mat: crossArmMat, items: powerCrossArms, micro: true },
+    { name: 'Urban_TrafficLights_Poles', geo: tlPoleGeo, mat: poleMat, items: trafficLightPoles },
+    { name: 'Urban_TrafficLights_Red', geo: tlLightGeo, mat: tlRedMat, items: tlRedItems },
+    { name: 'Urban_TrafficLights_Amber', geo: tlLightGeo, mat: tlAmberMat, items: tlAmberItems },
+    { name: 'Urban_TrafficLights_Green', geo: tlLightGeo, mat: tlGreenMat, items: tlGreenItems },
+    { name: 'Urban_Commercial_Kiosks', geo: kioskGeo, mat: kioskMat, items: kiosks },
+    { name: 'Urban_Commercial_KioskRoofs', geo: roofGeo, mat: roofMat, items: kioskRoofs },
+    { name: 'Urban_Commercial_KioskAwnings', geo: awningGeo, mat: awningMat, items: kioskAwnings },
+    { name: 'Urban_Market_Stalls', geo: stallGeo, mat: stallMat, items: stalls },
+    { name: 'Urban_Market_StallCanopies', geo: canopyGeo, mat: canopyMat, items: stallCanopies },
+    { name: 'Urban_Compound_Walls', geo: wallGeo, mat: wallMat, items: compoundWalls },
+    { name: 'Urban_Checkpoint_Booths', geo: boothGeo, mat: boothMat, items: checkpointBooths },
+    { name: 'Urban_Safety_Cones', geo: coneGeo, mat: coneMat, items: safetyCones, micro: true },
+    { name: 'Urban_Trees_Trunks', geo: trunkGeo, mat: trunkMat, items: treeTrunks },
+    { name: 'Urban_Trees_Canopies', geo: treeCanopyGeo, mat: treeCanopyMat, items: treeCanopies },
+  ];
 
-  // Overhead power lines merged into a SINGLE LineSegments draw call!
-  let cableLinesRef: THREE.LineSegments | null = null;
-  if (cablePositions.length > 0) {
-    const cableGeo = new THREE.BufferGeometry();
-    cableGeo.setAttribute('position', new THREE.Float32BufferAttribute(cablePositions, 3));
-    const cableMat = new THREE.LineBasicMaterial({ color: 0x1e242c, transparent: true, opacity: 0.72 });
-    const cableLines = new THREE.LineSegments(cableGeo, cableMat);
-    cableLines.name = 'Urban_Overhead_Power_Cables';
-    group.add(cableLines);
-    meshes.push(cableLines);
-    cableLinesRef = cableLines;
-    disposables.push(cableGeo, cableMat);
+  const farLayerDefs: Array<{
+    name: string;
+    geo: THREE.BufferGeometry;
+    mat: THREE.Material;
+    items: PlacementTransform[];
+  }> = [
+    { name: 'UrbanFar_Kiosks', geo: simpleKioskGeo, mat: kioskMat, items: kiosks },
+    { name: 'UrbanFar_Stalls', geo: simpleStallGeo, mat: canopyMat, items: stallCanopies },
+    { name: 'UrbanFar_Walls', geo: simpleWallGeo, mat: wallMat, items: compoundWalls },
+    { name: 'UrbanFar_Trees', geo: simpleTreeGeo, mat: treeCanopyMat, items: treeCanopies },
+    { name: 'UrbanFar_Streetlights', geo: poleGeo, mat: poleMat, items: streetlights },
+    { name: 'UrbanFar_PowerPoles', geo: pPoleGeo, mat: pPoleMat, items: powerPoles },
+  ];
+
+  interface UrbanSpatialCell {
+    key: string;
+    group: THREE.Group;
+    detailGroup: THREE.Group;
+    farGroup: THREE.Group;
+    microMeshes: THREE.Object3D[];
+    box: THREE.Box3;
+    paddedBox: THREE.Box3;
+    detailTriangles: number;
+    detailDrawCalls: number;
+    farTriangles: number;
+    farDrawCalls: number;
   }
+
+  const cellMap = new Map<string, UrbanSpatialCell>();
+  const ensureUrbanCell = (key: string): UrbanSpatialCell => {
+    let c = cellMap.get(key);
+    if (!c) {
+      const cellGroup = new THREE.Group();
+      cellGroup.name = `UrbanCell_${key}`;
+      const detailGroup = new THREE.Group();
+      detailGroup.name = `UrbanCellDetail_${key}`;
+      const farGroup = new THREE.Group();
+      farGroup.name = `UrbanCellFar_${key}`;
+      farGroup.visible = false;
+      cellGroup.add(detailGroup, farGroup);
+      group.add(cellGroup);
+      c = {
+        key,
+        group: cellGroup,
+        detailGroup,
+        farGroup,
+        microMeshes: [],
+        box: new THREE.Box3(),
+        paddedBox: new THREE.Box3(),
+        detailTriangles: 0,
+        detailDrawCalls: 0,
+        farTriangles: 0,
+        farDrawCalls: 0,
+      };
+      cellMap.set(key, c);
+    }
+    return c;
+  };
+
+  const countMeshTris = (im: THREE.InstancedMesh): number => {
+    const g = im.geometry;
+    const perInst = g.index ? g.index.count / 3 : (g.getAttribute('position')?.count ?? 0) / 3;
+    return Math.round(perInst * im.count);
+  };
+
+  const expandCellBox = (cell: UrbanSpatialCell, items: PlacementTransform[]) => {
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      cell.box.expandByPoint(new THREE.Vector3(it.x - 5, 0, it.z - 5));
+      cell.box.expandByPoint(new THREE.Vector3(it.x + 5, Math.max(8, it.y + 4), it.z + 5));
+    }
+  };
 
   let totalTriangles = 0;
-  for (const m of meshes) {
-    if ((m as THREE.InstancedMesh).isInstancedMesh) {
-      const im = m as THREE.InstancedMesh;
-      const g = im.geometry;
-      const perInst = g.index ? g.index.count / 3 : (g.getAttribute('position')?.count ?? 0) / 3;
-      totalTriangles += Math.round(perInst * im.count);
+  let totalDrawCalls = gantrySignCount;
+
+  for (const layer of layerDefs) {
+    const byCell = partitionByCell(layer.items);
+    for (const [key, cellItems] of byCell.entries()) {
+      const im = fillInstanced(layer.geo, layer.mat, cellItems, `${layer.name}_${key}`);
+      if (!im) continue;
+      const cell = ensureUrbanCell(key);
+      cell.detailGroup.add(im);
+      expandCellBox(cell, cellItems);
+      const tris = countMeshTris(im);
+      cell.detailTriangles += tris;
+      cell.detailDrawCalls += 1;
+      totalTriangles += tris;
+      totalDrawCalls += 1;
+      if (layer.micro) {
+        cell.microMeshes.push(im);
+      }
     }
   }
+
+  for (const layer of farLayerDefs) {
+    const byCell = partitionByCell(layer.items);
+    for (const [key, cellItems] of byCell.entries()) {
+      const im = fillInstanced(layer.geo, layer.mat, cellItems, `${layer.name}_${key}`);
+      if (!im) continue;
+      const cell = ensureUrbanCell(key);
+      cell.farGroup.add(im);
+      cell.farTriangles += countMeshTris(im);
+      cell.farDrawCalls += 1;
+    }
+  }
+
+  // Overhead power lines partitioned cleanly by midpoint cell
+  const cableCells = new Map<string, number[]>();
+  for (let i = 0; i < cablePositions.length; i += 6) {
+    const mx = (cablePositions[i] + cablePositions[i + 3]) * 0.5;
+    const mz = (cablePositions[i + 2] + cablePositions[i + 5]) * 0.5;
+    const key = cellKeyOf(mx, mz);
+    let arr = cableCells.get(key);
+    if (!arr) {
+      arr = [];
+      cableCells.set(key, arr);
+    }
+    arr.push(
+      cablePositions[i], cablePositions[i + 1], cablePositions[i + 2],
+      cablePositions[i + 3], cablePositions[i + 4], cablePositions[i + 5],
+    );
+  }
+  const cableMat = new THREE.LineBasicMaterial({ color: 0x1e242c, transparent: true, opacity: 0.72 });
+  disposables.push(cableMat);
+  for (const [key, verts] of cableCells.entries()) {
+    const cableGeo = new THREE.BufferGeometry();
+    cableGeo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    const cableLines = new THREE.LineSegments(cableGeo, cableMat);
+    cableLines.name = `Urban_Overhead_Power_Cables_${key}`;
+    cableLines.frustumCulled = false;
+    disposables.push(cableGeo);
+    const cell = ensureUrbanCell(key);
+    cell.detailGroup.add(cableLines);
+    cell.microMeshes.push(cableLines);
+    cell.detailDrawCalls += 1;
+    totalDrawCalls += 1;
+  }
+
+  const spatialCells: UrbanSpatialCell[] = [];
+  for (const cell of cellMap.values()) {
+    cell.paddedBox.copy(cell.box).expandByVector(new THREE.Vector3(14, 6, 14));
+    spatialCells.push(cell);
+  }
+
+  const frustum = new THREE.Frustum();
+  const projScreenMatrix = new THREE.Matrix4();
+  let currentQuality: 'ultra_low' | 'low' | 'medium' | 'high' = 'medium';
+
+  const distToBox2D = (px: number, pz: number, box: THREE.Box3): number => {
+    const dx = Math.max(box.min.x - px, 0, px - box.max.x);
+    const dz = Math.max(box.min.z - pz, 0, pz - box.max.z);
+    return Math.hypot(dx, dz);
+  };
+
+  const audit: LagosUrbanEnvAudit = {
+    streetlightCount: streetlights.length,
+    powerPoleCount: powerPoles.length,
+    powerCableSpanCount,
+    trafficLightCount: trafficLightPoles.length,
+    gantrySignCount,
+    kioskCount: kiosks.length,
+    marketStallCount: stalls.length,
+    compoundWallCount: compoundWalls.length,
+    checkpointBoothCount: checkpointBooths.length,
+    treeCount: treeTrunks.length,
+    roadClearanceViolations,
+    obstacleBoxCount: obstacleBoxes.length,
+    drawCallCount: totalDrawCalls,
+    totalTriangles,
+    spatialCellSizeM: cellSizeM,
+    spatialCellCount: spatialCells.length,
+    visibleCellCount: spatialCells.length,
+    visibleTriangles: totalTriangles,
+    visibleDrawCalls: totalDrawCalls,
+  };
 
   return {
     group,
     obstacleBoxes,
-    audit: {
-      streetlightCount: streetlights.length,
-      powerPoleCount: powerPoles.length,
-      powerCableSpanCount,
-      trafficLightCount: trafficLightPoles.length,
-      gantrySignCount,
-      kioskCount: kiosks.length,
-      marketStallCount: stalls.length,
-      compoundWallCount: compoundWalls.length,
-      checkpointBoothCount: checkpointBooths.length,
-      treeCount: treeTrunks.length,
-      roadClearanceViolations,
-      obstacleBoxCount: obstacleBoxes.length,
-      drawCallCount: meshes.length + gantrySignCount,
-      totalTriangles,
-    },
+    audit,
     updateLighting({ elapsedSec, streetlightsIntensity }) {
       bulbMat.emissiveIntensity = 0.18 + streetlightsIntensity * 2.5;
       // Subtle synchronized traffic-light cycle across junction lenses
@@ -1110,12 +1299,47 @@ export function buildLagosUrbanEnvironment(
       tlAmberMat.emissiveIntensity = cycle >= 12 && cycle < 15 ? 2.1 : 0.12;
       tlRedMat.emissiveIntensity = cycle >= 15 ? 2.1 : 0.12;
     },
+    updateVisibility({ playerX, playerZ, camera, quality }) {
+      currentQuality = quality;
+      camera.updateMatrixWorld();
+      projScreenMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      frustum.setFromProjectionMatrix(projScreenMatrix);
+      const { maxVisibleM, detailM } = URBAN_LOD_RADII_M[quality];
+
+      let visibleCells = 0;
+      let visibleTris = 0;
+      let visibleDcs = gantrySignCount;
+
+      for (let i = 0; i < spatialCells.length; i++) {
+        const cell = spatialCells[i];
+        const dist = distToBox2D(playerX, playerZ, cell.box);
+        const isVis = dist <= maxVisibleM && (dist <= 75 || frustum.intersectsBox(cell.paddedBox));
+        cell.group.visible = isVis;
+        if (!isVis) continue;
+
+        const useDetail = dist <= detailM || cell.farDrawCalls === 0;
+        cell.detailGroup.visible = useDetail;
+        cell.farGroup.visible = !useDetail;
+        visibleCells += 1;
+        visibleTris += useDetail ? cell.detailTriangles : cell.farTriangles;
+        visibleDcs += useDetail ? cell.detailDrawCalls : cell.farDrawCalls;
+      }
+
+      audit.visibleCellCount = visibleCells;
+      audit.visibleTriangles = visibleTris;
+      audit.visibleDrawCalls = visibleDcs;
+    },
     setQuality(quality) {
+      currentQuality = quality;
       // Hide only tiny micro-props on ultra_low; keep ALL kiosks, stalls, walls, signs, lights & trees visible
       const showMicro = quality !== 'ultra_low';
-      if (cableLinesRef) cableLinesRef.visible = showMicro;
-      if (safetyConeMesh) safetyConeMesh.visible = showMicro;
-      if (crossArmMesh) crossArmMesh.visible = quality !== 'ultra_low';
+      for (let i = 0; i < spatialCells.length; i++) {
+        const micros = spatialCells[i].microMeshes;
+        for (let m = 0; m < micros.length; m++) {
+          micros[m].visible = showMicro;
+        }
+      }
+      void currentQuality;
     },
     dispose() {
       disposables.forEach((d) => d.dispose());

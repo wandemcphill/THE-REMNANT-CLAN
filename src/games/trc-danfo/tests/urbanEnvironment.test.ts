@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import type { RealLaneNetworkData } from '../game/roads/laneNetwork';
 import {
@@ -30,7 +31,19 @@ describe('Phase 1 — Immersive Lagos Urban Environment Builder', () => {
       expect(runtime.audit.treeCount).toBeGreaterThan(15);
       expect(runtime.audit.roadClearanceViolations).toBe(0);
       expect(runtime.audit.obstacleBoxCount).toBeGreaterThan(20);
-      expect(runtime.audit.drawCallCount).toBeLessThanOrEqual(32);
+      expect(runtime.audit.spatialCellSizeM).toBe(200);
+      expect(runtime.audit.spatialCellCount).toBeGreaterThanOrEqual(9);
+
+      // Verify spatial frustum + far-LOD culling cuts visible urban triangles while preserving nearby detail
+      const cam = new THREE.PerspectiveCamera(60, 16 / 9, 0.5, 340);
+      cam.position.set(0, 8, -10);
+      cam.lookAt(0, 1, 90);
+      cam.updateMatrixWorld();
+      cam.updateProjectionMatrix();
+      runtime.updateVisibility({ playerX: 0, playerZ: 0, camera: cam, quality: 'ultra_low' });
+      expect(runtime.audit.visibleCellCount).toBeGreaterThanOrEqual(2);
+      expect(runtime.audit.visibleCellCount).toBeLessThan(runtime.audit.spatialCellCount);
+      expect(runtime.audit.visibleTriangles).toBeLessThan(runtime.audit.totalTriangles * 0.55);
 
       // Verify lighting toggle executes cleanly across day & night
       runtime.updateLighting({ elapsedSec: 2, streetlightsIntensity: 0, isRaining: false });
