@@ -66,6 +66,24 @@ function asHeadPunch(action: CpuPunchAction, sequence: number): CpuPunchAction {
   return action;
 }
 
+/**
+ * Preferred fighting distance by style, calibrated to the reach of the actual
+ * imported glove animations rather than fighter-root spacing alone. Pressure
+ * styles close into hook/body range; out-boxers retain a little more room for
+ * their longer straight punches.
+ */
+const CPU_PREFERRED_DISTANCE: Readonly<Record<FightingStyle, number>> = {
+  out_boxer: 1.18,
+  slugger: 0.84,
+  swarmer: 0.84,
+  counter_puncher: 1.02,
+  boxer_puncher: 0.96,
+};
+
+export function getCpuPreferredDistance(style: FightingStyle): number {
+  return CPU_PREFERRED_DISTANCE[style];
+}
+
 export type CpuFootworkIntent = "escape_rope" | "advance" | "retreat" | "circle";
 
 /** Stable distance-and-ring-edge movement intent used by the 3D CPU controller. */
