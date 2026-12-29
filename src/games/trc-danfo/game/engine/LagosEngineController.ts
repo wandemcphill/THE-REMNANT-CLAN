@@ -432,8 +432,16 @@ export class LagosEngineController {
       : initialState.settings.graphicsQuality;
     const initMaxPr =
       initQuality === 'ultra_low' ? 0.85 : initQuality === 'low' ? 1.0 : initQuality === 'medium' ? 1.25 : 1.75;
+    const isLowCoreHost =
+      typeof navigator !== 'undefined' &&
+      typeof navigator.hardwareConcurrency === 'number' &&
+      navigator.hardwareConcurrency <= 4;
     this.renderer = new THREE.WebGLRenderer({
-      antialias: !this.isSoftwareGl && initQuality !== 'low' && initQuality !== 'ultra_low',
+      antialias:
+        !this.isSoftwareGl &&
+        !isLowCoreHost &&
+        initQuality !== 'low' &&
+        initQuality !== 'ultra_low',
       powerPreference: 'high-performance',
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;

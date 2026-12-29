@@ -1188,9 +1188,19 @@ export function buildLagosRoadNetworkMeshes(
     paddedBox: THREE.Box3;
     triangles: number;
     drawCalls: number;
+    microMeshes: THREE.Mesh[];
+    microTriangles: number;
     puddleTriangles: number;
     puddleMesh: THREE.Mesh | null;
   }
+
+  const MICRO_ROAD_LAYERS = new Set([
+    'RoadPotholesPatches',
+    'RoadDrainageCovers',
+    'RoadShouldersVerges',
+    'RoadDrainageGutters',
+    'RoadBrtLaneTint',
+  ]);
 
   const geosToDispose: THREE.BufferGeometry[] = [];
   const cellMap = new Map<string, RoadSpatialCell>();
@@ -1214,6 +1224,8 @@ export function buildLagosRoadNetworkMeshes(
         paddedBox: new THREE.Box3(),
         triangles: 0,
         drawCalls: 0,
+        microMeshes: [],
+        microTriangles: 0,
         puddleTriangles: 0,
         puddleMesh: null,
       };
@@ -1246,6 +1258,10 @@ export function buildLagosRoadNetworkMeshes(
       } else {
         cell.triangles += acc.triangleCount;
         cell.drawCalls += 1;
+        if (MICRO_ROAD_LAYERS.has(name)) {
+          cell.microMeshes.push(mesh);
+          cell.microTriangles += acc.triangleCount;
+        }
       }
       cell.group.add(mesh);
       drawCallCount += 1;
@@ -1314,6 +1330,9 @@ export function buildLagosRoadNetworkMeshes(
       let visibleTris = 0;
       let visibleDcs = 0;
 
+      const microDetailCutoff =
+        quality === 'ultra_low' ? 90 : quality === 'low' ? 150 : Infinity;
+
       for (let i = 0; i < spatialCells.length; i++) {
         const cell = spatialCells[i];
         const dist = distToBox2D(playerX, playerZ, cell.box);
@@ -1322,9 +1341,19 @@ export function buildLagosRoadNetworkMeshes(
         const isVis = dist <= maxDist && (dist <= 95 || frustum.intersectsBox(cell.paddedBox));
         cell.group.visible = isVis;
         if (isVis) {
+          const showMicro = dist <= microDetailCutoff;
+          for (let m = 0; m < cell.microMeshes.length; m++) {
+            cell.microMeshes[m].visible = showMicro;
+          }
           visibleCells += 1;
-          visibleTris += cell.triangles + (isRainActive ? cell.puddleTriangles : 0);
-          visibleDcs += cell.drawCalls + (isRainActive && cell.puddleMesh ? 1 : 0);
+          visibleTris +=
+            cell.triangles -
+            (showMicro ? 0 : cell.microTriangles) +
+            (isRainActive ? cell.puddleTriangles : 0);
+          visibleDcs +=
+            cell.drawCalls -
+            (showMicro ? 0 : cell.microMeshes.length) +
+            (isRainActive && cell.puddleMesh ? 1 : 0);
         }
       }
 

@@ -1,6 +1,6 @@
 # TRC Danfo — Known Limitations & External Dependencies
 
-**Updated:** 2026-12-28 (Multiplayer Completion Reliability & Character LOD Closure)
+**Updated:** 2026-12-29 (Spatial World Rendering, V9 Base LOD1 & Strict Race Security Closure)
 
 ## 1. Performance Target Status on Low-End Integrated Graphics (Honest Report)
 
@@ -31,6 +31,22 @@
 - **Minor Note on `02_keke_moving_market_crowd.png` & `v5Integration.test.ts`:**
   - `src/games/trc-danfo/tests/v5Integration.test.ts` checks untracked local `oshodi_v5/` & `oshodi_v6/` folders present only in the main checkout, so it fails (`2/8` assertions) inside a clean git worktree.
   - Pre-existing unrelated `src/lib/property-tycoon/schema-contract.test.ts` failed `1` assertion in the full repo Vitest run (untouched).
+
+### Update — After Spatial World Chunking, V9 Base-World LOD1 & Strict Race CAS (`spatial-30fps-release/`)
+
+- **Geometry & Streaming Wins (Measured on same `Intel HD Graphics 620`, sustained `>= 10 s` warm + `>= 30 s` repeated 2× per preset):**
+  - `Ultra-Low` total scene triangles dropped **`485,247 → 143,791–144,007` (-70.3% vs `20d0f47`, -84.3% vs `915,605` pre-LOD baseline)**:
+    - `road`: `31,822` visible tris (`8 / 107` 200 m cells of the full 482-segment `304,116`-tri network).
+    - `tileBase`: `38,935` tris via independent Blender-decimated `public/assets/world/oshodi_v9_lod/oshodi_core_base_lod1_r1.glb` (`-63.4%` vs `106,503`).
+    - `urban`: `13,348` visible tris (`7 / 33` 200 m cells + far-LOD proxies, `-85.0%` vs `89,204`).
+  - Sustained FPS measured across 30.5 s windows (`333–628` frames per run):
+    - `Ultra-Low`: **`15.6–18.6 avg FPS`** (`20.6 FPS` in pre-AUTO run; `p50: 48.7–61.1 ms`, `simMs: 1.5 ms`, `dc: 257–313`, `124–135 MB` heap).
+    - `Low`: **`16.0–17.3 avg FPS`** (`p50: 53.1–56.4 ms`, `210k–216k` tris, `dc: 337–362`).
+    - `Medium`: **`12.9–15.3 avg FPS`** (`p50: 60.0–78.1 ms`, `352k–402k` tris, `dc: 489–581`).
+    - `High`: **`10.9–11.0 avg FPS`** (`p50: 91.6–94.7 ms`, `484k–498k` tris, `dc: 752–755`).
+- **Honest 30 FPS Verdict:** Still **below `30 FPS`** on this 2016 `Intel HD Graphics 620` iGPU. Now that visible triangles are down to **`144k`** and simulation takes only **`1.5 ms`**, profiling pinpoints the final bottleneck on HD 620 D3D11 ANGLE: **per-cell WebGL draw-call multiplication (`257–313` dc on `ultra_low`, `489–755` dc on `medium`/`high`)** where each spatial cell emits `12–15` separate material meshes plus ~`150` unmerged procedural/rig sub-meshes. Baking road & urban materials into texture atlases so each 200 m cell renders in `2–3` draw calls (bringing total `ultra_low` draw calls from `~300` down to `< 80`) is the clear path to `>= 30 FPS` on HD 620.
+- **Resolved Clean-Worktree Test Reproducibility:** `src/games/trc-danfo/tests/v5Integration.test.ts` is now 100% reproducible in clean worktrees and CI via tracked canonical manifests in `src/games/trc-danfo/tests/fixtures/oshodi_legacy/` and `scripts/prepare-danfo-world-test-fixtures.mjs` (`npm run danfo:prepare-fixtures`), executing all `8/8` assertions with zero skipped tests.
+- **Isolated Pre-Existing Unrelated Failure:** `src/lib/property-tycoon/schema-contract.test.ts` (`tournament table + meta columns used by the store exist`) remains the sole failing test in the 288-file repository Vitest run and was intentionally left untouched.
 
 ## 2. Historical Evidence Preserved Untouched
 

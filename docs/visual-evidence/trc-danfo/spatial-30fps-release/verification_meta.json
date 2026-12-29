@@ -1,0 +1,595 @@
+{
+  "timestamp": "2026-12-29T20:22:37.546Z",
+  "gpuRenderer": "ANGLE (Intel, Intel(R) HD Graphics 620 (0x00005916) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "casDirectAuthenticatedRpcBlocked": "42501",
+  "walletUnchanged": true,
+  "remainingTestRaceRows": 0,
+  "consoleErrorCount": 12,
+  "consoleErrors": [
+    "THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:3008/3bbabce5-240a-4a32-ba4b-4ee462f50c26",
+    "THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:3008/98cdbf06-5f74-44b3-ab7b-6eb4d5b048e1",
+    "THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:3008/7ee00eff-acdb-4e29-9fd6-cc1dfe6c6396",
+    "THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:3008/33771855-53b9-4c36-a764-7ef83b34708d",
+    "THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:3008/7ba2e732-2160-4231-bfdc-432dabde8670",
+    "THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:3008/b8b3fc3d-b0bf-4ad7-abd5-f759244ba77e",
+    "THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:3008/6c5b5bbf-b941-4625-9ff7-aacf37ca1df1",
+    "THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:3008/3a90ba61-dc80-4ef3-ac1e-b489bb0e8584",
+    "THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:3008/a6813e35-ea17-4f82-a472-7faf12ab409b",
+    "THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:3008/481de0e5-1601-49c8-90b4-376b4d7fc0c5",
+    "THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:3008/c2e7038e-d447-4022-a5dc-8fa415c3f035",
+    "THREE.GLTFLoader: Couldn't load texture blob:http://127.0.0.1:3008/ed1971ff-3752-4ee9-ba7c-800decb23df0"
+  ],
+  "liveRaceSecurity": {
+    "roomId": "race_8678_746",
+    "roomCode": "AH7T55",
+    "nonHostStartStatus": 403,
+    "rejectMissingExpectedSeq": 400,
+    "rejectMissingCoords": 400,
+    "rejectSeqJump": 400,
+    "rejectNegativeSeq": 400,
+    "rejectUnsafeInt": 400,
+    "rejectMissingTxId": 400,
+    "simultaneous4xStatuses": [
+      200,
+      409,
+      409,
+      409
+    ],
+    "simultaneousCommitCount": 1,
+    "simultaneousConflictCount": 3,
+    "idempotentRetryStatus": 200,
+    "idempotentRetryFlag": true,
+    "spectatorGetStatus": 200,
+    "spectatorFreshnessSec": 2.96,
+    "spectatorProgressBlockedStatus": 403,
+    "committedLastProgressSeq": 1
+  },
+  "kekeDaytimeMoving": {
+    "speedKmh": 25.5,
+    "vehicleClass": "keke_napep",
+    "playerWorldPosition": [
+      -157.75,
+      0,
+      83.93
+    ],
+    "characterLodStats": {
+      "activeSkinnedActors": 0,
+      "mediumRigActors": 1,
+      "instancedCrowdProxies": 76,
+      "culledActors": 91,
+      "streetCrowdCount": 140,
+      "worldNpcCrowdProxies": 0
+    },
+    "triangles": 170241
+  },
+  "sustainedPresetBenchmarks": {
+    "ultra_low": [
+      {
+        "preset": "ultra_low",
+        "runIndex": 1,
+        "durationSec": 30.5,
+        "frames": 566,
+        "avgFps": 18.6,
+        "p50Ms": 48.7,
+        "p95Ms": 82.9,
+        "avgSpeedKmh": 4.7,
+        "endSpeedKmh": 2.3,
+        "drivingMode": "auto",
+        "drawCalls": 313,
+        "triangles": 144007,
+        "bucketTriangles": {
+          "road": 31822,
+          "urban": 13348,
+          "tileBase": 38935,
+          "tileLod0": 32038,
+          "tileLod1": 6780,
+          "billboard": 0,
+          "traffic": 20086,
+          "crowdProxy": 4824,
+          "playerVehicle": 792,
+          "other": 2362
+        },
+        "activeBaseLod": "lod1",
+        "roadCells": {
+          "total": 107,
+          "visible": 8,
+          "visibleTris": 31822,
+          "totalTris": 304116
+        },
+        "urbanCells": {
+          "total": 33,
+          "visible": 7,
+          "visibleTris": 14464,
+          "totalTris": 96444
+        },
+        "skinnedMeshCount": 0,
+        "characterLodStats": {
+          "activeSkinnedActors": 0,
+          "mediumRigActors": 0,
+          "instancedCrowdProxies": 64,
+          "culledActors": 104,
+          "streetCrowdCount": 140,
+          "worldNpcCrowdProxies": 3
+        },
+        "usedJsHeapMb": 174,
+        "adaptiveScale": 0.5,
+        "pixelRatio": 0.5,
+        "canvasSize": [
+          640,
+          316
+        ],
+        "simMs": 1.2,
+        "renderMsEma": 16.1,
+        "frameMsEma": 65.1,
+        "lod0Count": 2,
+        "lod1Count": 2,
+        "playerWorldPosition": [
+          -161.85,
+          0,
+          83.93
+        ]
+      },
+      {
+        "preset": "ultra_low",
+        "runIndex": 2,
+        "durationSec": 30.5,
+        "frames": 475,
+        "avgFps": 15.6,
+        "p50Ms": 61.1,
+        "p95Ms": 109.4,
+        "avgSpeedKmh": 0,
+        "endSpeedKmh": 0,
+        "drivingMode": "auto",
+        "drawCalls": 313,
+        "triangles": 143791,
+        "bucketTriangles": {
+          "road": 31822,
+          "urban": 13348,
+          "tileBase": 38935,
+          "tileLod0": 32038,
+          "tileLod1": 6780,
+          "billboard": 0,
+          "traffic": 20086,
+          "crowdProxy": 5252,
+          "playerVehicle": 792,
+          "other": 2362
+        },
+        "activeBaseLod": "lod1",
+        "roadCells": {
+          "total": 107,
+          "visible": 8,
+          "visibleTris": 31822,
+          "totalTris": 304116
+        },
+        "urbanCells": {
+          "total": 33,
+          "visible": 7,
+          "visibleTris": 14464,
+          "totalTris": 96444
+        },
+        "skinnedMeshCount": 0,
+        "characterLodStats": {
+          "activeSkinnedActors": 0,
+          "mediumRigActors": 1,
+          "instancedCrowdProxies": 61,
+          "culledActors": 106,
+          "streetCrowdCount": 140,
+          "worldNpcCrowdProxies": 3
+        },
+        "usedJsHeapMb": 129,
+        "adaptiveScale": 0.5,
+        "pixelRatio": 0.5,
+        "canvasSize": [
+          640,
+          316
+        ],
+        "simMs": 1.5,
+        "renderMsEma": 11.4,
+        "frameMsEma": 66.4,
+        "lod0Count": 2,
+        "lod1Count": 2,
+        "playerWorldPosition": [
+          -162,
+          0,
+          83.93
+        ]
+      }
+    ],
+    "low": [
+      {
+        "preset": "low",
+        "runIndex": 1,
+        "durationSec": 30.6,
+        "frames": 529,
+        "avgFps": 17.3,
+        "p50Ms": 53.1,
+        "p95Ms": 91.3,
+        "avgSpeedKmh": 5.1,
+        "endSpeedKmh": 2.9,
+        "drivingMode": "auto",
+        "drawCalls": 362,
+        "triangles": 215541,
+        "bucketTriangles": {
+          "road": 42412,
+          "urban": 21868,
+          "tileBase": 38935,
+          "tileLod0": 47108,
+          "tileLod1": 0,
+          "billboard": 0,
+          "traffic": 20326,
+          "crowdProxy": 6332,
+          "playerVehicle": 45796,
+          "other": 1686
+        },
+        "activeBaseLod": "lod1",
+        "roadCells": {
+          "total": 107,
+          "visible": 10,
+          "visibleTris": 42412,
+          "totalTris": 304116
+        },
+        "urbanCells": {
+          "total": 33,
+          "visible": 7,
+          "visibleTris": 22420,
+          "totalTris": 96444
+        },
+        "skinnedMeshCount": 21,
+        "characterLodStats": {
+          "activeSkinnedActors": 0,
+          "mediumRigActors": 1,
+          "instancedCrowdProxies": 76,
+          "culledActors": 91,
+          "streetCrowdCount": 140,
+          "worldNpcCrowdProxies": 3
+        },
+        "usedJsHeapMb": 125,
+        "adaptiveScale": 0.6,
+        "pixelRatio": 0.6,
+        "canvasSize": [
+          768,
+          379
+        ],
+        "simMs": 1.6,
+        "renderMsEma": 11.1,
+        "frameMsEma": 62.8,
+        "lod0Count": 4,
+        "lod1Count": 0,
+        "playerWorldPosition": [
+          -157.44,
+          0,
+          83.94
+        ]
+      },
+      {
+        "preset": "low",
+        "runIndex": 2,
+        "durationSec": 30.6,
+        "frames": 488,
+        "avgFps": 16,
+        "p50Ms": 56.4,
+        "p95Ms": 86.7,
+        "avgSpeedKmh": 0,
+        "endSpeedKmh": 0,
+        "drivingMode": "auto",
+        "drawCalls": 337,
+        "triangles": 210345,
+        "bucketTriangles": {
+          "road": 37948,
+          "urban": 21868,
+          "tileBase": 38935,
+          "tileLod0": 47108,
+          "tileLod1": 0,
+          "billboard": 0,
+          "traffic": 20326,
+          "crowdProxy": 6260,
+          "playerVehicle": 45796,
+          "other": 1686
+        },
+        "activeBaseLod": "lod1",
+        "roadCells": {
+          "total": 107,
+          "visible": 10,
+          "visibleTris": 37948,
+          "totalTris": 304116
+        },
+        "urbanCells": {
+          "total": 33,
+          "visible": 7,
+          "visibleTris": 22420,
+          "totalTris": 96444
+        },
+        "skinnedMeshCount": 21,
+        "characterLodStats": {
+          "activeSkinnedActors": 0,
+          "mediumRigActors": 1,
+          "instancedCrowdProxies": 75,
+          "culledActors": 92,
+          "streetCrowdCount": 140,
+          "worldNpcCrowdProxies": 3
+        },
+        "usedJsHeapMb": 128,
+        "adaptiveScale": 0.6,
+        "pixelRatio": 0.6,
+        "canvasSize": [
+          768,
+          379
+        ],
+        "simMs": 1.6,
+        "renderMsEma": 14.2,
+        "frameMsEma": 76,
+        "lod0Count": 4,
+        "lod1Count": 0,
+        "playerWorldPosition": [
+          -162,
+          0,
+          83.93
+        ]
+      }
+    ],
+    "medium": [
+      {
+        "preset": "medium",
+        "runIndex": 1,
+        "durationSec": 30.5,
+        "frames": 467,
+        "avgFps": 15.3,
+        "p50Ms": 60,
+        "p95Ms": 100,
+        "avgSpeedKmh": 12.8,
+        "endSpeedKmh": 1.7,
+        "drivingMode": "auto",
+        "drawCalls": 581,
+        "triangles": 401791,
+        "bucketTriangles": {
+          "road": 70168,
+          "urban": 36308,
+          "tileBase": 106503,
+          "tileLod0": 47108,
+          "tileLod1": 0,
+          "billboard": 0,
+          "traffic": 40892,
+          "crowdProxy": 10156,
+          "playerVehicle": 45796,
+          "other": 49860
+        },
+        "activeBaseLod": "lod0",
+        "roadCells": {
+          "total": 107,
+          "visible": 15,
+          "visibleTris": 70168,
+          "totalTris": 304116
+        },
+        "urbanCells": {
+          "total": 33,
+          "visible": 14,
+          "visibleTris": 37436,
+          "totalTris": 96444
+        },
+        "skinnedMeshCount": 42,
+        "characterLodStats": {
+          "activeSkinnedActors": 0,
+          "mediumRigActors": 7,
+          "instancedCrowdProxies": 106,
+          "culledActors": 55,
+          "streetCrowdCount": 140,
+          "worldNpcCrowdProxies": 5
+        },
+        "usedJsHeapMb": 138,
+        "adaptiveScale": 0.72,
+        "pixelRatio": 0.72,
+        "canvasSize": [
+          921,
+          455
+        ],
+        "simMs": 2.6,
+        "renderMsEma": 21.1,
+        "frameMsEma": 76.1,
+        "lod0Count": 4,
+        "lod1Count": 8,
+        "playerWorldPosition": [
+          -136.37,
+          0,
+          84.32
+        ]
+      },
+      {
+        "preset": "medium",
+        "runIndex": 2,
+        "durationSec": 30.6,
+        "frames": 393,
+        "avgFps": 12.9,
+        "p50Ms": 78.1,
+        "p95Ms": 102.1,
+        "avgSpeedKmh": 6,
+        "endSpeedKmh": 0,
+        "drivingMode": "auto",
+        "drawCalls": 489,
+        "triangles": 352405,
+        "bucketTriangles": {
+          "road": 76820,
+          "urban": 36308,
+          "tileBase": 106503,
+          "tileLod0": 47108,
+          "tileLod1": 0,
+          "billboard": 0,
+          "traffic": 40892,
+          "crowdProxy": 9390,
+          "playerVehicle": 45796,
+          "other": 1026
+        },
+        "activeBaseLod": "lod0",
+        "roadCells": {
+          "total": 107,
+          "visible": 17,
+          "visibleTris": 76820,
+          "totalTris": 304116
+        },
+        "urbanCells": {
+          "total": 33,
+          "visible": 14,
+          "visibleTris": 37436,
+          "totalTris": 96444
+        },
+        "skinnedMeshCount": 21,
+        "characterLodStats": {
+          "activeSkinnedActors": 0,
+          "mediumRigActors": 2,
+          "instancedCrowdProxies": 105,
+          "culledActors": 61,
+          "streetCrowdCount": 140,
+          "worldNpcCrowdProxies": 6
+        },
+        "usedJsHeapMb": 165,
+        "adaptiveScale": 0.72,
+        "pixelRatio": 0.72,
+        "canvasSize": [
+          921,
+          455
+        ],
+        "simMs": 6.8,
+        "renderMsEma": 17.7,
+        "frameMsEma": 75,
+        "lod0Count": 4,
+        "lod1Count": 6,
+        "playerWorldPosition": [
+          -162,
+          0,
+          84
+        ]
+      }
+    ],
+    "high": [
+      {
+        "preset": "high",
+        "runIndex": 1,
+        "durationSec": 30.6,
+        "frames": 336,
+        "avgFps": 11,
+        "p50Ms": 91.6,
+        "p95Ms": 119.6,
+        "avgSpeedKmh": 13.4,
+        "endSpeedKmh": 16.3,
+        "drivingMode": "auto",
+        "drawCalls": 755,
+        "triangles": 484359,
+        "bucketTriangles": {
+          "road": 109250,
+          "urban": 50440,
+          "tileBase": 106503,
+          "tileLod0": 47108,
+          "tileLod1": 0,
+          "billboard": 0,
+          "traffic": 21862,
+          "crowdProxy": 12566,
+          "playerVehicle": 45796,
+          "other": 49858
+        },
+        "activeBaseLod": "lod0",
+        "roadCells": {
+          "total": 107,
+          "visible": 28,
+          "visibleTris": 109250,
+          "totalTris": 304116
+        },
+        "urbanCells": {
+          "total": 33,
+          "visible": 19,
+          "visibleTris": 52528,
+          "totalTris": 96444
+        },
+        "skinnedMeshCount": 42,
+        "characterLodStats": {
+          "activeSkinnedActors": 0,
+          "mediumRigActors": 8,
+          "instancedCrowdProxies": 128,
+          "culledActors": 32,
+          "streetCrowdCount": 140,
+          "worldNpcCrowdProxies": 6
+        },
+        "usedJsHeapMb": 216,
+        "adaptiveScale": 0.85,
+        "pixelRatio": 0.85,
+        "canvasSize": [
+          1088,
+          537
+        ],
+        "simMs": 1.6,
+        "renderMsEma": 28.5,
+        "frameMsEma": 96.7,
+        "lod0Count": 4,
+        "lod1Count": 20,
+        "playerWorldPosition": [
+          -158.77,
+          0,
+          84.11
+        ]
+      },
+      {
+        "preset": "high",
+        "runIndex": 2,
+        "durationSec": 30.6,
+        "frames": 333,
+        "avgFps": 10.9,
+        "p50Ms": 94.7,
+        "p95Ms": 115.6,
+        "avgSpeedKmh": 11.5,
+        "endSpeedKmh": 1,
+        "drivingMode": "auto",
+        "drawCalls": 752,
+        "triangles": 497937,
+        "bucketTriangles": {
+          "road": 100252,
+          "urban": 51796,
+          "tileBase": 106503,
+          "tileLod0": 47108,
+          "tileLod1": 0,
+          "billboard": 0,
+          "traffic": 21862,
+          "crowdProxy": 13498,
+          "playerVehicle": 45796,
+          "other": 49858
+        },
+        "activeBaseLod": "lod0",
+        "roadCells": {
+          "total": 107,
+          "visible": 25,
+          "visibleTris": 100252,
+          "totalTris": 304116
+        },
+        "urbanCells": {
+          "total": 33,
+          "visible": 19,
+          "visibleTris": 53884,
+          "totalTris": 96444
+        },
+        "skinnedMeshCount": 42,
+        "characterLodStats": {
+          "activeSkinnedActors": 0,
+          "mediumRigActors": 9,
+          "instancedCrowdProxies": 132,
+          "culledActors": 27,
+          "streetCrowdCount": 140,
+          "worldNpcCrowdProxies": 6
+        },
+        "usedJsHeapMb": 220,
+        "adaptiveScale": 0.85,
+        "pixelRatio": 0.85,
+        "canvasSize": [
+          1088,
+          537
+        ],
+        "simMs": 2.3,
+        "renderMsEma": 29.2,
+        "frameMsEma": 85.6,
+        "lod0Count": 4,
+        "lod1Count": 20,
+        "playerWorldPosition": [
+          -136.19,
+          0,
+          84.32
+        ]
+      }
+    ]
+  }
+}

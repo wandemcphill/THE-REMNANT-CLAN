@@ -1,7 +1,7 @@
 # TRC Danfo — Test & Acceptance Report
 
 **Branch:** `feat/danfo-playable-release-1`  
-**Updated:** 2026-12-28 (Multiplayer Completion Reliability & Character LOD Closure)  
+**Updated:** 2026-12-29 (Spatial World Rendering, V9 Base LOD1, Strict Race CAS & Clean-Worktree Reproducibility)  
 **Test Hardware:** `Intel(R) Core(TM) i3-7020U @ 2.30 GHz` (`2C/4T`), `Intel(R) HD Graphics 620` (`1 GB` shared VRAM), `7.9 GB RAM`  
 **QA Accounts:** `danfo_qa_v9@members.theremnantclan.local` (Host A), `danfo_qa_rival@members.theremnantclan.local` (Rival B), `danfo_qa_spectator@members.theremnantclan.local` (Spectator C) — **`PUT /api/danfo/career` intercepted; `0` wallet or career DB mutations**.
 
@@ -82,3 +82,23 @@ Migrations applied live: `20261401_trc_danfo_races.sql`, `20261402_trc_danfo_rac
   - `high`: `7.2–9.9 avg FPS` (`729,377` tris, `42` `SkinnedMesh`es, `128` crowd proxies, `+8` articulated med rigs).
   - `walletUnchanged: true`, `consoleErrorCount: 0`.
   - Honest verdict: **30 FPS target not yet achieved on HD Graphics 620**; remaining primary bottleneck is unchunked `road` (`221,614` tris, 45.7%).
+
+## 7. Spatial World Rendering, V9 Base LOD1 & Strict Race Security Results (`spatial-30fps-release/`)
+
+**Evidence Directory:** [`docs/visual-evidence/trc-danfo/spatial-30fps-release/`](../../visual-evidence/trc-danfo/spatial-30fps-release/README.md)
+
+- **TypeScript (`NODE_OPTIONS=--max-old-space-size=4096 npx tsc --noEmit -p tsconfig.build.json`):** **PASS** (`TSC_EXIT=0`).
+- **Fresh Production Build (`npx next build --webpack`):** **PASS** (`BUILD_EXIT=0`, `225/225` routes compiled cleanly, `0` errors).
+- **TRC Danfo Focused Vitest Suite (`npx vitest run src/games/trc-danfo/tests`):** **PASS** — **`19/19` files, `93/93` tests passed** (including clean-worktree reproducible `v5Integration.test.ts` `8/8` via tracked canonical manifests + `scripts/prepare-danfo-world-test-fixtures.mjs`, plus new `v9BaseLod.test.ts`, spatial chunking tests, crowd preset-continuity & zebra-crossing braking tests, and strict 9-field race validation tests).
+- **Full Repository Vitest Suite (`npx vitest run`):** **`286 passed | 1 skipped | 1 failed`** (`1,884` passing tests); sole failure is the untouched pre-existing unrelated `src/lib/property-tycoon/schema-contract.test.ts`.
+- **Live Supabase Strict CAS Migration (`20261405_trc_danfo_races_strict_cas.sql` on `jjpuqygbteoqeutgvuab`):**
+  - `ALL_STRICT_CAS_DB_CHECKS_PASSED` (1 overload only, `SECURITY INVOKER`, `set search_path = ''`, `service_role`-only `EXECUTE`, `0` Danfo security advisor warnings, `casDirectAuthenticatedRpcBlocked: "42501"`).
+  - Live HTTP `POST /api/danfo/races` adversarial checks: non-host start `403`, missing `expectedProgressSeq` `400`, missing `posX`/`posZ` `400`, sequence jump `0→5` `400`, negative sequence `400`, `> Number.MAX_SAFE_INTEGER` `400`, missing `txId` `400`.
+  - **Live 4× Simultaneous Concurrent HTTP `POST /api/danfo/races` (`Promise.all`):** **`[200, 409, 409, 409]`** (`1` commit, `3` CAS conflicts, `committedLastProgressSeq: 1`), exact `txId` retry **`200` (`idempotentReplay: true`)**, Spectator C `GET 200` (`2.96 s` live freshness) + `POST → 403`, `remainingTestRaceRows: 0`, `walletUnchanged: true`.
+- **Sustained Authenticated Moving Gameplay Benchmark (`Intel HD Graphics 620`, `>= 10 s` warm, `>= 30 s` measure, 2× per preset):**
+  - `ultra_low`: **`15.6–18.6 avg FPS`** (`20.6 FPS` peak run; `143,791–144,007` tris, `313` dc, `road: 31.8k`, `tileBase: 38.9k` via `oshodi_core_base_lod1_r1.glb`, `urban: 13.3k`, `0` `SkinnedMesh`es, `61–64` crowd proxies).
+  - `low`: **`16.0–17.3 avg FPS`** (`210k–216k` tris, `337–362` dc, `75–76` crowd proxies).
+  - `medium`: **`12.9–15.3 avg FPS`** (`352k–402k` tris, `489–581` dc, `105–106` crowd proxies).
+  - `high`: **`10.9–11.0 avg FPS`** (`484k–498k` tris, `752–755` dc, `128–132` crowd proxies).
+  - Daytime moving Keke Napep capture (`05_keke_daytime_moving_market.png`): **`25.5–28 km/h`**, Gear 2, 10:31 AM Clear, `76` active crowd proxies, `0` console errors.
+  - **Honest 30 FPS Verdict:** Visible `ultra_low` triangles cut by **-84.3%** vs original `915k` baseline (`-70.3%` vs `20d0f47`), but **30 FPS is not yet met on 2016 `Intel HD Graphics 620`** due to per-cell draw-call overhead (`257–313` dc on `ultra_low`); texture-atlas consolidation across cells is documented as the exact next step.

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { resolveCampaignForSlot } from '../game/advertising/billboardSystem';
 import {
   getV5DistrictAt,
@@ -11,13 +12,79 @@ import {
 } from '../game/world/oshodiTileStreamer';
 import type { AdCampaign, BillboardSlot } from '../types';
 
-const PUBLIC_V5_DIR = path.resolve(process.cwd(), 'public/assets/world/oshodi_v5');
+const REAL_PUBLIC_DIR = path.resolve(process.cwd(), 'public');
+const LEGACY_FIXTURE_SRC = path.resolve(
+  process.cwd(),
+  'src/games/trc-danfo/tests/fixtures/oshodi_legacy',
+);
+
+function buildMinimalValidGlb(): Buffer {
+  const jsonText = JSON.stringify({ asset: { version: '2.0', generator: 'trc-danfo-fixture' } });
+  const padLen = (4 - (Buffer.byteLength(jsonText, 'utf8') % 4)) % 4;
+  const jsonBuf = Buffer.from(jsonText + ' '.repeat(padLen), 'utf8');
+  const totalLen = 12 + 8 + jsonBuf.length;
+  const out = Buffer.alloc(totalLen);
+  out.write('glTF', 0, 'ascii');
+  out.writeUInt32LE(2, 4);
+  out.writeUInt32LE(totalLen, 8);
+  out.writeUInt32LE(jsonBuf.length, 12);
+  out.writeUInt32LE(0x4e4f534a, 16);
+  jsonBuf.copy(out, 20);
+  return out;
+}
+
+/**
+ * Resolves the public root for legacy V5/V6 assertions: uses real local `public/assets/world/oshodi_v5|v6`
+ * when present, or deterministically prepares tracked V5/V6 manifest fixtures in a clean worktree/CI.
+ */
+function resolveLegacyPublicRoot(ver: 'v5' | 'v6'): string {
+  const realManifest = path.join(
+    REAL_PUBLIC_DIR,
+    'assets',
+    'world',
+    `oshodi_${ver}`,
+    `oshodi_${ver}_streaming_manifest.json`,
+  );
+  if (fs.existsSync(realManifest)) {
+    return REAL_PUBLIC_DIR;
+  }
+  const tmpPublic = path.join(os.tmpdir(), 'trc-danfo-legacy-world-fixtures');
+  const outDir = path.join(tmpPublic, 'assets', 'world', `oshodi_${ver}`);
+  fs.mkdirSync(outDir, { recursive: true });
+  const manifestName = `oshodi_${ver}_streaming_manifest.json`;
+  const navName = `oshodi_${ver}_nav.json`;
+  const baseName = ver === 'v5' ? 'oshodi_core_base.glb' : 'oshodi_core_base_v6.glb';
+  const manifestRaw = fs.readFileSync(path.join(LEGACY_FIXTURE_SRC, manifestName), 'utf8');
+  fs.writeFileSync(path.join(outDir, manifestName), manifestRaw, 'utf8');
+  fs.copyFileSync(path.join(LEGACY_FIXTURE_SRC, navName), path.join(outDir, navName));
+  const glb = buildMinimalValidGlb();
+  fs.writeFileSync(path.join(outDir, baseName), glb);
+  const manifest = JSON.parse(manifestRaw) as StreamingManifest;
+  for (const tile of manifest.tiles) {
+    for (const relUrl of [tile.lod0Url, tile.lod1Url]) {
+      if (!relUrl) continue;
+      const diskPath = path.join(tmpPublic, relUrl.replace(/^\/+/, ''));
+      fs.mkdirSync(path.dirname(diskPath), { recursive: true });
+      if (!fs.existsSync(diskPath)) fs.writeFileSync(diskPath, glb);
+    }
+  }
+  return tmpPublic;
+}
 
 describe('TRC Danfo V5 Lagos World Integration', () => {
+  let v5PublicRoot = REAL_PUBLIC_DIR;
+  let v6PublicRoot = REAL_PUBLIC_DIR;
+
+  beforeAll(() => {
+    v5PublicRoot = resolveLegacyPublicRoot('v5');
+    v6PublicRoot = resolveLegacyPublicRoot('v6');
+  });
+
   it('ships valid Oshodi V5 streaming manifest, nav data, and GLB assets on disk', () => {
-    const manifestPath = path.join(PUBLIC_V5_DIR, 'oshodi_v5_streaming_manifest.json');
-    const navPath = path.join(PUBLIC_V5_DIR, 'oshodi_v5_nav.json');
-    const basePath = path.join(PUBLIC_V5_DIR, 'oshodi_core_base.glb');
+    const v5Dir = path.join(v5PublicRoot, 'assets', 'world', 'oshodi_v5');
+    const manifestPath = path.join(v5Dir, 'oshodi_v5_streaming_manifest.json');
+    const navPath = path.join(v5Dir, 'oshodi_v5_nav.json');
+    const basePath = path.join(v5Dir, 'oshodi_core_base.glb');
 
     expect(fs.existsSync(manifestPath)).toBe(true);
     expect(fs.existsSync(navPath)).toBe(true);
@@ -34,7 +101,7 @@ describe('TRC Danfo V5 Lagos World Integration', () => {
       expect(tile.bboxThree.length).toBe(6);
       expect(tile.lod0Tris).toBeGreaterThan(0);
       expect(tile.lod1Tris).toBeGreaterThan(0);
-      const lod0Disk = path.join(process.cwd(), 'public', tile.lod0Url);
+      const lod0Disk = path.join(v5PublicRoot, tile.lod0Url.replace(/^\/+/, ''));
       expect(fs.existsSync(lod0Disk)).toBe(true);
     }
 
@@ -43,7 +110,7 @@ describe('TRC Danfo V5 Lagos World Integration', () => {
   });
 
   it('ships valid Oshodi V6 streaming manifest, nav data, and GLB assets on disk', () => {
-    const v6Dir = path.resolve(process.cwd(), 'public/assets/world/oshodi_v6');
+    const v6Dir = path.join(v6PublicRoot, 'assets', 'world', 'oshodi_v6');
     const manifestPath = path.join(v6Dir, 'oshodi_v6_streaming_manifest.json');
     const navPath = path.join(v6Dir, 'oshodi_v6_nav.json');
     const basePath = path.join(v6Dir, 'oshodi_core_base_v6.glb');

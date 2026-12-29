@@ -29,8 +29,8 @@ export const URBAN_LOD_RADII_M: Record<
   'ultra_low' | 'low' | 'medium' | 'high',
   { maxVisibleM: number; detailM: number }
 > = {
-  ultra_low: { maxVisibleM: 260, detailM: 115 },
-  low: { maxVisibleM: 340, detailM: 170 },
+  ultra_low: { maxVisibleM: 250, detailM: 70 },
+  low: { maxVisibleM: 330, detailM: 145 },
   medium: { maxVisibleM: 480, detailM: 290 },
   high: { maxVisibleM: 640, detailM: 460 },
 };

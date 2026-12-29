@@ -21,7 +21,8 @@
     "japa:register-inherited": "node scripts/japa/register-inherited.mjs",
     "japa:verify": "node scripts/japa/verify-runtime.mjs",
     "assets:audit": "node scripts/assets/audit-game-assets.mjs",
-    "assets:verify-browser": "node scripts/assets/verify-browser-assets.mjs"
+    "assets:verify-browser": "node scripts/assets/verify-browser-assets.mjs",
+    "danfo:prepare-fixtures": "node scripts/prepare-danfo-world-test-fixtures.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1179.0",
