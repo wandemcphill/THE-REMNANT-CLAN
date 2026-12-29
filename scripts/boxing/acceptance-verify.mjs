@@ -443,6 +443,10 @@ try {
       const acceptance = window.__TRC_BOXING_ACCEPTANCE__;
       acceptance?.clearInputState();
       acceptance?.setDefenseAssist(false);
+      // Keep the post-guard target stationary so this phase measures CPU
+      // range closing and real glove contact, not the player's optional
+      // automatic spacing/strafe assistance moving them away.
+      acceptance?.setMovementAssist(false);
     });
     const afterGuard = await readSnapshot();
     if (
