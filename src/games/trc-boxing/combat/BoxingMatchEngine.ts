@@ -57,6 +57,7 @@ import {
   chooseCpuAttack,
   chooseCpuDefense,
   chooseCpuFootworkIntent,
+  getCpuPreferredDistance,
   chooseCpuTargetZone,
   type CpuDefenseAction,
   type CpuFootworkIntent,
@@ -1731,11 +1732,7 @@ export class BoxingMatchEngine {
     const perpendicular = new THREE.Vector3(-forward.z, 0, forward.x);
 
     const style = cpu.profile.fightingStyle;
-    const preferredDistance =
-      style === "out_boxer" ? 1.52 :
-      style === "swarmer" ? 1.02 :
-      style === "slugger" ? 1.08 :
-      style === "boxer_puncher" ? 1.2 : 1.32;
+    const preferredDistance = getCpuPreferredDistance(style);
     const moveSpeed = 1.65 + (cpu.attrs.footwork / 100) * 0.9;
 
     // Expire timed CPU guard coverage every simulation tick, not only when the
