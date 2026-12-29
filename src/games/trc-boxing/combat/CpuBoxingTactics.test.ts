@@ -3,6 +3,7 @@ import {
   chooseCpuAttack,
   chooseCpuDefense,
   chooseCpuFootworkIntent,
+  getCpuPreferredDistance,
   chooseCpuTargetZone,
 } from "./CpuBoxingTactics";
 
@@ -59,6 +60,23 @@ describe("TRC Boxing deterministic CPU tactics", () => {
     expect(chooseCpuFootworkIntent({ x: 0, z: 0 }, 2.1, 1.3)).toBe("advance");
     expect(chooseCpuFootworkIntent({ x: 0, z: 0 }, 0.7, 1.3)).toBe("retreat");
     expect(chooseCpuFootworkIntent({ x: 0, z: 0 }, 1.3, 1.3)).toBe("circle");
+  });
+
+  it("closes into real glove range before pressure-style hooks and body punches", () => {
+    expect(getCpuPreferredDistance("slugger")).toBe(0.84);
+    expect(getCpuPreferredDistance("swarmer")).toBe(0.84);
+    expect(getCpuPreferredDistance("boxer_puncher")).toBe(0.96);
+    expect(getCpuPreferredDistance("counter_puncher")).toBe(1.02);
+    expect(getCpuPreferredDistance("out_boxer")).toBe(1.18);
+
+    // The previous slugger setting let it circle/attack at 1.08–1.12m,
+    // where the imported body-hook glove could not physically reach.
+    expect(
+      chooseCpuFootworkIntent({ x: 0, z: 0 }, 1.11, getCpuPreferredDistance("slugger")),
+    ).toBe("advance");
+    expect(
+      chooseCpuFootworkIntent({ x: 0, z: 0 }, 0.86, getCpuPreferredDistance("slugger")),
+    ).toBe("circle");
   });
 
   it("guards instead of attempting costly evasions when stamina is low", () => {
