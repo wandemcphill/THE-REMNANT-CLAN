@@ -67,6 +67,7 @@ declare global {
     __TRC_BOXING_ACCEPTANCE__?: {
       getSnapshot: () => BoxingCombatAcceptanceSnapshot | null;
       setDefenseAssist: (enabled: boolean) => void;
+      setMovementAssist: (enabled: boolean) => void;
       setTargetZone: (zone: UpperBodyZone) => void;
       clearInputState: () => void;
       getRenderState: () => {
@@ -208,6 +209,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
         getSnapshot: () => engineRef.current?.getAcceptanceSnapshot() ?? null,
         // Only exposed by the explicit acceptance-test query route.
         setDefenseAssist: (enabled) => engineRef.current?.setDefenseAssist(enabled),
+        setMovementAssist: (enabled) => engineRef.current?.setMovementAssist(enabled),
         setTargetZone: (zone) => engineRef.current?.setPlayerTargetZone(zone),
         clearInputState: () => engineRef.current?.clearInputState(),
         getRenderState: () => ({
