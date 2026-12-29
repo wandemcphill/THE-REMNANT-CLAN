@@ -1,0 +1,304 @@
+{
+  "status": "exported",
+  "sourceGlovesModified": false,
+  "sourceBoxerModified": false,
+  "productionAssetModified": false,
+  "fittedGlovesGlb": {
+    "path": "public\\assets\\boxing\\lab\\gloves_fitted_alt.glb",
+    "bytes": 116936
+  },
+  "runtimeBoxerGlb": {
+    "path": "public\\assets\\boxing\\lab\\boxer-rigged-fingers-runtime.glb",
+    "bytes": 13641816
+  },
+  "exportedActionsRequested": [
+    "pose_open_hand",
+    "pose_relaxed_natural",
+    "pose_partial_curl",
+    "pose_closed_fist",
+    "pose_thumb_opposition",
+    "pose_thumb_touch_index",
+    "pose_index_extended",
+    "pose_indep_middle_ring_pinky_curls",
+    "pose_wide_spread",
+    "pose_boxing_guard_closed_fists",
+    "run",
+    "walk"
+  ],
+  "gloves": {
+    "Left": {
+      "side": "Left",
+      "fittedGloveNode": "glove_left_fitted",
+      "rawDimsMetres": [
+        0.1461,
+        0.1633,
+        0.2874
+      ],
+      "fittedDimsMetres": [
+        0.2018,
+        0.3256,
+        0.182
+      ],
+      "searchBestParams": {
+        "scaleUniform": 1.06,
+        "yOffsetMetres": 0.032,
+        "palmShiftMetres": -0.008
+      },
+      "anatomicalBasis": {
+        "u_x": [
+          0.8431,
+          -0.0,
+          -0.5378
+        ],
+        "u_y": [
+          -0.5378,
+          -0.0,
+          -0.8431
+        ],
+        "u_z": [
+          -0.0,
+          1.0,
+          -0.0
+        ],
+        "palmDot": 0.8365,
+        "middle1Local": [
+          -0.0,
+          0.1684,
+          -0.0
+        ],
+        "thumb1Local": [
+          0.0405,
+          0.1055,
+          0.0375
+        ],
+        "index1Local": [
+          0.0169,
+          0.1655,
+          0.0167
+        ],
+        "pinky1Local": [
+          -0.014,
+          0.1577,
+          -0.0478
+        ]
+      },
+      "preInflationClosedFist": {
+        "sampledVertices": 4434,
+        "missedRays": 0,
+        "protrudingVertices": 0,
+        "maxProtrusionMetres": 0.0,
+        "minClearanceMetres": 0.00562,
+        "worstPointLocal": null,
+        "worstDirLocal": null
+      },
+      "cavityClearanceAdjustment": {
+        "verticesAdjusted": 989,
+        "maxPushMetres": 0.03181,
+        "neededSamples": 7763
+      },
+      "wristMaxRadiusMetres": 0.0557,
+      "cuffMinRadiusMetres": 0.0327,
+      "wristToCuffGapMetres": -0.0231,
+      "poseContainment": {
+        "pose_closed_fist": {
+          "sampledVertices": 14583,
+          "missedRays": 0,
+          "protrudingVertices": 0,
+          "maxProtrusionMetres": 0.0,
+          "minClearanceMetres": 0.00811,
+          "worstPointLocal": null,
+          "worstDirLocal": null
+        },
+        "pose_partial_curl": {
+          "sampledVertices": 14583,
+          "missedRays": 0,
+          "protrudingVertices": 0,
+          "maxProtrusionMetres": 0.0,
+          "minClearanceMetres": 0.00728,
+          "worstPointLocal": null,
+          "worstDirLocal": null
+        },
+        "pose_relaxed_natural": {
+          "sampledVertices": 14583,
+          "missedRays": 0,
+          "protrudingVertices": 0,
+          "maxProtrusionMetres": 0.0,
+          "minClearanceMetres": 0.0053,
+          "worstPointLocal": null,
+          "worstDirLocal": null
+        },
+        "pose_thumb_opposition": {
+          "sampledVertices": 14583,
+          "missedRays": 0,
+          "protrudingVertices": 0,
+          "maxProtrusionMetres": 0.0,
+          "minClearanceMetres": 0.0053,
+          "worstPointLocal": null,
+          "worstDirLocal": null
+        },
+        "pose_boxing_guard_closed_fists": {
+          "sampledVertices": 14572,
+          "missedRays": 0,
+          "protrudingVertices": 0,
+          "maxProtrusionMetres": 0.0,
+          "minClearanceMetres": 0.00811,
+          "worstPointLocal": null,
+          "worstDirLocal": null
+        },
+        "left_punch": {
+          "sampledVertices": 14587,
+          "missedRays": 0,
+          "protrudingVertices": 0,
+          "maxProtrusionMetres": 0.0,
+          "minClearanceMetres": 0.00811,
+          "worstPointLocal": null,
+          "worstDirLocal": null
+        }
+      }
+    },
+    "Right": {
+      "side": "Right",
+      "fittedGloveNode": "glove_right_fitted",
+      "rawDimsMetres": [
+        0.1461,
+        0.1633,
+        0.2874
+      ],
+      "fittedDimsMetres": [
+        0.2064,
+        0.3275,
+        0.1833
+      ],
+      "searchBestParams": {
+        "scaleUniform": 1.06,
+        "yOffsetMetres": 0.032,
+        "palmShiftMetres": -0.008
+      },
+      "anatomicalBasis": {
+        "u_x": [
+          0.7743,
+          -0.0,
+          0.6329
+        ],
+        "u_y": [
+          0.6329,
+          -0.0,
+          -0.7743
+        ],
+        "u_z": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "palmDot": 0.8774,
+        "middle1Local": [
+          0.0,
+          0.1666,
+          0.0
+        ],
+        "thumb1Local": [
+          -0.0433,
+          0.1083,
+          0.0303
+        ],
+        "index1Local": [
+          -0.0063,
+          0.1675,
+          0.0087
+        ],
+        "pinky1Local": [
+          0.021,
+          0.1557,
+          -0.0485
+        ]
+      },
+      "preInflationClosedFist": {
+        "sampledVertices": 4554,
+        "missedRays": 0,
+        "protrudingVertices": 0,
+        "maxProtrusionMetres": 0.0,
+        "minClearanceMetres": 0.00397,
+        "worstPointLocal": null,
+        "worstDirLocal": null
+      },
+      "cavityClearanceAdjustment": {
+        "verticesAdjusted": 975,
+        "maxPushMetres": 0.03233,
+        "neededSamples": 6592
+      },
+      "wristMaxRadiusMetres": 0.0573,
+      "cuffMinRadiusMetres": 0.0316,
+      "wristToCuffGapMetres": -0.0257,
+      "poseContainment": {
+        "pose_closed_fist": {
+          "sampledVertices": 14715,
+          "missedRays": 0,
+          "protrudingVertices": 0,
+          "maxProtrusionMetres": 0.0,
+          "minClearanceMetres": 0.00754,
+          "worstPointLocal": null,
+          "worstDirLocal": null
+        },
+        "pose_partial_curl": {
+          "sampledVertices": 14715,
+          "missedRays": 0,
+          "protrudingVertices": 0,
+          "maxProtrusionMetres": 0.0,
+          "minClearanceMetres": 0.00724,
+          "worstPointLocal": null,
+          "worstDirLocal": null
+        },
+        "pose_relaxed_natural": {
+          "sampledVertices": 14715,
+          "missedRays": 0,
+          "protrudingVertices": 0,
+          "maxProtrusionMetres": 0.0,
+          "minClearanceMetres": 0.00495,
+          "worstPointLocal": null,
+          "worstDirLocal": null
+        },
+        "pose_thumb_opposition": {
+          "sampledVertices": 14715,
+          "missedRays": 0,
+          "protrudingVertices": 0,
+          "maxProtrusionMetres": 0.0,
+          "minClearanceMetres": 0.00554,
+          "worstPointLocal": null,
+          "worstDirLocal": null
+        },
+        "pose_boxing_guard_closed_fists": {
+          "sampledVertices": 14697,
+          "missedRays": 0,
+          "protrudingVertices": 0,
+          "maxProtrusionMetres": 0.0,
+          "minClearanceMetres": 0.00754,
+          "worstPointLocal": null,
+          "worstDirLocal": null
+        },
+        "right_punch": {
+          "sampledVertices": 14711,
+          "missedRays": 0,
+          "protrudingVertices": 0,
+          "maxProtrusionMetres": 0.0,
+          "minClearanceMetres": 0.00754,
+          "worstPointLocal": null,
+          "worstDirLocal": null
+        }
+      }
+    }
+  },
+  "renderedEvidence": [
+    "guard_fitted_front.png",
+    "guard_fitted_side.png",
+    "guard_fitted_closeup.png",
+    "guard_fitted_angle_r.png",
+    "left_punch_fitted_front.png",
+    "left_punch_fitted_side.png",
+    "right_punch_fitted_front.png",
+    "right_punch_fitted_side.png",
+    "L_closed_fist_gloved.png",
+    "R_closed_fist_gloved.png",
+    "L_thumb_opp_gloved.png",
+    "L_partial_curl_gloved.png"
+  ]
+}

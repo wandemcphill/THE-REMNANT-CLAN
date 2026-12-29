@@ -1,0 +1,151 @@
+{
+  "status": "v8_exported",
+  "jointCount": 57,
+  "char1VertexCount": 171616,
+  "cutInfo": {
+    "eyeDeletedFaces": {
+      "LeftEye": 105,
+      "RightEye": 79
+    },
+    "eyeRimInfo": {
+      "LeftEye": {
+        "minY": -0.09033545851707458,
+        "maxY": -0.08464279770851135,
+        "meanY": -0.0871880804611878,
+        "meanX": 0.03327813372015953,
+        "meanZ": 1.6789091933857312,
+        "rimEdges": 44
+      },
+      "RightEye": {
+        "minY": -0.08977064490318298,
+        "maxY": -0.0830608531832695,
+        "meanY": -0.0863669669876496,
+        "meanX": -0.037594817501182355,
+        "meanZ": 1.6785203491648037,
+        "rimEdges": 48
+      }
+    },
+    "mouthSplitEdges": 21,
+    "upperRimEdges": 21,
+    "lowerRimEdges": 21
+  },
+  "facialBones": {
+    "Jaw": {
+      "head": [
+        0.0,
+        0.015,
+        1.635
+      ],
+      "tail": [
+        0.0,
+        -0.098,
+        1.56
+      ]
+    },
+    "LeftEye": {
+      "center": [
+        0.0332,
+        -0.0753,
+        1.679
+      ],
+      "radius": 0.0124,
+      "rimMinY": -0.0903,
+      "rimMeanY": -0.0872,
+      "apexY": -0.0877
+    },
+    "RightEye": {
+      "center": [
+        -0.0365,
+        -0.0745,
+        1.6791
+      ],
+      "radius": 0.0124,
+      "rimMinY": -0.0898,
+      "rimMeanY": -0.0864,
+      "apexY": -0.0869
+    }
+  },
+  "headWeights": {
+    "Jaw": 915,
+    "HeadTouched": 11930
+  },
+  "eyesMesh": {
+    "leftVerts": 738,
+    "rightVerts": 738
+  },
+  "mouthMesh": {
+    "totalVerts": 1272,
+    "headVerts": 656,
+    "jawVerts": 616
+  },
+  "faceActions": [
+    "face_neutral",
+    "face_jaw_open",
+    "face_jaw_clench",
+    "face_eyes_left_right",
+    "face_eyes_up_down"
+  ],
+  "runtimeBoxerGlb": {
+    "path": "public\\assets\\boxing\\lab\\boxer-rigged-fingers-runtime.glb",
+    "bytes": 14217920
+  },
+  "skinnedGlovesGlb": {
+    "path": "public\\assets\\boxing\\lab\\gloves_fitted_alt.glb",
+    "bytes": 183688
+  },
+  "mmaGlovesGlb": {
+    "path": "public\\assets\\boxing\\lab\\gloves_mma_alt.glb",
+    "bytes": 306092
+  },
+  "skinnedGlovesStats": {
+    "Left": {
+      "nodeName": "glove_left_skinned",
+      "totalVertices": 1186,
+      "thumbWeightedVertices": 150,
+      "domeWeightedVertices": 562,
+      "dorsalTrimTuckedVertices": 86,
+      "domeMaxFlexion": 0.42,
+      "thumbMaxFlexion": 0.5,
+      "vertexGroupsWithWeights": 15
+    },
+    "Right": {
+      "nodeName": "glove_right_skinned",
+      "totalVertices": 1186,
+      "thumbWeightedVertices": 150,
+      "domeWeightedVertices": 563,
+      "dorsalTrimTuckedVertices": 86,
+      "domeMaxFlexion": 0.42,
+      "thumbMaxFlexion": 0.5,
+      "vertexGroupsWithWeights": 15
+    }
+  },
+  "mmaGlovesStats": {
+    "Left": {
+      "nodeName": "mma_glove_left_skinned",
+      "totalVertices": 2454,
+      "vertexGroupsWithWeights": 6
+    },
+    "Right": {
+      "nodeName": "mma_glove_right_skinned",
+      "totalVertices": 2454,
+      "vertexGroupsWithWeights": 6
+    }
+  },
+  "renderedEvidence": [
+    "v7_face_neutral.png",
+    "v7_face_jaw_open_front.png",
+    "v7_face_jaw_open_3quarter.png",
+    "v7_face_eyes_right.png",
+    "v7_face_eyes_left.png",
+    "v7_face_eyes_up.png",
+    "v7_glove_L_closed_fist.png",
+    "v7_glove_L_open_hand.png",
+    "v7_glove_L_thumb_opp.png",
+    "v7_glove_L_wide_spread.png",
+    "v7_guard_shout_front.png",
+    "v8_mma_L_wide_spread.png",
+    "v8_mma_L_index_extended.png",
+    "v8_mma_L_closed_fist.png",
+    "v8_mma_guard_front.png"
+  ]
+}

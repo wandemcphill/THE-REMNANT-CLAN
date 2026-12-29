@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/boxing-ara-mma-fighter
+      - feat/boxing-character-ab-prototype
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore:
@@ -38,7 +39,7 @@ jobs:
 
       - name: Focused boxing and mobile-control tests
         if: github.event_name == 'pull_request'
-        run: npm run test --ignore-scripts -- --pool=threads --maxWorkers=1 src/games/trc-boxing/animations/AnimationResolver.test.ts src/games/trc-boxing/characters/FighterRigBuilder.test.ts src/games/trc-boxing/combat/BoxingFatigueSystem.test.ts src/games/trc-boxing/combat/PunchCollision.test.ts src/games/trc-boxing/combat/TargetingAssist.test.ts src/games/trc-boxing/controls/TouchGestureMapper.test.ts src/games/trc-boxing/controls/HybridTouchControls.test.tsx src/games/trc-boxing/engine/BoxingImpactEffects.test.ts src/games/trc-boxing/venue/BoxingCrowdBuilder.test.ts src/games/trc-boxing/venue/BoxingRingCatalog.test.ts src/lib/boxing/validation.test.ts src/lib/boxing/combat-authority.test.ts
+        run: npm run test --ignore-scripts -- --pool=threads --maxWorkers=1 src/games/trc-boxing/animations/AnimationResolver.test.ts src/games/trc-boxing/characters/FighterRigBuilder.test.ts src/games/trc-boxing/combat/BoxingFatigueSystem.test.ts src/games/trc-boxing/combat/PunchCollision.test.ts src/games/trc-boxing/combat/TargetingAssist.test.ts src/games/trc-boxing/controls/TouchGestureMapper.test.ts src/games/trc-boxing/controls/HybridTouchControls.test.tsx src/games/trc-boxing/engine/BoxingImpactEffects.test.ts src/games/trc-boxing/venue/BoxingCrowdBuilder.test.ts src/games/trc-boxing/venue/BoxingRingCatalog.test.ts src/games/trc-boxing/lab/BoxerRetargetProfile.test.ts src/lib/boxing/validation.test.ts src/lib/boxing/combat-authority.test.ts src/lib/boxing/multiplayer-acceptance.test.ts
 
       - name: Unit tests
         if: github.event_name != 'pull_request'
@@ -370,5 +371,160 @@ jobs:
         with:
           name: trc-boxing-mma-browser-smoke
           path: artifacts/trc-boxing-mma-browser-smoke.png
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Inspect alternative boxer GLB joints and vertex skin weights
+        run: node scripts/assets/inspect-boxer-rig-skinning.mjs
+
+      - name: Upload alternative boxer rig skinning report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trc-boxing-alternative-rig-skinning
+          path: artifacts/boxer-rig-skinning-report.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Render both boxer GLBs and verify retargeted combat clips
+        run: node scripts/assets/verify-boxer-ab-browser.mjs
+
+      - name: Upload A/B character comparison screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trc-boxing-character-ab
+          path: artifacts/trc-boxing-character-ab*.png
+          if-no-files-found: warn
+          retention-days: 7
+
+  alternative-finger-rig-experiment:
+    name: Blender isolated alternative finger-rig experiment
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Blender and its glTF importer dependency
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y blender python3-numpy
+          blender --version
+          python3 -c "import numpy; print('Runner NumPy:', numpy.__version__, numpy.__file__)"
+
+      - name: Build isolated alternative boxer finger-rig experiment
+        run: |
+          NUMPY_PATH="$(python3 -c 'import numpy, os; print(os.path.dirname(os.path.dirname(numpy.__file__)))')"
+          PYTHONPATH="$NUMPY_PATH" blender --background --factory-startup --python-exit-code 1 --python blender/boxing/rig_alternative_boxer_fingers.py
+
+      - name: Reopen and verify the manual weight-paint workspace on no-go
+        run: |
+          STATUS="$(python3 -c 'import json; print(json.load(open("artifacts/boxer-rigged-fingers-experiment-report.json")).get("status", ""))')"
+          if [ "$STATUS" = "no_go_requires_manual_blender_weight_paint" ]; then
+            test -s artifacts/boxer-finger-weight-paint-workspace.blend
+            NUMPY_PATH="$(python3 -c 'import numpy, os; print(os.path.dirname(os.path.dirname(numpy.__file__)))')"
+            PYTHONPATH="$NUMPY_PATH" blender --background artifacts/boxer-finger-weight-paint-workspace.blend --python-exit-code 1 --python blender/boxing/verify_finger_weight_paint_workspace.py
+          else
+            test -s artifacts/boxer-rigged-fingers-experiment.glb
+          fi
+
+      - name: Verify manual finger-weight validator fails closed on the automatic no-go
+        run: |
+          STATUS="$(python3 -c 'import json; print(json.load(open("artifacts/boxer-rigged-fingers-experiment-report.json")).get("status", ""))')"
+          if [ "$STATUS" = "no_go_requires_manual_blender_weight_paint" ]; then
+            NUMPY_PATH="$(python3 -c 'import numpy, os; print(os.path.dirname(os.path.dirname(numpy.__file__)))')"
+            PYTHONPATH="$NUMPY_PATH" blender --background artifacts/boxer-finger-weight-paint-workspace.blend --python-exit-code 1 --python blender/boxing/validate_manual_finger_weights.py -- --report artifacts/manual-finger-weight-validation.json --output artifacts/manual-finger-review-must-not-export.glb
+            python3 - <<'PY'
+          import json
+          import os
+          path = "artifacts/manual-finger-weight-validation.json"
+          with open(path, encoding="utf-8") as handle:
+              report = json.load(handle)
+          assert report.get("status") == "no_go_manual_paint_required", report.get("status")
+          assert report.get("reviewGlbExported") is False
+          assert report.get("productionAssetModified") is False
+          assert report.get("sourceGlbModified") is False
+          assert not os.path.exists("artifacts/manual-finger-review-must-not-export.glb")
+          print("Manual finger validator correctly withheld the unsafe review GLB.")
+          PY
+          fi
+
+      - name: Build completed 30-bone manual finger rig workspace
+        run: |
+          if [ -s artifacts/boxer-finger-weight-paint-workspace.blend ]; then
+            NUMPY_PATH="$(python3 -c 'import numpy, os; print(os.path.dirname(os.path.dirname(numpy.__file__)))')"
+            PYTHONPATH="$NUMPY_PATH" blender --background --factory-startup --python-exit-code 1 --python blender/boxing/build_manual_finger_rig.py
+            test -s artifacts/boxer-finger-weight-paint-complete.blend
+            test -s artifacts/boxer-finger-rig-build-report.json
+          fi
+
+      - name: Validate completed finger rig and export isolated review GLB
+        run: |
+          if [ -s artifacts/boxer-finger-weight-paint-complete.blend ]; then
+            NUMPY_PATH="$(python3 -c 'import numpy, os; print(os.path.dirname(os.path.dirname(numpy.__file__)))')"
+            rm -f artifacts/boxer-rigged-manual-fingers-review.glb artifacts/boxer-rigged-manual-fingers-review-report.json artifacts/boxer-rigged-manual-fingers-reimport-report.json
+            PYTHONPATH="$NUMPY_PATH" blender --background artifacts/boxer-finger-weight-paint-complete.blend --python-exit-code 1 --python blender/boxing/validate_manual_finger_weights.py -- --report artifacts/boxer-rigged-manual-fingers-review-report.json --output artifacts/boxer-rigged-manual-fingers-review.glb
+            python3 - <<'PY'
+          import json
+          import os
+          report = json.load(open("artifacts/boxer-rigged-manual-fingers-review-report.json", encoding="utf-8"))
+          assert report.get("status") == "passed_review_glb_exported", report.get("status")
+          assert report.get("reviewGlbExported") is True
+          assert report.get("productionAssetModified") is False
+          assert report.get("sourceGlbModified") is False
+          assert report.get("neighborIsolationFailures") == [], report.get("neighborIsolationFailures")
+          assert report["seamConsistency"]["mismatchedGroups"] == 0, report["seamConsistency"]
+          assert report["export"]["exportedJointCount"] == 54, report["export"]
+          assert report["export"]["exportedFingerJointCount"] == 30, report["export"]
+          assert os.path.getsize("artifacts/boxer-rigged-manual-fingers-review.glb") > 1_000_000
+          print("Completed manual finger rig passed all 10 pre-export gates.")
+          PY
+          fi
+
+      - name: Independently re-import and validate exported review GLB
+        run: |
+          if [ -s artifacts/boxer-rigged-manual-fingers-review.glb ]; then
+            NUMPY_PATH="$(python3 -c 'import numpy, os; print(os.path.dirname(os.path.dirname(numpy.__file__)))')"
+            PYTHONPATH="$NUMPY_PATH" blender --background --factory-startup --python-exit-code 1 --python blender/boxing/validate_manual_finger_weights.py -- --verify-glb artifacts/boxer-rigged-manual-fingers-review.glb --report artifacts/boxer-rigged-manual-fingers-reimport-report.json
+            python3 - <<'PY'
+          import json
+          report = json.load(open("artifacts/boxer-rigged-manual-fingers-reimport-report.json", encoding="utf-8"))
+          assert report.get("status") == "passed_reimport_verified", report.get("status")
+          assert all(report["checks"].values()), report["checks"]
+          assert report["reimportedGlb"]["exportedJointCount"] == 54
+          assert report["reimportedGlb"]["exportedFingerJointCount"] == 30
+          print("Exported review GLB passed fresh-scene re-import validation (11/11 checks).")
+          PY
+          fi
+
+      - name: Validate committed runtime boxer GLB and fitted gloves
+        run: |
+          NUMPY_PATH="$(python3 -c 'import numpy, os; print(os.path.dirname(os.path.dirname(numpy.__file__)))')"
+          PYTHONPATH="$NUMPY_PATH" blender --background --factory-startup --python-exit-code 1 --python blender/boxing/validate_runtime_boxer_deliverable.py
+          python3 - <<'PY'
+          import json
+          report = json.load(open("artifacts/runtime-boxer-deliverable-report.json", encoding="utf-8"))
+          assert report.get("status") == "passed_v8_deliverable_verified", report.get("status")
+          assert all(report["checks"].values()), report["checks"]
+          print("Committed V8 57-joint runtime boxer GLB (smooth eyelids + upper/lower teeth) + 14oz boxing & open-finger MMA skinned gloves passed all 16/16 checks.")
+          PY
+
+      - name: Upload alternative finger-rig diagnostic and review artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trc-boxing-finger-rig-diagnostic
+          path: |
+            artifacts/boxer-rigged-fingers-experiment-report.json
+            artifacts/boxer-finger-weight-paint-workspace.blend
+            artifacts/boxer-finger-rig-build-report.json
+            artifacts/boxer-finger-weight-paint-complete.blend
+            artifacts/boxer-rigged-manual-fingers-review.glb
+            artifacts/boxer-rigged-manual-fingers-review-report.json
+            artifacts/boxer-rigged-manual-fingers-reimport-report.json
+            artifacts/runtime-boxer-deliverable-report.json
+            public/assets/boxing/lab/*.glb
+            docs/engineering/reports/boxer-fingers/*.png
           if-no-files-found: warn
           retention-days: 7

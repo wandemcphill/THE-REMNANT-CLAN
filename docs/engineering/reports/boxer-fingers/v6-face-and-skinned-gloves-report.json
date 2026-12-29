@@ -1,0 +1,96 @@
+{
+  "status": "v6_exported",
+  "jointCount": 57,
+  "facialBonesAdded": {
+    "Jaw": {
+      "head": [
+        0.0,
+        0.015,
+        1.635
+      ],
+      "tail": [
+        0.0,
+        -0.098,
+        1.56
+      ],
+      "lengthMetres": 0.1356
+    },
+    "LeftEye": {
+      "head": [
+        0.0317,
+        -0.075,
+        1.682
+      ],
+      "tail": [
+        0.0317,
+        -0.099,
+        1.682
+      ],
+      "lengthMetres": 0.024
+    },
+    "RightEye": {
+      "head": [
+        -0.0351,
+        -0.075,
+        1.6832
+      ],
+      "tail": [
+        -0.0351,
+        -0.099,
+        1.6832
+      ],
+      "lengthMetres": 0.024
+    }
+  },
+  "facialVertexGroupCounts": {
+    "Jaw": 1004,
+    "LeftEye": 80,
+    "RightEye": 63
+  },
+  "faceActionsCreated": [
+    "face_neutral",
+    "face_jaw_open",
+    "face_jaw_clench",
+    "face_eyes_left_right",
+    "face_eyes_up_down"
+  ],
+  "runtimeBoxerGlb": {
+    "path": "public\\assets\\boxing\\lab\\boxer-rigged-fingers-runtime.glb",
+    "bytes": 13757368
+  },
+  "skinnedGlovesGlb": {
+    "path": "public\\assets\\boxing\\lab\\gloves_fitted_alt.glb",
+    "bytes": 183768
+  },
+  "skinnedGlovesStats": {
+    "Left": {
+      "nodeName": "glove_left_skinned",
+      "totalVertices": 1186,
+      "thumbIslandVertices": 200,
+      "thumbWeightedVertices": 150,
+      "domeWeightedVertices": 562,
+      "vertexGroupsWithWeights": 15
+    },
+    "Right": {
+      "nodeName": "glove_right_skinned",
+      "totalVertices": 1186,
+      "thumbIslandVertices": 200,
+      "thumbWeightedVertices": 150,
+      "domeWeightedVertices": 563,
+      "vertexGroupsWithWeights": 15
+    }
+  },
+  "renderedEvidence": [
+    "face_neutral.png",
+    "face_jaw_open.png",
+    "face_jaw_open_side.png",
+    "face_eyes_right.png",
+    "face_eyes_left.png",
+    "skinned_glove_L_closed_fist.png",
+    "skinned_glove_L_open_hand.png",
+    "skinned_glove_L_thumb_opp.png",
+    "skinned_glove_L_wide_spread.png",
+    "skinned_glove_guard_front.png",
+    "skinned_glove_guard_side.png"
+  ]
+}
