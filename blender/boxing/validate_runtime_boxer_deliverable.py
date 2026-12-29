@@ -21,6 +21,7 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "..", ".."))
 RUNTIME_GLB = os.path.join(ROOT, "public", "assets", "boxing", "lab", "boxer-rigged-fingers-runtime.glb")
 SKINNED_GLOVES_GLB = os.path.join(ROOT, "public", "assets", "boxing", "lab", "gloves_fitted_alt.glb")
+MMA_GLOVES_GLB = os.path.join(ROOT, "public", "assets", "boxing", "lab", "gloves_mma_alt.glb")
 REPORT_JSON = os.path.join(ROOT, "artifacts", "runtime-boxer-deliverable-report.json")
 
 DIGITS = ("Thumb", "Index", "Middle", "Ring", "Pinky")
@@ -134,6 +135,7 @@ def eval_pts(obj):
 def main():
     glb_json = parse_glb_json(RUNTIME_GLB)
     gloves_json = parse_glb_json(SKINNED_GLOVES_GLB)
+    mma_json = parse_glb_json(MMA_GLOVES_GLB)
 
     nodes = glb_json.get("nodes", [])
     skins = glb_json.get("skins", [])
@@ -335,6 +337,44 @@ def main():
             "passed": active_vgs >= 12 and max_inf <= 4 and g_moved >= 150 and max_gd > 0.008 and bool(np.isfinite(g_curled).all()),
         }
 
+    # Verify open-finger finger-skinned MMA gloves GLB in a fresh scene!
+    bpy.ops.wm.read_homefile(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=MMA_GLOVES_GLB)
+    m_skins = mma_json.get("skins", [])
+    m_arm = next((o for o in bpy.data.objects if o.type == "ARMATURE"), None)
+    m_meshes = {o.name: o for o in bpy.data.objects if o.type == "MESH"}
+    mma_glove_checks = {}
+    for side in ("Left", "Right"):
+        mm = m_meshes.get(f"mma_glove_{side.lower()}_skinned")
+        if mm is None or m_arm is None:
+            mma_glove_checks[side] = {"passed": False, "reason": "missing_mma_glove_or_armature"}
+            continue
+        clear_pose(m_arm)
+        m_rest = eval_pts(mm)
+        # Rotate ONLY Index1 to prove independent individual finger-stall deformation!
+        pb_idx = m_arm.pose.bones[f"{side}HandIndex1"]
+        pb_idx.rotation_mode = "XYZ"
+        pb_idx.rotation_euler = (0.95, 0.0, 0.25)
+        m_moved = eval_pts(mm)
+        m_deltas = np.linalg.norm(m_moved - m_rest, axis=1)
+        idx_vg = mm.vertex_groups.get(f"{side}HandIndex1")
+        pnk_vg = mm.vertex_groups.get(f"{side}HandPinky1")
+        idx_v = [v.index for v in mm.data.vertices if idx_vg and any(a.group == idx_vg.index and a.weight > 0.5 for a in v.groups)]
+        pnk_v = [v.index for v in mm.data.vertices if pnk_vg and any(a.group == pnk_vg.index and a.weight > 0.9 for a in v.groups)]
+        idx_max = float(m_deltas[idx_v].max()) if idx_v else 0.0
+        pnk_leak = float(m_deltas[pnk_v].max()) if pnk_v else 0.0
+        active_vgs = sum(1 for g in mm.vertex_groups if any(any(a.group == g.index and a.weight > 0.01 for a in v.groups) for v in mm.data.vertices))
+        max_inf = max(sum(1 for a in v.groups if a.weight > 1e-4) for v in mm.data.vertices)
+        mma_glove_checks[side] = {
+            "vertexCount": len(mm.data.vertices),
+            "activeVertexGroups": int(active_vgs),
+            "maxInfluences": int(max_inf),
+            "indexStallMaxDispMetres": round(idx_max, 5),
+            "pinkyStallLeakMetres": round(pnk_leak, 6),
+            "finite": bool(np.isfinite(m_moved).all()),
+            "passed": active_vgs >= 6 and max_inf <= 4 and idx_max > 0.015 and pnk_leak < 1e-5 and bool(np.isfinite(m_moved).all()),
+        }
+
     checks = {
         "has57SkinJoints": len(joint_names) == 57,
         "has30FingerJoints": len(finger_joint_names) == 30,
@@ -351,16 +391,19 @@ def main():
         "independentLeftRightHands": all(v["isolated"] for v in cross_hand_leak.values()),
         "facialBonesDeformIndependently": all(v["passed"] for v in facial_tests.values()),
         "skinnedGlovesValidAndDeform": len(g_skins) >= 1 and all(v.get("passed", False) for v in glove_skin_checks.values()),
+        "mmaGlovesValidAndIndependentFingers": len(m_skins) >= 1 and all(v.get("passed", False) for v in mma_glove_checks.values()),
     }
 
     report = {
-        "status": "passed_v7_deliverable_verified" if all(checks.values()) else "failed_v7_deliverable_validation",
+        "status": "passed_v8_deliverable_verified" if all(checks.values()) else "failed_v8_deliverable_validation",
         "checks": checks,
         "wideFaceDispMetres": {"jawOpen": round(jaw_open_disp, 5), "eyesLeftRight": round(eye_lr_disp, 5)},
         "runtimeGlbPath": os.path.relpath(RUNTIME_GLB, ROOT),
         "runtimeGlbBytes": os.path.getsize(RUNTIME_GLB),
         "skinnedGlovesGlbPath": os.path.relpath(SKINNED_GLOVES_GLB, ROOT),
         "skinnedGlovesGlbBytes": os.path.getsize(SKINNED_GLOVES_GLB),
+        "mmaGlovesGlbPath": os.path.relpath(MMA_GLOVES_GLB, ROOT),
+        "mmaGlovesGlbBytes": os.path.getsize(MMA_GLOVES_GLB),
         "restHeightMetres": round(float(rest_height), 5),
         "jointCount": len(joint_names),
         "fingerJointCount": len(finger_joint_names),
@@ -377,13 +420,14 @@ def main():
         "bodyClipChecks": body_clip_checks,
         "independentLeftRightIsolation": cross_hand_leak,
         "skinnedGlovesChecks": glove_skin_checks,
+        "mmaGlovesChecks": mma_glove_checks,
     }
     os.makedirs(os.path.dirname(REPORT_JSON), exist_ok=True)
     with open(REPORT_JSON, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)
         f.write("\n")
     print(json.dumps(report, indent=2))
-    if report["status"] != "passed_v7_deliverable_verified":
+    if report["status"] != "passed_v8_deliverable_verified":
         sys.exit(1)
 
 

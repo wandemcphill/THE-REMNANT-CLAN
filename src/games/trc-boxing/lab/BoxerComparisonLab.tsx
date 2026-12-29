@@ -30,6 +30,7 @@ const ARA_MODEL_URL = "/assets/boxing/characters/boxer_male_ara.glb";
 const ALTERNATIVE_MODEL_URL = "/assets/boxing/lab/boxer-rigged-fingers-runtime.glb";
 const BOXING_GLOVES_URL = "/assets/boxing/cosmetics/gloves_pack.glb";
 const FITTED_ALT_GLOVES_URL = "/assets/boxing/lab/gloves_fitted_alt.glb";
+const MMA_ALT_GLOVES_URL = "/assets/boxing/lab/gloves_mma_alt.glb";
 const MIXAMO_PREFIX = "trc-boxing-mixamo/";
 const DISPLAY_HEIGHT_METRES = 1.82;
 const TARGET_GLOVE_WORLD_DIMENSION_METRES = 0.19;
@@ -50,6 +51,7 @@ const HAND_POSE_LABELS: Readonly<Record<HandPoseClipName, string>> = {
 };
 
 type CameraPresetId = "full" | "guard" | "face" | "left_hand" | "right_hand";
+type GloveStyleId = "boxing" | "mma" | "none";
 
 const CAMERA_PRESETS: Readonly<Record<CameraPresetId, { label: string }>> = {
   full: { label: "Full body" },
@@ -120,7 +122,7 @@ interface LabRuntime {
   setCameraPreset: (preset: CameraPresetId) => void;
   pause: (paused: boolean) => void;
   reset: () => void;
-  setGlovesVisible: (visible: boolean) => void;
+  setGloveStyle: (style: GloveStyleId) => void;
   dispose: () => void;
 }
 
@@ -254,6 +256,8 @@ function attachBoxingGloves(
 function attachFittedAlternativeGloves(
   fittedPack: THREE.Object3D,
   targetMesh: THREE.SkinnedMesh,
+  groupPrefix = "alternative-glove",
+  initialVisible = true,
 ): number {
   const targetBones = targetMesh.skeleton.bones;
   const targetIndexByName = new Map(targetBones.map((bone, index) => [bone.name, index]));
@@ -292,6 +296,7 @@ function attachFittedAlternativeGloves(
   const bindGroup = (sources: THREE.SkinnedMesh[], groupName: string) => {
     const group = new THREE.Group();
     group.name = groupName;
+    group.visible = initialVisible;
     group.userData.trcGloveFitMode = "skinned_57_joint";
     parentObj.add(group);
     for (const source of sources) {
@@ -328,8 +333,8 @@ function attachFittedAlternativeGloves(
     group.updateMatrixWorld(true);
   };
 
-  bindGroup(leftSources, "alternative-glove-left");
-  bindGroup(rightSources, "alternative-glove-right");
+  bindGroup(leftSources, `${groupPrefix}-left`);
+  bindGroup(rightSources, `${groupPrefix}-right`);
   return 2;
 }
 
@@ -472,7 +477,7 @@ export function BoxerComparisonLab() {
   const [demoStepLabel, setDemoStepLabel] = useState("");
   const [paused, setPaused] = useState(false);
   const [autoRotate, setAutoRotate] = useState(true);
-  const [showGloves, setShowGloves] = useState(true);
+  const [gloveStyle, setGloveStyle] = useState<GloveStyleId>("boxing");
   const [status, setStatus] = useState("Loading the Ara3D baseline and 57-joint alternative rig…");
   const [retargetStatus, setRetargetStatus] = useState("Waiting for models");
   const [diagnostics, setDiagnostics] = useState<LabDiagnostics | null>(null);
@@ -619,8 +624,9 @@ export function BoxerComparisonLab() {
       loader.loadAsync(ALTERNATIVE_MODEL_URL),
       loader.loadAsync(BOXING_GLOVES_URL),
       loader.loadAsync(FITTED_ALT_GLOVES_URL),
+      loader.loadAsync(MMA_ALT_GLOVES_URL),
     ])
-      .then(([loadedAra, loadedAlternative, loadedGloves, loadedFittedGloves]) => {
+      .then(([loadedAra, loadedAlternative, loadedGloves, loadedFittedGloves, loadedMmaGloves]) => {
         if (disposed) return;
 
         araGltf = loadedAra;
@@ -667,7 +673,8 @@ export function BoxerComparisonLab() {
         alternativeRoot.updateMatrixWorld(true);
 
         const araGloveAttachments = attachBoxingGloves(loadedGloves.scene, araMesh, "ara3d");
-        const alternativeGloveAttachments = attachFittedAlternativeGloves(loadedFittedGloves.scene, alternativeMesh);
+        const alternativeGloveAttachments = attachFittedAlternativeGloves(loadedFittedGloves.scene, alternativeMesh, "alternative-glove", true);
+        attachFittedAlternativeGloves(loadedMmaGloves.scene, alternativeMesh, "alternative-mma-glove", false);
         araRoot.updateMatrixWorld(true);
         alternativeRoot.updateMatrixWorld(true);
 
@@ -1008,14 +1015,19 @@ export function BoxerComparisonLab() {
             if (faceMixer) faceMixer.timeScale = scale;
           },
           reset,
-          setGlovesVisible(visible) {
-            for (const root of [araRoot, alternativeRoot]) {
-              root?.traverse((object) => {
-                if (object.name.endsWith("-glove-left") || object.name.endsWith("-glove-right")) {
-                  object.visible = visible;
-                }
-              });
-            }
+          setGloveStyle(style) {
+            araRoot?.traverse((object) => {
+              if (object.name === "ara3d-glove-left" || object.name === "ara3d-glove-right") {
+                object.visible = style !== "none";
+              }
+            });
+            alternativeRoot?.traverse((object) => {
+              if (object.name === "alternative-glove-left" || object.name === "alternative-glove-right") {
+                object.visible = style === "boxing";
+              } else if (object.name === "alternative-mma-glove-left" || object.name === "alternative-mma-glove-right") {
+                object.visible = style === "mma";
+              }
+            });
           },
           dispose() {
             araMixer?.stopAllAction();
@@ -1203,8 +1215,8 @@ export function BoxerComparisonLab() {
   }, [paused]);
 
   useEffect(() => {
-    runtimeRef.current?.setGlovesVisible(showGloves);
-  }, [showGloves]);
+    runtimeRef.current?.setGloveStyle(gloveStyle);
+  }, [gloveStyle]);
 
   const stopDemo = () => {
     if (demoTimerRef.current !== null) {
@@ -1279,11 +1291,24 @@ export function BoxerComparisonLab() {
               Slow turntable
             </label>
             <label className="flex items-center gap-2 text-xs text-slate-300">
+              <span>Gloves:</span>
+              <select
+                value={gloveStyle}
+                disabled={loading || Boolean(error)}
+                onChange={(event) => setGloveStyle(event.target.value as GloveStyleId)}
+                className="rounded-md border border-slate-600 bg-slate-950 px-2 py-1 text-xs text-white"
+              >
+                <option value="boxing">14oz Boxing (skinned)</option>
+                <option value="mma">Open-finger MMA (skinned)</option>
+                <option value="none">Bare hands</option>
+              </select>
+            </label>
+            <label className="flex items-center gap-2 text-xs text-slate-300">
               <input
                 type="checkbox"
-                checked={showGloves}
+                checked={gloveStyle !== "none"}
                 disabled={loading || Boolean(error)}
-                onChange={(event) => setShowGloves(event.target.checked)}
+                onChange={(event) => setGloveStyle(event.target.checked ? "boxing" : "none")}
                 className="accent-amber-400"
               />
               Show TRC gloves
@@ -1429,7 +1454,7 @@ export function BoxerComparisonLab() {
               <button
                 type="button"
                 disabled={loading || Boolean(error)}
-                onClick={() => { setLeftHandPose("pose_open_hand"); setRightHandPose("pose_closed_fist"); setShowGloves(false); }}
+                onClick={() => { setLeftHandPose("pose_open_hand"); setRightHandPose("pose_closed_fist"); setGloveStyle("mma"); }}
                 className="rounded-lg border border-slate-700 px-2.5 py-1 text-slate-200 hover:border-amber-400"
               >
                 L open / R fist
@@ -1437,7 +1462,7 @@ export function BoxerComparisonLab() {
               <button
                 type="button"
                 disabled={loading || Boolean(error)}
-                onClick={() => { setLeftHandPose("pose_index_extended"); setRightHandPose("pose_thumb_opposition"); setShowGloves(false); }}
+                onClick={() => { setLeftHandPose("pose_index_extended"); setRightHandPose("pose_thumb_opposition"); setGloveStyle("mma"); }}
                 className="rounded-lg border border-slate-700 px-2.5 py-1 text-slate-200 hover:border-amber-400"
               >
                 L point / R thumb opp
@@ -1445,7 +1470,7 @@ export function BoxerComparisonLab() {
               <button
                 type="button"
                 disabled={loading || Boolean(error)}
-                onClick={() => { setLeftHandPose("pose_wide_spread"); setRightHandPose("pose_relaxed_natural"); setShowGloves(false); }}
+                onClick={() => { setLeftHandPose("pose_wide_spread"); setRightHandPose("pose_relaxed_natural"); setGloveStyle("mma"); }}
                 className="rounded-lg border border-slate-700 px-2.5 py-1 text-slate-200 hover:border-amber-400"
               >
                 L spread / R relaxed
@@ -1512,16 +1537,16 @@ export function BoxerComparisonLab() {
                 {diagnostics.handJoints.length} hand anchors · {diagnostics.fingerJoints.length} independent finger joints · {diagnostics.facialJoints.length} facial joints ({diagnostics.facialJoints.join(", ")}).
               </p>
               <p className="mt-1 text-slate-400">
-                Both hands animate independently across all 10 poses. Cut eye sockets hold glossy dark-hazel eyeball spheres (±0.32 rad yaw / ±0.22 rad pitch), and the split lip crease opens onto thick mucosa walls, sealed oral cavity, upper/lower teeth, and tongue (0.22 rad shout).
+                Both hands animate independently across all 10 poses. Smoothed almond eye sockets hold glossy dark-hazel eyeball spheres (±0.32 rad yaw / ±0.22 rad pitch), and the split lip crease opens onto thick mucosa walls, sealed oral cavity, upper & lower teeth, and tongue (0.24 rad shout).
               </p>
             </div>
             <div>
               <p className="font-bold text-white">Glove rigging</p>
               <p className="mt-1 text-slate-300">
-                {diagnostics.gloveSkinnedMeshes === 0 ? "Fitted rigid gloves" : "2 finger-skinned gloves (" + diagnostics.gloveSkinnedMeshes + " material primitives)"}.
+                {diagnostics.gloveSkinnedMeshes === 0 ? "Fitted rigid gloves" : "14oz Boxing + Open-finger MMA skinned gloves (" + diagnostics.gloveSkinnedMeshes + " material primitives/pair)"}.
               </p>
               <p className="mt-1 text-slate-400">
-                Both gloves bind directly to the live 57-joint skeleton: cuffs lock to Hand, thumb lobes track Thumb1–3 (0.50 max flex), and padded domes flex across Index–Pinky1–3 (0.42 max flex, MCP-biased hinge). Toggle gloves off for bare-hand finger spread.
+                Both pairs bind directly to the live 57-joint skeleton: 14oz Boxing uses 0.42 dome / 0.50 thumb flexion; Open-finger MMA gives each finger its own stall for full spread, pointing, and thumb opposition with gloves ON.
               </p>
             </div>
             <div className="sm:col-span-3">

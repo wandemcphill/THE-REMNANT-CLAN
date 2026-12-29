@@ -41,6 +41,7 @@ COMPLETE_BLEND = os.path.join(ARTIFACTS, "boxer-finger-weight-paint-complete.ble
 LAB_OUT_DIR = os.path.join(ROOT, "public", "assets", "boxing", "lab")
 RUNTIME_BOXER_GLB = os.path.join(LAB_OUT_DIR, "boxer-rigged-fingers-runtime.glb")
 SKINNED_GLOVES_GLB = os.path.join(LAB_OUT_DIR, "gloves_fitted_alt.glb")
+MMA_GLOVES_GLB = os.path.join(LAB_OUT_DIR, "gloves_mma_alt.glb")
 V7_REPORT_JSON = os.path.join(ARTIFACTS, "v7-face-anatomy-and-gloves-report.json")
 VISUAL_DIR = os.path.join(ARTIFACTS, "v7-renders")
 
@@ -309,15 +310,18 @@ def make_eyeball_material():
 
 def cut_eye_sockets_and_mouth_slit(mesh):
     """
-    1. Cleanly opens both almond eye apertures on `char1` and extrudes thick
-       inward eyelid rims (`eyelid_inner`, Head: 1.0).
+    1. Cleanly opens both almond eye apertures on `char1`, subdivides coarse rim
+       edges, projects the eyelid boundary loop onto a razor-smooth mathematical
+       almond contour (smoothing 1-ring neighbors to eliminate ~1 mm jagged
+       photogrammetry triangles even at 5 cm macro!), and extrudes thick inward
+       eyelid rims (`eyelid_inner`, Head: 1.0).
     2. Splits the exact UV-measured horizontal lip crease (`bmesh.ops.split_edges`,
        zero deleted face area -> 0 mm gap in neutral pose!), extrudes thick upper
-       & lower inner-lip mucosa walls (`oral_mucosa`), and tags every vertex
-       strictly above/below the lip split so `Jaw` weights part the lips cleanly
-       without stretching the upper lip!
+       & lower inner-lip mucosa walls (`oral_mucosa`, angled cleanly downward on
+       the lower lip so lower teeth read clearly!), and tags every vertex above/
+       below the lip split so `Jaw` weights part the lips cleanly!
     """
-    eyelid_mat = make_simple_mat("eyelid_inner", (0.20, 0.08, 0.07), roughness=0.35)
+    eyelid_mat = make_simple_mat("eyelid_inner", (0.13, 0.06, 0.05), roughness=0.35)
     mucosa_mat = make_simple_mat("oral_mucosa", (0.34, 0.09, 0.09), roughness=0.28)
     for m in (eyelid_mat, mucosa_mat):
         if m.name not in [mat.name for mat in mesh.data.materials if mat]:
@@ -325,18 +329,16 @@ def cut_eye_sockets_and_mouth_slit(mesh):
     eyelid_mat_idx = [m.name for m in mesh.data.materials].index(eyelid_mat.name)
     mucosa_mat_idx = [m.name for m in mesh.data.materials].index(mucosa_mat.name)
 
-    # First ensure we store clean original-vertex classification for Jaw before editing
     bm = bmesh.new()
     bm.from_mesh(mesh.data)
     bm.verts.ensure_lookup_table()
     bm.edges.ensure_lookup_table()
     bm.faces.ensure_lookup_table()
 
-    # Tag custom int layers: 0 = body/untouched, 1 = new eyelid inner wall, 2 = upper lip inner, 3 = lower lip inner
     face_tag = bm.faces.layers.int.new("v7_tag")
-    vert_lip_side = bm.verts.layers.int.new("v7_lip_side")  # 0=normal, +1=upper, -1=lower
+    vert_lip_side = bm.verts.layers.int.new("v7_lip_side")
 
-    # --- A. Cut eye apertures ---
+    # --- A. Cut eye apertures & snap boundary loop onto smooth almond contour ---
     eye_rim_y = {}
     eye_deleted_counts = {}
     for ename, spec in EYE_SPECS.items():
@@ -353,8 +355,7 @@ def cut_eye_sockets_and_mouth_slit(mesh):
             v = (-dx * st + dz * ct) / rz
             if abs(u) >= 1.0:
                 continue
-            # Clean almond profile (tapered corners, fuller lid arch)
-            scale_v = max(0.22, 1.0 - 0.52 * (u * u))
+            scale_v = max(0.22, 1.0 - 0.50 * (u * u))
             if (u * u + (v / scale_v) ** 2) < 1.0:
                 to_del.append(f)
 
@@ -365,8 +366,90 @@ def cut_eye_sockets_and_mouth_slit(mesh):
         bm.edges.ensure_lookup_table()
         bm.verts.ensure_lookup_table()
 
-        new_rim_edges = [e for e in bm.edges if e.is_boundary and e not in old_boundary]
+        # Subdivide coarse rim edges (> 1.1 mm) for a high-resolution smooth eyelid contour!
+        coarse_rim = [
+            e for e in bm.edges
+            if e.is_boundary and e not in old_boundary and e.calc_length() > 0.0011
+        ]
+        if coarse_rim:
+            bmesh.ops.subdivide_edges(bm, edges=coarse_rim, cuts=1, use_grid_fill=False)
+            bm.edges.ensure_lookup_table()
+            bm.verts.ensure_lookup_table()
+
+        new_rim_edges = [
+            e for e in bm.edges
+            if e.is_boundary and e not in old_boundary
+            and abs(((e.verts[0].co.x + e.verts[1].co.x) * 0.5) - cx) < rx * 1.5
+            and abs(((e.verts[0].co.z + e.verts[1].co.z) * 0.5) - cz) < rz * 2.2
+        ]
         rim_verts = list({v for e in new_rim_edges for v in e.verts})
+        rim_set = set(rim_verts)
+
+        # Project each rim vertex radially onto the exact mathematical almond contour
+        # (grouping coincident UV-seam vertices so split seams move identically!).
+        rim_seam_groups = {}
+        for v in rim_verts:
+            key = (int(round(v.co.x * 20000.0)), int(round(v.co.y * 20000.0)), int(round(v.co.z * 20000.0)))
+            rim_seam_groups.setdefault(key, []).append(v)
+
+        for grp in rim_seam_groups.values():
+            v0_ref = grp[0]
+            dx, dz = v0_ref.co.x - cx, v0_ref.co.z - cz
+            u0 = (dx * ct + dz * st) / rx
+            v0 = (-dx * st + dz * ct) / rz
+            if u0 * u0 + v0 * v0 > 1e-8:
+                lo, hi = 0.2, 2.5
+                for _ in range(18):
+                    mid = 0.5 * (lo + hi)
+                    um, vm = mid * u0, mid * v0
+                    if abs(um) >= 0.999:
+                        hi = mid
+                        continue
+                    sv = max(0.22, 1.0 - 0.50 * (um * um))
+                    val = um * um + (vm / sv) ** 2
+                    if val < 1.0:
+                        lo = mid
+                    else:
+                        hi = mid
+                s_hit = 0.5 * (lo + hi)
+                u_t, v_t = s_hit * u0 * rx, s_hit * v0 * rz
+                nx = cx + u_t * ct - v_t * st
+                nz = cz + u_t * st + v_t * ct
+                for v in grp:
+                    v.co.x = nx
+                    v.co.z = nz
+
+        # Smooth rim Y depth along the boundary loop (3 passes) & gently relax 1-ring outside neighbors!
+        rim_adj = {v: [] for v in rim_verts}
+        for e in new_rim_edges:
+            a, b = e.verts[0], e.verts[1]
+            if a in rim_adj and b in rim_adj:
+                rim_adj[a].append(b)
+                rim_adj[b].append(a)
+        for _ in range(3):
+            new_y = {}
+            for v in rim_verts:
+                nbs = rim_adj[v]
+                if nbs:
+                    new_y[v] = 0.50 * v.co.y + 0.50 * float(np.mean([nb.co.y for nb in nbs]))
+            for v, yy in new_y.items():
+                v.co.y = yy
+
+        # Relax 1-ring exterior vertices slightly so zero triangles pinch/fold near the smoothed rim
+        one_ring = {
+            e.other_vert(v) for v in rim_verts for e in v.link_edges
+            if e.other_vert(v) not in rim_set
+        }
+        for _ in range(2):
+            upd = {}
+            for v in one_ring:
+                nbs = [e.other_vert(v) for e in v.link_edges]
+                if nbs:
+                    avg = sum((nb.co for nb in nbs), Vector((0.0, 0.0, 0.0))) / len(nbs)
+                    upd[v] = v.co.lerp(avg, 0.30)
+            for v, pos in upd.items():
+                v.co.x, v.co.z = pos.x, pos.z
+
         eye_rim_y[ename] = {
             "minY": float(min(v.co.y for v in rim_verts)),
             "maxY": float(max(v.co.y for v in rim_verts)),
@@ -376,7 +459,7 @@ def cut_eye_sockets_and_mouth_slit(mesh):
             "rimEdges": len(new_rim_edges),
         }
 
-        # Extrude thick inward eyelid rim wall (+Y by 4.5 mm, slightly tighter toward center)
+        # Extrude thick inward eyelid rim wall (+Y by 5 mm, tightened cleanly toward aperture center)
         res = bmesh.ops.extrude_edge_only(bm, edges=new_rim_edges)
         ext_faces = [g for g in res["geom"] if isinstance(g, bmesh.types.BMFace)]
         ext_verts = [g for g in res["geom"] if isinstance(g, bmesh.types.BMVert)]
@@ -385,9 +468,9 @@ def cut_eye_sockets_and_mouth_slit(mesh):
             f[face_tag] = 1
             f.smooth = True
         for v in ext_verts:
-            v.co.x = cx + (v.co.x - cx) * 0.94
-            v.co.z = cz + (v.co.z - cz) * 0.94
-            v.co.y += 0.0050
+            v.co.x = cx + (v.co.x - cx) * 0.95
+            v.co.z = cz + (v.co.z - cz) * 0.95
+            v.co.y += 0.0052
 
     # --- B. Split mouth crease (exact zero-gap slit, zero shared seam spikes!) ---
     lip_split_edges = []
@@ -483,7 +566,7 @@ def cut_eye_sockets_and_mouth_slit(mesh):
                 g.co.y += 0.0110
                 g.co.z += 0.0018
 
-    # Extrude lower lip inner mucosa wall (+Y backward, gently arched down inside)
+    # Extrude lower lip inner mucosa wall angled cleanly DOWNWARD (`-5.2 mm`) so lower teeth read clearly!
     if lower_rim_edges:
         res_l = bmesh.ops.extrude_edge_only(bm, edges=lower_rim_edges)
         for g in res_l["geom"]:
@@ -493,8 +576,8 @@ def cut_eye_sockets_and_mouth_slit(mesh):
                 g.smooth = True
             elif isinstance(g, bmesh.types.BMVert):
                 g[vert_lip_side] = -1
-                g.co.y += 0.0110
-                g.co.z -= 0.0018
+                g.co.y += 0.0095
+                g.co.z -= 0.0052
 
     # Collect vertex tags before freeing bmesh (store on temporary vertex index list)
     bm.verts.index_update()
@@ -542,8 +625,8 @@ def update_facial_bones_for_real_eyes(armature, eye_rim_info):
             rim_y = eye_rim_info[ename]["minY"]
             cx = spec["cx"]
             cz = spec["cz"]
-            # Seat sphere slightly deeper behind meanY so real eyelids hug & overlap the curved cornea seamlessly!
-            cy = eye_rim_info[ename]["meanY"] + radius + 0.0004
+            # Seat sphere apex 0.5 mm in front of meanY so smoothed almond rim hugs cleanly with ZERO lower-lid specks!
+            cy = eye_rim_info[ename]["meanY"] + radius - 0.0005
             eb = ebones.get(ename) or ebones.new(ename)
             eb.head = Vector((cx, cy, cz))
             eb.tail = Vector((cx, cy - radius, cz))
@@ -671,8 +754,17 @@ def build_oral_cavity_and_teeth(armature):
         bpy.data.objects.remove(old, do_unlink=True)
 
     cavity_mat = make_simple_mat("oral_cavity", (0.025, 0.007, 0.008), roughness=0.96)
-    enamel_mat = make_simple_mat("tooth_enamel", (0.82, 0.77, 0.69), roughness=0.20, coat=0.55)
-    gum_mat = make_simple_mat("gum_tongue", (0.56, 0.17, 0.18), roughness=0.35, coat=0.35)
+    enamel_mat = make_simple_mat("tooth_enamel", (0.90, 0.86, 0.79), roughness=0.18, coat=0.60)
+    # Add gentle warm inner-mouth bounce to teeth so lower dental arch reads clearly instead of shadowing grey!
+    for node in enamel_mat.node_tree.nodes:
+        if node.type == "BSDF_PRINCIPLED" and "Emission Color" in node.inputs:
+            node.inputs["Emission Color"].default_value = (0.90, 0.86, 0.79, 1.0)
+            node.inputs["Emission Strength"].default_value = 0.14
+    gum_mat = make_simple_mat("gum_tongue", (0.64, 0.22, 0.23), roughness=0.32, coat=0.38)
+    for node in gum_mat.node_tree.nodes:
+        if node.type == "BSDF_PRINCIPLED" and "Emission Color" in node.inputs:
+            node.inputs["Emission Color"].default_value = (0.64, 0.22, 0.23, 1.0)
+            node.inputs["Emission Strength"].default_value = 0.08
 
     bm = bmesh.new()
     tag_layer = bm.verts.layers.int.new("owner")  # not preserved across bevel on verts; use face layer!
@@ -689,16 +781,16 @@ def build_oral_cavity_and_teeth(armature):
     for side_x in (-0.0195, 0.0195):
         add_box_or_pill(bm, (side_x, -0.068, 1.603), (0.006, 0.024, 0.030), 0, f_owner, 0, segs=1)
 
-    # 2. Upper & Lower sculpted dental arches (10 individual rounded ivory teeth clearly visible on shout!)
+    # 2. Upper & Lower sculpted dental arches (BOTH arches clearly readable during wide boxing shout!)
     for arch_is_jaw, gum_z, tooth_z, arch_y, tooth_h in (
         (False, 1.6135, 1.6074, -0.1008, 0.0082),  # Upper arch (`Head`)
-        (True, 1.5968, 1.6022, -0.1002, 0.0080),   # Lower arch (`Jaw`) — rides right behind lower lip!
+        (True, 1.5998, 1.6054, -0.1024, 0.0092),   # Lower arch (`Jaw`) — sits flush behind lip crease so crowns gleam!
     ):
         owner_id = 1 if arch_is_jaw else 0
         for i in range(10):
             u = (i - 4.5) / 4.5  # -1..+1
             ang = u * 0.90
-            tx = math.sin(ang) * 0.0195
+            tx = math.sin(ang) * 0.0192
             ty = arch_y + (1.0 - math.cos(ang)) * 0.020
             tw = 0.0049 if abs(u) < 0.35 else 0.0043
             td = 0.0034 if abs(u) < 0.5 else 0.0042
@@ -707,7 +799,7 @@ def build_oral_cavity_and_teeth(armature):
             add_box_or_pill(bm, (tx, ty + 0.0012, gum_z), (tw * 1.15, td * 1.25, 0.0056), 2, f_owner, owner_id, segs=1, rx=-ang)
 
     # 3. Contoured warm pink tongue tucked cleanly behind lower teeth (`100% Jaw`)
-    add_box_or_pill(bm, (0.0, -0.082, 1.5960), (0.022, 0.026, 0.009), 2, f_owner, 1, segs=2)
+    add_box_or_pill(bm, (0.0, -0.088, 1.6005), (0.021, 0.024, 0.009), 2, f_owner, 1, segs=2)
 
     bm.faces.ensure_lookup_table()
     # Record per-vertex owner from incident faces before converting
@@ -823,9 +915,9 @@ def paint_v7_head_weights(mesh, lip_side_map):
         zc = mouth_crease_z(x)
         w_jaw = 0.0
         if lside == -1:
-            # Extruded lower-lip inner mucosa wall follows Jaw with smooth rounded-oval corner taper!
+            # Extruded lower-lip inner mucosa wall follows Jaw cleanly (0.98) so lower lip clears lower incisors!
             v_lat = 1.0 - smoothstep(0.014, 0.0245, abs(x))
-            w_jaw = 0.94 * max(0.08, v_lat)
+            w_jaw = 0.98 * max(0.08, v_lat)
         elif y < 0.012 and 1.540 <= z < zc + 0.0005:
             v_bot = smoothstep(1.540, 1.556, z)
             v_lat = 1.0 - smoothstep(0.024, 0.060, abs(x))
@@ -906,8 +998,8 @@ def create_v7_face_actions(armature):
             (7, {"Jaw": (0, 0, 0), "LeftEye": (0, 0, 0), "RightEye": (0, 0, 0)}),
         ],
         "face_jaw_open": [
-            (1, {"Jaw": (0.22, 0, 0), "LeftEye": (0, 0, 0), "RightEye": (0, 0, 0)}),
-            (7, {"Jaw": (0.22, 0, 0), "LeftEye": (0, 0, 0), "RightEye": (0, 0, 0)}),
+            (1, {"Jaw": (0.24, 0, 0), "LeftEye": (0, 0, 0), "RightEye": (0, 0, 0)}),
+            (7, {"Jaw": (0.24, 0, 0), "LeftEye": (0, 0, 0), "RightEye": (0, 0, 0)}),
         ],
         "face_jaw_clench": [
             (1, {"Jaw": (-0.025, 0, 0), "LeftEye": (0, 0, 0), "RightEye": (0, 0, 0)}),
@@ -1177,6 +1269,399 @@ def rebuild_v7_skinned_gloves(armature):
     return created, stats
 
 
+def build_mma_skinned_glove_pair(armature, char_mesh, ref_boxing_gloves):
+    """
+    Build a true **open-finger finger-skinned 4oz MMA / grappling glove pair**
+    (`mma_glove_left_skinned`, `mma_glove_right_skinned`) bound to the exact
+    57-joint Armature using the same 3 TRC materials (`glove_leather`, `glove_cuff`,
+    `glove_trim`) so all 4 individual fingers + thumb spread, point, curl, and
+    oppose freely with gloves ON:
+      - Tapered slate-blue wrist cuff sleeve (`glove_cuff`, 100% `{side}Hand`)
+      - Concentric gold Velcro wrist strap + dorsal TRC emblem (`glove_trim`, 100% `{side}Hand`)
+      - Sculpted white dorsal 4oz knuckle pillow (`glove_leather`, OPEN PALM —
+        per-knuckle weighted to `{side}Hand` + `{side}Hand{Index..Pinky}1`!)
+      - 4 individual snug open-finger leather stalls wrapping `Index1`/`Middle1`/
+        `Ring1`/`Pinky1` (leaving `Digit2..3` bare fingertips 100% free, weighted
+        `100% {side}Hand{Digit}1`!)
+      - Independent padded thumb guard & cuff around `Thumb1` (leaving `Thumb2..3`
+        free, weighted `25% {side}Hand` / `75% {side}HandThumb1`).
+    """
+    clear_pose(armature)
+    created = []
+    stats = {}
+
+    for old in list(bpy.data.objects):
+        if old.name in ("mma_glove_left_skinned", "mma_glove_right_skinned"):
+            bpy.data.objects.remove(old, do_unlink=True)
+
+    # Reuse exact TRC glove materials from ref boxing glove (leather=0, cuff=1, trim=2)
+    ref_mats = list(ref_boxing_gloves[0].data.materials)
+    mat_leather = next((m for m in ref_mats if m and "leather" in m.name.lower()), make_simple_mat("mma_leather", (0.90, 0.90, 0.91), 0.36))
+    mat_cuff = next((m for m in ref_mats if m and "cuff" in m.name.lower()), make_simple_mat("mma_cuff", (0.14, 0.19, 0.27), 0.55))
+    mat_trim = next((m for m in ref_mats if m and "trim" in m.name.lower()), make_simple_mat("mma_trim", (0.76, 0.61, 0.20), 0.28, 0.7))
+
+    vg_idx_char = {g.name: g.index for g in char_mesh.vertex_groups}
+
+    def add_hollow_sleeve(bm, p0, p1, u_axis, v_axis, r0_in, r0_out, r1_in, r1_out, segs, rings, mat_idx, w_records, w_fn):
+        """Add a watertight solid-walled elliptical sleeve along p0->p1 with per-vertex weight records."""
+        outer_rings = []
+        inner_rings = []
+        for ri in range(rings + 1):
+            t = ri / rings
+            ctr = p0.lerp(p1, t)
+            ru_in = r0_in[0] + (r1_in[0] - r0_in[0]) * t
+            rv_in = r0_in[1] + (r1_in[1] - r0_in[1]) * t
+            ru_out = r0_out[0] + (r1_out[0] - r0_out[0]) * t
+            rv_out = r0_out[1] + (r1_out[1] - r0_out[1]) * t
+            o_row = []
+            i_row = []
+            for si in range(segs):
+                ang = (2.0 * math.pi * si) / segs
+                ca, sa = math.cos(ang), math.sin(ang)
+                po = ctr + u_axis * (ca * ru_out) + v_axis * (sa * rv_out)
+                pi_v = ctr + u_axis * (ca * ru_in) + v_axis * (sa * rv_in)
+                vo = bm.verts.new(po)
+                vi_v = bm.verts.new(pi_v)
+                w_records[vo] = w_fn(po, t)
+                w_records[vi_v] = w_fn(pi_v, t)
+                o_row.append(vo)
+                i_row.append(vi_v)
+            outer_rings.append(o_row)
+            inner_rings.append(i_row)
+
+        def make_quad(a, b, c, d):
+            try:
+                f = bm.faces.new((a, b, c, d))
+                f.material_index = mat_idx
+                f.smooth = True
+            except ValueError:
+                pass
+
+        for ri in range(rings):
+            for si in range(segs):
+                sn = (si + 1) % segs
+                make_quad(outer_rings[ri][si], outer_rings[ri][sn], outer_rings[ri + 1][sn], outer_rings[ri + 1][si])
+                make_quad(inner_rings[ri][sn], inner_rings[ri][si], inner_rings[ri + 1][si], inner_rings[ri + 1][sn])
+        # Seal bottom & top rims cleanly
+        for si in range(segs):
+            sn = (si + 1) % segs
+            make_quad(inner_rings[0][si], inner_rings[0][sn], outer_rings[0][sn], outer_rings[0][si])
+            make_quad(outer_rings[rings][si], outer_rings[rings][sn], inner_rings[rings][sn], inner_rings[rings][si])
+
+    def add_smooth_ellipsoid(bm, center, radii, mat_idx, w_records, w_fn, rot_mat=None, u_seg=18, v_seg=12):
+        """Add a smooth plump padded ellipsoid cushion (zero bevel-inversion artifacts!)."""
+        rx, ry, rz = radii
+        res = bmesh.ops.create_uvsphere(bm, u_segments=u_seg, v_segments=v_seg, radius=1.0)
+        verts = res["verts"]
+        for v in verts:
+            p = Vector((v.co.x * rx, v.co.y * ry, v.co.z * rz))
+            if rot_mat is not None:
+                p = rot_mat @ p
+            v.co = center + p
+            w_records[v] = w_fn(v.co)
+        vset = set(verts)
+        for f in bm.faces:
+            if all(v in vset for v in f.verts):
+                f.material_index = mat_idx
+                f.smooth = True
+
+    for side in SIDES:
+        hand_bone = armature.data.bones[f"{side}Hand"]
+        hand_w = armature.matrix_world @ hand_bone.matrix_local
+        hand_w_inv = hand_w.inverted()
+
+        # Measure exact finger proximal bones & radii on `side`
+        finger_data = {}
+        for d in DIGITS:
+            b1 = armature.data.bones[f"{side}Hand{d}1"]
+            b2 = armature.data.bones[f"{side}Hand{d}2"]
+            p1 = hand_w_inv @ (armature.matrix_world @ b1.head_local)
+            p2 = hand_w_inv @ (armature.matrix_world @ b2.head_local)
+            d_idx = vg_idx_char[f"{side}Hand{d}1"]
+            dpts = np.array([
+                tuple(hand_w_inv @ (char_mesh.matrix_world @ v.co))
+                for v in char_mesh.data.vertices
+                if any(g.group == d_idx and g.weight > 0.35 for g in v.groups)
+            ], dtype=np.float64)
+            ax = p2 - p1
+            ln = max(1e-5, ax.length)
+            ax_n = ax / ln
+            rel = dpts - np.array(tuple(p1), dtype=np.float64)
+            t_arr = rel @ np.array(tuple(ax_n), dtype=np.float64)
+            mid = (t_arr >= 0.15 * ln) & (t_arr <= 0.85 * ln)
+            rad = np.linalg.norm(rel[mid] - np.outer(t_arr[mid], np.array(tuple(ax_n))), axis=1) if mid.any() else np.array([0.016])
+            finger_data[d] = {
+                "p1": p1,
+                "p2": p2,
+                "ax_n": ax_n,
+                "len": ln,
+                "rad": float(np.percentile(rad, 92)),
+            }
+
+        # Compute EXACT anatomical hand basis `(e_dorsal, e_long, e_lat)` from the real 4 knuckles + thumb!
+        p_idx = finger_data["Index"]["p1"]
+        p_mid = finger_data["Middle"]["p1"]
+        p_pnk = finger_data["Pinky"]["p1"]
+        p_thm = finger_data["Thumb"]["p2"]
+        e_long = (finger_data["Middle"]["p2"] - p_mid).normalized()
+        lat_raw = p_idx - p_pnk
+        e_lat = (lat_raw - e_long * lat_raw.dot(e_long)).normalized()
+        e_dorsal = e_lat.cross(e_long).normalized()
+        # Orient `e_dorsal` STRICTLY AWAY from the palm/thumb side!
+        # Thumb sits slightly palmar relative to the knuckle plane; verify also using real dorsal hand surface.
+        if (p_thm - p_mid).dot(e_dorsal) > 0.0:
+            e_dorsal = -e_dorsal
+
+        # Sample `char1` Hand-core vertices in this exact `(dorsal, long, lat)` frame so the 4oz dorsal
+        # leather pillow hugs the ENTIRE back of BOTH hands cleanly with 0 mm wrap poke-through!
+        h_idx = vg_idx_char[f"{side}Hand"]
+        hand_pts_local = np.array([
+            tuple(hand_w_inv @ (char_mesh.matrix_world @ v.co))
+            for v in char_mesh.data.vertices
+            if any(g.group == h_idx and g.weight > 0.35 for g in v.groups)
+        ], dtype=np.float64)
+        e_d_np = np.array(tuple(e_dorsal), dtype=np.float64)
+        e_l_np = np.array(tuple(e_long), dtype=np.float64)
+        e_w_np = np.array(tuple(e_lat), dtype=np.float64)
+        h_d = hand_pts_local @ e_d_np
+        h_l = hand_pts_local @ e_l_np
+        h_w = hand_pts_local @ e_w_np
+
+        # Verify `e_dorsal` points outward on the BACK of the hand (world +X Left / -X Right -> away from torso!)
+        # In world REST pose (arms hanging slightly out), back of hand faces +X (Left) / -X (Right) and slightly +Y!
+        # Double-check world direction of `e_dorsal`:
+        world_dorsal = (hand_w.to_3x3() @ e_dorsal).normalized()
+        expected_x_sign = 1.0 if side == "Left" else -1.0
+        if world_dorsal.x * expected_x_sign < 0.0:
+            e_dorsal = -e_dorsal
+            e_d_np = -e_d_np
+            h_d = -h_d
+
+        # Project knuckle centers onto `(long, lat)`
+        k_lat_idx = float(np.dot(tuple(p_idx), e_w_np))
+        k_lat_pnk = float(np.dot(tuple(p_pnk), e_w_np))
+        k_l_max = max(float(np.dot(tuple(finger_data[d]["p1"]), e_l_np)) for d in ("Index", "Middle", "Ring", "Pinky"))
+
+        bm = bmesh.new()
+        w_records = {}
+        w_hand_only = lambda _p, _t=0.0: {f"{side}Hand": 1.0}
+
+        # 1. Tapered slate-blue wrist cuff (`glove_cuff`, mat=1, 100% Hand)
+        ux = e_dorsal
+        uz = e_lat
+        wrist_pts = hand_pts_local[(h_l >= -0.02) & (h_l <= 0.06)]
+        wc_d = float(np.median(wrist_pts @ e_d_np)) if len(wrist_pts) else 0.0
+        wc_w = float(np.median(wrist_pts @ e_w_np)) if len(wrist_pts) else 0.0
+        p_w0 = e_dorsal * wc_d + e_lat * wc_w + e_long * (-0.020)
+        p_w1 = e_dorsal * wc_d + e_lat * wc_w + e_long * 0.072
+        add_hollow_sleeve(
+            bm, p_w0, p_w1, ux, uz,
+            (0.042, 0.049), (0.049, 0.056),
+            (0.045, 0.054), (0.053, 0.062),
+            24, 4, 1, w_records, w_hand_only,
+        )
+
+        # 2. Concentric gold Velcro wrist strap + smooth dorsal TRC emblem (`glove_trim`, mat=2, 100% Hand)
+        add_hollow_sleeve(
+            bm,
+            e_dorsal * wc_d + e_lat * wc_w + e_long * 0.004,
+            e_dorsal * wc_d + e_lat * wc_w + e_long * 0.046,
+            ux, uz,
+            (0.049, 0.056), (0.056, 0.063),
+            (0.051, 0.058), (0.058, 0.065),
+            24, 2, 2, w_records, w_hand_only,
+        )
+        rot_hand = Matrix((e_dorsal, e_long, e_lat)).transposed().to_3x3()
+        add_smooth_ellipsoid(
+            bm,
+            e_dorsal * (wc_d + 0.052) + e_lat * wc_w + e_long * 0.068,
+            (0.007, 0.015, 0.024),
+            2, w_records, w_hand_only, rot_mat=rot_hand,
+        )
+
+        # 3. Sculpted 4oz dorsal MMA knuckle & metacarpal pillow (`glove_leather`, mat=0, OPEN PALM!)
+        # Spans the ENTIRE dorsal back of the hand from wrist (`l=0.064`) across ALL 4 knuckles (`l=k_l_max+0.012`)!
+        def knuckle_weight(pos):
+            lp = float(np.dot(tuple(pos), e_l_np))
+            wp = float(np.dot(tuple(pos), e_w_np))
+            fy = smoothstep(0.105, k_l_max + 0.006, lp) * 0.65
+            if fy <= 1e-4:
+                return {f"{side}Hand": 1.0}
+            t_lat = max(0.0, min(1.0, (wp - k_lat_pnk) / (k_lat_idx - k_lat_pnk))) if abs(k_lat_idx - k_lat_pnk) > 1e-4 else 0.5
+            if t_lat < 0.35:
+                fa, fb, mx = "Pinky", "Ring", smoothstep(0.0, 0.35, t_lat) * 0.45
+            elif t_lat < 0.65:
+                fa, fb, mx = "Ring", "Middle", smoothstep(0.35, 0.65, t_lat) * 0.45
+            else:
+                fa, fb, mx = "Middle", "Index", smoothstep(0.65, 1.0, t_lat) * 0.55
+            return {
+                f"{side}Hand": 1.0 - fy,
+                f"{side}Hand{fa}1": fy * (1.0 - mx),
+                f"{side}Hand{fb}1": fy * mx,
+            }
+
+        ny, nz = 12, 14
+        top_grid = []
+        bot_grid = []
+        w_min_base = min(k_lat_pnk, k_lat_idx) - 0.016
+        w_max_base = max(k_lat_pnk, k_lat_idx) + 0.018
+        for iy in range(ny + 1):
+            ty = iy / ny
+            l_val = 0.064 + ty * (k_l_max + 0.010 - 0.064)
+            # Slightly narrower at wrist cuff -> full width across Index..Pinky knuckles!
+            w0 = wc_w - 0.044 + (w_min_base - (wc_w - 0.044)) * smoothstep(0.0, 0.45, ty)
+            w1 = wc_w + 0.044 + (w_max_base - (wc_w + 0.044)) * smoothstep(0.0, 0.45, ty)
+            # Measure actual max dorsal skin surface at this `l_val` band so pillow sits flush outside wrap!
+            band = (np.abs(h_l - l_val) < 0.018)
+            # Smooth padded foam height: thick 22 mm over MCP knuckles (`ty ~ 0.72`), tapered smoothly at wrist & front!
+            foam_t = 0.008 + 0.018 * (math.sin(ty * math.pi) ** 0.75)
+            t_row = []
+            b_row = []
+            for iz in range(nz + 1):
+                tz = iz / nz
+                w_val = w0 + tz * (w1 - w0)
+                lat_arch = math.sin(tz * math.pi)
+                cell = band & (np.abs(h_w - w_val) < 0.016)
+                d_surf = float(np.percentile(h_d[cell], 96)) if cell.sum() >= 6 else (wc_d + 0.036)
+                # Inner leather lining hugs dorsal skin (`+1.5 mm` clearance, gently wrapping sides!)
+                d_in = d_surf + 0.0015 - 0.006 * (1.0 - lat_arch)
+                # Outer white leather cushion domes smoothly outward across the entire back of the hand!
+                d_out = d_in + foam_t * (0.28 + 0.72 * lat_arch)
+                vo = bm.verts.new(e_dorsal * d_out + e_long * l_val + e_lat * w_val)
+                vi_v = bm.verts.new(e_dorsal * d_in + e_long * l_val + e_lat * w_val)
+                w_records[vo] = knuckle_weight(vo.co)
+                w_records[vi_v] = knuckle_weight(vi_v.co)
+                t_row.append(vo)
+                b_row.append(vi_v)
+            top_grid.append(t_row)
+            bot_grid.append(b_row)
+
+        def qface(a, b, c, d, mi):
+            try:
+                f = bm.faces.new((a, b, c, d))
+                f.material_index = mi
+                f.smooth = True
+            except ValueError:
+                pass
+
+        for iy in range(ny):
+            for iz in range(nz):
+                qface(top_grid[iy][iz], top_grid[iy + 1][iz], top_grid[iy + 1][iz + 1], top_grid[iy][iz + 1], 0)
+                qface(bot_grid[iy][iz + 1], bot_grid[iy + 1][iz + 1], bot_grid[iy + 1][iz], bot_grid[iy][iz], 0)
+        for iz in range(nz):
+            qface(bot_grid[0][iz], bot_grid[0][iz + 1], top_grid[0][iz + 1], top_grid[0][iz], 0)
+            qface(top_grid[ny][iz], top_grid[ny][iz + 1], bot_grid[ny][iz + 1], bot_grid[ny][iz], 0)
+        for iy in range(ny):
+            qface(top_grid[iy][0], bot_grid[iy][0], bot_grid[iy + 1][0], top_grid[iy + 1][0], 0)
+            qface(bot_grid[iy][nz], top_grid[iy][nz], top_grid[iy + 1][nz], bot_grid[iy + 1][nz], 0)
+
+        # 4. Four individual open-finger leather stalls (`Index1..Pinky1`, smooth plump knuckle caps!)
+        for d in ("Index", "Middle", "Ring", "Pinky"):
+            fd = finger_data[d]
+            p1, p2, ax_n = fd["p1"], fd["p2"], fd["ax_n"]
+            u_f = (e_dorsal - ax_n * e_dorsal.dot(ax_n)).normalized()
+            v_f = ax_n.cross(u_f).normalized()
+            r_in = min(fd["rad"] + 0.0008, 0.0175)
+            r_out = r_in + 0.0030
+            # Snug slate-blue leather finger loop around proximal phalanx (`100% {side}Hand{d}1`!)
+            add_hollow_sleeve(
+                bm,
+                p1.lerp(p2, 0.14),
+                p1.lerp(p2, 0.72),
+                u_f, v_f,
+                (r_in, r_in * 0.88), (r_out, r_out * 0.90),
+                (r_in * 0.95, r_in * 0.85), (r_out * 0.95, r_out * 0.87),
+                16, 2, 1, w_records,
+                lambda _p, _t=0.0, dn=d: {f"{side}Hand{dn}1": 1.0},
+            )
+            # Smooth plump white leather dorsal knuckle pad (UV sphere ellipsoid — ZERO bevel glitches!)
+            kn_ctr = p1.lerp(p2, 0.30) + u_f * (r_in + 0.0050)
+            rot_m = Matrix((u_f, ax_n, v_f)).transposed().to_3x3()
+            add_smooth_ellipsoid(
+                bm,
+                kn_ctr,
+                (0.0075, fd["len"] * 0.38, r_out * 0.82),
+                0, w_records,
+                lambda _p, dn=d: {f"{side}Hand": 0.30, f"{side}Hand{dn}1": 0.70},
+                rot_mat=rot_m,
+            )
+
+        # 5. Independent padded thumb shield & open-tip cuff (`Thumb1`, bare Thumb2..3 100% free!)
+        td = finger_data["Thumb"]
+        tp1, tp2, tax = td["p1"], td["p2"], td["ax_n"]
+        tu = (e_dorsal - tax * e_dorsal.dot(tax)).normalized()
+        tv = tax.cross(tu).normalized()
+        tr_in = min(td["rad"] + 0.0010, 0.0185)
+        tr_out = tr_in + 0.0032
+        add_hollow_sleeve(
+            bm,
+            tp1.lerp(tp2, 0.08),
+            tp1.lerp(tp2, 0.76),
+            tu, tv,
+            (tr_in, tr_in), (tr_out, tr_out),
+            (tr_in * 0.92, tr_in * 0.92), (tr_out * 0.92, tr_out * 0.92),
+            16, 2, 1, w_records,
+            lambda _p, _t=0.0: {f"{side}Hand": 0.20, f"{side}HandThumb1": 0.80},
+        )
+        trot = Matrix((tu, tax, tv)).transposed().to_3x3()
+        add_smooth_ellipsoid(
+            bm,
+            tp1.lerp(tp2, 0.40) + tu * (tr_in + 0.0045),
+            (0.0070, td["len"] * 0.46, tr_out * 0.82),
+            0, w_records,
+            lambda _p: {f"{side}Hand": 0.25, f"{side}HandThumb1": 0.75},
+            rot_mat=trot,
+        )
+
+        # Finalize bmesh -> Mesh & preserve vertex weights in exact index order
+        bm.verts.index_update()
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        idx_weights = [w_records.get(v, {f"{side}Hand": 1.0}) for v in bm.verts]
+        me = bpy.data.meshes.new(f"mma_glove_{side.lower()}_mesh")
+        bm.to_mesh(me)
+        bm.free()
+        for m in (mat_leather, mat_cuff, mat_trim):
+            me.materials.append(m)
+
+        # Transform Hand-local coordinates directly into Armature world REST space!
+        me.transform(hand_w)
+        me.update()
+
+        obj = bpy.data.objects.new(f"mma_glove_{side.lower()}_skinned", me)
+        bpy.context.scene.collection.objects.link(obj)
+        obj.matrix_world = Matrix.Identity(4)
+
+        vgroups = {}
+        for gn in [f"{side}Hand"] + [f"{side}Hand{d}{s}" for d in DIGITS for s in SEGMENTS]:
+            vgroups[gn] = obj.vertex_groups.new(name=gn)
+
+        pairs = {}
+        for vi, wd in enumerate(idx_weights):
+            tot = sum(wd.values())
+            for k, val in wd.items():
+                if val > 1e-5 and k in vgroups:
+                    pairs.setdefault(k, []).append((vi, val / tot))
+        for gn, plist in pairs.items():
+            vg = vgroups[gn]
+            wb = {}
+            for vi, val in plist:
+                wb.setdefault(round(max(0.0, min(1.0, val)), 5), []).append(vi)
+            for rw, idxs in wb.items():
+                vg.add(idxs, rw, "REPLACE")
+
+        obj.parent = armature
+        mod = obj.modifiers.new(name="Armature", type="ARMATURE")
+        mod.object = armature
+        created.append(obj)
+        stats[side] = {
+            "nodeName": obj.name,
+            "totalVertices": len(me.vertices),
+            "vertexGroupsWithWeights": sum(1 for v in pairs.values() if len(v) > 0),
+        }
+
+    return created, stats
+
+
 def export_glb(objects_to_export, filepath, with_animations=True):
     os.makedirs(os.path.dirname(filepath), exist_ok=True)
     bpy.ops.object.select_all(action="DESELECT")
@@ -1215,7 +1700,7 @@ def export_glb(objects_to_export, filepath, with_animations=True):
     return os.path.getsize(filepath)
 
 
-def render_v7_evidence(armature, mesh, eyes_obj, mouth_obj, skinned_gloves):
+def render_v7_evidence(armature, mesh, eyes_obj, mouth_obj, skinned_gloves, mma_gloves):
     os.makedirs(VISUAL_DIR, exist_ok=True)
     scene = bpy.context.scene
     for o in bpy.data.objects:
@@ -1251,8 +1736,8 @@ def render_v7_evidence(armature, mesh, eyes_obj, mouth_obj, skinned_gloves):
         return f"{name}.png"
 
     rendered = []
-    # 1. Face & eyes close-ups (neutral, wide shout, 3/4 shout, wide gaze L/R/Up!)
-    for g in skinned_gloves:
+    # 1. Face & eyes close-ups (smooth almond lids, visible upper + lower teeth, wide gaze!)
+    for g in list(skinned_gloves) + list(mma_gloves):
         g.hide_render = True
     apply_action(armature, "face_neutral", 1.0)
     rendered.append(shot("v7_face_neutral", (0.0, -0.58, 1.638), (0.0, -0.02, 1.638), 82))
@@ -1266,7 +1751,7 @@ def render_v7_evidence(armature, mesh, eyes_obj, mouth_obj, skinned_gloves):
     apply_action(armature, "face_eyes_up_down", 7.0)
     rendered.append(shot("v7_face_eyes_up", (0.0, -0.42, 1.679), (0.0, -0.075, 1.679), 95))
 
-    # 2. Enhanced 0.42/0.50 skinned gloves across closed fist, open hand, thumb opp, wide spread, guard!
+    # 2. Enhanced 0.42/0.50 14oz boxing gloves
     for g in skinned_gloves:
         g.hide_render = False
     clear_pose(armature)
@@ -1283,6 +1768,23 @@ def render_v7_evidence(armature, mesh, eyes_obj, mouth_obj, skinned_gloves):
     apply_action(armature, "pose_boxing_guard_closed_fists", 1.0)
     apply_overlay_action(armature, "face_jaw_open", 1.0)
     rendered.append(shot("v7_guard_shout_front", (0.28, -2.05, 1.48), (0.0, -0.10, 1.32), 50))
+
+    # 3. Open-finger finger-skinned MMA gloves (wide spread, pointing, closed fist, guard!)
+    for g in skinned_gloves:
+        g.hide_render = True
+    for g in mma_gloves:
+        g.hide_render = False
+    for pose_name, shot_name in [
+        ("pose_wide_spread", "v8_mma_L_wide_spread"),
+        ("pose_index_extended", "v8_mma_L_index_extended"),
+        ("pose_closed_fist", "v8_mma_L_closed_fist"),
+    ]:
+        apply_action(armature, pose_name, 1.0)
+        rendered.append(shot(shot_name, (lh.x + 0.34, lh.y - 0.28, lh.z - 0.08), (lh.x + 0.04, lh.y - 0.02, lh.z - 0.12), 55))
+
+    apply_action(armature, "pose_boxing_guard_closed_fists", 1.0)
+    apply_overlay_action(armature, "face_jaw_open", 1.0)
+    rendered.append(shot("v8_mma_guard_front", (0.28, -2.05, 1.48), (0.0, -0.10, 1.32), 50))
     clear_pose(armature)
     return rendered
 
@@ -1336,12 +1838,13 @@ def main():
                 except Exception:
                     pass
 
-    # 7. Rebuild enhanced 0.42/0.50 finger-skinned boxing gloves
+    # 7. Rebuild enhanced 0.42/0.50 finger-skinned 14oz boxing gloves + open-finger MMA gloves
     skinned_gloves, glove_stats = rebuild_v7_skinned_gloves(armature)
+    mma_gloves, mma_stats = build_mma_skinned_glove_pair(armature, mesh, skinned_gloves)
     skin_col = bpy.data.collections.get("TRC SKINNED GLOVES") or bpy.data.collections.new("TRC SKINNED GLOVES")
     if skin_col.name not in [c.name for c in bpy.context.scene.collection.children]:
         bpy.context.scene.collection.children.link(skin_col)
-    for g in skinned_gloves:
+    for g in list(skinned_gloves) + list(mma_gloves):
         for c in list(g.users_collection):
             c.objects.unlink(g)
         skin_col.objects.link(g)
@@ -1349,14 +1852,15 @@ def main():
     # 8. Export runtime 57-joint boxer GLB (`char1` + `char1_eyes` + `char1_mouth`, 17 clips!)
     runtime_bytes = export_glb([armature, mesh, eyes_obj, mouth_obj], RUNTIME_BOXER_GLB, with_animations=True)
 
-    # 9. Export enhanced finger-skinned gloves GLB (57-joint Armature + L/R skinned gloves)
+    # 9. Export both finger-skinned glove packs (14oz boxing + open-finger MMA!)
     gloves_bytes = export_glb([armature] + skinned_gloves, SKINNED_GLOVES_GLB, with_animations=False)
+    mma_bytes = export_glb([armature] + mma_gloves, MMA_GLOVES_GLB, with_animations=False)
 
     # 10. Render visual evidence
-    rendered = [] if "--skip-renders" in sys.argv else render_v7_evidence(armature, mesh, eyes_obj, mouth_obj, skinned_gloves)
+    rendered = [] if "--skip-renders" in sys.argv else render_v7_evidence(armature, mesh, eyes_obj, mouth_obj, skinned_gloves, mma_gloves)
 
     # 11. Save workspace
-    for g in skinned_gloves:
+    for g in list(skinned_gloves) + list(mma_gloves):
         g.hide_viewport = True
     bpy.ops.object.select_all(action="DESELECT")
     armature.select_set(True)
@@ -1365,7 +1869,7 @@ def main():
     bpy.ops.wm.save_as_mainfile(filepath=COMPLETE_BLEND, compress=True)
 
     report = {
-        "status": "v7_exported",
+        "status": "v8_exported",
         "jointCount": len(armature.data.bones),
         "char1VertexCount": len(mesh.data.vertices),
         "cutInfo": cut_info,
@@ -1376,7 +1880,9 @@ def main():
         "faceActions": face_actions,
         "runtimeBoxerGlb": {"path": os.path.relpath(RUNTIME_BOXER_GLB, ROOT), "bytes": int(runtime_bytes)},
         "skinnedGlovesGlb": {"path": os.path.relpath(SKINNED_GLOVES_GLB, ROOT), "bytes": int(gloves_bytes)},
+        "mmaGlovesGlb": {"path": os.path.relpath(MMA_GLOVES_GLB, ROOT), "bytes": int(mma_bytes)},
         "skinnedGlovesStats": glove_stats,
+        "mmaGlovesStats": mma_stats,
         "renderedEvidence": rendered,
     }
     os.makedirs(ARTIFACTS, exist_ok=True)

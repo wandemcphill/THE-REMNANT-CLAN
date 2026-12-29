@@ -131,7 +131,7 @@ function attachAraGloves(glovePack,targetMesh){
   attach(rightSource,rightHand,"ara3d-glove-right");
   return 2;
 }
-function attachFittedAltGloves(fittedPack,targetMesh){
+function attachFittedAltGloves(fittedPack,targetMesh,prefix="alternative-glove",initialVisible=true){
   const targetBones=targetMesh.skeleton.bones;
   const idxByName=new Map(targetBones.map((b,i)=>[b.name,i]));
   const parentObj=targetMesh.parent;
@@ -154,11 +154,12 @@ function attachFittedAltGloves(fittedPack,targetMesh){
     else if(s==="right")rightSources.push(o);
   });
   if(leftSources.length!==3||rightSources.length!==3||!parentObj){
-    throw new Error("Skinned alternative glove pack expected 3 material primitives per hand (leather, cuff, trim), got L="+leftSources.length+" R="+rightSources.length);
+    throw new Error("Skinned alternative glove pack ("+prefix+") expected 3 material primitives per hand (leather, cuff, trim), got L="+leftSources.length+" R="+rightSources.length);
   }
   const bindGroup=(sources,groupName)=>{
     const group=new THREE.Group();
     group.name=groupName;
+    group.visible=initialVisible;
     group.userData.trcGloveFitMode="skinned_57_joint";
     parentObj.add(group);
     for(const source of sources){
@@ -183,20 +184,21 @@ function attachFittedAltGloves(fittedPack,targetMesh){
     }
     group.updateMatrixWorld(true);
   };
-  bindGroup(leftSources,"alternative-glove-left");
-  bindGroup(rightSources,"alternative-glove-right");
-  result.altGlovePrimitives={left:leftSources.length,right:rightSources.length};
+  bindGroup(leftSources,prefix+"-left");
+  bindGroup(rightSources,prefix+"-right");
+  if(prefix==="alternative-glove")result.altGlovePrimitives={left:leftSources.length,right:rightSources.length};
+  else result.mmaGlovePrimitives={left:leftSources.length,right:rightSources.length};
   return 2;
 }
 function countAttachedGloves(root){
   let count=0;
-  root.traverse((o)=>{if(o.name.endsWith("-glove-left")||o.name.endsWith("-glove-right"))count++;});
+  root.traverse((o)=>{if(o.name==="ara3d-glove-left"||o.name==="ara3d-glove-right"||o.name==="alternative-glove-left"||o.name==="alternative-glove-right")count++;});
   return count;
 }
 function attachedGloveWorldSizes(root){
   const values=[];
   root.traverse((o)=>{
-    if(!o.name.endsWith("-glove-left")&&!o.name.endsWith("-glove-right"))return;
+    if(o.name!=="ara3d-glove-left"&&o.name!=="ara3d-glove-right"&&o.name!=="alternative-glove-left"&&o.name!=="alternative-glove-right")return;
     const sz=new THREE.Box3().setFromObject(o,true).getSize(new THREE.Vector3());
     values.push(Number(Math.max(sz.x,sz.y,sz.z).toFixed(3)));
   });
@@ -308,11 +310,12 @@ try{
   camera.position.set(0,1.20,5.15);camera.lookAt(0,.94,0);
 
   const loader=new GLTFLoader();
-  const [araGltf,altGltf,glovesGltf,fittedGltf]=await Promise.all([
+  const [araGltf,altGltf,glovesGltf,fittedGltf,mmaGltf]=await Promise.all([
     loader.loadAsync("/assets/boxing/characters/boxer_male_ara.glb"),
     loader.loadAsync("/assets/boxing/lab/boxer-rigged-fingers-runtime.glb"),
     loader.loadAsync("/assets/boxing/cosmetics/gloves_pack.glb"),
-    loader.loadAsync("/assets/boxing/lab/gloves_fitted_alt.glb")
+    loader.loadAsync("/assets/boxing/lab/gloves_fitted_alt.glb"),
+    loader.loadAsync("/assets/boxing/lab/gloves_mma_alt.glb")
   ]);
 
   const araRoot=SkeletonUtils.clone(araGltf.scene);
@@ -332,9 +335,10 @@ try{
   resetPose(araMesh);resetPose(altMesh);
 
   const araGloves=attachAraGloves(glovesGltf.scene,araMesh);
-  const altGloves=attachFittedAltGloves(fittedGltf.scene,altMesh);
+  const altGloves=attachFittedAltGloves(fittedGltf.scene,altMesh,"alternative-glove",true);
+  const mmaGloves=attachFittedAltGloves(mmaGltf.scene,altMesh,"alternative-mma-glove",false);
   araRoot.updateMatrixWorld(true);altRoot.updateMatrixWorld(true);
-  if(araGloves!==2||altGloves!==2||countAttachedGloves(araRoot)!==2||countAttachedGloves(altRoot)!==2){
+  if(araGloves!==2||altGloves!==2||mmaGloves!==2||countAttachedGloves(araRoot)!==2||countAttachedGloves(altRoot)!==2){
     throw new Error("Glove attachment failed.");
   }
 
@@ -562,6 +566,28 @@ try{
     fMx.stopAllAction();
     for(const {o,v} of gloveNodes)o.visible=v;
   };
+  window.__RENDER_MMA_GLOVES__=()=>{
+    altRoot.traverse((o)=>{
+      if(o.name==="alternative-glove-left"||o.name==="alternative-glove-right")o.visible=false;
+      if(o.name==="alternative-mma-glove-left"||o.name==="alternative-mma-glove-right")o.visible=true;
+    });
+    pL.stopAllAction();pR.stopAllAction();
+    pL.clipAction(filterToSide(altClipMap.get("pose_wide_spread"),"left")).reset().play();
+    pR.clipAction(filterToSide(altClipMap.get("pose_index_extended"),"right")).reset().play();
+    pL.update(.20);pR.update(.20);
+    altRoot.updateMatrixWorld(true);
+    const lh=altMesh.skeleton.bones.find((b)=>b.name==="LeftHand").getWorldPosition(new THREE.Vector3());
+    const rh=altMesh.skeleton.bones.find((b)=>b.name==="RightHand").getWorldPosition(new THREE.Vector3());
+    const mid=lh.clone().add(rh).multiplyScalar(.5);
+    camera.position.set(mid.x+0.20,mid.y+0.12,mid.z+0.92);
+    camera.lookAt(mid);
+    camera.updateProjectionMatrix();
+    renderer.render(scene,camera);
+    altRoot.traverse((o)=>{
+      if(o.name==="alternative-glove-left"||o.name==="alternative-glove-right")o.visible=true;
+      if(o.name==="alternative-mma-glove-left"||o.name==="alternative-mma-glove-right")o.visible=false;
+    });
+  };
   window.__RENDER_FACE_GAZE__=()=>{
     const gloveNodes=[];
     altRoot.traverse((o)=>{
@@ -652,7 +678,7 @@ try{
   page.on("pageerror",(e)=>browserErrors.push(e.message));
   page.on("console",(m)=>{if(m.type()==="error")browserErrors.push(m.text());});
   await page.goto(baseUrl+"/__boxing_ab__",{waitUntil:"domcontentloaded",timeout:30000});
-  await page.waitForFunction(()=>window.__TRC_BOXER_AB__?.done===true,{timeout:150000});
+  await page.waitForFunction(()=>window.__TRC_BOXER_AB__?.done===true,undefined,{timeout:150000});
   const result=await page.evaluate(()=>window.__TRC_BOXER_AB__);
   if(result.error)throw new Error(result.error);
   if(browserErrors.length)throw new Error("Desktop browser errors: "+browserErrors.join(" | "));
@@ -674,12 +700,17 @@ try{
   await page.evaluate(()=>window.__RENDER_FACE_GAZE__());
   await page.screenshot({path:FACE_GAZE_SCREENSHOT,fullPage:false,animations:"disabled"});
 
+  const MMA_SCREENSHOT=path.join(ROOT,"artifacts","trc-boxing-character-ab-mma.png");
+  await page.evaluate(()=>window.__RENDER_MMA_GLOVES__());
+  await page.screenshot({path:MMA_SCREENSHOT,fullPage:false,animations:"disabled"});
+  await page.close();
+
   const mobilePage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:3});
   const mobileErrors=[];
   mobilePage.on("pageerror",(e)=>mobileErrors.push(e.message));
   mobilePage.on("console",(m)=>{if(m.type()==="error")mobileErrors.push(m.text());});
   await mobilePage.goto(baseUrl+"/__boxing_ab__",{waitUntil:"domcontentloaded",timeout:30000});
-  await mobilePage.waitForFunction(()=>window.__TRC_BOXER_AB__?.done===true,{timeout:150000});
+  await mobilePage.waitForFunction(()=>window.__TRC_BOXER_AB__?.done===true,undefined,{timeout:150000});
   const mobileResult=await mobilePage.evaluate(()=>window.__TRC_BOXER_AB__);
   if(mobileResult.error)throw new Error(mobileResult.error);
   if(mobileErrors.length)throw new Error("Mobile browser errors: "+mobileErrors.join(" | "));
