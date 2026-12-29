@@ -24,7 +24,6 @@ function makeSnapshot(id: string, name: string, power = 80): LockedFighterSnapsh
     lockedAt: new Date().toISOString(),
   };
 }
-
 async function createTestFighter(userId: string, name: string) {
   const { getBoxingService } = await import("./runtime");
   const svc = getBoxingService();

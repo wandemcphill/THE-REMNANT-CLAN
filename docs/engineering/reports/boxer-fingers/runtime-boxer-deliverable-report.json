@@ -1,0 +1,309 @@
+{
+  "status": "passed_v8_deliverable_verified",
+  "checks": {
+    "has57SkinJoints": true,
+    "has30FingerJoints": true,
+    "has3FacialJoints": true,
+    "hasEyeballAndMouthMeshes": true,
+    "wideFaceArticulationValid": true,
+    "unitScaleAfterReimport": true,
+    "restHeightMetresValid": true,
+    "all10HandPoseClipsPresent": true,
+    "all5FacialClipsPresent": true,
+    "bodyClipsPresentAndUsable": true,
+    "zeroDanglingAnimationTargets": true,
+    "zeroNonFiniteTransforms": true,
+    "independentLeftRightHands": true,
+    "facialBonesDeformIndependently": true,
+    "skinnedGlovesValidAndDeform": true,
+    "mmaGlovesValidAndIndependentFingers": true
+  },
+  "wideFaceDispMetres": {
+    "jawOpen": 0.02623,
+    "eyesLeftRight": 0.00396
+  },
+  "runtimeGlbPath": "public\\assets\\boxing\\lab\\boxer-rigged-fingers-runtime.glb",
+  "runtimeGlbBytes": 14217920,
+  "skinnedGlovesGlbPath": "public\\assets\\boxing\\lab\\gloves_fitted_alt.glb",
+  "skinnedGlovesGlbBytes": 183688,
+  "mmaGlovesGlbPath": "public\\assets\\boxing\\lab\\gloves_mma_alt.glb",
+  "mmaGlovesGlbBytes": 306092,
+  "restHeightMetres": 1.8,
+  "jointCount": 57,
+  "fingerJointCount": 30,
+  "facialJointNames": [
+    "Jaw",
+    "LeftEye",
+    "RightEye"
+  ],
+  "missingHandPoses": [],
+  "missingFaceClips": [],
+  "missingBodyClips": [],
+  "invalidDurations": [],
+  "danglingTargets": 0,
+  "animations": {
+    "face_eyes_left_right": {
+      "channelCount": 171,
+      "durationSeconds": 0.7917,
+      "badTargets": 0
+    },
+    "face_eyes_up_down": {
+      "channelCount": 171,
+      "durationSeconds": 0.7917,
+      "badTargets": 0
+    },
+    "face_jaw_clench": {
+      "channelCount": 171,
+      "durationSeconds": 0.2917,
+      "badTargets": 0
+    },
+    "face_jaw_open": {
+      "channelCount": 171,
+      "durationSeconds": 0.2917,
+      "badTargets": 0
+    },
+    "face_neutral": {
+      "channelCount": 171,
+      "durationSeconds": 0.2917,
+      "badTargets": 0
+    },
+    "pose_boxing_guard_closed_fists": {
+      "channelCount": 171,
+      "durationSeconds": 0.2917,
+      "badTargets": 0
+    },
+    "pose_closed_fist": {
+      "channelCount": 171,
+      "durationSeconds": 0.2917,
+      "badTargets": 0
+    },
+    "pose_indep_middle_ring_pinky_curls": {
+      "channelCount": 171,
+      "durationSeconds": 0.2917,
+      "badTargets": 0
+    },
+    "pose_index_extended": {
+      "channelCount": 171,
+      "durationSeconds": 0.2917,
+      "badTargets": 0
+    },
+    "pose_open_hand": {
+      "channelCount": 171,
+      "durationSeconds": 0.2917,
+      "badTargets": 0
+    },
+    "pose_partial_curl": {
+      "channelCount": 171,
+      "durationSeconds": 0.2917,
+      "badTargets": 0
+    },
+    "pose_relaxed_natural": {
+      "channelCount": 171,
+      "durationSeconds": 0.2917,
+      "badTargets": 0
+    },
+    "pose_thumb_opposition": {
+      "channelCount": 171,
+      "durationSeconds": 0.2917,
+      "badTargets": 0
+    },
+    "pose_thumb_touch_index": {
+      "channelCount": 171,
+      "durationSeconds": 0.2917,
+      "badTargets": 0
+    },
+    "pose_wide_spread": {
+      "channelCount": 171,
+      "durationSeconds": 0.2917,
+      "badTargets": 0
+    },
+    "run": {
+      "channelCount": 171,
+      "durationSeconds": 0.625,
+      "badTargets": 0
+    },
+    "walk": {
+      "channelCount": 171,
+      "durationSeconds": 1.0,
+      "badTargets": 0
+    }
+  },
+  "handPoseChecks": {
+    "pose_open_hand": {
+      "maxDisplacementMetres": 0.0131,
+      "finite": true,
+      "passed": true
+    },
+    "pose_relaxed_natural": {
+      "maxDisplacementMetres": 0.0618,
+      "finite": true,
+      "passed": true
+    },
+    "pose_partial_curl": {
+      "maxDisplacementMetres": 0.1235,
+      "finite": true,
+      "passed": true
+    },
+    "pose_closed_fist": {
+      "maxDisplacementMetres": 0.1527,
+      "finite": true,
+      "passed": true
+    },
+    "pose_thumb_opposition": {
+      "maxDisplacementMetres": 0.0951,
+      "finite": true,
+      "passed": true
+    },
+    "pose_thumb_touch_index": {
+      "maxDisplacementMetres": 0.121,
+      "finite": true,
+      "passed": true
+    },
+    "pose_index_extended": {
+      "maxDisplacementMetres": 0.1539,
+      "finite": true,
+      "passed": true
+    },
+    "pose_indep_middle_ring_pinky_curls": {
+      "maxDisplacementMetres": 0.1559,
+      "finite": true,
+      "passed": true
+    },
+    "pose_wide_spread": {
+      "maxDisplacementMetres": 0.0287,
+      "finite": true,
+      "passed": true
+    },
+    "pose_boxing_guard_closed_fists": {
+      "maxDisplacementMetres": 0.9517,
+      "finite": true,
+      "passed": true
+    }
+  },
+  "faceClipChecks": {
+    "face_neutral": {
+      "targetMesh": "char1",
+      "maxDisplacementMetres": 0.0,
+      "finite": true,
+      "passed": true
+    },
+    "face_jaw_open": {
+      "targetMesh": "char1",
+      "maxDisplacementMetres": 0.02623,
+      "finite": true,
+      "passed": true
+    },
+    "face_jaw_clench": {
+      "targetMesh": "char1",
+      "maxDisplacementMetres": 0.00274,
+      "finite": true,
+      "passed": true
+    },
+    "face_eyes_left_right": {
+      "targetMesh": "char1_eyes",
+      "maxDisplacementMetres": 0.00396,
+      "finite": true,
+      "passed": true
+    },
+    "face_eyes_up_down": {
+      "targetMesh": "char1_eyes",
+      "maxDisplacementMetres": 0.00273,
+      "finite": true,
+      "passed": true
+    }
+  },
+  "facialBoneTests": {
+    "Jaw": {
+      "targetMesh": "char1",
+      "weightedVertices": 900,
+      "movedVertices": 900,
+      "maxDisplacementMetres": 0.03057,
+      "bodyLeakMetres": 0.0,
+      "mouthTeethMovedVerts": 616,
+      "mouthTeethMaxDispMetres": 0.03462,
+      "passed": true
+    },
+    "LeftEye": {
+      "targetMesh": "char1_eyes",
+      "weightedVertices": 738,
+      "movedVertices": 736,
+      "maxDisplacementMetres": 0.00395,
+      "bodyLeakMetres": 0.0,
+      "passed": true
+    },
+    "RightEye": {
+      "targetMesh": "char1_eyes",
+      "weightedVertices": 738,
+      "movedVertices": 736,
+      "maxDisplacementMetres": 0.00396,
+      "bodyLeakMetres": 0.0,
+      "passed": true
+    }
+  },
+  "bodyClipChecks": {
+    "run": {
+      "heightAtFrame8Metres": 1.6955,
+      "maxDisplacementMetres": 1.0256,
+      "finite": true,
+      "passed": true
+    },
+    "walk": {
+      "heightAtFrame8Metres": 1.7512,
+      "maxDisplacementMetres": 0.5806,
+      "finite": true,
+      "passed": true
+    }
+  },
+  "independentLeftRightIsolation": {
+    "Left": {
+      "activeMaxDispMetres": 0.09751,
+      "passiveMaxDispMetres": 0.0,
+      "isolated": true
+    },
+    "Right": {
+      "activeMaxDispMetres": 0.09828,
+      "passiveMaxDispMetres": 0.0,
+      "isolated": true
+    }
+  },
+  "skinnedGlovesChecks": {
+    "Left": {
+      "vertexCount": 1186,
+      "activeVertexGroups": 15,
+      "maxInfluences": 4,
+      "movedVerticesOnCurl": 673,
+      "maxDisplacementOnCurlMetres": 0.06695,
+      "finite": true,
+      "passed": true
+    },
+    "Right": {
+      "vertexCount": 1186,
+      "activeVertexGroups": 15,
+      "maxInfluences": 4,
+      "movedVerticesOnCurl": 672,
+      "maxDisplacementOnCurlMetres": 0.06192,
+      "finite": true,
+      "passed": true
+    }
+  },
+  "mmaGlovesChecks": {
+    "Left": {
+      "vertexCount": 2454,
+      "activeVertexGroups": 6,
+      "maxInfluences": 3,
+      "indexStallMaxDispMetres": 0.03081,
+      "pinkyStallLeakMetres": 0.0,
+      "finite": true,
+      "passed": true
+    },
+    "Right": {
+      "vertexCount": 2454,
+      "activeVertexGroups": 6,
+      "maxInfluences": 3,
+      "indexStallMaxDispMetres": 0.0317,
+      "pinkyStallLeakMetres": 0.0,
+      "finite": true,
+      "passed": true
+    }
+  }
+}

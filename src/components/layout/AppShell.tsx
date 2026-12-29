@@ -21,6 +21,7 @@ import { MobilePillDock } from "@/components/layout/MobilePillDock";
 import { LivePipBar } from "@/components/layout/LivePipBar";
 import {
   QuickWalletDrawer,
+  normalizeWalletDrawerSnapshot,
   type WalletDrawerSnapshot,
 } from "@/components/finance/QuickWalletDrawer";
 import { EXPLORE_MORE_GROUPS } from "@/lib/layout/primary-navigation";
@@ -107,18 +108,33 @@ export function AppShell({
   const [walletDrawerOpen, setWalletDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [unreadDmCount, setUnreadDmCount] = useState(initialUnreadDmCount);
+  const [liveWalletSnapshot, setLiveWalletSnapshot] = useState<{
+    userId: string;
+    snapshot: WalletDrawerSnapshot;
+  } | null>(() =>
+    initialCurrentUser?.id && walletSnapshot
+      ? { userId: initialCurrentUser.id, snapshot: walletSnapshot }
+      : null
+  );
+
+  const activeWalletSnapshot =
+    currentUser?.id && liveWalletSnapshot?.userId === currentUser.id
+      ? liveWalletSnapshot.snapshot
+      : currentUser?.id && initialCurrentUser?.id === currentUser.id
+        ? walletSnapshot
+        : null;
 
   const showOps =
     isClanAdmin(currentUser?.role) || isClanStaff(currentUser?.role);
   const opsHref = defaultOpsHrefForRole(currentUser?.role);
   const isFullscreenCanvas = pathname === "/danfo" || pathname === "/japa";
 
-  const walletTotal = walletSnapshot
-    ? walletSnapshot.ordinary +
-      walletSnapshot.promotional +
-      (walletSnapshot.referral ?? 0) +
-      (walletSnapshot.dailyBonus ?? 0) +
-      walletSnapshot.withdrawablePrize
+  const walletTotal = activeWalletSnapshot
+    ? activeWalletSnapshot.ordinary +
+      activeWalletSnapshot.promotional +
+      (activeWalletSnapshot.referral ?? 0) +
+      (activeWalletSnapshot.dailyBonus ?? 0) +
+      activeWalletSnapshot.withdrawablePrize
     : null;
 
   useEffect(() => {
@@ -143,6 +159,7 @@ export function AppShell({
 
       if (!userId) {
         setCurrentUser(null);
+        setLiveWalletSnapshot(null);
         setUnreadDmCount(0);
         setIsApprovedTrader(false);
         setHasTreasuryAccess(false);
@@ -256,6 +273,85 @@ export function AppShell({
       subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    const sessionUserId = currentUser?.id;
+    if (typeof sessionUserId !== "string" || sessionUserId.length === 0) {
+      setLiveWalletSnapshot(null);
+      return;
+    }
+    const userId: string = sessionUserId;
+
+    const supabase = createClient();
+    let active = true;
+    let refreshInFlight = false;
+
+    async function refreshWalletSnapshot() {
+      if (refreshInFlight) return;
+      refreshInFlight = true;
+      try {
+        const { data, error } = await supabase.rpc(
+          "trc_coin_wallet_summary",
+          { p_user_id: userId }
+        );
+        if (!active || error || !data) return;
+        setLiveWalletSnapshot({
+          userId,
+          snapshot: normalizeWalletDrawerSnapshot(data),
+        });
+      } catch {
+        // Keep the last successful balance visible if a refresh is unavailable.
+      } finally {
+        refreshInFlight = false;
+      }
+    }
+
+    // Load the signed-in member's ledger balance immediately; no Wallet-page
+    // visit or drawer interaction is required.
+    void refreshWalletSnapshot();
+
+    const channel = supabase
+      .channel(`shell-wallet-balance-${userId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "trc_coin_transactions",
+        },
+        (payload) => {
+          const row = payload.new as {
+            actor_user_id?: string;
+            counterparty_user_id?: string;
+          };
+          if (
+            row.actor_user_id === userId ||
+            row.counterparty_user_id === userId
+          ) {
+            void refreshWalletSnapshot();
+          }
+        }
+      )
+      .subscribe();
+
+    function refreshWhenVisible() {
+      if (document.visibilityState === "visible") {
+        void refreshWalletSnapshot();
+      }
+    }
+
+    window.addEventListener("focus", refreshWhenVisible);
+    window.addEventListener("trc:wallet-balance-refresh", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+
+    return () => {
+      active = false;
+      window.removeEventListener("focus", refreshWhenVisible);
+      window.removeEventListener("trc:wallet-balance-refresh", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+      void supabase.removeChannel(channel);
+    };
+  }, [currentUser?.id]);
 
   useEffect(() => {
     if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
@@ -642,12 +738,13 @@ export function AppShell({
       <MobilePillDock
         currentUser={currentUser}
         isLiveNow={settings.is_live_now}
+        walletTotal={walletTotal}
       />
 
       <QuickWalletDrawer
         open={walletDrawerOpen}
         onClose={() => setWalletDrawerOpen(false)}
-        snapshot={walletSnapshot}
+        snapshot={activeWalletSnapshot}
         userId={currentUser?.id ?? null}
         isAuthenticated={Boolean(currentUser)}
       />
