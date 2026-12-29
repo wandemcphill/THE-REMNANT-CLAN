@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { EQUALISED_ATTRIBUTES } from "@/lib/boxing/rules";
 import type { QualityTier } from "@/games/trc-boxing/engine/QualityManager";
@@ -88,18 +88,28 @@ const DEMO_OPPONENT: BoxingBoutSetup["opponent"] = {
 export function BoxingExhibitionClient() {
   const [qualityTier, setQualityTier] = useState<QualityTier>("medium");
   const [boutKey, setBoutKey] = useState(0);
+  const [acceptanceMode, setAcceptanceMode] = useState(false);
+
+  useEffect(() => {
+    setAcceptanceMode(new URLSearchParams(window.location.search).get("trc_accept") === "1");
+  }, []);
 
   const setup = useMemo<BoxingBoutSetup>(
     () => ({
       fighter: DEMO_FIGHTER,
-      opponent: DEMO_OPPONENT,
-      mode: "sparring_drill",
+      // The live acceptance scenario uses a real CPU bout with an aggressive
+      // opponent so incoming attacks can exercise face/body blocking. Public
+      // exhibition remains the original counter-puncher sparring drill.
+      opponent: acceptanceMode
+        ? { ...DEMO_OPPONENT, fightingStyle: "slugger" }
+        : DEMO_OPPONENT,
+      mode: acceptanceMode ? "cpu_bout" : "sparring_drill",
       competitionFormat: "equalised_championship",
       roundsScheduled: 3,
       roundDurationSec: 90,
       qualityTier,
     }),
-    [qualityTier],
+    [qualityTier, acceptanceMode],
   );
 
   const bridge = useMemo<TrcBoxingPlatformBridge>(

@@ -32,7 +32,11 @@ export async function POST(request: NextRequest) {
       roomId: typeof body.roomId === "string" ? sanitizeText(body.roomId, 64) : null,
       matchId: typeof body.matchId === "string" ? sanitizeText(body.matchId, 64) : null,
       title: typeof body.title === "string" ? body.title : "Championship Highlight",
-      aspectRatio: body.aspectRatio === "16:9" ? "16:9" : "9:16",
+      aspectRatio:
+        body.aspectRatio === "16:9" || body.aspectRatio === "4:5" ||
+        body.aspectRatio === "1:1" || body.aspectRatio === "9:16"
+          ? body.aspectRatio
+          : "9:16",
       durationSec: Number(body.durationSec ?? 15),
       eventsIncluded: Array.isArray(body.eventsIncluded) ? body.eventsIncluded : [],
     });

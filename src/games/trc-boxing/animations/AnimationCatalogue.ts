@@ -199,6 +199,113 @@ export function mirrorClipForSouthpaw(source: THREE.AnimationClip): THREE.Animat
   return new THREE.AnimationClip(`${source.name}__southpaw`, source.duration, mirroredTracks);
 }
 
+
+export type PhysicalPunchHand = "left" | "right";
+
+/** Canonical orthodox hand expected for each single-hand combat animation. */
+export function expectedPhysicalHandForMove(move: CombatMoveType): PhysicalPunchHand | "both" | null {
+  switch (move) {
+    case "jab":
+    case "hook_left":
+    case "uppercut_left":
+    case "body_hook_left":
+      return "left";
+    case "cross":
+    case "hook_right":
+    case "uppercut_right":
+    case "overhand":
+    case "body_hook_right":
+      return "right";
+    case "combo":
+      return "both";
+    default:
+      return null;
+  }
+}
+
+/** True when an animation contains at least one articulated track for the hand. */
+export function clipHasPhysicalHand(
+  clip: THREE.AnimationClip,
+  hand: PhysicalPunchHand,
+): boolean {
+  const prefix = hand === "left" ? "Left" : "Right";
+  return clip.tracks.some((track) => {
+    const nodeName = track.name.split(".")[0]?.replace(/^.*:/, "") ?? "";
+    return nodeName === `${prefix}Arm` ||
+      nodeName === `${prefix}ForeArm` ||
+      nodeName === `${prefix}Hand`;
+  });
+}
+
+/**
+ * Decide whether the selected clip must be mirrored. This corrects a source
+ * clip whose keyframes animate the opposite arm, then applies southpaw stance
+ * conversion. XOR is intentional: a source-side correction and southpaw
+ * conversion cancel when both are needed.
+ */
+/**
+ * Deterministic animation activity score for a physical arm. Quaternion tracks
+ * use rotational change from their first key; position tracks use translation.
+ * The score is used only to detect a clearly mislabelled one-arm punch take.
+ */
+export function physicalHandMotionScore(
+  clip: THREE.AnimationClip,
+  hand: PhysicalPunchHand,
+): number {
+  const prefix = hand === "left" ? "Left" : "Right";
+  let score = 0;
+  for (const track of clip.tracks) {
+    const nodeName = track.name.split(".")[0]?.replace(/^.*:/, "") ?? "";
+    if (
+      nodeName !== `${prefix}Arm` &&
+      nodeName !== `${prefix}ForeArm` &&
+      nodeName !== `${prefix}Hand`
+    ) continue;
+
+    const valueSize = track.getValueSize();
+    const values = track.values as ArrayLike<number>;
+    if (valueSize < 2 || values.length < valueSize * 2) continue;
+    let peakChange = 0;
+
+    for (let offset = valueSize; offset < values.length; offset += valueSize) {
+      if (track.name.endsWith(".quaternion") && valueSize === 4) {
+        const dot =
+          values[0] * values[offset] +
+          values[1] * values[offset + 1] +
+          values[2] * values[offset + 2] +
+          values[3] * values[offset + 3];
+        peakChange = Math.max(peakChange, 1 - Math.min(1, Math.abs(dot)));
+      } else if (track.name.endsWith(".position") && valueSize === 3) {
+        const dx = values[offset] - values[0];
+        const dy = values[offset + 1] - values[1];
+        const dz = values[offset + 2] - values[2];
+        peakChange = Math.max(peakChange, Math.hypot(dx, dy, dz));
+      }
+    }
+    score += peakChange;
+  }
+  return score;
+}
+
+export function shouldMirrorClipForPunchHand(
+  clip: THREE.AnimationClip,
+  expectedHand: PhysicalPunchHand | "both" | null,
+  mirrorForSouthpaw: boolean,
+): boolean {
+  let sourceHandCorrection = false;
+  if (expectedHand === "left" || expectedHand === "right") {
+    const opposite = expectedHand === "left" ? "right" : "left";
+    const expectedScore = physicalHandMotionScore(clip, expectedHand);
+    const oppositeScore = physicalHandMotionScore(clip, opposite);
+    const expectedIsClearlyInactive =
+      !clipHasPhysicalHand(clip, expectedHand) ||
+      (oppositeScore > 0.12 && expectedScore < oppositeScore * 0.38);
+    sourceHandCorrection =
+      expectedIsClearlyInactive && clipHasPhysicalHand(clip, opposite);
+  }
+  return Boolean(mirrorForSouthpaw) !== sourceHandCorrection;
+}
+
 /** Every Mixamo clip currently referenced by a combat or presentation state. */
 export function mixamoMappedClipNames(): string[] {
   return [...new Set(

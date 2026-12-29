@@ -5,6 +5,7 @@ import {
   findBestTargetTechniqueIndex,
   isBodyTargetZone,
   isUpperBodyZoneGuarded,
+  resolveBodyTargetPunchState,
   resolveDirectionalGuardZone,
   type UpperBodyZone,
 } from "./TargetingAssist";
@@ -36,6 +37,15 @@ describe("TRC Boxing target-zone combat assist", () => {
     expect(chooseAlternatingBasicPunch("face_right", false)).toBe("cross");
     expect(chooseAlternatingBasicPunch("ribs_left", true)).toBe("body_hook_left");
     expect(chooseAlternatingBasicPunch("solar_plexus", false)).toBe("body_hook_right");
+  });
+
+  it("keeps both dedicated uppercut states when the player aims at the body", () => {
+    expect(resolveBodyTargetPunchState("jab", "attack_jab")).toBe("attack_body_left");
+    expect(resolveBodyTargetPunchState("cross", "attack_cross")).toBe("attack_body_right");
+    expect(resolveBodyTargetPunchState("hook_left", "attack_hook_left")).toBe("attack_body_left");
+    expect(resolveBodyTargetPunchState("hook_right", "attack_hook_right")).toBe("attack_body_right");
+    expect(resolveBodyTargetPunchState("uppercut_left", "attack_uppercut_left")).toBe("attack_uppercut_left");
+    expect(resolveBodyTargetPunchState("uppercut_right", "attack_uppercut_right")).toBe("attack_uppercut_right");
   });
 
   it("recognises only ribs and solar plexus as body targets", () => {

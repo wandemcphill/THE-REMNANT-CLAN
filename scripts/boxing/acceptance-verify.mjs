@@ -11,7 +11,8 @@ import { chromium } from "playwright";
 
 const BASE = (process.env.TRC_BASE_URL || "http://127.0.0.1:3099").replace(/\/$/, "");
 const OUT_DIR = path.resolve(process.env.TRC_ACCEPT_DIR || "docs/visual-evidence/trc-boxing/acceptance");
-const MODE = process.env.TRC_ACCEPT_MODE || "all"; // all | gpu_check | perf | anims | cams | mobile | tier_switch
+const MODE = process.env.TRC_ACCEPT_MODE || "all"; // all | gpu_check | perf | anims | cams | mobile | tier_switch | combat
+const BOXING_URL = `${BASE}/games/boxing/exhibition${MODE === "combat" ? "?trc_accept=1" : ""}`;
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
 const EDGE_PATH = [
@@ -155,16 +156,17 @@ async function sampleWorkload(page, { durationMs = 7000, startCombat = true }) {
   });
 }
 
-await waitForServer(`${BASE}/games/boxing/exhibition`);
+await waitForServer(BOXING_URL);
 
-let browser = await launchBrowser(false);
-let usedSoftware = false;
+const forceSoftwareAtLaunch = process.env.TRC_ACCEPT_FORCE_SOFTWARE === "1";
+let browser = await launchBrowser(forceSoftwareAtLaunch);
+let usedSoftware = forceSoftwareAtLaunch;
 
 try {
   // Probe whether hardware D3D11 WebGL initialized properly
   const probeCtx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const probePage = await probeCtx.newPage();
-  await probePage.goto(`${BASE}/games/boxing/exhibition`, { waitUntil: "domcontentloaded", timeout: 60000 });
+  await probePage.goto(BOXING_URL, { waitUntil: "domcontentloaded", timeout: 60000 });
   try {
     await waitLoaded(probePage, 45000);
   } catch {
@@ -198,10 +200,464 @@ try {
     mobile: {},
     gestures: {},
     screenshots: [],
+    combat: null,
   };
 
   if (MODE === "all" || MODE === "gpu_check") {
     console.log("GPU_PROBE:", JSON.stringify({ browserVersion: report.browserVersion, usedSoftware, gpuInfo }));
+  }
+
+  // ── Live engine acceptance: actual keyboard input, glove contact, CPU reactions ──
+  if (MODE === "combat") {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const page = await ctx.newPage();
+    page.on("console", (m) => {
+      if (m.type() === "error") report.consoleErrors.push(`[combat] ${m.text()}`);
+    });
+    page.on("pageerror", (e) => report.pageErrors.push(`[combat] ${e.message}`));
+    page.on("response", (r) => {
+      if (r.status() >= 400 && /\/assets\/boxing\//.test(r.url())) {
+        report.assetErrors.push(`${r.status()} ${r.url()}`);
+      }
+    });
+
+    await page.goto(BOXING_URL, { waitUntil: "domcontentloaded", timeout: 60000 });
+    await waitLoaded(page, 60000);
+    const readSnapshot = () =>
+      page.evaluate(() => window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.() ?? null);
+    try {
+      await page.waitForFunction(
+        () => window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.()?.cpu?.fightingStyle === "slugger",
+        undefined,
+        { timeout: 60000 },
+      );
+    } catch {
+      const bootState = await page.evaluate(() => ({
+        bridgeInstalled: typeof window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot === "function",
+        renderState: window.__TRC_BOXING_ACCEPTANCE__?.getRenderState?.() ?? null,
+        bodyText: document.body.innerText.slice(0, 2400),
+        visibility: document.visibilityState,
+        hasFocus: document.hasFocus(),
+      }));
+      throw new Error(`Exhibition engine did not become ready for live combat acceptance: ${JSON.stringify(bootState)}`);
+    }
+    const initial = await readSnapshot();
+    if (!initial) throw new Error("Live combat diagnostic bridge returned no engine snapshot after ready wait");
+
+    const startButton = page.getByRole("button", { name: /Touch Gloves/i });
+    // Trigger the same React button handler without Playwright's pointer/stability
+    // checks. In SwiftShader, an animated WebGL surface can stall hit-testing
+    // even while the button remains visible and enabled.
+    await startButton.evaluate((button) => button.click());
+    try {
+      await page.waitForFunction(
+        () => window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.()?.phase === "fighting",
+        undefined,
+        { timeout: 8000 },
+      );
+    } catch {
+      const bootState = await page.evaluate(() => ({
+        snapshot: window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.() ?? null,
+        renderState: window.__TRC_BOXING_ACCEPTANCE__?.getRenderState?.() ?? null,
+        visibility: document.visibilityState,
+        hasFocus: document.hasFocus(),
+        now: performance.now(),
+      }));
+      throw new Error(`Exhibition did not enter fighting phase after Touch Gloves click: ${JSON.stringify(bootState)}`);
+    }
+    await page.waitForTimeout(1600);
+    const afterCpuApproach = await readSnapshot();
+
+    // Close to practical glove range using the same forward control a player
+    // uses, then keep advancing through the punch sequence so both hands get
+    // an honest chance to make contact against the moving opponent.
+    await page.keyboard.down("KeyW");
+    try {
+      await page.waitForFunction(
+        () => {
+          const snapshot = window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.();
+          return Boolean(snapshot && snapshot.fighterDistance <= 0.98);
+        },
+        undefined,
+        { timeout: 7000, polling: 120 },
+      );
+    } catch {
+      throw new Error(
+        `Player could not close to glove range for the hand-contact test: ${JSON.stringify(await readSnapshot())}`,
+      );
+    }
+
+    const playerActions = [
+      { key: "KeyN", action: "body_hook_right", state: "attack_body_right", hand: "right", targetZone: "ribs_right" },
+      { key: "KeyJ", action: "jab", state: "attack_jab", hand: "left", targetZone: "face_left" },
+      { key: "KeyK", action: "cross", state: "attack_cross", hand: "right", targetZone: "face_right" },
+      { key: "KeyL", action: "hook_left", state: "attack_hook_left", hand: "left", targetZone: "face_left" },
+      { key: "KeyI", action: "hook_right", state: "attack_hook_right", hand: "right", targetZone: "face_right" },
+      { key: "KeyY", action: "uppercut_left", state: "attack_uppercut_left", hand: "left", targetZone: "face_left" },
+      { key: "KeyU", action: "uppercut_right", state: "attack_uppercut_right", hand: "right", targetZone: "solar_plexus" },
+      { key: "KeyB", action: "body_hook_left", state: "attack_body_left", hand: "left", targetZone: "ribs_left" },
+    ];
+    const playerActionResults = [];
+
+    for (const step of playerActions) {
+      // The production UI lets fighters choose an anatomical target. Mirror
+      // that real action here: rear cross/hooks target the opposite side, and
+      // the imported right uppercut is authored for the body.
+      await page.evaluate((zone) => {
+        window.__TRC_BOXING_ACCEPTANCE__?.setTargetZone(zone);
+      }, step.targetZone);
+      try {
+        await page.waitForFunction(
+          () => window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.()?.player?.inputReady === true,
+          undefined,
+          { timeout: 20000, polling: 350 },
+        );
+      } catch {
+        const recoverySnapshot = await readSnapshot();
+        throw new Error(
+          `Player did not return to an input-ready recovery state before ${step.action}; ` +
+          `snapshot=${JSON.stringify(recoverySnapshot)}, ` +
+          `renderState=${JSON.stringify(await page.evaluate(() => window.__TRC_BOXING_ACCEPTANCE__?.getRenderState?.() ?? null))}`,
+        );
+      }
+      const snapshot = await readSnapshot();
+      const cursor = Math.max(0, ...snapshot.events.map((event) => event.id));
+      let started = null;
+      for (let attempt = 0; attempt < 2 && !started; attempt++) {
+        await page.keyboard.press(step.key);
+        try {
+          const handle = await page.waitForFunction(
+            ({ cursor, action }) => {
+              const events = window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.()?.events ?? [];
+              return events.find((event) =>
+                event.id > cursor &&
+                event.type === "strike_started" &&
+                event.actorSide === "player" &&
+                event.action === action,
+              ) ?? false;
+            },
+            { cursor, action: step.action },
+            { timeout: 2600 },
+          );
+          started = await handle.jsonValue();
+        } catch {
+          await page.waitForTimeout(420);
+        }
+      }
+      if (!started) {
+        throw new Error(`Live keyboard input ${step.key} did not start player action ${step.action}`);
+      }
+
+      let terminalEvent = null;
+      try {
+        const handle = await page.waitForFunction(
+          ({ startId, attackState }) => {
+            const events = window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.()?.events ?? [];
+            return events.find((event) =>
+              event.id > startId &&
+              event.actorSide === "player" &&
+              event.attackState === attackState &&
+              (event.type === "strike_resolved" || event.type === "strike_interrupted"),
+            ) ?? false;
+          },
+          { startId: started.id, attackState: step.state },
+          // The software-only WebGL runner advances the 3D simulation
+          // slower than wall-clock time; leave enough margin for the impact tick.
+          { timeout: 25000, polling: 350 },
+        );
+        terminalEvent = await handle.jsonValue();
+      } catch {
+        const latest = await readSnapshot();
+        throw new Error(
+          `Player ${step.action} started but no terminal strike event was recorded; ` +
+          `phase=${latest.phase}, simTime=${latest.simTimeSec}, updateTicks=${latest.updateTickCount}, hitStop=${latest.hitStopRemainingSec}, ` +
+          `renderState=${JSON.stringify(await page.evaluate(() => window.__TRC_BOXING_ACCEPTANCE__?.getRenderState?.() ?? null))}, ` +
+          `visibility=${JSON.stringify(await page.evaluate(() => ({ state: document.visibilityState, hasFocus: document.hasFocus(), now: performance.now() })))}, ` +
+          `player=${JSON.stringify(latest.player)}, cpu=${JSON.stringify(latest.cpu)}, ` +
+          `pending=${JSON.stringify(latest.pendingStrikes)}, recentEvents=${JSON.stringify(latest.events.slice(-20))}, ` +
+          `pageErrors=${JSON.stringify(report.pageErrors.slice(-8))}, consoleErrors=${JSON.stringify(report.consoleErrors.slice(-8))}`,
+        );
+      }
+
+      if (started.physicalArm !== step.hand) {
+        throw new Error(
+          `Player ${step.action} used ${started.physicalArm}; expected ${step.hand} glove`,
+        );
+      }
+      playerActionResults.push({
+        action: step.action,
+        physicalArm: started.physicalArm,
+        clipName: started.clipName,
+        resolution: terminalEvent.type === "strike_interrupted" ? "interrupted" : terminalEvent.result,
+        interruptionReason: terminalEvent.interruptionReason ?? null,
+        interruptedBySide: terminalEvent.interruptedBySide ?? null,
+        contactDistance: terminalEvent.contactDistance ?? null,
+        fighterDistance: terminalEvent.fighterDistance ?? null,
+      });
+      await page.waitForTimeout(180);
+    }
+    await page.keyboard.up("KeyW");
+
+    // Space is face guard; C is body guard. C must not also invoke
+    // lean-back, because an evasion would make the CPU punch miss instead
+    // of proving that the held guard absorbed it.
+    await page.waitForTimeout(350);
+    const beforeGuardEvents = await readSnapshot();
+    const guardCursor = Math.max(0, ...beforeGuardEvents.events.map((event) => event.id));
+    await page.keyboard.down("Space");
+    await page.keyboard.down("KeyC");
+    // Move forward using the same W control a player uses while guarding.
+    // The fight has ranged to roughly 1.1m after the eight-punch sequence;
+    // advancing during the held guard brings the gloves into actual collider
+    // range without replacing the face/body defence input.
+    await page.keyboard.down("KeyW");
+    // Wait on the actual combat outcome, not a fixed wall-clock delay. Under
+    // SwiftShader the render loop may advance game time much more slowly than
+    // the Playwright runner's timer, so a short fixed delay can end before the
+    // already-pending CPU strike reaches impact.
+    try {
+      await page.waitForFunction(
+        ({ cursor }) => {
+          const events = window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.()?.events ?? [];
+          return events.some((event) =>
+            event.id > cursor &&
+            event.type === "strike_resolved" &&
+            event.actorSide === "cpu" &&
+            event.result === "blocked",
+          );
+        },
+        { cursor: guardCursor },
+        // SwiftShader can advance only a fraction of a game-second per
+        // several wall-clock seconds. Keep both guards held until the actual
+        // CPU strike resolves; do not release while a valid incoming punch is
+        // still pending just because the browser render loop is slow.
+        { timeout: 45000, polling: 350 },
+      );
+    } catch {
+      // Keep the keys held and capture the state below; the failure report will
+      // distinguish an unregistered guard from a stalled/slow simulation.
+    }
+    const heldGuardSnapshot = await readSnapshot();
+    await page.keyboard.up("KeyW");
+    await page.keyboard.up("Space");
+    await page.keyboard.up("KeyC");
+    // Release every input through the engine as well as the browser keys. This
+    // also asserts the body-guard zones did not latch through key-up/focus changes.
+    await page.evaluate(() => {
+      const acceptance = window.__TRC_BOXING_ACCEPTANCE__;
+      acceptance?.clearInputState();
+      acceptance?.setDefenseAssist(false);
+      // Keep the post-guard target stationary so this phase measures CPU
+      // range closing and real glove contact, not the player's optional
+      // automatic spacing/strafe assistance moving them away.
+      acceptance?.setMovementAssist(false);
+    });
+    const afterGuard = await readSnapshot();
+    if (
+      afterGuard.player.headGuardHeld ||
+      afterGuard.player.guardZones.length > 0 ||
+      afterGuard.player.skillGuardZone !== null ||
+      afterGuard.player.skillGuardActive
+    ) {
+      throw new Error(
+        "Player guard/parry remained active after explicit input reset: " +
+        JSON.stringify({ player: afterGuard.player, renderState: await page.evaluate(
+          () => window.__TRC_BOXING_ACCEPTANCE__?.getRenderState?.() ?? null,
+        ) }),
+      );
+    }
+    const postGuardCursor = Math.max(0, ...afterGuard.events.map((event) => event.id));
+
+    // With both manual guards released, the CPU must demonstrate an actual
+    // unblocked scoring contact, not merely animate attacks or block the player.
+    let cpuLandedAfterGuard = false;
+    try {
+      await page.waitForFunction(
+        ({ cursor }) => {
+          const events = window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.()?.events ?? [];
+          return events.some((event) =>
+            event.id > cursor &&
+            event.type === "strike_resolved" &&
+            event.actorSide === "cpu" &&
+            (event.result === "hit" || event.result === "knockdown"),
+          );
+        },
+        { cursor: postGuardCursor },
+        // Software WebGL throttles the live simulation substantially. Allow
+        // enough wall-clock time for CPU recovery, repositioning, a fresh
+        // decision and an actual scoring contact after the guard-reset cursor.
+        { timeout: 45000, polling: 250 },
+      );
+      cpuLandedAfterGuard = true;
+    } catch {
+      // Capture the complete live state below so a failed offensive acceptance
+      // explains whether the CPU was out of range, evaded, blocked or stalled.
+    }
+    const finalSnapshot = await readSnapshot();
+
+    const allEvents = finalSnapshot.events;
+    const playerStarts = allEvents.filter((event) =>
+      event.type === "strike_started" && event.actorSide === "player",
+    );
+    const cpuStarts = allEvents.filter((event) =>
+      event.type === "strike_started" && event.actorSide === "cpu",
+    );
+    const cpuDefense = allEvents.filter((event) => event.type === "cpu_defense");
+    const resolutions = allEvents.filter((event) => event.type === "strike_resolved");
+    const blockedAfterGuard = resolutions.filter((event) =>
+      event.id > guardCursor && event.result === "blocked",
+    );
+    const actualContacts = resolutions.filter((event) =>
+      event.result === "hit" || event.result === "blocked" || event.result === "knockdown",
+    );
+    const playerHands = [...new Set(playerStarts.map((event) => event.physicalArm))];
+    const cpuHands = [...new Set(cpuStarts.map((event) => event.physicalArm))];
+    const playerContactHands = [...new Set(resolutions
+      .filter((event) => event.actorSide === "player" &&
+        (event.result === "hit" || event.result === "blocked" || event.result === "knockdown"))
+      .map((event) => event.physicalArm))];
+    const cpuHitsAfterGuard = resolutions.filter((event) =>
+      event.id > postGuardCursor &&
+      event.actorSide === "cpu" &&
+      (event.result === "hit" || event.result === "knockdown"),
+    );
+    const cpuMovement = Math.hypot(
+      finalSnapshot.cpu.position[0] - initial.cpu.position[0],
+      finalSnapshot.cpu.position[2] - initial.cpu.position[2],
+    );
+
+    const combat = {
+      initial: {
+        phase: initial.phase,
+        distance: initial.fighterDistance,
+        playerPosition: initial.player.position,
+        cpuPosition: initial.cpu.position,
+      },
+      afterCpuApproach: {
+        distance: afterCpuApproach.fighterDistance,
+        cpuPosition: afterCpuApproach.cpu.position,
+        cpuFootworkIntent: afterCpuApproach.cpu.lastFootworkIntent,
+      },
+      playerActions: playerActionResults,
+      playerHands,
+      playerContactHands,
+      cpuHitsAfterGuard,
+      cpuActions: cpuStarts.map((event) => ({
+        action: event.action,
+        physicalArm: event.physicalArm,
+        clipName: event.clipName,
+      })),
+      cpuHands,
+      cpuDefence: cpuDefense.map((event) => ({
+        action: event.action,
+        incomingAttackState: event.incomingAttackState,
+        targetZone: event.targetZone,
+      })),
+      resolutions: resolutions.map((event) => ({
+        actorSide: event.actorSide,
+        attackState: event.attackState,
+        physicalArm: event.physicalArm,
+        targetZone: event.targetZone,
+        result: event.result,
+        contactDistance: event.contactDistance ?? null,
+      })),
+      blockedAfterGuard,
+      guardStateWhileHeld: {
+        playerHeadGuardHeld: heldGuardSnapshot.player.headGuardHeld,
+        playerBodyGuardZones: heldGuardSnapshot.player.guardZones,
+        playerDistanceToCpu: heldGuardSnapshot.fighterDistance,
+        pendingIncomingCpuStrikes: heldGuardSnapshot.pendingStrikes.filter((strike) => strike.attackerSide === "cpu"),
+      },
+      guardEventsAfterHold: afterGuard.events.filter((event) => event.id > guardCursor),
+      actualContactCount: actualContacts.length,
+      cpuMovementDistance: Number(cpuMovement.toFixed(3)),
+      final: {
+        phase: finalSnapshot.phase,
+        simTimeSec: finalSnapshot.simTimeSec,
+        updateTickCount: finalSnapshot.updateTickCount,
+        fighterDistance: finalSnapshot.fighterDistance,
+        playerGuardZones: finalSnapshot.player.guardZones,
+        playerHeadGuardHeld: finalSnapshot.player.headGuardHeld,
+        cpuPosition: finalSnapshot.cpu.position,
+        playerPosition: finalSnapshot.player.position,
+        playerHp: finalSnapshot.player.hp,
+        cpuHp: finalSnapshot.cpu.hp,
+        cpuFootworkIntent: finalSnapshot.cpu.lastFootworkIntent,
+        cpuDecisionSequence: finalSnapshot.cpu.aiDecisionSequence,
+        playerThrown: finalSnapshot.player.thrown,
+        playerLanded: finalSnapshot.player.landed,
+        cpuThrown: finalSnapshot.cpu.thrown,
+        cpuLanded: finalSnapshot.cpu.landed,
+        cpuLandedAfterGuard,
+        playerDefenseAssistDisabledForScoringPhase: true,
+      playerGuardResetVerified: true,
+      },
+      allEvents,
+    };
+
+    if (!playerHands.includes("left") || !playerHands.includes("right")) {
+      throw new Error("Live combat did not demonstrate both player gloves");
+    }
+    if (!cpuHands.includes("left") || !cpuHands.includes("right")) {
+      throw new Error("Live combat did not demonstrate both CPU gloves");
+    }
+    if (!playerContactHands.includes("left") || !playerContactHands.includes("right")) {
+      throw new Error(
+        "Both player gloves did not make confirmed hit/block contact: " +
+        JSON.stringify({ playerContactHands, playerActions: playerActionResults, resolutions: combat.resolutions }),
+      );
+    }
+    if (!cpuLandedAfterGuard || cpuHitsAfterGuard.length === 0) {
+      throw new Error(
+        "CPU did not land an unblocked scoring punch after the player released both guards: " +
+        JSON.stringify({
+          cpuActions: combat.cpuActions,
+          cpuHitsAfterGuard,
+          postGuardCursor,
+          postGuardEvents: allEvents.filter((event) => event.id > postGuardCursor),
+          final: combat.final,
+          recentEvents: allEvents.slice(-32),
+        }),
+      );
+    }
+    if (cpuDefense.length === 0) {
+      throw new Error("CPU did not record a defensive reaction to the player's real incoming strikes");
+    }
+    if (!finalSnapshot.cpu.lastFootworkIntent || cpuMovement < 0.08) {
+      throw new Error("CPU did not demonstrate ring-aware repositioning during the live bout");
+    }
+    if (blockedAfterGuard.length === 0) {
+      throw new Error(
+        "Held face/body guard did not produce a registered blocked strike; " +
+        JSON.stringify({
+          guardInputWhileHeld: {
+            headGuardHeld: heldGuardSnapshot.player.headGuardHeld,
+            bodyGuardZones: heldGuardSnapshot.player.guardZones,
+            phase: heldGuardSnapshot.phase,
+            simTimeSec: heldGuardSnapshot.simTimeSec,
+            updateTickCount: heldGuardSnapshot.updateTickCount,
+          },
+          renderState: await page.evaluate(() => window.__TRC_BOXING_ACCEPTANCE__?.getRenderState?.() ?? null),
+          visibility: await page.evaluate(() => ({ state: document.visibilityState, hasFocus: document.hasFocus(), now: performance.now() })),
+          pendingCpuStrikesWhileHeld: heldGuardSnapshot.pendingStrikes.filter((strike) => strike.attackerSide === "cpu"),
+          eventsAfterGuardStarted: afterGuard.events.filter((event) => event.id > guardCursor),
+          afterGuard: { phase: afterGuard.phase, simTimeSec: afterGuard.simTimeSec, updateTickCount: afterGuard.updateTickCount },
+          recentEvents: finalSnapshot.events.slice(-20),
+          playerHp: finalSnapshot.player.hp,
+          cpuHp: finalSnapshot.cpu.hp,
+        }),
+      );
+    }
+    if (actualContacts.length === 0) {
+      throw new Error("Live bout produced no confirmed glove-to-anatomy hit or block contacts");
+    }
+
+    report.combat = combat;
+    const combatShot = path.join(OUT_DIR, "accept_live_combat.png");
+    await page.locator('[data-testid="boxing-game-shell"]').screenshot({ path: combatShot });
+    report.screenshots.push(combatShot);
+    console.log("LIVE_COMBAT_ACCEPTANCE:", JSON.stringify(combat, null, 2));
+    await ctx.close();
   }
 
   // ── 1. Desktop Performance across HIGH, MEDIUM, LOW (1280x720) ─────────────
@@ -223,7 +679,7 @@ try {
       });
 
       const navStart = Date.now();
-      await page.goto(`${BASE}/games/boxing/exhibition`, { waitUntil: "domcontentloaded", timeout: 60000 });
+      await page.goto(BOXING_URL, { waitUntil: "domcontentloaded", timeout: 60000 });
       await waitLoaded(page, 60000);
       const initialLoadMs = Date.now() - navStart;
 
@@ -268,7 +724,7 @@ try {
       }
     });
 
-    await page.goto(`${BASE}/games/boxing/exhibition`, { waitUntil: "domcontentloaded", timeout: 60000 });
+    await page.goto(BOXING_URL, { waitUntil: "domcontentloaded", timeout: 60000 });
     await waitLoaded(page, 60000);
     await page.waitForTimeout(150);
 
@@ -402,7 +858,7 @@ try {
     mp.on("console", (m) => {
       if (m.type() === "error") report.consoleErrors.push(`[mobile_portrait] ${m.text()}`);
     });
-    await mp.goto(`${BASE}/games/boxing/exhibition`, { waitUntil: "domcontentloaded", timeout: 60000 });
+    await mp.goto(BOXING_URL, { waitUntil: "domcontentloaded", timeout: 60000 });
     await waitLoaded(mp, 60000);
     await mp.getByRole("button", { name: /Touch Gloves/i }).click({ timeout: 2000 }).catch(() => {});
     await mp.waitForTimeout(900);
@@ -463,7 +919,7 @@ try {
     });
     const ml = await mlCtx.newPage();
     ml.on("pageerror", (e) => report.pageErrors.push(`[mobile_landscape] ${e.message}`));
-    await ml.goto(`${BASE}/games/boxing/exhibition`, { waitUntil: "domcontentloaded", timeout: 60000 });
+    await ml.goto(BOXING_URL, { waitUntil: "domcontentloaded", timeout: 60000 });
     await waitLoaded(ml, 60000);
     await ml.getByRole("button", { name: /Touch Gloves/i }).click({ timeout: 2000 }).catch(() => {});
     await ml.waitForTimeout(900);
@@ -490,6 +946,16 @@ try {
     assetErrors: report.assetErrors,
     gestures: report.gestures,
     tierSwitchCheck: report.tierSwitchCheck,
+    combat: report.combat
+      ? {
+          playerHands: report.combat.playerHands,
+          cpuHands: report.combat.cpuHands,
+          cpuDefenseCount: report.combat.cpuDefence.length,
+          blockedAfterGuard: report.combat.blockedAfterGuard.length,
+          actualContactCount: report.combat.actualContactCount,
+          cpuMovementDistance: report.combat.cpuMovementDistance,
+        }
+      : null,
   }, null, 2));
 } finally {
   await browser.close();

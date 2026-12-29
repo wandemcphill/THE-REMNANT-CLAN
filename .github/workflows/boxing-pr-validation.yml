@@ -5,6 +5,7 @@ on:
     branches:
       - feat/boxing-ara-mma-fighter
       - feat/boxing-character-ab-prototype
+      - fix/trc-boxing-two-hand-cpu-ai
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore:
@@ -39,7 +40,7 @@ jobs:
 
       - name: Focused boxing and mobile-control tests
         if: github.event_name == 'pull_request'
-        run: npm run test --ignore-scripts -- --pool=threads --maxWorkers=1 src/games/trc-boxing/animations/AnimationResolver.test.ts src/games/trc-boxing/characters/FighterRigBuilder.test.ts src/games/trc-boxing/combat/BoxingFatigueSystem.test.ts src/games/trc-boxing/combat/PunchCollision.test.ts src/games/trc-boxing/combat/TargetingAssist.test.ts src/games/trc-boxing/controls/TouchGestureMapper.test.ts src/games/trc-boxing/controls/HybridTouchControls.test.tsx src/games/trc-boxing/engine/BoxingImpactEffects.test.ts src/games/trc-boxing/venue/BoxingCrowdBuilder.test.ts src/games/trc-boxing/venue/BoxingRingCatalog.test.ts src/games/trc-boxing/lab/BoxerRetargetProfile.test.ts src/lib/boxing/validation.test.ts src/lib/boxing/combat-authority.test.ts src/lib/boxing/multiplayer-acceptance.test.ts
+        run: npm run test --ignore-scripts -- --pool=threads --maxWorkers=1 src/games/trc-boxing/animations/AnimationResolver.test.ts src/games/trc-boxing/characters/FighterRigBuilder.test.ts src/games/trc-boxing/combat/BoxingFatigueSystem.test.ts src/games/trc-boxing/combat/CpuBoxingTactics.test.ts src/games/trc-boxing/combat/PunchCollision.test.ts src/games/trc-boxing/combat/TargetingAssist.test.ts src/games/trc-boxing/controls/TouchGestureMapper.test.ts src/games/trc-boxing/controls/HybridTouchControls.test.tsx src/games/trc-boxing/engine/BoxingImpactEffects.test.ts src/games/trc-boxing/venue/BoxingCrowdBuilder.test.ts src/games/trc-boxing/venue/BoxingRingCatalog.test.ts src/games/trc-boxing/lab/BoxerRetargetProfile.test.ts src/lib/boxing/validation.test.ts src/lib/boxing/combat-authority.test.ts src/lib/boxing/multiplayer-acceptance.test.ts
 
       - name: Unit tests
         if: github.event_name != 'pull_request'
@@ -58,6 +59,45 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
           NEXT_PUBLIC_APP_URL: http://localhost:3000
         run: npm run build --ignore-scripts
+
+      - name: Install Chromium for live combat acceptance
+        run: npx playwright install --with-deps chromium
+
+      - name: Start production server for live combat acceptance
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
+          NEXT_PUBLIC_APP_URL: http://127.0.0.1:3099
+        run: |
+          nohup npm run start -- --hostname 127.0.0.1 --port 3099 > /tmp/trc-boxing-next.log 2>&1 &
+          echo $! > /tmp/trc-boxing-next.pid
+          for attempt in {1..45}; do
+            if curl --fail --silent http://127.0.0.1:3099/games/boxing/exhibition > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/trc-boxing-next.log
+          exit 1
+
+      - name: Verify live keyboard combat, glove contact, CPU defence and footwork
+        env:
+          TRC_BASE_URL: http://127.0.0.1:3099
+          TRC_ACCEPT_MODE: combat
+          TRC_ACCEPT_FORCE_SOFTWARE: "1"
+        run: node scripts/boxing/acceptance-verify.mjs
+
+      - name: Upload live combat acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trc-boxing-live-combat-acceptance
+          path: |
+            docs/visual-evidence/trc-boxing/acceptance/acceptance_combat_report.json
+            docs/visual-evidence/trc-boxing/acceptance/accept_live_combat.png
+          if-no-files-found: warn
+          retention-days: 7
 
   disposable-postgres-validation:
     name: Disposable PostgreSQL media integrity harness

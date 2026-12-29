@@ -1,5 +1,21 @@
 import type { MatchTimelineEvent } from "@/lib/boxing/ecosystem-types";
 import type { MatchMethod, MatchOutcome } from "@/lib/boxing/types";
+import type { MatchHighlightAspectRatio } from "@/lib/boxing/ecosystem-types";
+
+export type BoxingHighlightAspectRatio = MatchHighlightAspectRatio;
+
+export function getHighlightCanvasSize(aspectRatio: BoxingHighlightAspectRatio): {
+  width: number;
+  height: number;
+} {
+  switch (aspectRatio) {
+    case "9:16": return { width: 720, height: 1280 };
+    case "4:5": return { width: 864, height: 1080 };
+    case "1:1": return { width: 1080, height: 1080 };
+    case "16:9": return { width: 1280, height: 720 };
+    default: throw new Error(`Unsupported highlight aspect ratio: ${aspectRatio}`);
+  }
+}
 
 export interface HighlightExportInput {
   fighterName: string;
@@ -10,7 +26,7 @@ export interface HighlightExportInput {
   roundsScheduled: number;
   judgeScores: [string, string, string];
   events: MatchTimelineEvent[];
-  aspectRatio: "9:16" | "16:9";
+  aspectRatio: BoxingHighlightAspectRatio;
   durationSec?: number;
   /** Real WebGL 3D replay frames captured during the bout (JPEG data URLs). */
   replayFrames?: string[];
@@ -48,7 +64,8 @@ function paintHighlightFrame(
   input: HighlightExportInput,
   loadedFrames?: HTMLImageElement[],
 ): void {
-  const isVertical = input.aspectRatio === "9:16";
+  const isLandscape = input.aspectRatio === "16:9";
+  const isVertical = !isLandscape;
   ctx.fillStyle = "#070b14";
   ctx.fillRect(0, 0, w, h);
 
@@ -63,7 +80,11 @@ function paintHighlightFrame(
   ctx.fillStyle = "#facc15";
   ctx.font = `900 ${isVertical ? 26 : 22}px system-ui, sans-serif`;
   ctx.textAlign = "center";
-  ctx.fillText("THE REMNANT CLAN · TRC BOXING CHAMPIONSHIP", w / 2, isVertical ? 96 : 58);
+  ctx.fillText(
+    "THE REMNANT CLAN · TRC BOXING CHAMPIONSHIP",
+    w / 2,
+    Math.round(h * (isLandscape ? 0.08 : 0.075)),
+  );
 
   // Main Result Title
   ctx.fillStyle = input.outcome === "win" ? "#34d399" : input.outcome === "loss" ? "#fb7185" : "#fde047";
@@ -71,7 +92,7 @@ function paintHighlightFrame(
   ctx.fillText(
     `${input.outcome.toUpperCase()} BY ${input.method}`,
     w / 2,
-    isVertical ? 185 : 120,
+    Math.round(h * (isLandscape ? 0.167 : 0.145)),
   );
 
   ctx.fillStyle = "#e2e8f0";
@@ -79,7 +100,7 @@ function paintHighlightFrame(
   ctx.fillText(
     `${input.fighterName} vs ${input.opponentName}`,
     w / 2,
-    isVertical ? 245 : 165,
+    Math.round(h * (isLandscape ? 0.229 : 0.195)),
   );
 
   ctx.fillStyle = "#94a3b8";
@@ -87,14 +108,23 @@ function paintHighlightFrame(
   ctx.fillText(
     `Round ${input.endedRound}/${input.roundsScheduled} · Judges: ${input.judgeScores.join(" | ")}`,
     w / 2,
-    isVertical ? 290 : 200,
+    Math.round(h * (isLandscape ? 0.278 : 0.235)),
   );
 
   // Header & Result Summary Banner
   // Center Viewport: Real 3D WebGL Replay Frame (or neutral TRC arena card if unavailable)
-  const vpTop = isVertical ? 330 : 218;
-  const vpW = isVertical ? w - 64 : 760;
-  const vpH = isVertical ? Math.round(vpW * 0.72) : 340;
+  const vpTop = Math.round(h * (isLandscape ? 0.303 : 0.26));
+  const sideMargin = isLandscape ? 260 : Math.round(w * 0.045);
+  const vpW = isLandscape ? 760 : w - sideMargin * 2;
+  const idealViewportHeight = isLandscape ? 340 : Math.round(vpW * 0.72);
+  const cardGap = isLandscape ? 24 : Math.round(h * 0.028);
+  const cardHeight = isLandscape ? 104 : Math.round(h * 0.14);
+  const bottomReserve = isLandscape ? 56 : 80;
+  const availableViewportHeight = Math.max(
+    160,
+    h - vpTop - cardGap - cardHeight - bottomReserve,
+  );
+  const vpH = Math.min(idealViewportHeight, availableViewportHeight);
   const vpX = (w - vpW) / 2;
 
   ctx.fillStyle = "#090f1d";
@@ -158,26 +188,30 @@ function paintHighlightFrame(
       summary: `${input.fighterName} sealed ${input.method} in Round ${input.endedRound}`,
     },
   ];
-  const cardTop = vpTop + vpH + (isVertical ? 42 : 24);
+  const cardTop = vpTop + vpH + cardGap;
   const activeIdx = Math.min(events.length - 1, Math.floor(progress * events.length));
   const activeEv = events[activeIdx];
 
   ctx.fillStyle = "#111827";
-  ctx.fillRect(48, cardTop, w - 96, isVertical ? 170 : 104);
+  ctx.fillRect(48, cardTop, w - 96, cardHeight);
   ctx.strokeStyle = "rgba(250, 204, 21, 0.45)";
   ctx.lineWidth = 2;
-  ctx.strokeRect(48, cardTop, w - 96, isVertical ? 170 : 104);
+  ctx.strokeRect(48, cardTop, w - 96, cardHeight);
 
   ctx.fillStyle = "#fbbf24";
   ctx.font = "800 20px system-ui, sans-serif";
   ctx.fillText(
     `HIGHLIGHT · R${activeEv.roundNumber} (${activeEv.timestampSec}s) · ${activeEv.eventType.replace("_", " ").toUpperCase()}`,
     w / 2,
-    cardTop + (isVertical ? 52 : 38),
+    cardTop + (isVertical ? Math.round(cardHeight * 0.32) : 38),
   );
   ctx.fillStyle = "#ffffff";
   ctx.font = "700 24px system-ui, sans-serif";
-  ctx.fillText(activeEv.summary.slice(0, 48), w / 2, cardTop + (isVertical ? 112 : 76));
+  ctx.fillText(
+    activeEv.summary.slice(0, 48),
+    w / 2,
+    cardTop + (isVertical ? Math.round(cardHeight * 0.68) : 76),
+  );
 
   // Progress bar at bottom
   ctx.fillStyle = "#1e293b";
@@ -210,8 +244,7 @@ async function decodeReplayFrames(urls: string[] | undefined): Promise<HTMLImage
 export async function generateBoxingHighlightBundle(
   input: HighlightExportInput,
 ): Promise<GeneratedHighlightBundle> {
-  const w = input.aspectRatio === "9:16" ? 720 : 1280;
-  const h = input.aspectRatio === "9:16" ? 1280 : 720;
+  const { width: w, height: h } = getHighlightCanvasSize(input.aspectRatio);
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;

@@ -6,6 +6,10 @@ import {
   MIXAMO_PACK_ID,
   mixamoMappedClipNames,
   mirrorClipForSouthpaw,
+  clipHasPhysicalHand,
+  expectedPhysicalHandForMove,
+  shouldMirrorClipForPunchHand,
+  physicalHandMotionScore,
 } from "./AnimationCatalogue";
 import { missingCatalogueClipNames } from "./ClipLibraryLoader";
 import {
@@ -209,6 +213,55 @@ describe("TRC Boxing Animation Resolver & Southpaw Mirroring", () => {
     expect(missingCatalogueClipNames(core, "core")).toEqual([]);
     expect(missingCatalogueClipNames(showcase, "showcase")).toEqual([]);
     expect(missingCatalogueClipNames(core.filter((name) => name !== "m2m_punch_jab"), "core")).toContain("m2m_punch_jab");
+  });
+
+  it("corrects opposite-arm source clips before applying orthodox or southpaw stance", () => {
+    const times = new Float32Array([0, 0.5]);
+    const leftOnly = new THREE.AnimationClip("left_only", 0.5, [
+      new THREE.QuaternionKeyframeTrack(
+        "LeftArm.quaternion",
+        times,
+        [0, 0, 0, 1, 0.1, 0.2, 0.3, 0.9],
+      ),
+      new THREE.QuaternionKeyframeTrack(
+        "LeftForeArm.quaternion",
+        times,
+        [0, 0, 0, 1, 0.2, 0.1, 0.2, 0.9],
+      ),
+    ]);
+
+    expect(expectedPhysicalHandForMove("hook_left")).toBe("left");
+    expect(expectedPhysicalHandForMove("hook_right")).toBe("right");
+    expect(expectedPhysicalHandForMove("cross")).toBe("right");
+    expect(clipHasPhysicalHand(leftOnly, "left")).toBe(true);
+    expect(clipHasPhysicalHand(leftOnly, "right")).toBe(false);
+
+    // An orthodox rear-hand punch must mirror a source take that only animates
+    // the left arm. A southpaw rear-hand punch needs no second mirror because
+    // the source correction and stance conversion cancel out.
+    expect(shouldMirrorClipForPunchHand(leftOnly, "right", false)).toBe(true);
+    expect(shouldMirrorClipForPunchHand(leftOnly, "right", true)).toBe(false);
+    expect(shouldMirrorClipForPunchHand(leftOnly, "left", true)).toBe(true);
+
+    const mislabeledRightTake = new THREE.AnimationClip("mislabeled_right_take", 0.5, [
+      new THREE.QuaternionKeyframeTrack(
+        "LeftArm.quaternion",
+        times,
+        [0, 0, 0, 1, 0.6, 0, 0, 0.8],
+      ),
+      new THREE.QuaternionKeyframeTrack(
+        "RightArm.quaternion",
+        times,
+        [0, 0, 0, 1, 0, 0, 0, 1],
+      ),
+    ]);
+    expect(physicalHandMotionScore(mislabeledRightTake, "left")).toBeGreaterThan(0.12);
+    expect(physicalHandMotionScore(mislabeledRightTake, "right")).toBe(0);
+    expect(shouldMirrorClipForPunchHand(mislabeledRightTake, "right", false)).toBe(true);
+
+    const corrected = mirrorClipForSouthpaw(leftOnly);
+    expect(clipHasPhysicalHand(corrected, "right")).toBe(true);
+    expect(clipHasPhysicalHand(corrected, "left")).toBe(false);
   });
 
   it("mirrors Left* <-> Right* bone tracks and conjugates quaternion YZ reflection for Southpaw", () => {

@@ -42,6 +42,31 @@ export function resolvePhysicalArm(
   return strikeArm === "lead" ? "right" : "left";
 }
 
+/**
+ * Maps resolved animation states to the lead/rear role used by fatigue and
+ * glove collision. Left/right state names mean lead/rear in orthodox stance;
+ * resolvePhysicalArm() converts that role to the actual physical side.
+ */
+export function resolveStrikeArmRole(attackState: string): StrikeArmRole {
+  if (
+    attackState === "attack_jab" ||
+    attackState === "attack_hook_left" ||
+    attackState === "attack_uppercut_left" ||
+    attackState === "attack_body_left" ||
+    attackState === "attack_body_jab_long"
+  ) return "lead";
+
+  if (
+    attackState === "attack_cross" ||
+    attackState === "attack_hook_right" ||
+    attackState === "attack_uppercut_right" ||
+    attackState === "attack_body_right" ||
+    attackState === "attack_overhand"
+  ) return "rear";
+
+  return "both";
+}
+
 export function getArmFatigueForStrike(
   fatigue: BoxerFatigueState,
   stance: BoxerStance,
