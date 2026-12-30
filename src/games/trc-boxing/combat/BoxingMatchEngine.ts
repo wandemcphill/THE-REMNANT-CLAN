@@ -28,6 +28,7 @@ import type {
 import type { MatchTimelineEvent } from "@/lib/boxing/ecosystem-types";
 import {
   resolveBodyTargetPunchState,
+  resolveFaceTargetPunchState,
   isBodyTargetZone,
   isUpperBodyZoneGuarded,
   resolveDirectionalGuardZone,
@@ -1070,8 +1071,7 @@ export class BoxingMatchEngine {
       }
       isBody = requestedBodyTarget;
     } else if (isBody) {
-      // Aim the jab/cross/hooks at the body while preserving dedicated uppercut
-      // animations. The right uppercut's imported take is specifically body-authored.
+      // BODY uses an authored body-level clip for each selected hand.
       if (
         action === "jab" ||
         action === "cross" ||
@@ -1082,6 +1082,12 @@ export class BoxingMatchEngine {
       ) {
         attackState = resolveBodyTargetPunchState(action, attackState);
       }
+    }
+
+    // The rear uppercut's Mixamo take is body-authored. FACE uses the
+    // native chin-authored clip while retaining the same right/rear glove.
+    if (action === "uppercut_right" && !isBodyTargetZone(strikeTargetZone)) {
+      attackState = resolveFaceTargetPunchState(action, attackState);
     }
 
     const stateTargetsBody =
