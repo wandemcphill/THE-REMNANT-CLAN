@@ -11,6 +11,16 @@ export interface PunchContactResult {
 }
 
 /**
+ * Fast imported clips can reach impact before a fixed 180 ms wind-up expires.
+ * Scale the sampling gate to the actual strike window, while retaining a short
+ * minimum so the resting guard pose is not treated as a punch.
+ */
+export function getStrikeContactWindupSec(impactWindowSec: number): number {
+  if (!Number.isFinite(impactWindowSec) || impactWindowSec <= 0) return 0.055;
+  return Math.min(0.18, Math.max(0.055, impactWindowSec * 0.3));
+}
+
+/**
  * Strike animation timing is only a prediction. When the animated glove actually
  * overlaps its target after the initial wind-up, resolve on that simulation tick
  * instead of waiting until the fist has passed through and moved away.
