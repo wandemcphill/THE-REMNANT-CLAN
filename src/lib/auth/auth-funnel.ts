@@ -11,7 +11,7 @@ export const AUTH_FUNNEL_EVENT_NAMES = [
 ] as const;
 
 export type AuthFunnelEventName = (typeof AUTH_FUNNEL_EVENT_NAMES)[number];
-export type AuthFunnelFlow = "signup" | "login";
+export type AuthFunnelFlow = "site" | "signup" | "login";
 export type AuthIdentifierKind = "username" | "email";
 
 export type AuthFunnelErrorCode =
