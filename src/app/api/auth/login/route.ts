@@ -1,6 +1,7 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { resolveAuthIdentifier } from "@/lib/auth/auth-credentials";
+import { usernameToInternalAuthEmail } from "@/lib/clan-config";
 import { createClient as createServerClient } from "@/lib/supabase/server";
 
 function jsonError(status: number, code: string) {
@@ -66,15 +67,20 @@ export async function POST(request: NextRequest) {
         .ilike("username", resolved.value)
         .maybeSingle();
 
-      if (profileError || !profile) return jsonError(401, "INVALID_CREDENTIALS");
+      if (profileError) return jsonError(503, "AUTH_UNAVAILABLE");
 
-      const { data: authResult, error: userError } =
-        await admin.auth.admin.getUserById(profile.id);
-      if (userError || !authResult.user?.email) {
-        return jsonError(401, "INVALID_CREDENTIALS");
+      // Use a plausible internal address for unknown usernames as well. This
+      // ensures both known and unknown usernames take the same Auth password
+      // verification path, avoiding a direct username-existence oracle.
+      authEmail = usernameToInternalAuthEmail(resolved.value);
+
+      if (profile) {
+        const { data: authResult, error: userError } =
+          await admin.auth.admin.getUserById(profile.id);
+        if (!userError && authResult.user?.email) {
+          authEmail = authResult.user.email;
+        }
       }
-
-      authEmail = authResult.user.email;
     } catch {
       return jsonError(503, "USERNAME_LOOKUP_UNAVAILABLE");
     }
