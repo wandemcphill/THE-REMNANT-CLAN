@@ -33,6 +33,7 @@ const result = {
   mobilePerf: null,
   mobileGlContext: null,
   mobileCanvasMetrics: null,
+  mobileControlDockMetrics: null,
   mobileAssetRequests: [],
   pageErrors: [],
   mobileConsoleErrors: [],
@@ -120,6 +121,50 @@ try {
   await mPage.locator('[data-testid="boxing-attack-jab"]').tap({ timeout: 5000 });
   // Keep the mobile arena live through a short combat soak, not just its first frame.
   await mPage.waitForTimeout(8000);
+
+  // Exercise the layout in the real scroll position where the arena reaches
+  // the bottom of the phone viewport and the fixed seven-item navigation dock
+  // is visible. The complete punch panel must remain above that dock.
+  await mPage.locator('[data-testid="boxing-gesture-viewport"]').evaluate((node) => {
+    node.scrollIntoView({ block: "end", inline: "nearest", behavior: "instant" });
+  });
+  await mPage.waitForTimeout(250);
+  result.mobileControlDockMetrics = await mPage.evaluate(() => {
+    const arena = document.querySelector('[data-testid="boxing-gesture-viewport"]');
+    const controls = document.querySelector('[data-testid="boxing-hybrid-controls"]');
+    const dock = document.querySelector('nav[aria-label="Mobile Primary Navigation"]');
+    const finalPunch = document.querySelector('[data-testid="boxing-attack-body-right"]');
+    if (!(arena instanceof HTMLElement) || !(controls instanceof HTMLElement) ||
+        !(dock instanceof HTMLElement) || !(finalPunch instanceof HTMLElement)) return null;
+    const a = arena.getBoundingClientRect();
+    const c = controls.getBoundingClientRect();
+    const d = dock.getBoundingClientRect();
+    const p = finalPunch.getBoundingClientRect();
+    return {
+      arenaTop: a.top,
+      arenaBottom: a.bottom,
+      controlsTop: c.top,
+      controlsBottom: c.bottom,
+      dockTop: d.top,
+      finalPunchTop: p.top,
+      finalPunchBottom: p.bottom,
+      clearancePx: Number((d.top - c.bottom).toFixed(1)),
+      controlsInsideArena: c.top >= a.top && c.bottom <= a.bottom,
+      finalPunchAboveDock: p.bottom <= d.top - 8,
+      dockVisible: d.top < window.innerHeight && d.bottom > 0,
+    };
+  });
+  if (!result.mobileControlDockMetrics) {
+    throw new Error("Mobile Boxing could not measure its controls against the fixed navigation dock.");
+  }
+  if (
+    !result.mobileControlDockMetrics.dockVisible ||
+    !result.mobileControlDockMetrics.controlsInsideArena ||
+    !result.mobileControlDockMetrics.finalPunchAboveDock ||
+    result.mobileControlDockMetrics.clearancePx < 8
+  ) {
+    throw new Error(`Mobile Boxing controls overlap the fixed navigation dock: ${JSON.stringify(result.mobileControlDockMetrics)}`);
+  }
 
   const mobPath = path.join(OUT_DIR, "after_05_mobile_portrait.png");
   await mPage.screenshot({ path: mobPath });
