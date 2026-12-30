@@ -20,6 +20,15 @@ export function friendlyAuthError(error: unknown, mode: AuthMode): string {
   }
 
   if (
+    normalized.includes("email") &&
+    (normalized.includes("already registered") ||
+      normalized.includes("already exists") ||
+      normalized.includes("duplicate key"))
+  ) {
+    return "That email address is already linked to a TRC account. Sign in with it or use the username associated with that account.";
+  }
+
+  if (
     normalized.includes("already registered") ||
     normalized.includes("already exists") ||
     normalized.includes("duplicate key")
