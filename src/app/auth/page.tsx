@@ -191,6 +191,8 @@ function AuthCard() {
               bio: bio.trim() || null,
               birth_day: birthDay || null,
               birth_month: birthMonth || null,
+              state_of_origin: stateOfOrigin.trim() || null,
+              social_link: socialLink.trim() || null,
               referral_username: cleanRef || null,
             },
           },
@@ -225,7 +227,7 @@ function AuthCard() {
             identifierKind: "email",
           });
           setNotice(
-            "We created your TRC account and sent a confirmation link to your email. Open that link to activate your account. After confirmation, you can sign in with either your TRC username or email."
+            `We created your TRC account and sent a confirmation link to your email. Open that link to activate your account. After confirmation, you can sign in with either your TRC username or email.${avatarFile ? " You can add your profile photo after confirming your email." : ""}`
           );
           try {
             localStorage.removeItem(REFERRAL_STORAGE_KEY);
