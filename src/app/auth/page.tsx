@@ -28,6 +28,7 @@ import { destinationName, safeNextPath } from "@/lib/presentation";
 import { StaffResetPanel } from "@/components/auth/StaffResetPanel";
 import { LoadingSkeleton, StatusBanner } from "@/components/ui/StatePrimitives";
 import {
+  escapePostgresLikePattern,
   isValidAuthEmail,
   resolveAuthIdentifier,
   validateAuthCredentials,
@@ -157,7 +158,7 @@ function AuthCard() {
         const { data: existing, error: existingError } = await supabase
           .from("profiles")
           .select("id")
-          .ilike("username", cleanUsername)
+          .ilike("username", escapePostgresLikePattern(cleanUsername))
           .maybeSingle();
 
         if (existingError) throw existingError;
