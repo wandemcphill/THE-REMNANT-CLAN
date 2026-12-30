@@ -1,269 +1,159 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
-import { mapPunchGesture, type PunchHand } from "./TouchGestureMapper";
-import type { AttackActionKey } from "../combat/BoxingMatchEngine";
+import type { AttackActionKey, CpuDefenseAction } from "../combat/BoxingMatchEngine";
+import type { UpperBodyZone } from "../combat/TargetingAssist";
 
-interface HybridTouchControlsProps {
-  movementAssist: boolean;
-  techniqueLabels: string[];
-  onMove: (x: number, z: number) => void;
-  onAction: (action: AttackActionKey) => void;
-  onGuardChange: (held: boolean) => void;
-  onBodyGuardChange: (held: boolean) => void;
-  onDodge: () => void;
-  onTechnique: (slot: number) => void;
-  onToggleAssist: () => void;
+export interface BoxingTechniqueSlot {
+  index: number;
+  label: string;
+  category: string;
 }
 
-interface ActivePointer {
-  pointerId: number;
-  startX: number;
-  startY: number;
-  startedAt: number;
-  rect: DOMRect;
+interface HybridTouchControlsProps {
+  variant: "overlay" | "deck";
+  techniqueSlots: BoxingTechniqueSlot[];
+  onAction: (action: AttackActionKey) => void;
+  onTechnique: (slot: number) => void;
+  onGuardChange: (held: boolean) => void;
+  onBodyGuardChange: (held: boolean) => void;
+  onDefenseModeChange: (mode: CpuDefenseAction | null) => void;
+  onTargetModeChange: (zone: UpperBodyZone | null) => void;
 }
 
 export function HybridTouchControls({
-  movementAssist,
-  techniqueLabels,
-  onMove,
+  variant,
+  techniqueSlots,
   onAction,
+  onTechnique,
   onGuardChange,
   onBodyGuardChange,
-  onDodge,
-  onTechnique,
-  onToggleAssist,
+  onDefenseModeChange,
+  onTargetModeChange,
 }: HybridTouchControlsProps) {
-  const [isTouchDevice, setIsTouchDevice] = useState(false);
-  useEffect(() => {
-    const query = window.matchMedia("(pointer: coarse)");
-    const update = () => setIsTouchDevice(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
+  const activePointers = useRef(new Map<number, () => void>());
+  const attackSlots = techniqueSlots.filter((slot) => slot.category === "punch" || slot.category === "combo");
+  const specialSlots = techniqueSlots.filter((slot) => slot.category !== "punch" && slot.category !== "combo");
 
-  const joystickPointer = useRef<ActivePointer | null>(null);
-  const gesturePointer = useRef<ActivePointer | null>(null);
-  const headGuardPointer = useRef<number | null>(null);
-  const bodyGuardPointer = useRef<number | null>(null);
-  const nextHand = useRef<PunchHand>("lead");
-  const [stickOffset, setStickOffset] = useState({ x: 0, y: 0 });
-  const [techniqueIndex, setTechniqueIndex] = useState(0);
-
-  const updateStick = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const active = joystickPointer.current;
-    if (!active || active.pointerId !== event.pointerId) return;
-
-    const radius = 38;
-    const centerX = active.rect.left + active.rect.width / 2;
-    const centerY = active.rect.top + active.rect.height / 2;
-    const rawX = event.clientX - centerX;
-    const rawY = event.clientY - centerY;
-    const length = Math.hypot(rawX, rawY);
-    const scale = length > radius ? radius / length : 1;
-    const x = rawX * scale;
-    const y = rawY * scale;
-    const nx = x / radius;
-    const ny = y / radius;
-    const magnitude = Math.hypot(nx, ny);
-    const deadZone = 0.12;
-    const adjusted = magnitude <= deadZone ? 0 : (magnitude - deadZone) / (1 - deadZone);
-    const normalizer = magnitude > 0 ? adjusted / magnitude : 0;
-
-    setStickOffset({ x, y });
-    onMove(nx * normalizer, ny * normalizer);
-  };
-
-  const beginStick = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (joystickPointer.current) return;
-    event.preventDefault();
-    event.currentTarget.setPointerCapture(event.pointerId);
-    joystickPointer.current = {
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      startedAt: event.timeStamp,
-      rect: event.currentTarget.getBoundingClientRect(),
-    };
-    updateStick(event);
-  };
-
-  const endStick = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (joystickPointer.current?.pointerId !== event.pointerId) return;
-    joystickPointer.current = null;
-    setStickOffset({ x: 0, y: 0 });
-    onMove(0, 0);
-  };
-
-  const beginGesture = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (gesturePointer.current) return;
-    event.preventDefault();
-    event.currentTarget.setPointerCapture(event.pointerId);
-    gesturePointer.current = {
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      startedAt: event.timeStamp,
-      rect: event.currentTarget.getBoundingClientRect(),
-    };
-  };
-
-  const endGesture = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const active = gesturePointer.current;
-    if (!active || active.pointerId !== event.pointerId) return;
-    gesturePointer.current = null;
-
-    const result = mapPunchGesture(
-      {
-        dx: event.clientX - active.startX,
-        dy: event.clientY - active.startY,
-        durationMs: Math.max(0, event.timeStamp - active.startedAt),
-      },
-      nextHand.current,
-    );
-    if (!result) return;
-    nextHand.current = result.nextHand;
-    onAction(result.action);
-  };
-
-  const captureButton = (
+  const beginHold = (
     event: ReactPointerEvent<HTMLButtonElement>,
-    held: (value: boolean) => void,
-    activePointer: { current: number | null },
+    start: () => void,
+    stop: () => void,
   ) => {
-    if (activePointer.current !== null) return;
+    if (activePointers.current.has(event.pointerId)) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
-    activePointer.current = event.pointerId;
-    held(true);
+    activePointers.current.set(event.pointerId, stop);
+    start();
   };
 
-  const releaseButton = (
-    event: ReactPointerEvent<HTMLButtonElement>,
-    held: (value: boolean) => void,
-    activePointer: { current: number | null },
-  ) => {
-    if (activePointer.current !== event.pointerId) return;
-    activePointer.current = null;
-    held(false);
+  const endHold = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const stop = activePointers.current.get(event.pointerId);
+    if (!stop) return;
+    activePointers.current.delete(event.pointerId);
+    stop();
   };
 
-  const cancelGesture = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (gesturePointer.current?.pointerId === event.pointerId) {
-      gesturePointer.current = null;
-    }
-  };
+  const bindHold = (start: () => void, stop: () => void) => ({
+    onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => beginHold(event, start, stop),
+    onPointerUp: endHold,
+    onPointerCancel: endHold,
+    onLostPointerCapture: endHold,
+  });
+
+  const attackPress = (action: AttackActionKey) => ({
+    onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => {
+      if (event.button === 0 || event.pointerType !== "mouse") {
+        event.preventDefault();
+        onAction(action);
+      }
+    },
+    onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
+      if (event.detail === 0) onAction(action);
+    },
+  });
+
+  const techniquePress = (slot: number) => ({
+    onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => {
+      if (event.button === 0 || event.pointerType !== "mouse") {
+        event.preventDefault();
+        onTechnique(slot);
+      }
+    },
+    onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
+      if (event.detail === 0) onTechnique(slot);
+    },
+  });
+
+  const overlay = variant === "overlay";
+  const panelClass = overlay
+    ? "pointer-events-auto min-w-0 rounded-xl border border-white/15 bg-slate-950/85 p-1 shadow-xl backdrop-blur-md"
+    : "min-w-0 rounded-xl border border-slate-700 bg-slate-950/95 p-2 shadow-xl";
+  const smallButton = "min-h-8 min-w-0 rounded-lg border px-1 py-1 text-[8px] font-black leading-tight shadow active:scale-95";
+  const targetHeld = (zone: UpperBodyZone) => bindHold(
+    () => onTargetModeChange(zone),
+    () => onTargetModeChange(null),
+  );
+  const defenseHeld = (mode: CpuDefenseAction) => bindHold(
+    () => onDefenseModeChange(mode),
+    () => onDefenseModeChange(null),
+  );
 
   return (
     <div
-      className={`pointer-events-none absolute inset-x-0 bottom-2 z-10 items-end justify-between gap-2 px-2 ${isTouchDevice ? "flex" : "hidden"}`}
-      data-testid="boxing-hybrid-controls"
-      style={{ touchAction: "none", userSelect: "none" }}
+      className={overlay
+        ? "pointer-events-none absolute inset-x-0 bottom-1 z-20 flex items-end justify-between gap-1 px-1"
+        : "grid grid-cols-[minmax(0,1.1fr)_minmax(64px,0.65fr)_minmax(0,1.45fr)] gap-2 border-t border-slate-800 bg-slate-900/95 p-2"}
+      data-testid={overlay ? "boxing-hybrid-controls" : "boxing-desktop-control-deck"}
+      style={overlay ? { touchAction: "none", userSelect: "none" } : undefined}
     >
-      <div
-        className="pointer-events-auto relative h-[88px] w-[88px] shrink-0 rounded-full border border-white/25 bg-slate-950/55 shadow-xl backdrop-blur-sm"
-        aria-label="Movement joystick"
-        data-testid="boxing-movement-stick"
-        onPointerDown={beginStick}
-        onPointerMove={updateStick}
-        onPointerUp={endStick}
-        onPointerCancel={endStick}
-        onLostPointerCapture={endStick}
-        style={{ touchAction: "none" }}
-      >
-        <div className="absolute inset-2 rounded-full border border-white/10" />
-        <div
-          className="absolute left-1/2 top-1/2 h-10 w-10 rounded-full border border-amber-300/70 bg-amber-500/80 shadow-lg"
-          style={{
-            transform: `translate(-50%, -50%) translate(${stickOffset.x}px, ${stickOffset.y}px)`,
-          }}
-        />
-        <span className="absolute bottom-1 left-0 right-0 text-center text-[8px] font-black tracking-wider text-white/70">MOVE</span>
-      </div>
-
-      <div className="pointer-events-auto flex min-w-0 flex-1 flex-col items-center gap-1">
-        <div className="flex gap-1">
-          <button
-            type="button"
-            aria-label="Hold head guard"
-            data-testid="boxing-gesture-head-guard"
-            onPointerDown={(event) => captureButton(event, onGuardChange, headGuardPointer)}
-            onPointerUp={(event) => releaseButton(event, onGuardChange, headGuardPointer)}
-            onPointerCancel={(event) => releaseButton(event, onGuardChange, headGuardPointer)}
-            onLostPointerCapture={(event) => releaseButton(event, onGuardChange, headGuardPointer)}
-            className="min-h-9 min-w-[45px] rounded-lg border border-sky-300/50 bg-sky-950/80 px-1.5 text-[8px] font-black text-sky-100 shadow-lg active:bg-sky-500 active:text-slate-950"
-            style={{ touchAction: "none" }}
-          >
-            GUARD
-          </button>
-          <button
-            type="button"
-            aria-label="Hold body guard"
-            data-testid="boxing-gesture-body-guard"
-            onPointerDown={(event) => captureButton(event, onBodyGuardChange, bodyGuardPointer)}
-            onPointerUp={(event) => releaseButton(event, onBodyGuardChange, bodyGuardPointer)}
-            onPointerCancel={(event) => releaseButton(event, onBodyGuardChange, bodyGuardPointer)}
-            onLostPointerCapture={(event) => releaseButton(event, onBodyGuardChange, bodyGuardPointer)}
-            className="min-h-9 min-w-[45px] rounded-lg border border-sky-300/40 bg-sky-950/75 px-1.5 text-[8px] font-black text-sky-100 shadow-lg active:bg-sky-500 active:text-slate-950"
-            style={{ touchAction: "none" }}
-          >
-            BODY
-          </button>
+      <section className={`${panelClass} ${overlay ? "w-[112px] shrink-0" : ""}`} aria-label="Defence and punch targeting">
+        <div className="mb-1 text-center text-[8px] font-black uppercase tracking-wider text-sky-200">Defend / Aim</div>
+        <div className="grid grid-cols-2 gap-1">
+          <button type="button" {...targetHeld("face_left")} data-testid="boxing-target-face" className={`${smallButton} border-amber-300/40 bg-amber-950/70 text-amber-100`}>FACE</button>
+          <button type="button" {...targetHeld("solar_plexus")} data-testid="boxing-target-body" className={`${smallButton} border-orange-300/40 bg-orange-950/70 text-orange-100`}>BODY</button>
+          <button type="button" {...bindHold(() => onGuardChange(true), () => onGuardChange(false))} data-testid="boxing-high-guard" className={`${smallButton} border-sky-300/40 bg-sky-950/80 text-sky-100`}>HIGH GUARD</button>
+          <button type="button" {...bindHold(() => onBodyGuardChange(true), () => onBodyGuardChange(false))} data-testid="boxing-body-guard" className={`${smallButton} border-sky-300/40 bg-sky-950/80 text-sky-100`}>BODY GUARD</button>
+          <button type="button" {...defenseHeld("bob_weave")} data-testid="boxing-hold-weave" className={`${smallButton} border-emerald-300/40 bg-emerald-950/80 text-emerald-100`}>WEAVE</button>
+          <button type="button" {...defenseHeld("lean_back")} data-testid="boxing-hold-lean" className={`${smallButton} border-emerald-300/40 bg-emerald-950/80 text-emerald-100`}>LEAN</button>
+          <button type="button" {...defenseHeld("slip_left")} data-testid="boxing-hold-slip-left" className={`${smallButton} border-emerald-300/30 bg-slate-900 text-emerald-100`}>SLIP L</button>
+          <button type="button" {...defenseHeld("slip_right")} data-testid="boxing-hold-slip-right" className={`${smallButton} border-emerald-300/30 bg-slate-900 text-emerald-100`}>SLIP R</button>
         </div>
-        <div className="flex max-w-[130px] flex-wrap justify-center gap-1">
-          <button
-            type="button"
-            onClick={onDodge}
-            data-testid="boxing-gesture-dodge"
-            className="min-h-8 min-w-[40px] rounded-lg border border-slate-300/20 bg-slate-950/75 px-1.5 text-[8px] font-black text-white shadow-lg active:bg-slate-700"
-          >
-            SLIP
-          </button>
-          {techniqueLabels.length > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                onTechnique(techniqueIndex);
-                setTechniqueIndex((current) => (current + 1) % techniqueLabels.length);
-              }}
-              data-testid="boxing-gesture-technique"
-              aria-label={`Use ${techniqueLabels[techniqueIndex] ?? "equipped technique"}`}
-              className="min-h-8 min-w-[40px] max-w-[66px] truncate rounded-lg border border-amber-300/40 bg-amber-950/85 px-1.5 text-[8px] font-black text-amber-200 shadow-lg active:bg-amber-600 active:text-slate-950"
-            >
-              SKILL {techniqueIndex + 1}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={onToggleAssist}
-            aria-pressed={movementAssist}
-            data-testid="boxing-gesture-assist"
-            className={`min-h-8 min-w-[40px] rounded-lg border px-1.5 text-[8px] font-black shadow-lg ${movementAssist ? "border-emerald-300/50 bg-emerald-950/85 text-emerald-200" : "border-slate-300/20 bg-slate-950/75 text-slate-300"}`}
-          >
-            AUTO {movementAssist ? "ON" : "OFF"}
-          </button>
-        </div>
-      </div>
+      </section>
 
-      <div
-        className="pointer-events-auto flex h-[88px] w-[96px] shrink-0 flex-col items-center justify-center rounded-2xl border border-rose-300/40 bg-rose-950/70 shadow-xl backdrop-blur-sm"
-        aria-label="Punch gesture pad"
-        data-testid="boxing-punch-gesture-pad"
-        onPointerDown={beginGesture}
-        onPointerUp={endGesture}
-        onPointerCancel={cancelGesture}
-        onLostPointerCapture={cancelGesture}
-        onContextMenu={(event) => event.preventDefault()}
-        style={{ touchAction: "none" }}
-      >
-        <span className="text-[9px] font-black tracking-wider text-white">PUNCH</span>
-        <span className="mt-1 text-center text-[8px] font-semibold leading-3 text-rose-100/80">Tap: jab / cross</span>
-        <span className="text-center text-[8px] font-semibold leading-3 text-rose-100/80">Swipe: hooks / uppercuts</span>
-        <span className="text-center text-[8px] font-semibold leading-3 text-rose-100/80">Down: body · Hold: power</span>
-      </div>
+      <section className={`${panelClass} flex min-w-[62px] flex-col items-stretch justify-center gap-1 `} aria-label="Special boxing controls">
+        <div className="text-center text-[8px] font-black uppercase tracking-wider text-amber-200">Special</div>
+        <button type="button" {...attackPress("power_punch")} data-testid="boxing-special-power" className="min-h-10 rounded-lg border border-amber-300/50 bg-gradient-to-b from-amber-500 to-orange-700 px-1 text-[8px] font-black text-slate-950 shadow active:scale-95">POWER</button>
+        {specialSlots.slice(0, 3).map((slot) => (
+          <button key={slot.index} type="button" {...techniquePress(slot.index)} data-testid={`boxing-special-technique-${slot.index}`} title={slot.label} className="min-h-8 truncate rounded-lg border border-violet-300/35 bg-violet-950/80 px-1 text-[7px] font-black text-violet-100 active:scale-95">
+            {slot.label}
+          </button>
+        ))}
+      </section>
+
+      <section className={`${panelClass} ${overlay ? "w-[min(43vw,166px)] shrink-0" : ""}`} aria-label="Punch and combination actions">
+        <div className="mb-1 text-center text-[8px] font-black uppercase tracking-wider text-rose-200">Punch / Combo</div>
+        <div className="grid grid-cols-2 gap-1">
+          <button type="button" {...attackPress("jab")} data-testid="boxing-attack-jab" className={`${smallButton} border-rose-300/40 bg-rose-950/80 text-rose-50`}>JAB</button>
+          <button type="button" {...attackPress("cross")} data-testid="boxing-attack-cross" className={`${smallButton} border-orange-300/40 bg-orange-950/80 text-orange-50`}>STRAIGHT</button>
+          <button type="button" {...attackPress("hook_left")} data-testid="boxing-attack-hook-left" className={`${smallButton} border-rose-300/40 bg-rose-950/80 text-rose-50`}>LEFT HOOK</button>
+          <button type="button" {...attackPress("hook_right")} data-testid="boxing-attack-hook-right" className={`${smallButton} border-orange-300/40 bg-orange-950/80 text-orange-50`}>RIGHT HOOK</button>
+          <button type="button" {...attackPress("uppercut_left")} data-testid="boxing-attack-upper-left" className={`${smallButton} border-rose-300/35 bg-rose-950/60 text-rose-50`}>LEFT UPPER</button>
+          <button type="button" {...attackPress("uppercut_right")} data-testid="boxing-attack-upper-right" className={`${smallButton} border-orange-300/35 bg-orange-950/60 text-orange-50`}>RIGHT UPPER</button>
+          <button type="button" {...attackPress("body_hook_left")} data-testid="boxing-attack-body-left" className={`${smallButton} border-rose-300/35 bg-rose-950/60 text-rose-50`}>BODY LEFT</button>
+          <button type="button" {...attackPress("body_hook_right")} data-testid="boxing-attack-body-right" className={`${smallButton} border-orange-300/35 bg-orange-950/60 text-orange-50`}>BODY RIGHT</button>
+        </div>
+        {attackSlots.length > 0 && (
+          <div className="mt-1 grid grid-cols-2 gap-1">
+            {attackSlots.slice(0, 4).map((slot) => (
+              <button key={slot.index} type="button" {...techniquePress(slot.index)} data-testid={`boxing-attack-technique-${slot.index}`} title={slot.label} className="min-h-8 min-w-0 truncate rounded-lg border border-amber-300/35 bg-amber-950/65 px-1 text-[7px] font-black text-amber-100 active:scale-95">
+                {slot.category === "combo" ? "COMBO · " : "SKILL · "}{slot.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }
