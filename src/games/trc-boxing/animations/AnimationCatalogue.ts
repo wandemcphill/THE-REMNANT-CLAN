@@ -105,7 +105,7 @@ export const CLIP_CATALOGUE: Record<string, ClipDescriptor> = {
   // Tight, chin-level orthodox guard from the existing Blender-authored pose.
   guard_core: { move: "guard_high", clipName: "bx_guard_high", pack: "core", loop: true, timeScale: 1.0, fadeSeconds: 0.045 },
   guard_ara: { move: "guard_high", clipName: "ara_block", mixamoClipName: mixamoClip("bouncing_fight_idle_with_guard_up"), pack: "core", loop: true, timeScale: 1.0, fadeSeconds: 0.045 },
-  guard_m2m: { move: "guard_high", clipName: "m2m_defend", mixamoClipName: mixamoClip("bouncing_fight_idle_with_guard_up"), pack: "core", loop: true, timeScale: 1.0, fadeSeconds: 0.045 },
+  guard_m2m: { move: "guard_high", clipName: "m2m_defend", pack: "core", loop: true, timeScale: 1.0, fadeSeconds: 0.045 },
   block_impact: { move: "block_impact", clipName: "bx_block_impact", pack: "core", loop: false, timeScale: 1.5, fadeSeconds: 0.025 },
   block_high_center: { move: "block_high", clipName: "ara_block", mixamoClipName: mixamoClip("high_center_block"), pack: "core", loop: false, timeScale: 1.0, fadeSeconds: 0.035 },
   block_low_center: { move: "block_low", clipName: "ara_block", mixamoClipName: mixamoClip("low_center_block"), pack: "core", loop: false, timeScale: 1.0, fadeSeconds: 0.035 },
