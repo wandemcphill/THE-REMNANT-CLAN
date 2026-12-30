@@ -408,10 +408,10 @@ try {
         },
         { cursor: guardCursor },
         // SwiftShader can advance only a fraction of a game-second per
-        // several wall-clock seconds. Keep both guards held until the actual
-        // CPU strike resolves; do not release while a valid incoming punch is
-        // still pending just because the browser render loop is slow.
-        { timeout: 45000, polling: 350 },
+        // several wall-clock seconds. The CPU may just have completed an
+        // exchange before guard begins, so allow its next tactical decision,
+        // approach and incoming strike to happen while both guards stay held.
+        { timeout: 90000, polling: 350 },
       );
     } catch {
       // Keep the keys held and capture the state below; the failure report will
