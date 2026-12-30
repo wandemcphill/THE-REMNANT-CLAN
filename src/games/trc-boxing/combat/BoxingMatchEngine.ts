@@ -1050,12 +1050,25 @@ export class BoxingMatchEngine {
             `${selectedTechnique.id} ${selectedTechnique.clipKey} ${selectedTechnique.mixamoClipName ?? ""}`,
           )
         : false;
-      isBody = skillTargetsBody;
-      if (skillTargetsBody && !isBodyTargetZone(strikeTargetZone)) {
-        strikeTargetZone = "solar_plexus";
-      } else if (!skillTargetsBody && isBodyTargetZone(strikeTargetZone)) {
-        strikeTargetZone = "face_left";
+      const requestedBodyTarget = isBodyTargetZone(strikeTargetZone);
+
+      // The left-side FACE/BODY target is authoritative even when a purchased
+      // technique normally aims at the opposite level. Keep its cost/damage
+      // identity, but use the closest compatible body/head animation instead.
+      if (selectedTechnique && requestedBodyTarget !== skillTargetsBody) {
+        const skillSignature = `${selectedTechnique.id} ${selectedTechnique.clipKey} ${selectedTechnique.mixamoClipName ?? ""}`.toLowerCase();
+        const prefersRearHand = /right|cross|rear|uppercut_right/.test(skillSignature);
+        if (selectedTechnique.category === "combo") {
+          attackState = requestedBodyTarget ? "attack_combo_body_medium" : "attack_combo_head_medium";
+        } else if (requestedBodyTarget) {
+          attackState = prefersRearHand ? "attack_body_right" : "attack_body_left";
+        } else {
+          attackState = prefersRearHand ? "attack_hook_right" : "attack_hook_left";
+        }
+        // Let the selected compatible catalogue animation supply its own clip.
+        preferredMixamoClipName = undefined;
       }
+      isBody = requestedBodyTarget;
     } else if (isBody) {
       // Aim the jab/cross/hooks at the body while preserving dedicated uppercut
       // animations. The right uppercut's imported take is specifically body-authored.
