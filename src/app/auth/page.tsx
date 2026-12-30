@@ -123,14 +123,14 @@ function AuthCard() {
         ? email.trim() ? "email" : "username"
         : loginIdentifier?.ok ? loginIdentifier.kind : undefined;
 
-    await recordAuthFunnelEvent("attempted", flow, {
+    void recordAuthFunnelEvent("attempted", flow, {
       identifierKind: initialIdentifierKind,
     });
 
     if (mode === "register") {
       const credentials = validateAuthCredentials({ username, password });
       if (!credentials.ok) {
-        await recordAuthFunnelEvent("failed", "signup", {
+        void recordAuthFunnelEvent("failed", "signup", {
           identifierKind: "username",
           errorCode: credentials.code,
         });
@@ -141,7 +141,7 @@ function AuthCard() {
       const cleanUsername = credentials.username;
       const contactEmail = email.trim().toLowerCase();
       if (contactEmail && !isValidAuthEmail(contactEmail)) {
-        await recordAuthFunnelEvent("failed", "signup", {
+        void recordAuthFunnelEvent("failed", "signup", {
           identifierKind: "email",
           errorCode: "email_invalid",
         });
@@ -209,7 +209,7 @@ function AuthCard() {
           Array.isArray(data.user.identities) &&
           data.user.identities.length === 0
         ) {
-          await recordAuthFunnelEvent("failed", "signup", {
+          void recordAuthFunnelEvent("failed", "signup", {
             identifierKind: "email",
             errorCode: "email_already_registered",
           });
@@ -223,7 +223,7 @@ function AuthCard() {
         // trigger already creates the member profile; no browser session exists
         // until the user confirms the email and returns through /auth/callback.
         if (!data.session && contactEmail) {
-          await recordAuthFunnelEvent("pending_verification", "signup", {
+          void recordAuthFunnelEvent("pending_verification", "signup", {
             identifierKind: "email",
           });
           setNotice(
@@ -296,7 +296,7 @@ function AuthCard() {
           userId: data.user?.id ?? null,
         });
       } catch (err) {
-        await recordAuthFunnelEvent("failed", "signup", {
+        void recordAuthFunnelEvent("failed", "signup", {
           identifierKind: contactEmail ? "email" : "username",
           errorCode: classifyAuthFunnelError(err),
         });
@@ -308,7 +308,7 @@ function AuthCard() {
     }
 
     if (!loginIdentifier?.ok) {
-      await recordAuthFunnelEvent("failed", "login", {
+      void recordAuthFunnelEvent("failed", "login", {
         errorCode: "identifier_invalid",
       });
       setError(loginIdentifier?.error ?? "Enter your TRC username or email address.");
@@ -350,7 +350,7 @@ function AuthCard() {
       router.push(nextPath || "/");
       router.refresh();
     } catch (err) {
-      await recordAuthFunnelEvent("failed", "login", {
+      void recordAuthFunnelEvent("failed", "login", {
         identifierKind: loginIdentifier.kind,
         errorCode: classifyAuthFunnelError(err),
       });
