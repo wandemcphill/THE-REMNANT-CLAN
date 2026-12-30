@@ -785,10 +785,6 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
     engineRef.current.guardHeld = held;
   }, []);
 
-  const setTargetZone = useCallback((zone: UpperBodyZone) => {
-    engineRef.current?.setPlayerTargetZone(zone);
-  }, []);
-
   const setTargetMode = useCallback((zone: UpperBodyZone | null) => {
     engineRef.current?.setPlayerTargetZone(zone ?? "face_left");
   }, []);
@@ -924,27 +920,38 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
       {/* Top Broadcast Scoreboard Strip */}
       <div className="z-10 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/90 bg-slate-950/90 px-3 py-2 text-xs">
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between gap-1 font-bold text-red-400">
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex items-center justify-between gap-1 font-black text-red-400">
               <span className="truncate">{setup.fighter.name}</span>
-              <span>{hud.playerHp}%</span>
+              <span className="shrink-0 text-[10px]">HEALTH {hud.playerHp}%</span>
             </div>
-            <div className="mt-0.5 h-2 overflow-hidden rounded-full bg-slate-800">
-              <div
-                className="h-full bg-gradient-to-r from-red-600 to-rose-400 transition-all duration-100"
-                style={{ width: `${hud.playerHp}%` }}
-              />
+            <div
+              role="progressbar"
+              aria-label="Your health"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={hud.playerHp}
+              className="h-2 overflow-hidden rounded-full bg-slate-800"
+            >
+              <div className="h-full bg-gradient-to-r from-red-600 to-rose-400 transition-all duration-100" style={{ width: `${hud.playerHp}%` }} />
             </div>
-            <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-slate-900">
-              <div
-                className="h-full bg-amber-400 transition-all duration-100"
-                style={{ width: `${hud.playerStamina}%` }}
-              />
+            <div className="flex items-center justify-between text-[9px] font-bold text-amber-300">
+              <span>STAMINA</span><span>{hud.playerStamina}%</span>
             </div>
-            <div className="mt-0.5 flex items-center gap-2 text-[9px] text-slate-400">
-              <span>L-ARM {hud.playerLeftArmFatigue}%</span>
-              <span>R-ARM {hud.playerRightArmFatigue}%</span>
-              <span>BODY {hud.playerBodyDamage}%</span>
+            <div role="progressbar" aria-label="Your stamina" aria-valuemin={0} aria-valuemax={100} aria-valuenow={hud.playerStamina} className="h-2 overflow-hidden rounded-full bg-slate-800">
+              <div className="h-full bg-amber-400 transition-all duration-100" style={{ width: `${hud.playerStamina}%` }} />
+            </div>
+            <div className="flex items-center justify-between text-[9px] font-bold text-sky-300">
+              <span>GUARD</span><span>{hud.playerGuard}%</span>
+            </div>
+            <div role="progressbar" aria-label="Your guard strength" aria-valuemin={0} aria-valuemax={100} aria-valuenow={hud.playerGuard} className="h-2 overflow-hidden rounded-full bg-slate-800">
+              <div className="h-full bg-sky-400 transition-all duration-100" style={{ width: `${hud.playerGuard}%` }} />
+            </div>
+            <div className="flex flex-wrap gap-x-2 text-[8px] text-slate-400">
+              <span>L ARM FATIGUE {hud.playerLeftArmFatigue}%</span>
+              <span>R ARM FATIGUE {hud.playerRightArmFatigue}%</span>
+              <span>HEAD DAMAGE {hud.playerHeadDamage}%</span>
+              <span>BODY DAMAGE {hud.playerBodyDamage}%</span>
             </div>
           </div>
         </div>
@@ -962,22 +969,25 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
         </div>
 
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <div className="min-w-0 flex-1 text-right">
-            <div className="flex items-center justify-between gap-1 font-bold text-sky-400">
-              <span>{hud.cpuHp}%</span>
+          <div className="min-w-0 flex-1 space-y-1 text-right">
+            <div className="flex items-center justify-between gap-1 font-black text-sky-400">
+              <span className="shrink-0 text-[10px]">HEALTH {hud.cpuHp}%</span>
               <span className="truncate">{setup.opponent.name}</span>
             </div>
-            <div className="mt-0.5 h-2 overflow-hidden rounded-full bg-slate-800">
-              <div
-                className="ml-auto h-full bg-gradient-to-l from-sky-500 to-blue-400 transition-all duration-100"
-                style={{ width: `${hud.cpuHp}%` }}
-              />
+            <div role="progressbar" aria-label="Opponent health" aria-valuemin={0} aria-valuemax={100} aria-valuenow={hud.cpuHp} className="h-2 overflow-hidden rounded-full bg-slate-800">
+              <div className="ml-auto h-full bg-gradient-to-l from-sky-500 to-blue-400 transition-all duration-100" style={{ width: `${hud.cpuHp}%` }} />
             </div>
-            <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-slate-900">
-              <div
-                className="ml-auto h-full bg-amber-400 transition-all duration-100"
-                style={{ width: `${hud.cpuStamina}%` }}
-              />
+            <div className="flex items-center justify-between text-[9px] font-bold text-amber-300">
+              <span>STAMINA</span><span>{hud.cpuStamina}%</span>
+            </div>
+            <div role="progressbar" aria-label="Opponent stamina" aria-valuemin={0} aria-valuemax={100} aria-valuenow={hud.cpuStamina} className="h-2 overflow-hidden rounded-full bg-slate-800">
+              <div className="ml-auto h-full bg-amber-400 transition-all duration-100" style={{ width: `${hud.cpuStamina}%` }} />
+            </div>
+            <div className="flex items-center justify-between text-[9px] font-bold text-sky-300">
+              <span>GUARD</span><span>{hud.cpuGuard}%</span>
+            </div>
+            <div role="progressbar" aria-label="Opponent guard strength" aria-valuemin={0} aria-valuemax={100} aria-valuenow={hud.cpuGuard} className="h-2 overflow-hidden rounded-full bg-slate-800">
+              <div className="ml-auto h-full bg-sky-400 transition-all duration-100" style={{ width: `${hud.cpuGuard}%` }} />
             </div>
           </div>
         </div>
@@ -1062,6 +1072,27 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
         )}
 
         {/* Live Match Status / Callout Overlay */}
+        {hud.phase === "fighting" && hud.clockSec <= 20 && hud.clockSec > 0 && (
+          <div
+            data-testid="boxing-final-seconds-countdown"
+            aria-label={`Final seconds: ${Math.ceil(hud.clockSec)} remaining`}
+            className={`pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-2xl border px-5 py-3 text-center shadow-2xl backdrop-blur-md ${
+              hud.clockSec <= 10
+                ? "border-red-300/80 bg-red-950/90 text-red-100 shadow-red-950/70 animate-pulse"
+                : "border-amber-300/70 bg-slate-950/85 text-amber-100 shadow-amber-950/40"
+            }`}
+          >
+            <div className="text-[10px] font-black uppercase tracking-[0.22em]">
+              {hud.clockSec <= 10 ? "FINAL 10 SECONDS" : "FINAL 20 SECONDS"}
+            </div>
+            <div className={`font-mono font-black leading-none tabular-nums ${hud.clockSec <= 10 ? "text-6xl" : "text-5xl"}`}>
+              {Math.ceil(hud.clockSec)}
+            </div>
+            <div className="mt-1 text-[9px] font-bold uppercase tracking-widest">
+              {hud.clockSec <= 5 ? "LEAVE NOTHING IN THE TANK" : "KEEP THE PRESSURE"}
+            </div>
+          </div>
+        )}
         <div className="pointer-events-none absolute inset-x-0 top-2 flex flex-col items-center gap-1 px-2 text-center">
           {hud.phase !== "fighting" && hud.phase !== "finished" && (
             <div className="rounded-full border border-amber-400/40 bg-slate-950/85 px-3 py-1 text-xs font-extrabold tracking-wide text-amber-300 backdrop-blur">
