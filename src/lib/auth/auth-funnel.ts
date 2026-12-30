@@ -74,6 +74,7 @@ export async function recordAuthFunnelEvent(
   details: {
     identifierKind?: AuthIdentifierKind;
     errorCode?: AuthFunnelErrorCode;
+    userId?: string | null;
   } = {}
 ): Promise<void> {
   const sessionId = getAuthFunnelSessionId();
@@ -87,6 +88,7 @@ export async function recordAuthFunnelEvent(
       event_name: eventName,
       identifier_kind: details.identifierKind ?? null,
       error_code: details.errorCode ?? null,
+      user_id: details.userId ?? null,
     });
   } catch {
     // Funnel telemetry must never block account creation or sign-in.
@@ -117,7 +119,11 @@ export function classifyAuthFunnelError(error: unknown): AuthFunnelErrorCode {
   ) {
     return "username_taken";
   }
-  if (message.includes("invalid login credentials") || message.includes("invalid username or password")) {
+  if (
+    message.includes("invalid login credentials") ||
+    message.includes("invalid username or password") ||
+    message.includes("invalid username or email")
+  ) {
     return "invalid_credentials";
   }
   if (
