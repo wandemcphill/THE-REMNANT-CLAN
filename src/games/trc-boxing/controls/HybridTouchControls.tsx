@@ -1,8 +1,12 @@
 "use client";
 
 import { useRef } from "react";
-import type { PointerEvent as ReactPointerEvent } from "react";
-import type { AttackActionKey, CpuDefenseAction } from "../combat/BoxingMatchEngine";
+import type {
+  MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent,
+} from "react";
+import type { AttackActionKey } from "../combat/BoxingMatchEngine";
+import type { CpuDefenseAction } from "../combat/CpuBoxingTactics";
 import type { UpperBodyZone } from "../combat/TargetingAssist";
 
 export interface BoxingTechniqueSlot {
@@ -69,7 +73,7 @@ export function HybridTouchControls({
         onAction(action);
       }
     },
-    onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
+    onClick: (event: ReactMouseEvent<HTMLButtonElement>) => {
       if (event.detail === 0) onAction(action);
     },
   });
@@ -81,7 +85,7 @@ export function HybridTouchControls({
         onTechnique(slot);
       }
     },
-    onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
+    onClick: (event: ReactMouseEvent<HTMLButtonElement>) => {
       if (event.detail === 0) onTechnique(slot);
     },
   });
