@@ -131,6 +131,35 @@ export class BoxingSoundEngine {
     }
   }
 
+  /** Urgent one- or two-tone cue for the final seconds of a round. */
+  playCountdownTick(secondsRemaining: number): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const urgent = secondsRemaining <= 10;
+      const tones = secondsRemaining <= 5 ? 2 : 1;
+      for (let index = 0; index < tones; index++) {
+        const start = now + index * 0.14;
+        const frequency = urgent
+          ? 700 + Math.max(0, 10 - secondsRemaining) * 34
+          : 480 + Math.max(0, 20 - secondsRemaining) * 10;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(frequency, start);
+        osc.frequency.exponentialRampToValueAtTime(frequency * 0.82, start + 0.12);
+        gain.gain.setValueAtTime(urgent ? 0.16 : 0.1, start);
+        gain.gain.exponentialRampToValueAtTime(0.0008, start + 0.17);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.18);
+      }
+    } catch {
+      // Ignore audio device errors.
+    }
+  }
+
   playRefCount(countNumber: number): void {
     const ctx = this.ensureContext();
     if (!ctx) return;
