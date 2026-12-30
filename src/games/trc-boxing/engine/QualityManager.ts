@@ -86,6 +86,7 @@ export function detectSoftwareWebGL(gl: WebGLRenderingContext | WebGL2RenderingC
 export interface BoxingDeviceQualityHints {
   viewportWidth: number;
   isSoftware?: boolean;
+  isTouchDevice?: boolean;
   deviceMemoryGb?: number;
   hardwareConcurrency?: number;
 }
@@ -104,7 +105,7 @@ export function capQualityTierForDevice(
     hints.hardwareConcurrency > 0 &&
     hints.hardwareConcurrency <= 4;
 
-  if (hints.isSoftware || hints.viewportWidth <= 640 || lowMemory || limitedCpu) {
+  if (hints.isSoftware || hints.isTouchDevice || hints.viewportWidth <= 640 || lowMemory || limitedCpu) {
     return "low";
   }
   if (hints.viewportWidth <= 900 && requestedTier === "high") {
@@ -120,6 +121,7 @@ export function pickRecommendedQualityTier(viewportWidth: number, isSoftware: bo
   return capQualityTierForDevice("high", {
     viewportWidth,
     isSoftware,
+    isTouchDevice: typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches,
     deviceMemoryGb: nav?.deviceMemory,
     hardwareConcurrency: nav?.hardwareConcurrency,
   });
