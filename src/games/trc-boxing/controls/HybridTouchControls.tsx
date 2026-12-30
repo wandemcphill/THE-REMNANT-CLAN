@@ -107,10 +107,19 @@ export function HybridTouchControls({
   return (
     <div
       className={overlay
-        ? "pointer-events-none absolute inset-x-0 bottom-1 z-20 flex items-end justify-between gap-1 px-1"
+        ? "pointer-events-none absolute inset-x-0 bottom-20 z-20 flex items-end justify-between gap-1 px-1"
         : "grid grid-cols-[minmax(0,1.1fr)_minmax(64px,0.65fr)_minmax(0,1.45fr)] gap-2 border-t border-slate-800 bg-slate-900/95 p-2"}
       data-testid={overlay ? "boxing-hybrid-controls" : "boxing-desktop-control-deck"}
-      style={overlay ? { touchAction: "none", userSelect: "none" } : undefined}
+      style={overlay
+        ? {
+            touchAction: "none",
+            userSelect: "none",
+            // The global seven-item mobile dock is fixed above the viewport
+            // bottom. Keep every boxing action above it, including on devices
+            // with a display cutout or home-indicator safe area.
+            bottom: "calc(clamp(4.5rem, 9vh, 5rem) + env(safe-area-inset-bottom))",
+          }
+        : undefined}
     >
       <section className={`${panelClass} ${overlay ? "w-[112px] shrink-0" : ""}`} aria-label="Defence and punch targeting">
         <div className="mb-1 text-center text-[8px] font-black uppercase tracking-wider text-sky-200">Defend / Aim</div>
