@@ -390,7 +390,9 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
         const loadStartMs = performance.now();
         const [loadedVenue, loadedRef, pRig, cRig] = await Promise.all([
           buildBoxingVenue(effectivePreset, renderer!, setup.ringId ?? "trc_championship"),
-          buildBoxingReferee(1.05, effectivePreset.shadows),
+          buildBoxingReferee(1.05, effectivePreset.shadows, {
+            mobileSafe: effectivePreset.tier === "low",
+          }),
           buildBoxerRig({
             gender: setup.fighter.gender,
             heightCm: setup.fighter.heightCm,
