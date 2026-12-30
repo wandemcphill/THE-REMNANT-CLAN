@@ -16,9 +16,39 @@ export async function GET(request: NextRequest) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
       const { data } = await supabase.auth.getUser();
+      const metadata = data.user?.user_metadata ?? {};
+      if (data.user?.id) {
+        const profilePatch: Record<string, unknown> = {};
+        const stateOfOrigin =
+          typeof metadata.state_of_origin === "string"
+            ? metadata.state_of_origin.trim()
+            : "";
+        const socialLink =
+          typeof metadata.social_link === "string"
+            ? metadata.social_link.trim()
+            : "";
+
+        if (stateOfOrigin && stateOfOrigin.length <= 80) {
+          profilePatch.state_of_origin = stateOfOrigin;
+        }
+        if (
+          socialLink.length <= 2048 &&
+          /^https?:\/\//i.test(socialLink)
+        ) {
+          profilePatch.social_links = { website: socialLink };
+        }
+        if (Object.keys(profilePatch).length) {
+          try {
+            await supabase.from("profiles").update(profilePatch).eq("id", data.user.id);
+          } catch {
+            // Profile enrichment must not block sign-in after email confirmation.
+          }
+        }
+      }
+
       const referralUsername =
-        typeof data.user?.user_metadata?.referral_username === "string"
-          ? data.user.user_metadata.referral_username.trim()
+        typeof metadata.referral_username === "string"
+          ? metadata.referral_username.trim()
           : "";
       if (referralUsername) {
         try {
