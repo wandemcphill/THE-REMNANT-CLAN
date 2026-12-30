@@ -108,7 +108,7 @@ export interface HudSnapshot {
   defenseAssist: boolean;
   playerAutoGuardZone: UpperBodyZone | null;
   playerHeadGuard: boolean;
-  phase: "intro" | "fighting" | "knockdown" | "round_break" | "finished";
+  phase: "intro" | "round_intro" | "fighting" | "knockdown" | "round_break" | "finished";
   round: number;
   maxRounds: number;
   clockSec: number;
@@ -347,6 +347,7 @@ export class BoxingMatchEngine {
   private nextCombatDiagnosticId = 1;
   private combatDiagnosticEvents: BoxingCombatDiagnosticEvent[] = [];
   private lastCpuFootworkIntent: CpuFootworkIntent | null = null;
+  private lastCountdownSecond = 21;
 
   private setCallout(text: string, durationSec = 2.2): void {
     this.lastCallout = text;
@@ -636,14 +637,77 @@ export class BoxingMatchEngine {
   private startRoundOne(): void {
     this.player.rig.setRobeVisible(false);
     this.cpu.rig.setRobeVisible(false);
-    this.phase = "fighting";
-    this.bannerText = "ROUND 1 — BOX!";
-    this.setCallout("Fight on!", 1.8);
-    this.sound.playBell(1);
-    this.sound.playCrowdReaction("cheer");
-    this.onCombatEvent?.({ type: "round_start" });
-    this.playCue(this.player, resolveFighterClip(this.player.profile, "idle"), true);
-    this.playCue(this.cpu, resolveFighterClip(this.cpu.profile, "idle"), true);
+    this.beginRoundWalkIn(1);
+  }
+
+  /** Both corners walk in from opposite sides before every round bell. */
+  private beginRoundWalkIn(roundNumber: number): void {
+    this.phase = "round_intro";
+    this.phaseTimer = 1.65;
+    this.lastCountdownSecond = 21;
+    this.bannerText = `ROUND ${roundNumber} — FIGHTERS TO CENTRE`;
+    this.guardHeld = false;
+    this.playerDefenseMode = null;
+    this.bufferedAction = null;
+    this.activeStrikes = [];
+
+    this.player.pos.set(-1.62, this.ringSurfaceY, 1.52);
+    this.cpu.pos.set(1.62, this.ringSurfaceY, -1.52);
+    for (const sim of [this.player, this.cpu]) {
+      sim.velocity.set(0, 0, 0);
+      sim.impactVelocity.set(0, 0, 0);
+      sim.guardZones = [];
+      sim.aiGuardUntil = 0;
+      sim.busyUntil = 0;
+      sim.lockedAnimUntil = 0;
+      this.playCue(sim, resolveFighterClip(sim.profile, "moving_forward", sim.attrs.handSpeed), true);
+    }
+    this.syncTransforms();
+  }
+
+  private updateRoundWalkIn(dt: number): void {
+    const targets = [
+      { fighter: this.player, target: new THREE.Vector3(-0.72, this.ringSurfaceY, 0.82) },
+      { fighter: this.cpu, target: new THREE.Vector3(0.72, this.ringSurfaceY, -0.82) },
+    ];
+    let bothArrived = true;
+    for (const { fighter, target } of targets) {
+      const delta = new THREE.Vector3().subVectors(target, fighter.pos).setY(0);
+      const distance = delta.length();
+      if (distance > 0.045) {
+        bothArrived = false;
+        delta.normalize();
+        const speed = Math.min(1.18, distance / Math.max(dt, 0.001));
+        const desired = delta.multiplyScalar(speed);
+        fighter.velocity.lerp(desired, 1 - Math.exp(-9 * dt));
+        fighter.velocity.y = 0;
+        fighter.pos.addScaledVector(fighter.velocity, dt);
+        if (fighter.stepAccum + fighter.velocity.length() * dt >= 0.62) {
+          fighter.stepAccum = 0;
+          this.sound.playFootstep();
+        } else {
+          fighter.stepAccum += fighter.velocity.length() * dt;
+        }
+      } else {
+        fighter.pos.copy(target);
+        fighter.velocity.set(0, 0, 0);
+      }
+    }
+
+    this.phaseTimer -= dt;
+    if (bothArrived || this.phaseTimer <= 0) {
+      for (const { fighter, target } of targets) {
+        fighter.pos.copy(target);
+        fighter.velocity.set(0, 0, 0);
+        this.playCue(fighter, resolveFighterClip(fighter.profile, "idle", fighter.attrs.handSpeed), true);
+      }
+      this.phase = "fighting";
+      this.bannerText = `ROUND ${this.round} — BOX!`;
+      this.setCallout("FIGHT!", 1.35);
+      this.sound.playBell(1);
+      this.sound.playCrowdReaction("cheer");
+      this.onCombatEvent?.({ type: "round_start" });
+    }
   }
 
   setPlayerTargetZone(zone: UpperBodyZone): void {
@@ -2201,6 +2265,8 @@ export class BoxingMatchEngine {
     if (this.phase === "intro") {
       this.phaseTimer -= clampedDt;
       if (this.phaseTimer <= 0) this.startRoundOne();
+    } else if (this.phase === "round_intro") {
+      this.updateRoundWalkIn(clampedDt);
     } else if (this.phase === "knockdown") {
       const downed = this.whoIsDown === "player" ? this.player : this.cpu;
       // Transition cleanly into grounded-down breathing loop after collapse lands
@@ -2255,28 +2321,31 @@ export class BoxingMatchEngine {
           sim.hp = Math.min(100, sim.hp + 16 * rec);
           sim.stamina = Math.min(100, sim.stamina + 38 * rec);
           sim.guard = 100;
-          sim.pos.set(
-            sim.side === "player" ? -0.72 : 0.72,
-            this.ringSurfaceY,
-            sim.side === "player" ? 0.82 : -0.82,
-          );
+          sim.lastHitAtSec = Number.NEGATIVE_INFINITY;
+          sim.lastHeavyLandedAtSec = Number.NEGATIVE_INFINITY;
           sim.velocity.set(0, 0, 0);
           sim.impactVelocity.set(0, 0, 0);
         }
-        this.phase = "fighting";
-        this.bannerText = `ROUND ${this.round} — BOX!`;
-        this.sound.playBell(1);
-        this.sound.playCrowdReaction("cheer");
-        this.onCombatEvent?.({ type: "round_start" });
+        this.beginRoundWalkIn(this.round);
       }
     } else if (this.phase === "fighting") {
       this.clockSec = Math.max(0, this.clockSec - clampedDt);
+      const countdownSecond = Math.ceil(this.clockSec);
+      if (countdownSecond <= 20 && countdownSecond > 0 && countdownSecond !== this.lastCountdownSecond) {
+        this.lastCountdownSecond = countdownSecond;
+        this.sound.playCountdownTick(countdownSecond);
+        if (countdownSecond === 20) this.setCallout("FINAL 20 SECONDS — KEEP THE PRESSURE!", 1.8);
+        if (countdownSecond === 10) this.setCallout("FINAL 10 SECONDS!", 1.6);
+        if (countdownSecond <= 5) this.setCallout(`${countdownSecond} SECONDS!`, 0.72);
+      }
 
       for (const sim of [this.player, this.cpu]) {
         const capScalar = 0.75 + (sim.attrs.staminaCapacity / 100) * 0.5;
         const playerIsHoldingGuard =
           sim.side === "player" && (this.guardHeld || sim.guardZones.length > 0);
-        const recRate = (playerIsHoldingGuard ? 3.5 : 10.5) * capScalar;
+        const playerIsWeavingOrSlipping =
+          sim.side === "player" && this.playerDefenseMode !== null;
+        const recRate = (playerIsWeavingOrSlipping ? 0 : playerIsHoldingGuard ? 3.5 : 10.5) * capScalar;
         if (this.simTime > sim.busyUntil) {
           sim.stamina = Math.min(100, sim.stamina + recRate * clampedDt);
           const armPerf = computeArmPerformance({
