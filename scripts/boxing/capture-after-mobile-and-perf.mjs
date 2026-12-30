@@ -72,7 +72,7 @@ try {
     if (msg.type() === "error") result.mobileConsoleErrors.push(msg.text());
   });
   mPage.on("response", (res) => {
-    if (res.status() >= 400 && /\\/assets\\/boxing\\//.test(res.url())) {
+    if (res.status() >= 400 && /\/assets\/boxing\//.test(res.url())) {
       result.asset4xx5xx.push(`mobile ${res.status()} ${res.url()}`);
     }
   });
