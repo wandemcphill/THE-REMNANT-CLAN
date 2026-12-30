@@ -166,6 +166,7 @@ function AuthCard() {
         }
 
         const normalizedCountry = normalizeCountryLabel(country.trim() || "Nigeria");
+        const cleanRef = referralCode.trim().replace(/^@/, "");
         let emailRedirectTo: string | undefined;
 
         if (contactEmail) {
@@ -190,6 +191,7 @@ function AuthCard() {
               bio: bio.trim() || null,
               birth_day: birthDay || null,
               birth_month: birthMonth || null,
+              referral_username: cleanRef || null,
             },
           },
         });
@@ -206,6 +208,11 @@ function AuthCard() {
           setNotice(
             "We created your TRC account and sent a confirmation link to your email. Open that link to activate your account. After confirmation, you can sign in with either your TRC username or email."
           );
+          try {
+            localStorage.removeItem(REFERRAL_STORAGE_KEY);
+          } catch {
+            // Ignore storage errors
+          }
           return;
         }
 
@@ -252,7 +259,6 @@ function AuthCard() {
           });
         }
 
-        const cleanRef = referralCode.trim().replace(/^@/, "");
         if (cleanRef && cleanRef.toLowerCase() !== cleanUsername.toLowerCase()) {
           await supabase.rpc("claim_referral_code", {
             p_referrer_username: cleanRef,
@@ -266,7 +272,6 @@ function AuthCard() {
 
         await recordAuthFunnelEvent("succeeded", "signup", {
           identifierKind: contactEmail ? "email" : "username",
-          userId: data.user?.id ?? null,
         });
       } catch (err) {
         await recordAuthFunnelEvent("failed", "signup", {
