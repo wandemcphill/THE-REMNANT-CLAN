@@ -595,7 +595,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
             renderer.render(scene, camCtrl.camera);
             markFrameStage("render_end");
             if (
-              (pendingHighlightSnap || elapsedTotal - lastHighlightSnapSec >= replaySampleIntervalSec) &&
+              elapsedTotal - lastHighlightSnapSec >= replaySampleIntervalSec &&
               (matchEngine.phase === "fighting" || matchEngine.phase === "knockdown" || matchEngine.phase === "finished")
             ) {
               pendingHighlightSnap = false;
