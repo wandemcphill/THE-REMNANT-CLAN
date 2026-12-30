@@ -27,7 +27,11 @@ export async function POST(request: NextRequest) {
   if (!body || typeof body !== "object") return jsonError(400, "INVALID_REQUEST");
 
   const values = body as { identifier?: unknown; password?: unknown };
-  if (typeof values.identifier !== "string" || typeof values.password !== "string") {
+  if (
+    typeof values.identifier !== "string" ||
+    values.identifier.length > 254 ||
+    typeof values.password !== "string"
+  ) {
     return jsonError(400, "INVALID_CREDENTIALS");
   }
   if (!values.password || values.password.length > 1024) {
