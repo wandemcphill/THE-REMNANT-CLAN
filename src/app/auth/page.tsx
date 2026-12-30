@@ -83,7 +83,7 @@ function AuthCard() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [formStarted, setFormStarted] = useState(false);
+  const [formStarted, setFormStarted] = useState<"signup" | "login" | null>(null);
 
   useEffect(() => {
     try {
@@ -431,7 +431,7 @@ function AuthCard() {
                   setMode("register");
                   setError(null);
                   setNotice(null);
-                  setFormStarted(false);
+                  setFormStarted(null);
                 }}
                 className={`min-h-10 cursor-pointer rounded-lg py-2 text-xs font-extrabold transition ${
                   mode === "register"
@@ -487,12 +487,10 @@ function AuthCard() {
             <form
               onSubmit={handleSubmit}
               onFocusCapture={() => {
-                if (!formStarted) {
-                  setFormStarted(true);
-                  void recordAuthFunnelEvent(
-                    "form_started",
-                    mode === "register" ? "signup" : "login"
-                  );
+                const currentFlow = mode === "register" ? "signup" : "login";
+                if (formStarted !== currentFlow) {
+                  setFormStarted(currentFlow);
+                  void recordAuthFunnelEvent("form_started", currentFlow);
                 }
               }}
               className="space-y-4"
