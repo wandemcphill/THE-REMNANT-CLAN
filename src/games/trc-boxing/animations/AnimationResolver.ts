@@ -44,6 +44,7 @@ export type CombatStateName =
   | "attack_hook_right"
   | "attack_uppercut_left"
   | "attack_uppercut_right"
+  | "attack_uppercut_right_head"
   | "attack_overhand"
   | "attack_body_left"
   | "attack_body_right"
@@ -225,6 +226,8 @@ export function resolveFighterClip(
       return pick("uppercut_left");
     case "attack_uppercut_right":
       return pick("uppercut_right");
+    case "attack_uppercut_right_head":
+      return pick("uppercut_right_head");
     case "attack_overhand":
       return pick(
         equippedSet.has("tech_overhand_bomb") || profile.fightingStyle === "slugger"
