@@ -117,7 +117,7 @@ export function HybridTouchControls({
             // The global seven-item mobile dock is fixed above the viewport
             // bottom. Keep every boxing action above it, including on devices
             // with a display cutout or home-indicator safe area.
-            bottom: "calc(clamp(4.5rem, 9vh, 5rem) + env(safe-area-inset-bottom))",
+            bottom: "calc(clamp(5rem, 10vh, 5.75rem) + env(safe-area-inset-bottom))",
           }
         : undefined}
     >
