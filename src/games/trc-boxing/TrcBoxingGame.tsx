@@ -166,7 +166,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
     const nav = navigator as Navigator & { deviceMemory?: number };
     const safeTier = capQualityTierForDevice(setup.qualityTier, {
       viewportWidth: window.innerWidth,
-      isTouchDevice: window.matchMedia("(pointer: coarse)").matches,
+      isTouchDevice: window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0,
       deviceMemoryGb: nav.deviceMemory,
       hardwareConcurrency: nav.hardwareConcurrency,
     });
@@ -1046,7 +1046,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
                 const nav = navigator as Navigator & { deviceMemory?: number };
                 const safeTier = capQualityTierForDevice(tier, {
                   viewportWidth: window.innerWidth,
-                  isTouchDevice: window.matchMedia("(pointer: coarse)").matches,
+                  isTouchDevice: window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0,
                   deviceMemoryGb: nav.deviceMemory,
                   hardwareConcurrency: nav.hardwareConcurrency,
                 });
