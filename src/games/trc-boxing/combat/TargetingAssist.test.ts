@@ -6,6 +6,7 @@ import {
   isBodyTargetZone,
   isUpperBodyZoneGuarded,
   resolveBodyTargetPunchState,
+  resolveFaceTargetPunchState,
   resolveDirectionalGuardZone,
   type UpperBodyZone,
 } from "./TargetingAssist";
@@ -48,6 +49,15 @@ describe("TRC Boxing target-zone combat assist", () => {
     expect(resolveBodyTargetPunchState("uppercut_left", "attack_uppercut_left")).toBe("attack_body_left");
     // The right uppercut source is already authored to strike the body.
     expect(resolveBodyTargetPunchState("uppercut_right", "attack_uppercut_right")).toBe("attack_uppercut_right");
+  });
+
+  it("uses the head-authored rear uppercut when FACE is selected", () => {
+    expect(resolveFaceTargetPunchState("uppercut_right", "attack_uppercut_right"))
+      .toBe("attack_uppercut_right_head");
+    expect(resolveFaceTargetPunchState("uppercut_left", "attack_uppercut_left"))
+      .toBe("attack_uppercut_left");
+    expect(resolveFaceTargetPunchState("cross", "attack_cross"))
+      .toBe("attack_cross");
   });
 
   it("recognises only ribs and solar plexus as body targets", () => {
