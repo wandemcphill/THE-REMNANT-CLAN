@@ -4,10 +4,55 @@ export type AuthCredentialError =
   | "username_invalid"
   | "password_too_short";
 
+export type AuthIdentifier =
+  | { ok: true; kind: "username" | "email"; value: string }
+  | { ok: false; error: string; code: "identifier_invalid" };
+
 const USERNAME_RE = /^[a-zA-Z0-9_.-]{3,32}$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export function cleanClanUsername(raw: string): string {
   return raw.trim().replace(/^@/, "");
+}
+
+export function isValidAuthEmail(raw: string): boolean {
+  const email = raw.trim();
+  return email.length <= 254 && EMAIL_RE.test(email);
+}
+
+/** Login accepts either a TRC username (optionally prefixed with @) or an email. */
+export function resolveAuthIdentifier(raw: string): AuthIdentifier {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return {
+      ok: false,
+      code: "identifier_invalid",
+      error: "Enter your TRC username or email address.",
+    };
+  }
+
+  // @username remains a username; other values containing @ are treated as email.
+  if (!trimmed.startsWith("@") && trimmed.includes("@")) {
+    if (isValidAuthEmail(trimmed)) {
+      return { ok: true, kind: "email", value: trimmed.toLowerCase() };
+    }
+    return {
+      ok: false,
+      code: "identifier_invalid",
+      error: "Enter a valid email address.",
+    };
+  }
+
+  const username = cleanClanUsername(trimmed);
+  if (!USERNAME_RE.test(username)) {
+    return {
+      ok: false,
+      code: "identifier_invalid",
+      error: "Enter a valid TRC username or email address.",
+    };
+  }
+
+  return { ok: true, kind: "username", value: username };
 }
 
 export function validateAuthCredentials(options: {
