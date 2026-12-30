@@ -74,7 +74,6 @@ export async function recordAuthFunnelEvent(
   details: {
     identifierKind?: AuthIdentifierKind;
     errorCode?: AuthFunnelErrorCode;
-    userId?: string | null;
   } = {}
 ): Promise<void> {
   const sessionId = getAuthFunnelSessionId();
@@ -88,7 +87,6 @@ export async function recordAuthFunnelEvent(
       event_name: eventName,
       identifier_kind: details.identifierKind ?? null,
       error_code: details.errorCode ?? null,
-      user_id: details.userId ?? null,
     });
   } catch {
     // Funnel telemetry must never block account creation or sign-in.
