@@ -132,7 +132,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
     playerGuardZones: [],
     cpuGuardZones: [],
     movementAssist: true,
-    defenseAssist: true,
+    defenseAssist: false,
     playerAutoGuardZone: null,
     playerHeadGuard: false,
     round: 1,
@@ -1056,17 +1056,21 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
         data-testid="boxing-gesture-viewport"
       >
         <div ref={containerRef} className="h-full w-full" />
-        <HybridTouchControls
-          movementAssist={hud.movementAssist && hud.defenseAssist}
-          techniqueLabels={setup.fighter.equippedTechniques.map((id) => TECHNIQUE_CATALOG[id]?.name ?? id)}
-          onMove={setMoveDir}
-          onAction={triggerAction}
-          onGuardChange={setGuard}
-          onBodyGuardChange={setBodyGuard}
-          onDodge={() => triggerAction("bob_weave")}
-          onTechnique={(slot) => triggerAction(`technique_${slot}` as AttackActionKey)}
-          onToggleAssist={() => setMovementAssist(!(hud.movementAssist && hud.defenseAssist))}
-        />
+        {!showMouseControlDeck && (
+          <HybridTouchControls
+            variant="overlay"
+            techniqueSlots={setup.fighter.equippedTechniques.flatMap((id, index) => {
+              const def = TECHNIQUE_CATALOG[id];
+              return def ? [{ index, label: def.name, category: def.category }] : [];
+            })}
+            onAction={triggerAction}
+            onTechnique={(slot) => triggerAction(`technique_${slot}` as AttackActionKey)}
+            onGuardChange={setGuard}
+            onBodyGuardChange={setBodyGuard}
+            onDefenseModeChange={setDefenseMode}
+            onTargetModeChange={setTargetMode}
+          />
+        )}
 
         {/* Live Match Status / Callout Overlay */}
         <div className="pointer-events-none absolute inset-x-0 top-2 flex flex-col items-center gap-1 px-2 text-center">
@@ -1215,315 +1219,21 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
         )}
       </div>
 
-      {/* Touch-Friendly Hybrid Accessible Mobile + Desktop Control Deck */}
-      <div
-        className={`${showMouseControlDeck ? "grid" : "hidden"} grid-cols-1 gap-2 border-t border-slate-800 bg-slate-900/95 p-2.5 sm:grid-cols-2`}
-        data-testid="boxing-mobile-controls"
-      >
-        <div className="col-span-full rounded-xl border border-amber-500/25 bg-slate-950/80 p-2.5" data-testid="boxing-zone-controls">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <div className="text-[10px] font-black uppercase tracking-wider text-amber-300">Target and defend · hold to repeat</div>
-              <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] font-semibold">
-                <span className="text-amber-200">You aim: {hud.playerTargetZone.replaceAll("_", " ")}</span>
-                <span className="text-rose-300">Opponent aims: {hud.cpuTargetZone.replaceAll("_", " ")}</span>
-                <span className="text-sky-300">Your guard: {hud.playerGuardZones.length ? hud.playerGuardZones.map((z) => z.replaceAll("_", " ")).join(", ") : "open"}</span>
-                <span className="text-cyan-300">Opponent guard: {hud.cpuGuardZones.length ? hud.cpuGuardZones.map((z) => z.replaceAll("_", " ")).join(", ") : "open"}</span>
-              </div>
-            </div>
-            <button
-              type="button"
-              aria-pressed={hud.movementAssist && hud.defenseAssist}
-              onClick={() => setMovementAssist(!(hud.movementAssist && hud.defenseAssist))}
-              className={`rounded-lg border px-2.5 py-1.5 text-[10px] font-black ${hud.movementAssist && hud.defenseAssist ? "border-emerald-500/50 bg-emerald-950 text-emerald-300" : "border-slate-700 bg-slate-900 text-slate-300"}`}
-              data-testid="control-movement-assist"
-            >
-              SMART ASSIST {hud.movementAssist && hud.defenseAssist ? "ON" : "OFF"}
-            </button>
-          </div>
-
-          <div className="mx-auto max-w-sm" aria-label="Opponent upper-body target map">
-            <div className="grid grid-cols-[1fr_0.72fr_1fr] items-center gap-1">
-              <button
-                type="button"
-                aria-label="Hold attack on left face"
-                onPointerDown={() => { setTargetZone("face_left"); setAutoAttackZone("face_left"); }}
-                onPointerUp={() => setAutoAttackZone(null)}
-                onPointerLeave={() => setAutoAttackZone(null)}
-                onPointerCancel={() => setAutoAttackZone(null)}
-                onLostPointerCapture={() => setAutoAttackZone(null)}
-                className={`touch-none rounded-tl-2xl rounded-bl-md border px-1 py-2 text-[9px] font-black ${hud.playerTargetZone === "face_left" ? "border-amber-400 bg-amber-500 text-slate-950" : "border-rose-500/35 bg-rose-950/50 text-rose-200"}`}
-                data-testid="target-face_left"
-              >LEFT FACE</button>
-              <div className="mx-auto flex h-9 w-10 items-center justify-center rounded-full border border-slate-600 bg-slate-800 text-[8px] font-black text-slate-400">HEAD</div>
-              <button
-                type="button"
-                aria-label="Hold attack on right face"
-                onPointerDown={() => { setTargetZone("face_right"); setAutoAttackZone("face_right"); }}
-                onPointerUp={() => setAutoAttackZone(null)}
-                onPointerLeave={() => setAutoAttackZone(null)}
-                onPointerCancel={() => setAutoAttackZone(null)}
-                onLostPointerCapture={() => setAutoAttackZone(null)}
-                className={`touch-none rounded-tr-2xl rounded-br-md border px-1 py-2 text-[9px] font-black ${hud.playerTargetZone === "face_right" ? "border-amber-400 bg-amber-500 text-slate-950" : "border-rose-500/35 bg-rose-950/50 text-rose-200"}`}
-                data-testid="target-face_right"
-              >RIGHT FACE</button>
-            </div>
-            <div className="mx-auto mt-1 grid max-w-[19rem] grid-cols-[1fr_0.72fr_1fr] gap-1 rounded-b-[2rem] rounded-t-xl border border-rose-500/20 bg-gradient-to-b from-slate-800 to-slate-950 p-2">
-              {([
-                ["ribs_left", "LEFT RIBS"],
-                ["solar_plexus", "CENTER BODY"],
-                ["ribs_right", "RIGHT RIBS"],
-              ] as const).map(([zone, label]) => (
-                <button
-                  key={zone}
-                  type="button"
-                  aria-label={`Hold attack on ${label.toLowerCase()}`}
-                  onPointerDown={() => { setTargetZone(zone); setAutoAttackZone(zone); }}
-                  onPointerUp={() => setAutoAttackZone(null)}
-                  onPointerLeave={() => setAutoAttackZone(null)}
-                  onPointerCancel={() => setAutoAttackZone(null)}
-                  onLostPointerCapture={() => setAutoAttackZone(null)}
-                  className={`touch-none min-w-0 rounded-lg border px-1 py-3 text-[8px] font-black ${hud.playerTargetZone === zone ? "border-amber-400 bg-amber-500 text-slate-950" : "border-rose-500/35 bg-rose-950/50 text-rose-200"}`}
-                  data-testid={`target-${zone}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              aria-pressed={hud.playerHeadGuard}
-              onPointerDown={() => setGuard(true)}
-              onPointerUp={() => setGuard(false)}
-              onPointerLeave={() => setGuard(false)}
-              onPointerCancel={() => setGuard(false)}
-              onLostPointerCapture={() => setGuard(false)}
-              className={`touch-none min-h-12 rounded-xl border px-3 py-2 text-xs font-black ${hud.playerHeadGuard ? "border-sky-300 bg-sky-500 text-slate-950" : "border-sky-500/40 bg-sky-950/70 text-sky-200"}`}
-              data-testid="control-head-guard"
-            >
-              HEAD GUARD · SPACE
-            </button>
-            <button
-              type="button"
-              aria-pressed={hud.playerGuardZones.some((zone) => zone.startsWith("ribs") || zone === "solar_plexus")}
-              onPointerDown={() => setBodyGuard(true)}
-              onPointerUp={() => setBodyGuard(false)}
-              onPointerLeave={() => setBodyGuard(false)}
-              onPointerCancel={() => setBodyGuard(false)}
-              onLostPointerCapture={() => setBodyGuard(false)}
-              className={`touch-none min-h-12 rounded-xl border px-3 py-2 text-xs font-black ${hud.playerGuardZones.some((zone) => zone.startsWith("ribs") || zone === "solar_plexus") ? "border-sky-300 bg-sky-500 text-slate-950" : "border-sky-500/40 bg-sky-950/70 text-sky-200"}`}
-              data-testid="control-body-guard"
-            >
-              BODY GUARD · C
-            </button>
-          </div>
-          <details className="mt-2 rounded-lg border border-sky-500/20 bg-slate-900/70 p-2">
-            <summary className="cursor-pointer text-[10px] font-bold text-sky-300">Precise guard targeting</summary>
-            <div className="mt-2 grid grid-cols-5 gap-1">
-              {([
-                ["face_left", "L FACE"],
-                ["face_right", "R FACE"],
-                ["ribs_left", "L RIBS"],
-                ["solar_plexus", "CENTRE"],
-                ["ribs_right", "R RIBS"],
-              ] as const).map(([zone, label]) => (
-                <button
-                  key={zone}
-                  type="button"
-                  aria-label={`Hold guard on ${label.toLowerCase()}`}
-                  aria-pressed={hud.playerGuardZones.includes(zone) || (zone.startsWith("face") && hud.playerHeadGuard)}
-                  onPointerDown={() => setRegionalGuard(zone, true)}
-                  onPointerUp={() => setRegionalGuard(zone, false)}
-                  onPointerLeave={() => setRegionalGuard(zone, false)}
-                  onPointerCancel={() => setRegionalGuard(zone, false)}
-                  onLostPointerCapture={() => setRegionalGuard(zone, false)}
-                  className={`touch-none rounded-lg border px-1 py-2 text-[8px] font-black ${hud.playerGuardZones.includes(zone) ? "border-sky-300 bg-sky-500 text-slate-950" : "border-sky-500/30 bg-sky-950/40 text-sky-200"}`}
-                  data-testid={`guard-${zone}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </details>
-          <p className="mt-1.5 text-[9px] text-slate-500">Smart Assist manages spacing and automatically covers an incoming strike when your guard meter allows it. Manual footwork and guards take priority.</p>
-        </div>
-        {/* Left: Footwork Pad + Guard / Slip / Lean */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="grid grid-cols-3 gap-1">
-            <div />
-            <button
-              type="button"
-              aria-label="Step Forward"
-              onPointerDown={() => setMoveDir(0, -1)}
-              onPointerUp={() => setMoveDir(0, 0)}
-              onPointerLeave={() => setMoveDir(0, 0)}
-              onPointerCancel={() => setMoveDir(0, 0)}
-              className="h-11 w-11 rounded-lg bg-slate-800 text-xs font-bold active:bg-amber-500 active:text-slate-950"
-            >
-              FWD
-            </button>
-            <div />
-            <button
-              type="button"
-              aria-label="Circle Left"
-              onPointerDown={() => setMoveDir(-1, 0)}
-              onPointerUp={() => setMoveDir(0, 0)}
-              onPointerLeave={() => setMoveDir(0, 0)}
-              onPointerCancel={() => setMoveDir(0, 0)}
-              className="h-11 w-11 rounded-lg bg-slate-800 text-xs font-bold active:bg-amber-500 active:text-slate-950"
-            >
-              L
-            </button>
-            <button
-              type="button"
-              aria-label="Retreat Back"
-              onPointerDown={() => setMoveDir(0, 1)}
-              onPointerUp={() => setMoveDir(0, 0)}
-              onPointerLeave={() => setMoveDir(0, 0)}
-              onPointerCancel={() => setMoveDir(0, 0)}
-              className="h-11 w-11 rounded-lg bg-slate-800 text-xs font-bold active:bg-amber-500 active:text-slate-950"
-            >
-              BCK
-            </button>
-            <button
-              type="button"
-              aria-label="Circle Right"
-              onPointerDown={() => setMoveDir(1, 0)}
-              onPointerUp={() => setMoveDir(0, 0)}
-              onPointerLeave={() => setMoveDir(0, 0)}
-              onPointerCancel={() => setMoveDir(0, 0)}
-              className="h-11 w-11 rounded-lg bg-slate-800 text-xs font-bold active:bg-amber-500 active:text-slate-950"
-            >
-              R
-            </button>
-          </div>
-
-          <div className="flex flex-1 flex-col gap-1.5">
-            <button
-              type="button"
-              onPointerDown={() => setGuard(true)}
-              onPointerUp={() => setGuard(false)}
-              onPointerLeave={() => setGuard(false)}
-              onPointerCancel={() => setGuard(false)}
-              data-testid="control-guard"
-              className="rounded-xl border border-sky-500/40 bg-sky-950/60 px-3 py-2 text-xs font-black text-sky-300 active:bg-sky-500 active:text-slate-950"
-            >
-              HOLD GUARD [Space]
-            </button>
-            <div className="grid grid-cols-4 gap-1">
-              <button
-                type="button"
-                onPointerDown={(e) => {
-                  if (e.button === 0 || e.pointerType !== "mouse") triggerAction("slip_left");
-                }}
-                onClick={(e) => {
-                  if (e.detail === 0) triggerAction("slip_left");
-                }}
-                className="rounded-lg bg-slate-800 px-1.5 py-2 text-[10px] font-bold hover:bg-slate-700 active:bg-slate-600"
-              >
-                Slip L
-              </button>
-              <button
-                type="button"
-                onPointerDown={(e) => {
-                  if (e.button === 0 || e.pointerType !== "mouse") triggerAction("bob_weave");
-                }}
-                onClick={(e) => {
-                  if (e.detail === 0) triggerAction("bob_weave");
-                }}
-                className="rounded-lg bg-slate-800 px-1.5 py-2 text-[10px] font-bold hover:bg-slate-700 active:bg-slate-600"
-              >
-                Weave
-              </button>
-              <button
-                type="button"
-                onPointerDown={(e) => {
-                  if (e.button === 0 || e.pointerType !== "mouse") triggerAction("lean_back");
-                }}
-                onClick={(e) => {
-                  if (e.detail === 0) triggerAction("lean_back");
-                }}
-                className="rounded-lg bg-slate-800 px-1.5 py-2 text-[10px] font-bold hover:bg-slate-700 active:bg-slate-600"
-              >
-                Lean (V)
-              </button>
-              <button
-                type="button"
-                onPointerDown={(e) => {
-                  if (e.button === 0 || e.pointerType !== "mouse") triggerAction("slip_right");
-                }}
-                onClick={(e) => {
-                  if (e.detail === 0) triggerAction("slip_right");
-                }}
-                className="rounded-lg bg-slate-800 px-1.5 py-2 text-[10px] font-bold hover:bg-slate-700 active:bg-slate-600"
-              >
-                Slip R
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Right: Symmetric Left & Right Punches + Equipped Specialized Techniques */}
-        <div className="flex flex-col gap-1.5">
-          <div className="grid grid-cols-4 gap-1">
-            {(
-              [
-                ["jab", "L JAB (J)", "from-red-600 to-red-800"],
-                ["cross", "R CROSS (K)", "from-orange-600 to-red-800"],
-                ["hook_left", "L HOOK (L)", "from-red-600 to-red-800"],
-                ["hook_right", "R HOOK (I/P)", "from-orange-600 to-red-800"],
-                ["uppercut_left", "L UPPER (Y)", "from-red-700 to-rose-900"],
-                ["uppercut_right", "R UPPER (U)", "from-orange-700 to-rose-900"],
-                ["body_hook_left", "L BODY (B)", "from-red-700 to-rose-900"],
-                ["body_hook_right", "R BODY (N)", "from-orange-700 to-rose-900"],
-              ] as const
-            ).map(([act, label, grad]) => (
-              <button
-                key={act}
-                type="button"
-                onPointerDown={(e) => {
-                  if (e.button === 0 || e.pointerType !== "mouse") triggerAction(act);
-                }}
-                onClick={(e) => {
-                  if (e.detail === 0) triggerAction(act);
-                }}
-                data-testid={`control-${act}`}
-                className={`min-h-12 rounded-xl bg-gradient-to-b ${grad} px-1 py-2 text-[9px] font-black leading-tight text-white shadow active:scale-95`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-1">
-            {setup.fighter.equippedTechniques.map((techId, idx) => {
-              const def = TECHNIQUE_CATALOG[techId];
-              if (!def) return null;
-              return (
-                <button
-                  key={techId}
-                  type="button"
-                  onPointerDown={(e) => {
-                    if (e.button === 0 || e.pointerType !== "mouse") {
-                      triggerAction(`technique_${idx}` as AttackActionKey);
-                    }
-                  }}
-                  onClick={(e) => {
-                    if (e.detail === 0) {
-                      triggerAction(`technique_${idx}` as AttackActionKey);
-                    }
-                  }}
-                  className="flex-1 rounded-lg border border-amber-500/40 bg-amber-950/50 px-2 py-1.5 text-[11px] font-bold text-amber-300 hover:bg-amber-900/60 active:scale-95"
-                >
-                  [{idx + 1}] {def.name}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+      {showMouseControlDeck && (
+        <HybridTouchControls
+          variant="deck"
+          techniqueSlots={setup.fighter.equippedTechniques.flatMap((id, index) => {
+            const def = TECHNIQUE_CATALOG[id];
+            return def ? [{ index, label: def.name, category: def.category }] : [];
+          })}
+          onAction={triggerAction}
+          onTechnique={(slot) => triggerAction(`technique_${slot}` as AttackActionKey)}
+          onGuardChange={setGuard}
+          onBodyGuardChange={setBodyGuard}
+          onDefenseModeChange={setDefenseMode}
+          onTargetModeChange={setTargetMode}
+        />
+      )}
     </div>
   );
 }
