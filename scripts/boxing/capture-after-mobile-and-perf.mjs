@@ -113,9 +113,10 @@ try {
   });
   await mPage.waitForFunction(() => !document.body.innerText.includes("Loading fighters"), undefined, { timeout: 90000 });
   await mPage.waitForTimeout(1200);
-  await mPage.getByRole("button", { name: /Touch Gloves/i }).click({ timeout: 2500 }).catch(() => {});
-  await mPage.waitForTimeout(700);
-  await mPage.locator('[data-testid="boxing-attack-jab"]').click({ noWaitAfter: true, timeout: 5000 });
+  await mPage.getByRole("button", { name: /Touch Gloves/i }).tap({ timeout: 5000 });
+  // The walk-in finishes in at most 1.65 seconds; wait for the bell before attacking.
+  await mPage.waitForTimeout(1900);
+  await mPage.locator('[data-testid="boxing-attack-jab"]').tap({ timeout: 5000 });
   // Keep the mobile arena live through a short combat soak, not just its first frame.
   await mPage.waitForTimeout(8000);
 
