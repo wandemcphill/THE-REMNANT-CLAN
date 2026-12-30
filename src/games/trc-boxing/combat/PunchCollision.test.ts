@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canResolveStrikeOnAnimatedContact,
+  getStrikeContactWindupSec,
   resolveGloveContact,
   resolveContactWithBestSample,
 } from "./PunchCollision";
@@ -78,6 +79,13 @@ describe("glove-to-target collision", () => {
     );
     expect(result.hit).toBe(false);
     expect(result.distance).toBeCloseTo(0.7);
+  });
+
+  it("uses a shorter sampling gate for fast imported punches without removing the wind-up", () => {
+    expect(getStrikeContactWindupSec(0.12)).toBeCloseTo(0.055);
+    expect(getStrikeContactWindupSec(0.3)).toBeCloseTo(0.09);
+    expect(getStrikeContactWindupSec(1.2)).toBeCloseTo(0.18);
+    expect(getStrikeContactWindupSec(Number.NaN)).toBeCloseTo(0.055);
   });
 
   it("resolves an actual animated contact once the punch has cleared its initial wind-up", () => {
