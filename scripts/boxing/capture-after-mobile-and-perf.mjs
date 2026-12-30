@@ -32,6 +32,7 @@ const result = {
   desktopPerfByTier: {},
   mobilePerf: null,
   pageErrors: [],
+  mobileConsoleErrors: [],
   asset4xx5xx: [],
 };
 
@@ -66,6 +67,15 @@ try {
   });
   const mPage = await mCtx.newPage();
   mPage.on("pageerror", (e) => result.pageErrors.push(`mobile: ${e.message}`));
+  mPage.on("crash", () => result.pageErrors.push("mobile: browser page process crashed"));
+  mPage.on("console", (msg) => {
+    if (msg.type() === "error") result.mobileConsoleErrors.push(msg.text());
+  });
+  mPage.on("response", (res) => {
+    if (res.status() >= 400 && /\\/assets\\/boxing\\//.test(res.url())) {
+      result.asset4xx5xx.push(`mobile ${res.status()} ${res.url()}`);
+    }
+  });
   await mPage.goto(`${BASE}/games/boxing/exhibition`, { waitUntil: "domcontentloaded", timeout: 120000 });
   await mPage.waitForSelector('[data-testid="boxing-webgl-canvas"]', { timeout: 90000 });
   await mPage.waitForFunction(() => !document.body.innerText.includes("Loading fighters"), undefined, { timeout: 90000 });
@@ -77,8 +87,22 @@ try {
 
   const mobPath = path.join(OUT_DIR, "after_05_mobile_portrait.png");
   await mPage.screenshot({ path: mobPath });
-  await mPage.waitForTimeout(1100);
+  await mPage.waitForFunction(() => Boolean(window.__TRC_BOXING_PERF__), undefined, { timeout: 30000 });
   result.mobilePerf = await mPage.evaluate(() => window.__TRC_BOXING_PERF__ || null);
+
+  if (!result.mobilePerf) throw new Error("Mobile Boxing did not publish performance telemetry.");
+  if (result.mobilePerf.tier !== "low") {
+    throw new Error(`Mobile Boxing did not select the safe Low tier (got ${result.mobilePerf.tier}).`);
+  }
+  if (result.mobilePerf.crowdCount > 48) {
+    throw new Error(`Mobile Boxing exceeded the low-tier crowd budget (${result.mobilePerf.crowdCount}).`);
+  }
+  if (result.pageErrors.some((error) => error.startsWith("mobile:"))) {
+    throw new Error(`Mobile Boxing runtime error: ${result.pageErrors.join("; ")}`);
+  }
+  if (result.asset4xx5xx.some((error) => error.startsWith("mobile "))) {
+    throw new Error(`Mobile Boxing asset request failed: ${result.asset4xx5xx.join("; ")}`);
+  }
   await mCtx.close();
 
   fs.writeFileSync(path.join(OUT_DIR, "after_summary.json"), JSON.stringify(result, null, 2));
