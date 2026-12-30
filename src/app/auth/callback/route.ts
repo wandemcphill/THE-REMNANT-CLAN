@@ -16,6 +16,20 @@ export async function GET(request: NextRequest) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
       const { data } = await supabase.auth.getUser();
+      const referralUsername =
+        typeof data.user?.user_metadata?.referral_username === "string"
+          ? data.user.user_metadata.referral_username.trim()
+          : "";
+      if (referralUsername) {
+        try {
+          await supabase.rpc("claim_referral_code", {
+            p_referrer_username: referralUsername,
+          });
+        } catch {
+          // Referral attribution must not block an already-confirmed account.
+        }
+      }
+
       if (isAuthFunnelSessionId(sessionId)) {
         try {
           await (supabase as any).from("trc_auth_funnel_events").insert({
@@ -23,7 +37,6 @@ export async function GET(request: NextRequest) {
             flow: "signup",
             event_name: "email_confirmed",
             identifier_kind: "email",
-            user_id: data.user?.id ?? null,
           });
         } catch {
           // Confirmation must succeed even if optional funnel telemetry fails.
