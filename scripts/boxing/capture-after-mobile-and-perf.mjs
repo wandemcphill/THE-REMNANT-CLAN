@@ -77,9 +77,11 @@ try {
     ],
   });
 
-  // 2. Mobile Portrait 390x844 screenshot + perf + hybrid gesture test
+  // 2. Android phone profile: 412 CSS px x 915 portrait at high device DPR.
+  // This stresses mobile pixel-ratio handling without requiring a physical handset.
   const mCtx = await browser.newContext({
-    viewport: { width: 390, height: 844 },
+    viewport: { width: 412, height: 915 },
+    deviceScaleFactor: 3.5,
     hasTouch: true,
     isMobile: true,
   });
