@@ -695,17 +695,9 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
   // Desktop keyboard bindings + safe blur/visibility stuck-input guard
   useEffect(() => {
     const downKeys = new Set<string>();
-    const syncMove = () => {
+    const syncHeldControls = () => {
       const eng = engineRef.current;
       if (!eng) return;
-      let mx = 0;
-      let mz = 0;
-      if (downKeys.has("KeyA") || downKeys.has("ArrowLeft")) mx -= 1;
-      if (downKeys.has("KeyD") || downKeys.has("ArrowRight")) mx += 1;
-      if (downKeys.has("KeyW") || downKeys.has("ArrowUp")) mz -= 1;
-      if (downKeys.has("KeyS") || downKeys.has("ArrowDown")) mz += 1;
-      eng.moveInputX = mx;
-      eng.moveInputZ = mz;
       eng.guardHeld = downKeys.has("Space");
       eng.setPlayerBodyGuard(downKeys.has("KeyC"));
     };
@@ -719,9 +711,15 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
       soundRef.current?.unlock();
       if (e.repeat) return;
       downKeys.add(e.code);
-      syncMove();
+      syncHeldControls();
       const eng = engineRef.current;
       if (!eng) return;
+      const defenseKeys: Record<string, "slip_left" | "slip_right" | "bob_weave" | "lean_back"> = {
+        KeyQ: "slip_left",
+        KeyE: "slip_right",
+        KeyV: "lean_back",
+        ShiftLeft: "bob_weave",
+      };
       const map: Record<string, AttackActionKey> = {
         KeyJ: "jab",
         KeyK: "cross",
@@ -733,23 +731,28 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
         KeyB: "body_hook_left",
         KeyN: "body_hook_right",
         KeyH: "power_punch",
-        KeyQ: "slip_left",
-        KeyE: "slip_right",
-        KeyV: "lean_back",
-        ShiftLeft: "bob_weave",
         Digit1: "technique_0",
         Digit2: "technique_1",
         Digit3: "technique_2",
       };
-      if (e.code === "Space" || e.code === "KeyC" || e.code === "KeyV" || map[e.code]) e.preventDefault();
-      if (map[e.code]) {
-        eng.triggerPlayerAction(map[e.code]);
-      }
+      if (
+        e.code === "Space" || e.code === "KeyC" || e.code === "KeyF" || e.code === "KeyG" ||
+        defenseKeys[e.code] || map[e.code]
+      ) e.preventDefault();
+      if (e.code === "KeyF") eng.setPlayerTargetZone("face_left");
+      if (e.code === "KeyG") eng.setPlayerTargetZone("solar_plexus");
+      if (defenseKeys[e.code]) eng.setPlayerDefenseMode(defenseKeys[e.code]);
+      if (map[e.code]) eng.triggerPlayerAction(map[e.code]);
     };
 
     const onKeyUp = (e: KeyboardEvent) => {
       downKeys.delete(e.code);
-      syncMove();
+      const eng = engineRef.current;
+      if (e.code === "KeyF" || e.code === "KeyG") eng?.setPlayerTargetZone("face_left");
+      if (e.code === "KeyQ" || e.code === "KeyE" || e.code === "KeyV" || e.code === "ShiftLeft") {
+        eng?.setPlayerDefenseMode(null);
+      }
+      syncHeldControls();
     };
 
     window.addEventListener("keydown", onKeyDown);
@@ -776,13 +779,6 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
     engineRef.current?.triggerPlayerAction(action);
   }, []);
 
-  const setMoveDir = useCallback((x: number, z: number) => {
-    soundRef.current?.unlock();
-    if (!engineRef.current) return;
-    engineRef.current.moveInputX = x;
-    engineRef.current.moveInputZ = z;
-  }, []);
-
   const setGuard = useCallback((held: boolean) => {
     soundRef.current?.unlock();
     if (!engineRef.current) return;
@@ -793,22 +789,15 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
     engineRef.current?.setPlayerTargetZone(zone);
   }, []);
 
-  const setAutoAttackZone = useCallback((zone: UpperBodyZone | null) => {
-    engineRef.current?.setPlayerAutoAttackZone(zone);
+  const setTargetMode = useCallback((zone: UpperBodyZone | null) => {
+    engineRef.current?.setPlayerTargetZone(zone ?? "face_left");
   }, []);
 
-  const setRegionalGuard = useCallback((zone: UpperBodyZone, guarding: boolean) => {
-    engineRef.current?.setPlayerGuardZone(zone, guarding);
-  }, []);
-
-  const setMovementAssist = useCallback((enabled: boolean) => {
-    engineRef.current?.setMovementAssist(enabled);
-    engineRef.current?.setDefenseAssist(enabled);
-    setHud((current) => ({
-      ...current,
-      movementAssist: enabled,
-      defenseAssist: enabled,
-    }));
+  const setDefenseMode = useCallback((
+    mode: "slip_left" | "slip_right" | "bob_weave" | "lean_back" | null,
+  ) => {
+    soundRef.current?.unlock();
+    engineRef.current?.setPlayerDefenseMode(mode);
   }, []);
 
   const setBodyGuard = useCallback((held: boolean) => {
