@@ -101,6 +101,8 @@ jobs:
           path: |
             docs/visual-evidence/trc-boxing/acceptance/acceptance_combat_report.json
             docs/visual-evidence/trc-boxing/acceptance/accept_live_combat.png
+            docs/visual-evidence/trc-boxing/after/after_05_mobile_portrait.png
+            docs/visual-evidence/trc-boxing/after/after_summary.json
           if-no-files-found: warn
           retention-days: 7
 
