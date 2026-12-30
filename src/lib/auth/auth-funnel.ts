@@ -109,15 +109,15 @@ export function classifyAuthFunnelError(error: unknown): AuthFunnelErrorCode {
   if (message.includes("rate limit") || message.includes("too many requests")) {
     return "rate_limited";
   }
+  if (message.includes("email") && (message.includes("already") || message.includes("exists") || message.includes("duplicate"))) {
+    return "email_already_registered";
+  }
   if (
     message.includes("username is already") ||
     message.includes("already registered") ||
     message.includes("duplicate key")
   ) {
     return "username_taken";
-  }
-  if (message.includes("email") && (message.includes("already") || message.includes("exists"))) {
-    return "email_already_registered";
   }
   if (message.includes("invalid login credentials") || message.includes("invalid username or password")) {
     return "invalid_credentials";
