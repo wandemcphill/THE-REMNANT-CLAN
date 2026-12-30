@@ -119,7 +119,6 @@ describe("TRC Boxing Animation Resolver & Southpaw Mirroring", () => {
       "body_hook_right",
       "punch_combo",
       "guard_ara",
-      "guard_m2m",
       "block_high_center",
       "block_low_center",
       "block_high_left",
@@ -164,6 +163,9 @@ describe("TRC Boxing Animation Resolver & Southpaw Mirroring", () => {
     expect(CLIP_CATALOGUE.retreat_dodge.mixamoClipName).toBe("trc-boxing-mixamo/boxing_dadge_retreat");
     expect(CLIP_CATALOGUE.jab_fast.mixamoClipName).toBe("trc-boxing-mixamo/long_head_jab");
     expect(CLIP_CATALOGUE.guard_ara.mixamoClipName).toBe("trc-boxing-mixamo/bouncing_fight_idle_with_guard_up");
+    // The low swarmer guard deliberately uses the native M2M defend clip to
+    // retain its distinct glove position rather than the high-guard Mixamo take.
+    expect(CLIP_CATALOGUE.guard_m2m.mixamoClipName).toBeUndefined();
     expect(CLIP_CATALOGUE.block_high_center.mixamoClipName).toBe("trc-boxing-mixamo/high_center_block");
     expect(CLIP_CATALOGUE.block_low_center.mixamoClipName).toBe("trc-boxing-mixamo/low_center_block");
     expect(CLIP_CATALOGUE.knockdown.mixamoClipName).toBe("trc-boxing-mixamo/knocked_out_falling_on_back");
