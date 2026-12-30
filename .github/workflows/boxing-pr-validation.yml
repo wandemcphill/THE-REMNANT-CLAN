@@ -52,6 +52,7 @@ jobs:
         run: npm run lint
 
       - name: Production build
+        id: production_build
         env:
           NODE_OPTIONS: --max-old-space-size=6144
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
@@ -64,6 +65,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Start production server for live combat acceptance
+        id: boxing_server
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
@@ -89,7 +91,7 @@ jobs:
         run: node scripts/boxing/acceptance-verify.mjs
 
       - name: Verify mobile Boxing low-memory stability and touch controls
-        if: always()
+        if: ${{ always() && steps.production_build.outcome == 'success' && steps.boxing_server.outcome == 'success' }}
         env:
           TRC_BASE_URL: http://127.0.0.1:3099
         run: node scripts/boxing/capture-after-mobile-and-perf.mjs
