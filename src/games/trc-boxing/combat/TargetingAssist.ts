@@ -38,6 +38,14 @@ export function resolveBodyTargetPunchState<TState extends string>(
   return currentState;
 }
 
+/** Use the chin-authored native right uppercut whenever FACE is selected. */
+export function resolveFaceTargetPunchState<TState extends string>(
+  action: TargetedPunchAction,
+  currentState: TState,
+): TState | "attack_uppercut_right_head" {
+  return action === "uppercut_right" ? "attack_uppercut_right_head" : currentState;
+}
+
 export function chooseAlternatingBasicPunch(
   targetZone: UpperBodyZone,
   useLeadHand: boolean,
