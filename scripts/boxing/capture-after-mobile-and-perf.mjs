@@ -31,6 +31,7 @@ const result = {
   capturedAt: new Date().toISOString(),
   desktopPerfByTier: {},
   mobilePerf: null,
+  mobileGlContext: null,
   pageErrors: [],
   mobileConsoleErrors: [],
   asset4xx5xx: [],
@@ -78,6 +79,13 @@ try {
   });
   await mPage.goto(`${BASE}/games/boxing/exhibition`, { waitUntil: "domcontentloaded", timeout: 120000 });
   await mPage.waitForSelector('[data-testid="boxing-webgl-canvas"]', { timeout: 90000 });
+  await mPage.evaluate(() => {
+    const canvas = document.querySelector('[data-testid="boxing-webgl-canvas"]');
+    if (!canvas) throw new Error("Mobile Boxing canvas was not mounted.");
+    window.__TRC_MOBILE_GL_CONTEXT__ = { lost: 0, restored: 0 };
+    canvas.addEventListener("webglcontextlost", () => { window.__TRC_MOBILE_GL_CONTEXT__.lost += 1; });
+    canvas.addEventListener("webglcontextrestored", () => { window.__TRC_MOBILE_GL_CONTEXT__.restored += 1; });
+  });
   await mPage.waitForFunction(() => !document.body.innerText.includes("Loading fighters"), undefined, { timeout: 90000 });
   await mPage.waitForTimeout(1200);
   await mPage.getByRole("button", { name: /Touch Gloves/i }).click({ timeout: 2500 }).catch(() => {});
@@ -89,6 +97,7 @@ try {
   await mPage.screenshot({ path: mobPath });
   await mPage.waitForFunction(() => Boolean(window.__TRC_BOXING_PERF__), undefined, { timeout: 30000 });
   result.mobilePerf = await mPage.evaluate(() => window.__TRC_BOXING_PERF__ || null);
+  result.mobileGlContext = await mPage.evaluate(() => window.__TRC_MOBILE_GL_CONTEXT__ || null);
 
   if (!result.mobilePerf) throw new Error("Mobile Boxing did not publish performance telemetry.");
   if (result.mobilePerf.tier !== "low") {
@@ -96,6 +105,9 @@ try {
   }
   if (result.mobilePerf.crowdCount > 48) {
     throw new Error(`Mobile Boxing exceeded the low-tier crowd budget (${result.mobilePerf.crowdCount}).`);
+  }
+  if (!result.mobileGlContext || result.mobileGlContext.lost > 0) {
+    throw new Error(`Mobile Boxing lost its WebGL context: ${JSON.stringify(result.mobileGlContext)}`);
   }
   if (result.pageErrors.some((error) => error.startsWith("mobile:"))) {
     throw new Error(`Mobile Boxing runtime error: ${result.pageErrors.join("; ")}`);
