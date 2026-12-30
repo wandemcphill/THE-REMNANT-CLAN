@@ -100,8 +100,9 @@ export async function POST(request: NextRequest) {
       return jsonError(401, "INVALID_CREDENTIALS");
     }
 
+    const { data: authData } = await supabase.auth.getUser();
     return NextResponse.json(
-      { ok: true },
+      { ok: true, userId: authData.user?.id ?? null },
       { headers: { "Cache-Control": "no-store" } }
     );
   } catch {
