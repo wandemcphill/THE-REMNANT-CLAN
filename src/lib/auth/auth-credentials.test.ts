@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   cleanClanUsername,
+  isValidAuthEmail,
+  resolveAuthIdentifier,
   validateAuthCredentials,
 } from "@/lib/auth/auth-credentials";
 
@@ -16,14 +18,36 @@ describe("auth credentials", () => {
     expect(validateAuthCredentials({ username: "ok_user", password: "banana" }).ok).toBe(true);
     expect(validateAuthCredentials({ username: "ok_user", password: "sun moon" }).ok).toBe(true);
     expect(validateAuthCredentials({ username: "ok_user", password: "a1!xyz" }).ok).toBe(true);
-    expect(validateAuthCredentials({ username: "ok_user", password: "banana" }).ok).toBe(true);
-    expect(validateAuthCredentials({ username: "ok_user", password: "sun moon" }).ok).toBe(true);
-    expect(validateAuthCredentials({ username: "ok_user", password: "a1!xyz" }).ok).toBe(true);
   });
 
   it("accepts a valid username and password pair", () => {
     expect(
       validateAuthCredentials({ username: "@clan.member-1", password: "secret1" })
     ).toEqual({ ok: true, username: "clan.member-1" });
+  });
+
+  it("resolves username and email login identifiers without exposing either value elsewhere", () => {
+    expect(resolveAuthIdentifier("@clan.member-1")).toEqual({
+      ok: true,
+      kind: "username",
+      value: "clan.member-1",
+    });
+    expect(resolveAuthIdentifier(" Clan.Member-1 ")).toEqual({
+      ok: true,
+      kind: "username",
+      value: "Clan.Member-1",
+    });
+    expect(resolveAuthIdentifier("MEMBER@example.com")).toEqual({
+      ok: true,
+      kind: "email",
+      value: "member@example.com",
+    });
+  });
+
+  it("rejects malformed email identifiers and accepts valid email addresses", () => {
+    expect(isValidAuthEmail("member@example.com")).toBe(true);
+    expect(isValidAuthEmail("member@localhost")).toBe(false);
+    expect(resolveAuthIdentifier("member@localhost").ok).toBe(false);
+    expect(resolveAuthIdentifier("   ").ok).toBe(false);
   });
 });
