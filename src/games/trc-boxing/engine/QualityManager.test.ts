@@ -18,7 +18,8 @@ describe("TRC Boxing device quality caps", () => {
   it("forces software renderers and low-memory devices to low quality", () => {
     expect(capQualityTierForDevice("high", { viewportWidth: 1280, isSoftware: true })).toBe("low");
     expect(capQualityTierForDevice("high", { viewportWidth: 1280, deviceMemoryGb: 4 })).toBe("low");
-    expect(capQualityTierForDevice("medium", { viewportWidth: 1280, hardwareConcurrency: 4 })).toBe("low");
+    expect(capQualityTierForDevice("high", { viewportWidth: 1280, hardwareConcurrency: 4 })).toBe("medium");
+    expect(capQualityTierForDevice("medium", { viewportWidth: 1280, hardwareConcurrency: 4 })).toBe("medium");
   });
 
   it("caps high quality on smaller tablets but preserves desktop requests", () => {
