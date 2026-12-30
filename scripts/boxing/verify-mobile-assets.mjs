@@ -25,13 +25,24 @@ function readGlbJson(relativePath) {
 const fighter = readGlbJson(FIGHTER_PATH);
 const clips = readGlbJson(CORE_CLIPS_PATH);
 const robe = readGlbJson(ROBE_PATH);
+const referee = readGlbJson(REFEREE_PATH);
 const glovesStats = fs.statSync(path.join(ROOT, GLOVES_PATH));
-const refereeStats = fs.statSync(path.join(ROOT, REFEREE_PATH));
 
 assert.ok(fighter.bytes <= 1.5 * 1024 * 1024, `Compact mobile boxer grew to ${fighter.bytes} bytes.`);
 assert.ok(clips.bytes <= 2 * 1024 * 1024, `Native core clip pack grew to ${clips.bytes} bytes.`);
-assert.ok(refereeStats.size <= 100 * 1024, `Lightweight referee grew to ${refereeStats.size} bytes.`);
+assert.ok(referee.bytes <= 100 * 1024, `Lightweight referee grew to ${referee.bytes} bytes.`);
 assert.ok(glovesStats.size <= 150 * 1024, `Mobile gloves pack grew to ${glovesStats.size} bytes.`);
+const refereeNodeNames = new Set((referee.json.nodes ?? []).map((node) => node.name));
+const requiredRefereeNodes = [
+  "ref_arm_l", "ref_arm_r", "ref_forearm_r",
+  "ref_leg_l", "ref_leg_r", "ref_torso", "ref_head",
+];
+const missingRefereeNodes = requiredRefereeNodes.filter((name) => !refereeNodeNames.has(name));
+assert.deepEqual(
+  missingRefereeNodes,
+  [],
+  `Lightweight procedural referee is missing animation nodes: ${missingRefereeNodes.join(", ")}`,
+);
 assert.ok(robe.bytes <= 600 * 1024, `Mobile entrance robe grew to ${robe.bytes} bytes.`);
 
 const skin = fighter.json.skins?.[0];
@@ -81,5 +92,5 @@ console.log(JSON.stringify({
   nativeCombatClips: { path: CORE_CLIPS_PATH, bytes: clips.bytes, count: nativeAnimations.length, uniqueRigTargets: clipNodeNames.size },
   entranceRobe: { path: ROBE_PATH, bytes: robe.bytes, joints: robeJointNames.length, jointOrderMatchesMobileFighter: true },
   gloves: { path: GLOVES_PATH, bytes: glovesStats.size },
-  lightweightReferee: { path: REFEREE_PATH, bytes: refereeStats.size },
+  lightweightReferee: { path: REFEREE_PATH, bytes: referee.bytes, proceduralAnimationNodes: requiredRefereeNodes.length },
 }, null, 2));
