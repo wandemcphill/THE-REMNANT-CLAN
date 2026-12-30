@@ -1124,7 +1124,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
         {/* Subtle Hybrid Gesture Legend */}
         {hud.phase === "fighting" && !loading && (
           <div className="pointer-events-none absolute bottom-1.5 right-2 hidden rounded bg-slate-950/65 px-2 py-0.5 text-[10px] text-slate-300 sm:block">
-            Ring Gestures: Tap Jab/Cross · Swipe Hook/Upper/Body · Hold Guard
+            Hold FACE/BODY to aim · hold WEAVE/SLIP to move · choose punches on the right
           </div>
         )}
 
