@@ -62,13 +62,23 @@ export async function GET(request: NextRequest) {
 
       if (isAuthFunnelSessionId(sessionId)) {
         try {
-          await (supabase as any).from("trc_auth_funnel_events").insert({
-            session_id: sessionId,
-            flow: "signup",
-            event_name: "email_confirmed",
-            identifier_kind: "email",
-            user_id: data.user?.id ?? null,
-          });
+          const confirmedUserId = data.user?.id ?? null;
+          await (supabase as any).from("trc_auth_funnel_events").insert([
+            {
+              session_id: sessionId,
+              flow: "signup",
+              event_name: "email_confirmed",
+              identifier_kind: "email",
+              user_id: confirmedUserId,
+            },
+            {
+              session_id: sessionId,
+              flow: "signup",
+              event_name: "succeeded",
+              identifier_kind: "email",
+              user_id: confirmedUserId,
+            },
+          ]);
         } catch {
           // Confirmation must succeed even if optional funnel telemetry fails.
         }
