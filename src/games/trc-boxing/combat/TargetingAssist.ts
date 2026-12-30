@@ -23,15 +23,17 @@ export type TargetedPunchAction =
   | "uppercut_right";
 
 /**
- * Convert straight punches and hooks to their body variants when aimed below
- * the chest line. Uppercuts retain their dedicated state: in particular the
- * right uppercut uses a body-authored clip, not the right body-hook clip.
+ * Retarget straight punches and hooks onto the matching body animation.
+ * The left uppercut source is chin-authored, so BODY mode uses a lead-hand
+ * body rip instead. The imported right uppercut take is body-authored already.
  */
 export function resolveBodyTargetPunchState<TState extends string>(
   action: TargetedPunchAction,
   currentState: TState,
 ): TState | "attack_body_left" | "attack_body_right" {
-  if (action === "jab" || action === "hook_left") return "attack_body_left";
+  if (action === "jab" || action === "hook_left" || action === "uppercut_left") {
+    return "attack_body_left";
+  }
   if (action === "cross" || action === "hook_right") return "attack_body_right";
   return currentState;
 }
