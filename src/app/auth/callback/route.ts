@@ -67,6 +67,7 @@ export async function GET(request: NextRequest) {
             flow: "signup",
             event_name: "email_confirmed",
             identifier_kind: "email",
+            user_id: data.user?.id ?? null,
           });
         } catch {
           // Confirmation must succeed even if optional funnel telemetry fails.
