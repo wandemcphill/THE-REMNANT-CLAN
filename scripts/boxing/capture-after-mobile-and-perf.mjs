@@ -32,6 +32,7 @@ const result = {
   desktopPerfByTier: {},
   mobilePerf: null,
   mobileGlContext: null,
+  mobileCanvasMetrics: null,
   mobileAssetRequests: [],
   pageErrors: [],
   mobileConsoleErrors: [],
@@ -125,8 +126,27 @@ try {
   await mPage.waitForFunction(() => Boolean(window.__TRC_BOXING_PERF__), undefined, { timeout: 30000 });
   result.mobilePerf = await mPage.evaluate(() => window.__TRC_BOXING_PERF__ || null);
   result.mobileGlContext = await mPage.evaluate(() => window.__TRC_MOBILE_GL_CONTEXT__ || null);
+  result.mobileCanvasMetrics = await mPage.evaluate(() => {
+    const canvas = document.querySelector('[data-testid="boxing-webgl-canvas"]');
+    if (!(canvas instanceof HTMLCanvasElement)) return null;
+    return {
+      drawingWidth: canvas.width,
+      drawingHeight: canvas.height,
+      cssWidth: canvas.clientWidth,
+      cssHeight: canvas.clientHeight,
+      devicePixelRatio: window.devicePixelRatio,
+      effectivePixelRatio: canvas.clientWidth > 0 ? canvas.width / canvas.clientWidth : null,
+    };
+  });
 
   if (!result.mobilePerf) throw new Error("Mobile Boxing did not publish performance telemetry.");
+  if (
+    !result.mobileCanvasMetrics ||
+    result.mobileCanvasMetrics.effectivePixelRatio === null ||
+    result.mobileCanvasMetrics.effectivePixelRatio > 0.9
+  ) {
+    throw new Error(`Mobile Boxing exceeded its safe pixel-ratio cap: ${JSON.stringify(result.mobileCanvasMetrics)}`);
+  }
   if (result.mobilePerf.tier !== "low") {
     throw new Error(`Mobile Boxing did not select the safe Low tier (got ${result.mobilePerf.tier}).`);
   }
