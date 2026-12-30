@@ -114,7 +114,8 @@ try {
   await mPage.getByRole("button", { name: /Touch Gloves/i }).click({ timeout: 2500 }).catch(() => {});
   await mPage.waitForTimeout(700);
   await mPage.locator('[data-testid="control-jab"]').click({ noWaitAfter: true }).catch(() => {});
-  await mPage.waitForTimeout(260);
+  // Keep the mobile arena live through a short combat soak, not just its first frame.
+  await mPage.waitForTimeout(8000);
 
   const mobPath = path.join(OUT_DIR, "after_05_mobile_portrait.png");
   await mPage.screenshot({ path: mobPath });
