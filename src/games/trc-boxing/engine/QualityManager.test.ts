@@ -11,6 +11,10 @@ describe("TRC Boxing device quality caps", () => {
     expect(capQualityTierForDevice("medium", { viewportWidth: 640 })).toBe("low");
   });
 
+  it("forces touch devices onto the mobile-safe tier, including landscape phones", () => {
+    expect(capQualityTierForDevice("high", { viewportWidth: 900, isTouchDevice: true })).toBe("low");
+  });
+
   it("forces software renderers and low-memory devices to low quality", () => {
     expect(capQualityTierForDevice("high", { viewportWidth: 1280, isSoftware: true })).toBe("low");
     expect(capQualityTierForDevice("high", { viewportWidth: 1280, deviceMemoryGb: 4 })).toBe("low");
