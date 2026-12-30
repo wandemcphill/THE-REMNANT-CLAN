@@ -552,6 +552,10 @@ try {
         targetZone: event.targetZone,
         result: event.result,
         contactDistance: event.contactDistance ?? null,
+        bestContactDistance: event.bestContactDistance ?? null,
+        bestContactFraction: event.bestContactFraction ?? null,
+        bestGloveCenter: event.bestGloveCenter ?? null,
+        bestTargetCenter: event.bestTargetCenter ?? null,
       })),
       blockedAfterGuard,
       guardStateWhileHeld: {
