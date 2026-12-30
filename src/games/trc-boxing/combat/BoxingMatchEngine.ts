@@ -1376,12 +1376,28 @@ export class BoxingMatchEngine {
     defender.rig.root.updateWorldMatrix(true, true);
     const targetCollider = this.getTargetCollider(defender, s.targetZone);
     const gloveCenters = this.getStrikeGloveCenters(attacker, s.strikeArm);
-    const contact = resolveGloveContact(
+    const gloveRadius = 0.145 * (1 - s.accuracyPenalty);
+    let contact = resolveGloveContact(
       gloveCenters,
       targetCollider.center,
       targetCollider.radius,
-      0.145 * (1 - s.accuracyPenalty),
+      gloveRadius,
     );
+
+    // The rendered punch can cross the anatomy collider between simulation
+    // ticks. Use the closest post-wind-up sample already captured from the
+    // actual animated glove, but only when that historical sample itself
+    // satisfies the same physical sphere-overlap test. This is temporal
+    // collision sampling, not a wider hitbox or a fighter-root-distance hit.
+    if (!contact.hit && s.bestGloveCenter && s.bestTargetCenter) {
+      const sampledContact = resolveGloveContact(
+        [{ x: s.bestGloveCenter[0], y: s.bestGloveCenter[1], z: s.bestGloveCenter[2] }],
+        { x: s.bestTargetCenter[0], y: s.bestTargetCenter[1], z: s.bestTargetCenter[2] },
+        targetCollider.radius,
+        gloveRadius,
+      );
+      if (sampledContact.hit) contact = sampledContact;
+    }
     if (!contact.hit) {
       defender.counterWindowUntil = this.simTime + 0.95;
       if (attacker.side === "player") this.setCallout("PUNCH MISSED", 1.2);
@@ -2266,7 +2282,13 @@ export class BoxingMatchEngine {
         // the anatomy target, producing a visible near-hit that registers as miss.
         strike.impactAtSec = Math.min(strike.impactAtSec, this.simTime);
       }
-      if (measurement.distance < strike.bestContactDistance) {
+      // Ignore the resting/guard pose before the strike has meaningfully
+      // started; only samples after the same minimum wind-up used by contact
+      // resolution may become candidates for a real collision.
+      if (
+        this.simTime - strike.startedAtSec >= 0.18 &&
+        measurement.distance < strike.bestContactDistance
+      ) {
         strike.bestContactDistance = measurement.distance;
         strike.bestContactAtSec = this.simTime;
         strike.bestGloveCenter = [
