@@ -21,17 +21,18 @@ export interface QualityPreset {
 export const QUALITY_PRESETS: Record<QualityTier, QualityPreset> = {
   low: {
     tier: "low",
-    maxDpr: 1.0,
+    // Low preset is the safe fallback for phones and constrained GPUs.
+    maxDpr: 0.85,
     shadows: false,
     shadowMapSize: 0,
-    maxLights: 3,
-    crowdCount: 168,
+    maxLights: 2,
+    crowdCount: 48,
     usePbrEnv: false,
     antialias: false,
     postFence: false,
     volumetricBeams: false,
     gloveTrails: false,
-    vfxBudget: 28,
+    vfxBudget: 14,
     cameraFlashes: 0,
   },
   medium: {
@@ -82,13 +83,46 @@ export function detectSoftwareWebGL(gl: WebGLRenderingContext | WebGL2RenderingC
   }
 }
 
-export function pickRecommendedQualityTier(viewportWidth: number, isSoftware: boolean): QualityTier {
-  if (isSoftware) return "low";
-  if (viewportWidth <= 480) return "medium";
-  if (typeof navigator !== "undefined" && (navigator.hardwareConcurrency ?? 4) <= 4) {
+export interface BoxingDeviceQualityHints {
+  viewportWidth: number;
+  isSoftware?: boolean;
+  deviceMemoryGb?: number;
+  hardwareConcurrency?: number;
+}
+
+/**
+ * Caps requested quality on phones and resource-constrained devices.
+ * This function is intentionally pure so its device policy can be regression-tested.
+ */
+export function capQualityTierForDevice(
+  requestedTier: QualityTier,
+  hints: BoxingDeviceQualityHints,
+): QualityTier {
+  const lowMemory = typeof hints.deviceMemoryGb === "number" && hints.deviceMemoryGb <= 4;
+  const limitedCpu =
+    typeof hints.hardwareConcurrency === "number" &&
+    hints.hardwareConcurrency > 0 &&
+    hints.hardwareConcurrency <= 4;
+
+  if (hints.isSoftware || hints.viewportWidth <= 640 || lowMemory || limitedCpu) {
+    return "low";
+  }
+  if (hints.viewportWidth <= 900 && requestedTier === "high") {
     return "medium";
   }
-  return "high";
+  return requestedTier;
+}
+
+export function pickRecommendedQualityTier(viewportWidth: number, isSoftware: boolean): QualityTier {
+  const nav = typeof navigator !== "undefined"
+    ? (navigator as Navigator & { deviceMemory?: number })
+    : undefined;
+  return capQualityTierForDevice("high", {
+    viewportWidth,
+    isSoftware,
+    deviceMemoryGb: nav?.deviceMemory,
+    hardwareConcurrency: nav?.hardwareConcurrency,
+  });
 }
 
 export function applyRendererQuality(
