@@ -113,7 +113,7 @@ try {
   await mPage.waitForTimeout(1200);
   await mPage.getByRole("button", { name: /Touch Gloves/i }).click({ timeout: 2500 }).catch(() => {});
   await mPage.waitForTimeout(700);
-  await mPage.locator('[data-testid="control-jab"]').click({ noWaitAfter: true }).catch(() => {});
+  await mPage.locator('[data-testid="boxing-attack-jab"]').click({ noWaitAfter: true, timeout: 5000 });
   // Keep the mobile arena live through a short combat soak, not just its first frame.
   await mPage.waitForTimeout(8000);
 
