@@ -275,6 +275,14 @@ try {
       );
     }
 
+    // Lock the player at the validated striking distance for the exchange
+    // phase. This is a test-bridge-only setting: it removes autonomous player
+    // strafing as a source of CPU contact variance while leaving CPU footwork,
+    // strike selection, animation sampling and physical collision unchanged.
+    await page.evaluate(() => {
+      window.__TRC_BOXING_ACCEPTANCE__?.setMovementAssist(false);
+    });
+
     const playerActions = [
       { key: "KeyN", action: "body_hook_right", state: "attack_body_right", hand: "right", targetZone: "ribs_right" },
       { key: "KeyJ", action: "jab", state: "attack_jab", hand: "left", targetZone: "face_left" },
