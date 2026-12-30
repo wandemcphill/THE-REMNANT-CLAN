@@ -241,7 +241,9 @@ try {
       await page.waitForFunction(
         () => window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.()?.phase === "fighting",
         undefined,
-        { timeout: 8000 },
+        // The round walk-in adds 1.65 simulation seconds; software WebGL can
+        // advance those game seconds much slower than wall-clock time.
+        { timeout: 20000, polling: 120 },
       );
     } catch {
       const bootState = await page.evaluate(() => ({
