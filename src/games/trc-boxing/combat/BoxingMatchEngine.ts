@@ -38,6 +38,7 @@ import type { BoxingSoundEngine } from "./BoxingSoundEngine";
 import {
   canResolveStrikeOnAnimatedContact,
   resolveGloveContact,
+  resolveContactWithBestSample,
 } from "./PunchCollision";
 import type { BoxingImpactKind } from "../engine/BoxingImpactEffects";
 import type { ImpactVfxKind } from "./CombatVfxSystem";
@@ -1389,15 +1390,17 @@ export class BoxingMatchEngine {
     // actual animated glove, but only when that historical sample itself
     // satisfies the same physical sphere-overlap test. This is temporal
     // collision sampling, not a wider hitbox or a fighter-root-distance hit.
-    if (!contact.hit && s.bestGloveCenter && s.bestTargetCenter) {
-      const sampledContact = resolveGloveContact(
-        [{ x: s.bestGloveCenter[0], y: s.bestGloveCenter[1], z: s.bestGloveCenter[2] }],
-        { x: s.bestTargetCenter[0], y: s.bestTargetCenter[1], z: s.bestTargetCenter[2] },
-        targetCollider.radius,
-        gloveRadius,
-      );
-      if (sampledContact.hit) contact = sampledContact;
-    }
+    contact = resolveContactWithBestSample(
+      contact,
+      s.bestGloveCenter
+        ? { x: s.bestGloveCenter[0], y: s.bestGloveCenter[1], z: s.bestGloveCenter[2] }
+        : null,
+      s.bestTargetCenter
+        ? { x: s.bestTargetCenter[0], y: s.bestTargetCenter[1], z: s.bestTargetCenter[2] }
+        : null,
+      targetCollider.radius,
+      gloveRadius,
+    );
     if (!contact.hit) {
       defender.counterWindowUntil = this.simTime + 0.95;
       if (attacker.side === "player") this.setCallout("PUNCH MISSED", 1.2);
