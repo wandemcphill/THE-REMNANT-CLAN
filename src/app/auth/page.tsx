@@ -293,6 +293,7 @@ function AuthCard() {
 
         await recordAuthFunnelEvent("succeeded", "signup", {
           identifierKind: contactEmail ? "email" : "username",
+          userId: data.user?.id ?? null,
         });
       } catch (err) {
         await recordAuthFunnelEvent("failed", "signup", {
@@ -326,7 +327,7 @@ function AuthCard() {
         }),
       });
       const result = (await response.json().catch(() => null)) as
-        | { ok?: boolean; code?: string }
+        | { ok?: boolean; code?: string; userId?: string | null }
         | null;
 
       if (!response.ok || !result?.ok) {
@@ -344,6 +345,7 @@ function AuthCard() {
 
       await recordAuthFunnelEvent("succeeded", "login", {
         identifierKind: loginIdentifier.kind,
+        userId: result?.userId ?? null,
       });
       router.push(nextPath || "/");
       router.refresh();
