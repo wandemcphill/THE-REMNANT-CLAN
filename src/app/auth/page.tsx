@@ -198,6 +198,25 @@ function AuthCard() {
 
         if (signUpErr) throw signUpErr;
 
+        // Supabase may return an obfuscated user with no identities when this
+        // address is already attached to another account. Do not tell the visitor
+        // a new TRC account was created when no new identity was added.
+        if (
+          contactEmail &&
+          data.user &&
+          Array.isArray(data.user.identities) &&
+          data.user.identities.length === 0
+        ) {
+          await recordAuthFunnelEvent("failed", "signup", {
+            identifierKind: "email",
+            errorCode: "email_already_registered",
+          });
+          setError(
+            "We couldn't start a new TRC account with that email. It may already be linked to an account. Sign in with it, or use another email address."
+          );
+          return;
+        }
+
         // Real email addresses use Supabase's confirmation flow. The database
         // trigger already creates the member profile; no browser session exists
         // until the user confirms the email and returns through /auth/callback.
