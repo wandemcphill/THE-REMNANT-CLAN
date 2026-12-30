@@ -24,6 +24,7 @@ import {
 import { MatchHighlightStudioModal } from "@/components/boxing/MatchHighlightStudioModal";
 import {
   QUALITY_PRESETS,
+  capQualityTierForDevice,
   applyRendererQuality,
   detectSoftwareWebGL,
   disposeObject3DTree,
@@ -107,6 +108,8 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
   } | null>(null);
 
   const [qualityTier, setQualityTier] = useState<QualityTier>(setup.qualityTier);
+  const [deviceProfileReady, setDeviceProfileReady] = useState(false);
+  const contextRecoveryAttemptsRef = useRef(0);
   const [cameraRig, setCameraRig] = useState<BroadcastCameraRig>("auto");
   const [showHighlightModal, setShowHighlightModal] = useState(false);
   const [sceneEpoch, setSceneEpoch] = useState(0);
@@ -160,8 +163,20 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
   });
 
   useEffect(() => {
+    const nav = navigator as Navigator & { deviceMemory?: number };
+    const safeTier = capQualityTierForDevice(setup.qualityTier, {
+      viewportWidth: window.innerWidth,
+      isTouchDevice: window.matchMedia("(pointer: coarse)").matches,
+      deviceMemoryGb: nav.deviceMemory,
+      hardwareConcurrency: nav.hardwareConcurrency,
+    });
+    setQualityTier(safeTier);
+    setDeviceProfileReady(true);
+  }, [setup.qualityTier]);
+
+  useEffect(() => {
     const container = containerRef.current;
-    if (!container) return;
+    if (!container || !deviceProfileReady) return;
 
     let disposed = false;
     let rafId = 0;
@@ -191,6 +206,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
     let cpuRig: LoadedFighterRig | null = null;
     let sound: BoxingSoundEngine | null = null;
     let resizeObs: ResizeObserver | null = null;
+    let visibilityHandler: (() => void) | null = null;
     submittedRef.current = false;
 
     const clips = new BoxingClipLibrary();
@@ -257,6 +273,10 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
           vfxBudget: 8,
         }
       : QUALITY_PRESETS[activeTier];
+    // Phone-safe mode records fewer highlight frames to avoid retaining a large
+    // collection of full-resolution JPEG data URLs in mobile memory.
+    const replaySampleIntervalSec = activeTier === "low" ? 0.5 : 0.125;
+    const replayFrameLimit = activeTier === "low" ? 24 : 96;
     applyRendererQuality(renderer, effectivePreset);
     renderer.setSize(width, height, false);
     renderer.domElement.style.width = "100%";
@@ -270,15 +290,24 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
 
     const onContextLost = (e: Event) => {
       contextLostCount += 1;
+      contextRecoveryAttemptsRef.current += 1;
       e.preventDefault();
+      cancelAnimationFrame(rafId);
+      rafId = 0;
       setContextLost(true);
+      if (contextRecoveryAttemptsRef.current > 1) {
+        setLoadError("Your device is running out of graphics memory. Exit the bout and reopen Boxing on Low quality.");
+      }
       bridge.onWebglStateChange?.({ contextLost: true, fps: 0, tier: activeTier });
     };
     const onContextRestored = () => {
       contextRestoredCount += 1;
       setContextLost(false);
+      if (contextRecoveryAttemptsRef.current > 1) return;
+      // A restored mobile context is always rebuilt at the safest tier.
+      setQualityTier("low");
       setSceneEpoch((n) => n + 1);
-      bridge.onWebglStateChange?.({ contextLost: false, fps: 60, tier: activeTier });
+      bridge.onWebglStateChange?.({ contextLost: false, fps: 60, tier: "low" });
     };
     renderer.domElement.addEventListener("webglcontextlost", onContextLost);
     renderer.domElement.addEventListener("webglcontextrestored", onContextRestored);
@@ -337,7 +366,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
               replayFramesRef.current.push(reader.result);
               // Keep a 12-second rolling window sampled at about 8fps.
               // The exporter renders these real arena frames into social video.
-              if (replayFramesRef.current.length > 96) {
+              if (replayFramesRef.current.length > replayFrameLimit) {
                 replayFramesRef.current.shift();
               }
             }
@@ -468,7 +497,10 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
         const frameTimes: number[] = [];
 
         const frame = (nowMs: number) => {
-          if (disposed) return;
+          if (disposed || document.visibilityState === "hidden") {
+            rafId = 0;
+            return;
+          }
           renderFrameCount += 1;
           lastRenderFrameAtMs = performance.now();
           markFrameStage("frame_start");
@@ -563,7 +595,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
             renderer.render(scene, camCtrl.camera);
             markFrameStage("render_end");
             if (
-              (pendingHighlightSnap || elapsedTotal - lastHighlightSnapSec >= 0.125) &&
+              (pendingHighlightSnap || elapsedTotal - lastHighlightSnapSec >= replaySampleIntervalSec) &&
               (matchEngine.phase === "fighting" || matchEngine.phase === "knockdown" || matchEngine.phase === "finished")
             ) {
               pendingHighlightSnap = false;
@@ -651,7 +683,21 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
           markFrameStage("frame_complete");
         };
 
-        rafId = requestAnimationFrame(frame);
+        visibilityHandler = () => {
+          if (document.visibilityState === "hidden") {
+            cancelAnimationFrame(rafId);
+            rafId = 0;
+            return;
+          }
+          if (!disposed && rafId === 0) {
+            prevMs = performance.now();
+            rafId = requestAnimationFrame(frame);
+          }
+        };
+        document.addEventListener("visibilitychange", visibilityHandler);
+        if (document.visibilityState !== "hidden") {
+          rafId = requestAnimationFrame(frame);
+        }
       } catch (err) {
         if (!disposed) {
           setLoading(false);
@@ -664,6 +710,8 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
       disposed = true;
       cancelAnimationFrame(rafId);
       resizeObs?.disconnect();
+      if (visibilityHandler) document.removeEventListener("visibilitychange", visibilityHandler);
+      replayFramesRef.current = [];
       if (acceptanceBridge && window.__TRC_BOXING_ACCEPTANCE__ === acceptanceBridge) {
         delete window.__TRC_BOXING_ACCEPTANCE__;
       }
@@ -686,7 +734,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
         renderer.domElement.remove();
       }
     };
-  }, [qualityTier, sceneEpoch, setup, bridge]);
+  }, [qualityTier, sceneEpoch, setup, bridge, deviceProfileReady]);
 
   useEffect(() => {
     if (soundRef.current) soundRef.current.muted = muted;
@@ -999,8 +1047,15 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
               key={tier}
               type="button"
               onClick={() => {
-                setQualityTier(tier);
-                bridge.onQualityChange?.(tier);
+                const nav = navigator as Navigator & { deviceMemory?: number };
+                const safeTier = capQualityTierForDevice(tier, {
+                  viewportWidth: window.innerWidth,
+                  isTouchDevice: window.matchMedia("(pointer: coarse)").matches,
+                  deviceMemoryGb: nav.deviceMemory,
+                  hardwareConcurrency: nav.hardwareConcurrency,
+                });
+                setQualityTier(safeTier);
+                bridge.onQualityChange?.(safeTier);
               }}
               data-testid={`quality-btn-${tier}`}
               className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
