@@ -59,6 +59,10 @@ describe("TRC Boxing Animation Resolver & Southpaw Mirroring", () => {
       .toBe("trc-boxing-mixamo/bouncing_fight_idle_with_guard_up");
     expect(resolveFighterClip(profile("slugger"), "guarding_low").descriptor.mixamoClipName)
       .toBe("trc-boxing-mixamo/low_center_block");
+    expect(resolveFighterClip(profile("out_boxer"), "attack_uppercut_right_head").descriptor.clipName)
+      .toBe("bx_uppercut_right");
+    expect(resolveFighterClip(profile("out_boxer"), "attack_uppercut_right_head").descriptor.mixamoClipName)
+      .toBeUndefined();
   });
 
   it("resolves distinct lead/rear hooks, uppercuts and body hooks for orthodox and southpaw stances", () => {
