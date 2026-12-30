@@ -105,10 +105,15 @@ export function capQualityTierForDevice(
     hints.hardwareConcurrency > 0 &&
     hints.hardwareConcurrency <= 4;
 
-  if (hints.isSoftware || hints.isTouchDevice || hints.viewportWidth <= 640 || lowMemory || limitedCpu) {
+  if (
+    hints.isSoftware ||
+    hints.isTouchDevice ||
+    hints.viewportWidth <= 640 ||
+    lowMemory
+  ) {
     return "low";
   }
-  if (hints.viewportWidth <= 900 && requestedTier === "high") {
+  if ((limitedCpu || hints.viewportWidth <= 900) && requestedTier === "high") {
     return "medium";
   }
   return requestedTier;
