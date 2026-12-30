@@ -75,6 +75,10 @@ export const CLIP_CATALOGUE: Record<string, ClipDescriptor> = {
   idle_pro: { move: "idle", clipName: "ara_fight_idle", mixamoClipName: mixamoClip("fighting_idle"), pack: "core", loop: true, timeScale: 1.05, fadeSeconds: 0.1 },
   idle_ara: { move: "idle", clipName: "ara_fight_idle", mixamoClipName: mixamoClip("fighting_idle"), pack: "core", loop: true, timeScale: 1.0, fadeSeconds: 0.1 },
   idle_m2m: { move: "idle", clipName: "m2m_fighting_idle", mixamoClipName: mixamoClip("bouncing_boxing_idle"), pack: "core", loop: true, timeScale: 1.0, fadeSeconds: 0.1 },
+  // The low swarmer silhouette tucks the head and keeps the guard compact.
+  idle_swarmer: { move: "idle", clipName: "m2m_tired_hunched", pack: "core", loop: true, timeScale: 1.0, fadeSeconds: 0.1 },
+  // Blender-authored orthodox pro stance places both gloves in front of the chin.
+  idle_core_pro: { move: "idle", clipName: "bx_pro_idle", pack: "core", loop: true, timeScale: 1.0, fadeSeconds: 0.1 },
   idle_tired: { move: "idle_tired", clipName: "m2m_tired_hunched", pack: "core", loop: true, timeScale: 0.9, fadeSeconds: 0.14 },
   idle_hurt: { move: "idle_tired", clipName: "m2m_idle_hurt", pack: "core", loop: true, timeScale: 0.95, fadeSeconds: 0.14 },
 
@@ -98,6 +102,8 @@ export const CLIP_CATALOGUE: Record<string, ClipDescriptor> = {
   punch_combo: { move: "combo", clipName: "ara_punch_combo", mixamoClipName: mixamoClip("4_punch_combo"), mixamoImpactFraction: 0.62, pack: "core", loop: false, timeScale: 1.35, impactFraction: 0.52, fadeSeconds: 0.045 },
 
   guard_pro: { move: "guard_high", clipName: "ara_block", mixamoClipName: mixamoClip("bouncing_fight_idle_with_guard_up"), pack: "core", loop: true, timeScale: 1.0, fadeSeconds: 0.045 },
+  // Tight, chin-level orthodox guard from the existing Blender-authored pose.
+  guard_core: { move: "guard_high", clipName: "bx_guard_high", pack: "core", loop: true, timeScale: 1.0, fadeSeconds: 0.045 },
   guard_ara: { move: "guard_high", clipName: "ara_block", mixamoClipName: mixamoClip("bouncing_fight_idle_with_guard_up"), pack: "core", loop: true, timeScale: 1.0, fadeSeconds: 0.045 },
   guard_m2m: { move: "guard_high", clipName: "m2m_defend", mixamoClipName: mixamoClip("bouncing_fight_idle_with_guard_up"), pack: "core", loop: true, timeScale: 1.0, fadeSeconds: 0.045 },
   block_impact: { move: "block_impact", clipName: "bx_block_impact", pack: "core", loop: false, timeScale: 1.5, fadeSeconds: 0.025 },
