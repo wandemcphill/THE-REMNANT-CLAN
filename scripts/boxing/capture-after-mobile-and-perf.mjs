@@ -14,7 +14,7 @@ const EDGE_CANDIDATES = [
 ].filter(Boolean);
 const executablePath = EDGE_CANDIDATES.find((p) => fs.existsSync(p));
 
-const browser = await chromium.launch({
+let browser = await chromium.launch({
   ...(executablePath ? { executablePath } : {}),
   headless: true,
   args: [
@@ -60,6 +60,22 @@ try {
   await dPage.waitForFunction(() => Boolean(window.__TRC_BOXING_PERF__), undefined, { timeout: 30000 }).catch(() => {});
   result.desktopPerfByTier.low = await dPage.evaluate(() => window.__TRC_BOXING_PERF__ || null);
   await dCtx.close();
+
+  // Start a fresh browser process for the mobile run so desktop ARA model/GPU
+  // resources cannot leak into the phone-memory stability measurement.
+  await browser.close();
+  browser = await chromium.launch({
+    ...(executablePath ? { executablePath } : {}),
+    headless: true,
+    args: [
+      "--enable-webgl",
+      "--ignore-gpu-blocklist",
+      "--use-gl=angle",
+      "--use-angle=swiftshader",
+      "--enable-unsafe-swiftshader",
+      "--no-sandbox",
+    ],
+  });
 
   // 2. Mobile Portrait 390x844 screenshot + perf + hybrid gesture test
   const mCtx = await browser.newContext({
