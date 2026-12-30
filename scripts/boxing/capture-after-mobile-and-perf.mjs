@@ -32,6 +32,7 @@ const result = {
   desktopPerfByTier: {},
   mobilePerf: null,
   mobileGlContext: null,
+  mobileAssetRequests: [],
   pageErrors: [],
   mobileConsoleErrors: [],
   asset4xx5xx: [],
@@ -72,6 +73,12 @@ try {
   mPage.on("console", (msg) => {
     if (msg.type() === "error") result.mobileConsoleErrors.push(msg.text());
   });
+  mPage.on("request", (request) => {
+    const url = request.url();
+    if (/\/assets\/(boxing|avatars)\/.*\.(glb|ktx2|wasm)(?:$|\?)/i.test(url)) {
+      result.mobileAssetRequests.push(new URL(url).pathname);
+    }
+  });
   mPage.on("response", (res) => {
     if (res.status() >= 400 && /\/assets\/boxing\//.test(res.url())) {
       result.asset4xx5xx.push(`mobile ${res.status()} ${res.url()}`);
@@ -108,6 +115,16 @@ try {
   }
   if (!result.mobileGlContext || result.mobileGlContext.lost > 0) {
     throw new Error(`Mobile Boxing lost its WebGL context: ${JSON.stringify(result.mobileGlContext)}`);
+  }
+  const mobilePaths = new Set(result.mobileAssetRequests);
+  if (mobilePaths.has("/assets/boxing/characters/boxer_male_ara.glb")) {
+    throw new Error("Mobile Boxing downloaded the 25 MB desktop Ara model/animation container.");
+  }
+  if (mobilePaths.has("/assets/avatars/glb/modern_male_mature.glb")) {
+    throw new Error("Mobile Boxing downloaded the 4.9 MB full-detail referee avatar.");
+  }
+  if (!mobilePaths.has("/assets/boxing/animations/boxing_core_clips.glb")) {
+    throw new Error("Mobile Boxing did not load the native core combat animation pack.");
   }
   if (result.pageErrors.some((error) => error.startsWith("mobile:"))) {
     throw new Error(`Mobile Boxing runtime error: ${result.pageErrors.join("; ")}`);
