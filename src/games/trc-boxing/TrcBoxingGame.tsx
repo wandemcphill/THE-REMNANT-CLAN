@@ -344,7 +344,6 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
     // Event-driven highlight snapshot capture. Canvas readback is asynchronous:
     // synchronous toDataURL() can stall the combat RAF while the browser drains
     // the WebGL command queue, especially on mobile and software renderers.
-    let pendingHighlightSnap = false;
     let captureInProgress = false;
     let lastHighlightSnapSec = -10;
     const captureHighlightFrame = () => {
@@ -452,7 +451,6 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
               if (ev.impactKind === "heavy" || ev.impactKind === "counter") {
                 venue?.setLightingPhase("fighting", 0.9);
                 venue?.triggerCrowdEvent("heavy_hit", 2.1);
-                pendingHighlightSnap = true;
               } else if (ev.impactKind === "light" || ev.impactKind === "body") {
                 venue?.setLightingPhase("fighting", 0.4);
                 venue?.triggerCrowdEvent("exchange", 1.5);
@@ -461,7 +459,6 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
               if (ev.worldPos) vfx?.spawnCanvasDust(ev.worldPos, 1.8);
               venue?.setLightingPhase("knockdown", 1.0);
               venue?.triggerCrowdEvent("knockdown", 6.5);
-              pendingHighlightSnap = true;
             } else if (ev.type === "victory") {
               venue?.setLightingPhase("celebration", 1.0);
               venue?.triggerCrowdEvent("victory", 12.0);
@@ -598,7 +595,6 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
               elapsedTotal - lastHighlightSnapSec >= replaySampleIntervalSec &&
               (matchEngine.phase === "fighting" || matchEngine.phase === "knockdown" || matchEngine.phase === "finished")
             ) {
-              pendingHighlightSnap = false;
               lastHighlightSnapSec = elapsedTotal;
               captureHighlightFrame();
             }
