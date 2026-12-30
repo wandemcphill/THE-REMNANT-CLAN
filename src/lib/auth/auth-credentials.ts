@@ -17,9 +17,7 @@ export function cleanClanUsername(raw: string): string {
 
 /** Escape SQL LIKE metacharacters before passing a value to PostgREST ilike(). */
 export function escapePostgresLikePattern(value: string): string {
-  return value.replace(/[\\%_]/g, "\\export function cleanClanUsername(raw: string): string {
-  return raw.trim().replace(/^@/, "");
-}");
+  return value.replace(/[\\%_]/g, (character) => `\\${character}`);
 }
 
 export function isValidAuthEmail(raw: string): boolean {
