@@ -44,6 +44,12 @@ describe("TRC Boxing tactical controls", () => {
     expect(screen.getByTestId("boxing-attack-jab")).toBeVisible();
   });
 
+  it("keeps the mobile control overlay above the fixed navigation dock safe area", () => {
+    renderControls("overlay");
+    const controls = screen.getByTestId("boxing-hybrid-controls");
+    expect(controls.style.bottom).toBe("calc(clamp(5rem, 10vh, 5.75rem) + env(safe-area-inset-bottom))");
+  });
+
   it("allows Body Target and Weave to stay held while right-side punches fire", () => {
     const handlers = renderControls();
     const body = screen.getByTestId("boxing-target-body");
