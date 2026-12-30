@@ -1,6 +1,9 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
-import { resolveAuthIdentifier } from "@/lib/auth/auth-credentials";
+import {
+  escapePostgresLikePattern,
+  resolveAuthIdentifier,
+} from "@/lib/auth/auth-credentials";
 import { usernameToInternalAuthEmail } from "@/lib/clan-config";
 import { createClient as createServerClient } from "@/lib/supabase/server";
 
@@ -64,7 +67,7 @@ export async function POST(request: NextRequest) {
       const { data: profile, error: profileError } = await admin
         .from("profiles")
         .select("id")
-        .ilike("username", resolved.value)
+        .ilike("username", escapePostgresLikePattern(resolved.value))
         .maybeSingle();
 
       if (profileError) return jsonError(503, "AUTH_UNAVAILABLE");
