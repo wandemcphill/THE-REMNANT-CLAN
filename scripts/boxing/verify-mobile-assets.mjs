@@ -6,6 +6,8 @@ import path from "node:path";
 const ROOT = process.cwd();
 const FIGHTER_PATH = "public/assets/boxing/characters/boxer_male_base.glb";
 const CORE_CLIPS_PATH = "public/assets/boxing/animations/boxing_core_clips.glb";
+const ROBE_PATH = "public/assets/boxing/cosmetics/entrance_robe.glb";
+const GLOVES_PATH = "public/assets/boxing/cosmetics/gloves_pack.glb";
 const REFEREE_PATH = "public/assets/boxing/characters/referee_rig.glb";
 
 function readGlbJson(relativePath) {
@@ -22,11 +24,15 @@ function readGlbJson(relativePath) {
 
 const fighter = readGlbJson(FIGHTER_PATH);
 const clips = readGlbJson(CORE_CLIPS_PATH);
+const robe = readGlbJson(ROBE_PATH);
+const glovesStats = fs.statSync(path.join(ROOT, GLOVES_PATH));
 const refereeStats = fs.statSync(path.join(ROOT, REFEREE_PATH));
 
 assert.ok(fighter.bytes <= 1.5 * 1024 * 1024, `Compact mobile boxer grew to ${fighter.bytes} bytes.`);
 assert.ok(clips.bytes <= 2 * 1024 * 1024, `Native core clip pack grew to ${clips.bytes} bytes.`);
 assert.ok(refereeStats.size <= 100 * 1024, `Lightweight referee grew to ${refereeStats.size} bytes.`);
+assert.ok(glovesStats.size <= 150 * 1024, `Mobile gloves pack grew to ${glovesStats.size} bytes.`);
+assert.ok(robe.bytes <= 600 * 1024, `Mobile entrance robe grew to ${robe.bytes} bytes.`);
 
 const skin = fighter.json.skins?.[0];
 assert.ok(skin?.joints?.length >= 60, "Compact mobile boxer is missing its production skeleton.");
@@ -42,6 +48,16 @@ const requiredBones = [
 ];
 const missingBones = requiredBones.filter((name) => !jointNames.has(name));
 assert.deepEqual(missingBones, [], `Compact boxer is missing combat rig bones: ${missingBones.join(", ")}`);
+
+const robeSkin = robe.json.skins?.[0];
+assert.ok(robeSkin?.joints?.length, "Entrance robe has no skinned mesh.");
+const robeJointNames = robeSkin.joints.map((nodeIndex) => robe.json.nodes[nodeIndex]?.name);
+const fighterJointNames = skin.joints.map((nodeIndex) => fighter.json.nodes[nodeIndex]?.name);
+assert.deepEqual(
+  robeJointNames,
+  fighterJointNames,
+  "The mobile entrance robe skeleton does not exactly match the compact male fighter joint order.",
+);
 
 const nativeAnimations = clips.json.animations ?? [];
 assert.ok(nativeAnimations.length >= 80, `Native combat clip pack is incomplete: ${nativeAnimations.length} clips.`);
@@ -63,5 +79,7 @@ console.log(JSON.stringify({
   status: "passed",
   compactFighter: { path: FIGHTER_PATH, bytes: fighter.bytes, joints: skin.joints.length },
   nativeCombatClips: { path: CORE_CLIPS_PATH, bytes: clips.bytes, count: nativeAnimations.length, uniqueRigTargets: clipNodeNames.size },
+  entranceRobe: { path: ROBE_PATH, bytes: robe.bytes, joints: robeJointNames.length, jointOrderMatchesMobileFighter: true },
+  gloves: { path: GLOVES_PATH, bytes: glovesStats.size },
   lightweightReferee: { path: REFEREE_PATH, bytes: refereeStats.size },
 }, null, 2));
