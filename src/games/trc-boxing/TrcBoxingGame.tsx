@@ -398,6 +398,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
             appearance: setup.fighter.appearance,
             castShadow: effectivePreset.shadows,
             loadEntranceRobe: setup.fighter.appearance.entranceOutfit === "royal_robe",
+            modelQuality: effectivePreset.tier === "low" ? "mobile_safe" : "standard",
           }),
           buildBoxerRig({
             gender: setup.opponent.gender,
@@ -417,8 +418,12 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
             },
             castShadow: effectivePreset.shadows,
             loadEntranceRobe: false,
+            modelQuality: effectivePreset.tier === "low" ? "mobile_safe" : "standard",
           }),
-          Promise.all([clips.preloadCore(), clips.ensureShowcaseLoaded()]),
+          Promise.all([
+            clips.preloadCore({ loadMixamoPack: effectivePreset.tier !== "low" }),
+            clips.ensureShowcaseLoaded(),
+          ]),
         ]);
 
         if (disposed || !scene || !renderer) {
