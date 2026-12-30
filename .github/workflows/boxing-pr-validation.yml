@@ -89,6 +89,7 @@ jobs:
         run: node scripts/boxing/acceptance-verify.mjs
 
       - name: Verify mobile Boxing low-memory stability and touch controls
+        if: always()
         env:
           TRC_BASE_URL: http://127.0.0.1:3099
         run: node scripts/boxing/capture-after-mobile-and-perf.mjs
