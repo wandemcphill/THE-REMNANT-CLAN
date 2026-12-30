@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   cleanClanUsername,
+  escapePostgresLikePattern,
   isValidAuthEmail,
   resolveAuthIdentifier,
   validateAuthCredentials,
@@ -18,6 +19,11 @@ describe("auth credentials", () => {
     expect(validateAuthCredentials({ username: "ok_user", password: "banana" }).ok).toBe(true);
     expect(validateAuthCredentials({ username: "ok_user", password: "sun moon" }).ok).toBe(true);
     expect(validateAuthCredentials({ username: "ok_user", password: "a1!xyz" }).ok).toBe(true);
+  });
+
+  it("escapes SQL LIKE wildcards in literal username lookups", () => {
+    expect(escapePostgresLikePattern("john_smith")).toBe("john\\_smith");
+    expect(escapePostgresLikePattern("a%b\\c")).toBe("a\\%b\\\\c");
   });
 
   it("accepts a valid username and password pair", () => {
