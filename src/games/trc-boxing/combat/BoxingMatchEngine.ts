@@ -405,6 +405,7 @@ export class BoxingMatchEngine {
 
   // Responsive input buffer (queues taps pressed within 180ms of recovery end)
   private bufferedAction: AttackActionKey | null = null;
+  private bufferedTargetZone: UpperBodyZone | null = null;
   private bufferedUntilSec = 0;
 
   // Movement is always computer-controlled during normal play. The assist
@@ -419,7 +420,7 @@ export class BoxingMatchEngine {
     bob_weave: 8.5,
     lean_back: 8,
   };
-  playerDefenseAssist = true;
+  playerDefenseAssist = false;
   private playerAutoGuardForStrike: ActiveStrike | null = null;
   private playerAutoGuardZone: UpperBodyZone | null = null;
   private playerAutoGuardUntil = 0;
@@ -649,6 +650,7 @@ export class BoxingMatchEngine {
     this.guardHeld = false;
     this.playerDefenseMode = null;
     this.bufferedAction = null;
+    this.bufferedTargetZone = null;
     this.activeStrikes = [];
 
     this.player.pos.set(-1.62, this.ringSurfaceY, 1.52);
@@ -801,12 +803,16 @@ export class BoxingMatchEngine {
       // A punch requested at long range is buffered while the AI closes the
       // gap. It is never fired into empty space simply because the user tapped.
       this.bufferedAction = action;
+      // Store the aim selected at input time; releasing BODY/FACE while an
+      // auto-step closes range must not silently retarget the queued punch.
+      this.bufferedTargetZone = targetZone ?? this.player.targetZone;
       this.bufferedUntilSec = this.simTime + (outsideRange ? 2.6 : 0.32);
       if (outsideRange) this.lastCallout = "CLOSING DISTANCE — STAY ON TARGET";
       return;
     }
 
     this.bufferedAction = null;
+    this.bufferedTargetZone = null;
     this.executeCombatCommand(this.player, this.cpu, action, targetZone);
   }
 
@@ -822,6 +828,7 @@ export class BoxingMatchEngine {
     this.player.skillGuardZone = null;
     this.player.skillGuardUntil = 0;
     this.bufferedAction = null;
+    this.bufferedTargetZone = null;
   }
 
   private executeCombatCommand(
@@ -1896,7 +1903,7 @@ export class BoxingMatchEngine {
           cpu.lockedAnimUntil = Math.max(cpu.lockedAnimUntil, incoming.impactAtSec + 0.06);
           this.playCue(
             cpu,
-            resolveFighterClip(cpu.profile, "guarding", cpu.attrs.handSpeed),
+            resolveFighterClip(cpu.profile, this.getGuardingState(cpu), cpu.attrs.handSpeed),
             false,
             undefined,
             true,
@@ -2007,8 +2014,16 @@ export class BoxingMatchEngine {
     }
 
     if (this.simTime >= cpu.busyUntil && this.simTime >= cpu.lockedAnimUntil) {
-      this.playCue(cpu, resolveFighterClip(cpu.profile, moveState, cpu.attrs.handSpeed), false);
+      const cpuGuardingState = guarding ? this.getGuardingState(cpu) : moveState;
+      this.playCue(cpu, resolveFighterClip(cpu.profile, cpuGuardingState, cpu.attrs.handSpeed), false);
     }
+  }
+
+  private getGuardingState(fighter: FighterSim, faceGuardHeld = false): CombatStateName {
+    const bodyOnly = !faceGuardHeld &&
+      fighter.guardZones.length > 0 &&
+      fighter.guardZones.every((zone) => isBodyTargetZone(zone));
+    return bodyOnly ? "guarding_low" : "guarding";
   }
 
   private updatePlayerMovement(dt: number): void {
@@ -2024,21 +2039,25 @@ export class BoxingMatchEngine {
         p.pos.distanceTo(c.pos) <= this.getActionReach(queued) + 0.2;
       if (this.simTime > this.bufferedUntilSec) {
         this.bufferedAction = null;
+        this.bufferedTargetZone = null;
       } else if (this.simTime >= gate && inRange) {
+        const queuedTargetZone = this.bufferedTargetZone ?? p.targetZone;
         this.bufferedAction = null;
-        this.executeCombatCommand(p, c, queued);
+        this.bufferedTargetZone = null;
+        this.executeCombatCommand(p, c, queued, queuedTargetZone);
         return;
       }
     }
 
     const guarding = this.guardHeld || p.guardZones.length > 0;
+    const guardingState = this.getGuardingState(p, this.guardHeld);
     const busy = this.simTime < p.busyUntil;
     if (guarding && p.guard > 12 && this.simTime >= p.defenseCancelAt &&
         this.simTime < p.lockedAnimUntil && !busy) {
       this.interruptPendingStrikes("guard_cancel", "player");
       p.busyUntil = this.simTime;
       p.lockedAnimUntil = this.simTime;
-      this.playCue(p, resolveFighterClip(p.profile, "guarding", p.attrs.handSpeed), false, undefined, true);
+      this.playCue(p, resolveFighterClip(p.profile, guardingState, p.attrs.handSpeed), false, undefined, true);
     }
 
     const toCpu = new THREE.Vector3().subVectors(c.pos, p.pos).setY(0);
@@ -2064,6 +2083,10 @@ export class BoxingMatchEngine {
       Math.abs(p.pos.z) > 1.92 ? (p.pos.z > 0 ? -1 : 1) : 0,
     );
     const opponentLateralSpeed = THREE.MathUtils.clamp(c.velocity.dot(perpendicular), -0.8, 0.8);
+    if (this.simTime >= p.aiNextThinkAt) {
+      p.aiNextThinkAt = this.simTime + 0.82 + (100 - p.attrs.reflexVision) * 0.002;
+      p.aiStrafeDir *= -1;
+    }
 
     if (footworkIntent === "escape_rope") {
       ringCorrection.normalize();
@@ -2152,7 +2175,7 @@ export class BoxingMatchEngine {
     // as the punch frees the rig, the held defensive movement resumes.
     if (!busy && this.simTime >= p.lockedAnimUntil) {
       if (guarding && p.guard > 12) {
-        this.playCue(p, resolveFighterClip(p.profile, "guarding", p.attrs.handSpeed), false);
+        this.playCue(p, resolveFighterClip(p.profile, guardingState, p.attrs.handSpeed), false);
       } else if (this.playerDefenseMode && p.stamina > 0.5) {
         const state = this.playerDefenseMode === "bob_weave" ? "bobbing" :
           this.playerDefenseMode === "lean_back" ? "leaning_back" :
