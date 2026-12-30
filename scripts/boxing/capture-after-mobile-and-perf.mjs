@@ -133,8 +133,14 @@ try {
     throw new Error(`Mobile Boxing lost its WebGL context: ${JSON.stringify(result.mobileGlContext)}`);
   }
   const mobilePaths = new Set(result.mobileAssetRequests);
+  if (!mobilePaths.has("/assets/boxing/characters/boxer_male_base.glb")) {
+    throw new Error("Mobile Boxing did not select the compact compatible male fighter asset.");
+  }
   if (mobilePaths.has("/assets/boxing/characters/boxer_male_ara.glb")) {
     throw new Error("Mobile Boxing downloaded the 25 MB desktop Ara model/animation container.");
+  }
+  if (!mobilePaths.has("/assets/boxing/characters/referee_rig.glb")) {
+    throw new Error("Mobile Boxing did not select the lightweight procedural referee rig.");
   }
   if (mobilePaths.has("/assets/avatars/glb/modern_male_mature.glb")) {
     throw new Error("Mobile Boxing downloaded the 4.9 MB full-detail referee avatar.");
