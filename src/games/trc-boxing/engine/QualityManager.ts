@@ -121,7 +121,9 @@ export function pickRecommendedQualityTier(viewportWidth: number, isSoftware: bo
   return capQualityTierForDevice("high", {
     viewportWidth,
     isSoftware,
-    isTouchDevice: typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches,
+    isTouchDevice:
+      (typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches) ||
+      (typeof navigator !== "undefined" && navigator.maxTouchPoints > 0),
     deviceMemoryGb: nav?.deviceMemory,
     hardwareConcurrency: nav?.hardwareConcurrency,
   });
