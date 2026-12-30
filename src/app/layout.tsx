@@ -10,6 +10,7 @@ import { getSiteUrl, organizationJsonLd } from "@/lib/seo";
 import { AppShell } from "@/components/layout/AppShell";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { LiveGamePresenceProvider } from "@/components/games/LiveGamePresence";
+import { VisitorTracker } from "@/components/analytics/VisitorTracker";
 import { PREHYDRATION_WORLD_SCRIPT } from "@/lib/layout/world-config";
 import type { ClanSettings } from "@/types/database";
 
@@ -126,6 +127,7 @@ export default function RootLayout({
           }}
         />
         <ThemeProvider>
+          <VisitorTracker />
           <LiveGamePresenceProvider>
             <AppShell
             currentUser={null}
