@@ -96,6 +96,8 @@ export const CLIP_CATALOGUE: Record<string, ClipDescriptor> = {
 
   uppercut_left: { move: "uppercut_left", clipName: "bx_uppercut_left", pack: "core", loop: false, timeScale: 1.85, impactFraction: 0.5, fadeSeconds: 0.04 },
   uppercut_right: { move: "uppercut_right", clipName: "bx_uppercut_right", mixamoClipName: mixamoClip("uppercut_to_the_body"), mixamoImpactFraction: 0.55, pack: "core", loop: false, timeScale: 1.38, impactFraction: 0.48, fadeSeconds: 0.04 },
+  // Same rear-hand uppercut state, but use the native chin-authored take for FACE targeting.
+  uppercut_right_head: { move: "uppercut_right", clipName: "bx_uppercut_right", pack: "core", loop: false, timeScale: 1.85, impactFraction: 0.5, fadeSeconds: 0.04 },
 
   body_hook_left: { move: "body_hook_left", clipName: "bx_body_hook_left", mixamoClipName: mixamoClip("hook_to_body"), mixamoImpactFraction: 0.52, pack: "core", loop: false, timeScale: 1.35, impactFraction: 0.45, fadeSeconds: 0.04 },
   body_hook_right: { move: "body_hook_right", clipName: "ara_punch_low", mixamoClipName: mixamoClip("long_hook_punch_to_body"), mixamoImpactFraction: 0.54, pack: "core", loop: false, timeScale: 1.38, impactFraction: 0.45, fadeSeconds: 0.04 },
