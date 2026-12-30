@@ -462,7 +462,6 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
             } else if (ev.type === "victory") {
               venue?.setLightingPhase("celebration", 1.0);
               venue?.triggerCrowdEvent("victory", 12.0);
-              pendingHighlightSnap = true;
             } else if (ev.type === "glove_trail" && effectivePreset.gloveTrails && ev.worldPos) {
               vfx?.spawnGloveTrail(ev.worldPos, ev.colorHex ?? "#facc15");
             } else if (ev.type === "canvas_dust" && ev.worldPos) {
