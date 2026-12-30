@@ -59,3 +59,27 @@ export function resolveGloveContact(
     contactPoint: closestPoint,
   };
 }
+
+
+/**
+ * Falls back to the closest sampled in-flight glove position when the final
+ * simulation tick has already moved the glove past the target. A sampled
+ * position is accepted only if it independently overlaps the same target
+ * sphere; this does not enlarge the collision radius.
+ */
+export function resolveContactWithBestSample(
+  current: PunchContactResult,
+  bestGloveCenter: Vector3Like | null,
+  bestTargetCenter: Vector3Like | null,
+  targetRadius: number,
+  gloveRadius: number,
+): PunchContactResult {
+  if (current.hit || !bestGloveCenter || !bestTargetCenter) return current;
+  const sampled = resolveGloveContact(
+    [bestGloveCenter],
+    bestTargetCenter,
+    targetRadius,
+    gloveRadius,
+  );
+  return sampled.hit ? sampled : current;
+}
