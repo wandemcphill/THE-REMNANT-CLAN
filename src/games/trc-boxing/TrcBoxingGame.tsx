@@ -1186,7 +1186,6 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
         )}
 
         {hud.phase === "intro" && !loading && (
-          // Keep the start action above the bottom touch-control deck on phones.
           <div className="pointer-events-auto absolute left-1/2 top-12 z-30 -translate-x-1/2">
             <button
               type="button"
