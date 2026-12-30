@@ -37,6 +37,7 @@ import {
 import type { BoxingSoundEngine } from "./BoxingSoundEngine";
 import {
   canResolveStrikeOnAnimatedContact,
+  getStrikeContactWindupSec,
   resolveGloveContact,
   resolveContactWithBestSample,
 } from "./PunchCollision";
@@ -2274,10 +2275,15 @@ export class BoxingMatchEngine {
         targetCollider.radius,
         0.145 * (1 - strike.accuracyPenalty),
       );
+      const elapsedSinceStart = this.simTime - strike.startedAtSec;
+      const contactWindupSec = getStrikeContactWindupSec(
+        strike.impactAtSec - strike.startedAtSec,
+      );
       if (
         canResolveStrikeOnAnimatedContact(
           measurement.hit,
-          this.simTime - strike.startedAtSec,
+          elapsedSinceStart,
+          contactWindupSec,
         )
       ) {
         // Retarget impact to the real GLB glove-contact frame. Resolving later
@@ -2289,7 +2295,7 @@ export class BoxingMatchEngine {
       // started; only samples after the same minimum wind-up used by contact
       // resolution may become candidates for a real collision.
       if (
-        this.simTime - strike.startedAtSec >= 0.18 &&
+        elapsedSinceStart >= contactWindupSec &&
         measurement.distance < strike.bestContactDistance
       ) {
         strike.bestContactDistance = measurement.distance;
