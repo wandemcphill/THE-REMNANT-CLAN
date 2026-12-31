@@ -47,7 +47,7 @@ export class BoxingClipLibrary {
   private showcaseLoaded = false;
   private showcaseLoading: Promise<void> | null = null;
 
-  async preloadCore(): Promise<void> {
+  async preloadCore(options: { loadMixamoPack?: boolean } = {}): Promise<void> {
     const gltf = await loadPack("/assets/boxing/animations/boxing_core_clips.glb");
     for (const clip of gltf.animations) {
       this.baseClips.set(clip.name, clip);
@@ -57,8 +57,13 @@ export class BoxingClipLibrary {
       throw new Error(`Boxing core animation pack is missing required clips: ${missing.join(", ")}`);
     }
 
+    // On the mobile-safe path, native core clips cover every combat action.
+    // Avoid downloading/decoding the 25 MB Ara model a second time just to
+    // extract 104 optional Mixamo overrides; desktop keeps the full clip set.
+    if (options.loadMixamoPack === false) return;
+
     // The generated Ara male GLB doubles as the Mixamo clip container. It is
-    // shared with FighterRigBuilder, so the mesh/texture is fetched and decoded once.
+    // shared with FighterRigBuilder on the standard desktop path.
     const mixamoGltf = await loadBoxingGlb("/assets/boxing/characters/boxer_male_ara.glb");
     const mixamoClips = mixamoGltf.animations.filter((clip) => clip.name.startsWith(`${MIXAMO_PACK_ID}/`));
     {

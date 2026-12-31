@@ -25,8 +25,22 @@ const FALLBACK_REFEREE_URL = "/assets/boxing/characters/referee_rig.glb";
 
 const refLoader = new GLTFLoader();
 let cachedRefGltf: Promise<{ gltf: GLTF; isAra3D: boolean }> | null = null;
+let cachedFallbackRefGltf: Promise<{ gltf: GLTF; isAra3D: boolean }> | null = null;
 
-function loadRefereeGlb(): Promise<{ gltf: GLTF; isAra3D: boolean }> {
+function loadRefereeGlb(preferLightweight = false): Promise<{ gltf: GLTF; isAra3D: boolean }> {
+  if (preferLightweight) {
+    if (!cachedFallbackRefGltf) {
+      cachedFallbackRefGltf = refLoader
+        .loadAsync(FALLBACK_REFEREE_URL)
+        .then((gltf) => ({ gltf, isAra3D: false }))
+        .catch((err) => {
+          cachedFallbackRefGltf = null;
+          throw err;
+        });
+    }
+    return cachedFallbackRefGltf;
+  }
+
   if (!cachedRefGltf) {
     cachedRefGltf = refLoader
       .loadAsync(ARA3D_REFEREE_URL)
@@ -71,7 +85,11 @@ function createRefereeStripeTexture(): THREE.CanvasTexture {
  * Intelligently circles outside the exchange line on the far side of the broadcast camera
  * and keeps clear lateral separation from downed fighters during counts.
  */
-export async function buildBoxingReferee(ringSurfaceY: number, castShadow: boolean): Promise<RefereeHandle> {
+export async function buildBoxingReferee(
+  ringSurfaceY: number,
+  castShadow: boolean,
+  options: { mobileSafe?: boolean } = {},
+): Promise<RefereeHandle> {
   const group = new THREE.Group();
   group.name = "boxing_ring_referee";
   group.position.set(0, ringSurfaceY, -1.9);
@@ -100,7 +118,7 @@ export async function buildBoxingReferee(ringSurfaceY: number, castShadow: boole
   const ownedTexs: THREE.Texture[] = [];
 
   try {
-    const loaded = await loadRefereeGlb();
+    const loaded = await loadRefereeGlb(options.mobileSafe);
     isAra3D = loaded.isAra3D;
     const model = isAra3D ? SkeletonUtils.clone(loaded.gltf.scene) : loaded.gltf.scene.clone(true);
     const stripeTex = createRefereeStripeTexture();

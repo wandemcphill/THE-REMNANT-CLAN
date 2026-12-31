@@ -84,20 +84,52 @@ export function getCpuPreferredDistance(style: FightingStyle): number {
   return CPU_PREFERRED_DISTANCE[style];
 }
 
-export type CpuFootworkIntent = "escape_rope" | "advance" | "retreat" | "circle";
+export type CpuFootworkIntent = "escape_rope" | "pressure" | "advance" | "retreat" | "circle";
 
-/** Stable distance-and-ring-edge movement intent used by the 3D CPU controller. */
+export interface FootworkPressureContext {
+  /** Seconds since this fighter absorbed a heavy/counter hit; omit when there was none. */
+  selfHeavyHitAgeSec?: number;
+  /** Seconds since this fighter landed a heavy/counter hit on their opponent. */
+  opponentHeavyHitAgeSec?: number;
+  /** Opponent health, used to sustain intelligent pressure on a badly hurt rival. */
+  opponentHp?: number;
+}
+
+/**
+ * Shared assisted-footwork planner for both corners. It reacts to recent heavy
+ * contact before falling back to range control: hurt fighters angle out, while
+ * the fighter who rocked them closes distance instead of admiring the punch.
+ */
 export function chooseCpuFootworkIntent(
   position: { x: number; z: number },
   distance: number,
   preferredDistance: number,
   edgeMargin = 1.92,
+  pressure: FootworkPressureContext = {},
 ): CpuFootworkIntent {
   if (Math.abs(position.x) > edgeMargin || Math.abs(position.z) > edgeMargin) {
     return "escape_rope";
   }
-  if (distance > preferredDistance + 0.04) return "advance";
-  if (distance < preferredDistance - 0.12) return "retreat";
+
+  const selfHitAge = pressure.selfHeavyHitAgeSec ?? Number.POSITIVE_INFINITY;
+  const opponentHitAge = pressure.opponentHeavyHitAgeSec ?? Number.POSITIVE_INFINITY;
+  const selfWasRecentlyRocked = selfHitAge >= 0 && selfHitAge <= 1.45;
+  const opponentWasRecentlyRocked = opponentHitAge >= 0 && opponentHitAge <= 1.45;
+
+  // When both corners have landed heavy contact, react to the more recent event.
+  if (selfWasRecentlyRocked && (!opponentWasRecentlyRocked || selfHitAge <= opponentHitAge)) {
+    return "retreat";
+  }
+  if (opponentWasRecentlyRocked) return "pressure";
+
+  // Do not let a badly hurt opponent reset the exchange with a slow circle.
+  if (pressure.opponentHp !== undefined && pressure.opponentHp <= 24 &&
+      distance > preferredDistance + 0.02) {
+    return "pressure";
+  }
+
+  if (distance > preferredDistance + 0.1) return "advance";
+  if (distance < preferredDistance - 0.16) return "retreat";
   return "circle";
 }
 

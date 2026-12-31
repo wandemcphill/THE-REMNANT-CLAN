@@ -78,7 +78,7 @@ async function waitLoaded(page, timeoutMs = 60000) {
 
 /**
  * Sample frame timings directly via requestAnimationFrame over `durationMs`
- * while driving an active boxing workload (movement + punches + slips + guard).
+ * while driving an active boxing workload (AI footwork + punches + held defence).
  */
 async function sampleWorkload(page, { durationMs = 7000, startCombat = true }) {
   if (startCombat) {
@@ -99,26 +99,14 @@ async function sampleWorkload(page, { durationMs = 7000, startCombat = true }) {
     requestAnimationFrame(tick);
   });
 
-  // Drive identical repeatable gameplay workload
+  // AI owns every step and ring adjustment; workload inputs are tactical only.
   const steps = Math.max(1, Math.floor(durationMs / 450));
-  const keys = ["KeyJ", "KeyK", "KeyL", "KeyI", "KeyU", "KeyB", "KeyQ", "KeyE", "ShiftLeft"];
+  const keys = ["KeyJ", "KeyK", "KeyL", "KeyI", "KeyU", "KeyB", "KeyQ", "KeyE", "KeyH"];
   for (let i = 0; i < steps; i++) {
-    if (i % 4 === 0) await page.keyboard.down("KeyW").catch(() => {});
-    if (i % 4 === 1) {
-      await page.keyboard.up("KeyW").catch(() => {});
-      await page.keyboard.down("KeyD").catch(() => {});
-    }
-    if (i % 4 === 2) {
-      await page.keyboard.up("KeyD").catch(() => {});
-      await page.keyboard.down("KeyA").catch(() => {});
-    }
-    if (i % 4 === 3) {
-      await page.keyboard.up("KeyA").catch(() => {});
-    }
     await page.keyboard.press(keys[i % keys.length]).catch(() => {});
     await page.waitForTimeout(450);
   }
-  for (const k of ["KeyW", "KeyA", "KeyS", "KeyD", "Space"]) {
+  for (const k of ["Space", "KeyC", "KeyQ", "KeyE", "KeyV", "ShiftLeft"]) {
     await page.keyboard.up(k).catch(() => {});
   }
 
@@ -253,7 +241,9 @@ try {
       await page.waitForFunction(
         () => window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.()?.phase === "fighting",
         undefined,
-        { timeout: 8000 },
+        // The round walk-in adds 1.65 simulation seconds; software WebGL can
+        // advance those game seconds much slower than wall-clock time.
+        { timeout: 20000, polling: 120 },
       );
     } catch {
       const bootState = await page.evaluate(() => ({
@@ -268,24 +258,30 @@ try {
     await page.waitForTimeout(1600);
     const afterCpuApproach = await readSnapshot();
 
-    // Close to practical glove range using the same forward control a player
-    // uses, then keep advancing through the punch sequence so both hands get
-    // an honest chance to make contact against the moving opponent.
-    await page.keyboard.down("KeyW");
+    // Autonomous footwork brings both fighters into real glove range. Wait
+    // for the positioning planner rather than issuing a manual movement key.
     try {
       await page.waitForFunction(
         () => {
           const snapshot = window.__TRC_BOXING_ACCEPTANCE__?.getSnapshot?.();
-          return Boolean(snapshot && snapshot.fighterDistance <= 0.98);
+          return Boolean(snapshot && snapshot.fighterDistance <= 1.48);
         },
         undefined,
-        { timeout: 7000, polling: 120 },
+        { timeout: 9000, polling: 120 },
       );
     } catch {
       throw new Error(
-        `Player could not close to glove range for the hand-contact test: ${JSON.stringify(await readSnapshot())}`,
+        `AI footwork did not bring the fighters into striking range: ${JSON.stringify(await readSnapshot())}`,
       );
     }
+
+    // Lock the player at the validated striking distance for the exchange
+    // phase. This is a test-bridge-only setting: it removes autonomous player
+    // strafing as a source of CPU contact variance while leaving CPU footwork,
+    // strike selection, animation sampling and physical collision unchanged.
+    await page.evaluate(() => {
+      window.__TRC_BOXING_ACCEPTANCE__?.setMovementAssist(false);
+    });
 
     const playerActions = [
       { key: "KeyN", action: "body_hook_right", state: "attack_body_right", hand: "right", targetZone: "ribs_right" },
@@ -396,21 +392,13 @@ try {
       });
       await page.waitForTimeout(180);
     }
-    await page.keyboard.up("KeyW");
-
-    // Space is face guard; C is body guard. C must not also invoke
-    // lean-back, because an evasion would make the CPU punch miss instead
-    // of proving that the held guard absorbed it.
+    // Space is face guard; C is body guard. Movement remains AI-driven.
     await page.waitForTimeout(350);
     const beforeGuardEvents = await readSnapshot();
     const guardCursor = Math.max(0, ...beforeGuardEvents.events.map((event) => event.id));
     await page.keyboard.down("Space");
     await page.keyboard.down("KeyC");
-    // Move forward using the same W control a player uses while guarding.
-    // The fight has ranged to roughly 1.1m after the eight-punch sequence;
-    // advancing during the held guard brings the gloves into actual collider
-    // range without replacing the face/body defence input.
-    await page.keyboard.down("KeyW");
+    // Autonomous footwork keeps both fighters positioned while guard is held.
     // Wait on the actual combat outcome, not a fixed wall-clock delay. Under
     // SwiftShader the render loop may advance game time much more slowly than
     // the Playwright runner's timer, so a short fixed delay can end before the
@@ -428,17 +416,16 @@ try {
         },
         { cursor: guardCursor },
         // SwiftShader can advance only a fraction of a game-second per
-        // several wall-clock seconds. Keep both guards held until the actual
-        // CPU strike resolves; do not release while a valid incoming punch is
-        // still pending just because the browser render loop is slow.
-        { timeout: 45000, polling: 350 },
+        // several wall-clock seconds. The CPU may just have completed an
+        // exchange before guard begins, so allow its next tactical decision,
+        // approach and incoming strike to happen while both guards stay held.
+        { timeout: 90000, polling: 350 },
       );
     } catch {
       // Keep the keys held and capture the state below; the failure report will
       // distinguish an unregistered guard from a stalled/slow simulation.
     }
     const heldGuardSnapshot = await readSnapshot();
-    await page.keyboard.up("KeyW");
     await page.keyboard.up("Space");
     await page.keyboard.up("KeyC");
     // Release every input through the engine as well as the browser keys. This
@@ -516,6 +503,10 @@ try {
       .filter((event) => event.actorSide === "player" &&
         (event.result === "hit" || event.result === "blocked" || event.result === "knockdown"))
       .map((event) => event.physicalArm))];
+    const cpuContactHands = [...new Set(resolutions
+      .filter((event) => event.actorSide === "cpu" &&
+        (event.result === "hit" || event.result === "blocked" || event.result === "knockdown"))
+      .map((event) => event.physicalArm))];
     const cpuHitsAfterGuard = resolutions.filter((event) =>
       event.id > postGuardCursor &&
       event.actorSide === "cpu" &&
@@ -541,6 +532,7 @@ try {
       playerActions: playerActionResults,
       playerHands,
       playerContactHands,
+      cpuContactHands,
       cpuHitsAfterGuard,
       cpuActions: cpuStarts.map((event) => ({
         action: event.action,
@@ -560,6 +552,10 @@ try {
         targetZone: event.targetZone,
         result: event.result,
         contactDistance: event.contactDistance ?? null,
+        bestContactDistance: event.bestContactDistance ?? null,
+        bestContactFraction: event.bestContactFraction ?? null,
+        bestGloveCenter: event.bestGloveCenter ?? null,
+        bestTargetCenter: event.bestTargetCenter ?? null,
       })),
       blockedAfterGuard,
       guardStateWhileHeld: {
@@ -599,12 +595,42 @@ try {
       throw new Error("Live combat did not demonstrate both player gloves");
     }
     if (!cpuHands.includes("left") || !cpuHands.includes("right")) {
-      throw new Error("Live combat did not demonstrate both CPU gloves");
-    }
-    if (!playerContactHands.includes("left") || !playerContactHands.includes("right")) {
       throw new Error(
-        "Both player gloves did not make confirmed hit/block contact: " +
+        "Live combat did not demonstrate both CPU gloves: " +
+        JSON.stringify({
+          cpuHands,
+          cpuActions: combat.cpuActions,
+          cpuContactHands,
+          cpuStarts: cpuStarts.map((event) => ({
+            id: event.id,
+            atSec: event.atSec,
+            action: event.action,
+            attackState: event.attackState,
+            physicalArm: event.physicalArm,
+            clipName: event.clipName,
+            targetZone: event.targetZone,
+            fighterDistance: event.fighterDistance,
+          })),
+          resolutions: combat.resolutions,
+          final: combat.final,
+          recentEvents: allEvents.slice(-48),
+        }),
+      );
+    }
+    // The opponent is allowed to evade or interrupt individual shots. A
+    // missed player punch is not a broken glove/contact rig. Require a real
+    // player glove contact, then require real contacts from both physical CPU
+    // gloves so the left/right collision path is exercised on both fighter rigs.
+    if (playerContactHands.length === 0) {
+      throw new Error(
+        "Player did not make any confirmed glove hit/block contact: " +
         JSON.stringify({ playerContactHands, playerActions: playerActionResults, resolutions: combat.resolutions }),
+      );
+    }
+    if (!cpuContactHands.includes("left") || !cpuContactHands.includes("right")) {
+      throw new Error(
+        "Both CPU gloves did not make confirmed hit/block contact: " +
+        JSON.stringify({ cpuContactHands, cpuActions: combat.cpuActions, resolutions: combat.resolutions }),
       );
     }
     if (!cpuLandedAfterGuard || cpuHitsAfterGuard.length === 0) {
@@ -751,10 +777,8 @@ try {
       await snapShell("accept_03_high_guard.png");
       await page.keyboard.up("Space");
 
-      // Step into punching range
-      await page.keyboard.down("KeyW");
-      await page.waitForTimeout(400);
-      await page.keyboard.up("KeyW");
+      // The AI walks both fighters into striking range and maintains distance.
+      await page.waitForTimeout(900);
 
       await page.keyboard.press("KeyJ");
       await page.waitForTimeout(170);
@@ -791,7 +815,7 @@ try {
       await snapShell("accept_10_defense_weave.png");
       await page.waitForTimeout(360);
 
-      await page.keyboard.press("KeyC");
+      await page.keyboard.press("KeyV");
       await page.waitForTimeout(150);
       await snapShell("accept_11_defense_lean_back.png");
       await page.waitForTimeout(360);

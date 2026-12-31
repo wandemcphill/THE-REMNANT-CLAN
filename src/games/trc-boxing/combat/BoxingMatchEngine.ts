@@ -27,9 +27,8 @@ import type {
 } from "../integration/TrcBoxingBridge";
 import type { MatchTimelineEvent } from "@/lib/boxing/ecosystem-types";
 import {
-  chooseAlternatingBasicPunch,
-  findBestTargetTechniqueIndex,
   resolveBodyTargetPunchState,
+  resolveFaceTargetPunchState,
   isBodyTargetZone,
   isUpperBodyZoneGuarded,
   resolveDirectionalGuardZone,
@@ -38,7 +37,9 @@ import {
 import type { BoxingSoundEngine } from "./BoxingSoundEngine";
 import {
   canResolveStrikeOnAnimatedContact,
+  getStrikeContactWindupSec,
   resolveGloveContact,
+  resolveContactWithBestSample,
 } from "./PunchCollision";
 import type { BoxingImpactKind } from "../engine/BoxingImpactEffects";
 import type { ImpactVfxKind } from "./CombatVfxSystem";
@@ -61,6 +62,7 @@ import {
   chooseCpuTargetZone,
   type CpuDefenseAction,
   type CpuFootworkIntent,
+  type FootworkPressureContext,
 } from "./CpuBoxingTactics";
 import { expectedPhysicalHandForMove } from "../animations/AnimationCatalogue";
 
@@ -109,7 +111,7 @@ export interface HudSnapshot {
   defenseAssist: boolean;
   playerAutoGuardZone: UpperBodyZone | null;
   playerHeadGuard: boolean;
-  phase: "intro" | "fighting" | "knockdown" | "round_break" | "finished";
+  phase: "intro" | "round_intro" | "fighting" | "knockdown" | "round_break" | "finished";
   round: number;
   maxRounds: number;
   clockSec: number;
@@ -299,6 +301,10 @@ interface FighterSim {
   skillGuardZone: UpperBodyZone | null;
   skillGuardUntil: number;
   stepAccum: number;
+  /** Last time this fighter absorbed a heavy hit. */
+  lastHitAtSec: number;
+  /** Last time this fighter landed a heavy hit on the opponent. */
+  lastHeavyLandedAtSec: number;
   gloveColorHex: string;
 }
 
@@ -344,6 +350,7 @@ export class BoxingMatchEngine {
   private nextCombatDiagnosticId = 1;
   private combatDiagnosticEvents: BoxingCombatDiagnosticEvent[] = [];
   private lastCpuFootworkIntent: CpuFootworkIntent | null = null;
+  private lastCountdownSecond = 21;
 
   private setCallout(text: string, durationSec = 2.2): void {
     this.lastCallout = text;
@@ -401,17 +408,22 @@ export class BoxingMatchEngine {
 
   // Responsive input buffer (queues taps pressed within 180ms of recovery end)
   private bufferedAction: AttackActionKey | null = null;
+  private bufferedTargetZone: UpperBodyZone | null = null;
   private bufferedUntilSec = 0;
 
-  // Live player movement/guard state
-  moveInputX = 0;
-  moveInputZ = 0;
+  // Movement is always computer-controlled during normal play. The assist
+  // switch remains internal for deterministic isolated acceptance checks only.
   guardHeld = false;
   playerMovementAssist = true;
-  private playerAutoAttackZone: UpperBodyZone | null = null;
-  private nextAutoAttackAt = 0;
-  private nextAutoAttackUsesLead = true;
-  playerDefenseAssist = true;
+  playerDefenseMode: CpuDefenseAction | null = null;
+  private playerDefenseModeStartedAt = 0;
+  private readonly playerDefenseDrainPerSecond: Readonly<Record<CpuDefenseAction, number>> = {
+    slip_left: 10,
+    slip_right: 10,
+    bob_weave: 8.5,
+    lean_back: 8,
+  };
+  playerDefenseAssist = false;
   private playerAutoGuardForStrike: ActiveStrike | null = null;
   private playerAutoGuardZone: UpperBodyZone | null = null;
   private playerAutoGuardUntil = 0;
@@ -487,6 +499,8 @@ export class BoxingMatchEngine {
       skillGuardZone: null,
       skillGuardUntil: 0,
       stepAccum: 0,
+      lastHitAtSec: Number.NEGATIVE_INFINITY,
+      lastHeavyLandedAtSec: Number.NEGATIVE_INFINITY,
       gloveColorHex: params.setup.fighter.appearance.glovesColor,
     };
 
@@ -532,6 +546,8 @@ export class BoxingMatchEngine {
       skillGuardZone: null,
       skillGuardUntil: 0,
       stepAccum: 0,
+      lastHitAtSec: Number.NEGATIVE_INFINITY,
+      lastHeavyLandedAtSec: Number.NEGATIVE_INFINITY,
       gloveColorHex: params.setup.opponent.glovesColor,
     };
 
@@ -625,24 +641,82 @@ export class BoxingMatchEngine {
   private startRoundOne(): void {
     this.player.rig.setRobeVisible(false);
     this.cpu.rig.setRobeVisible(false);
-    this.phase = "fighting";
-    this.bannerText = "ROUND 1 — BOX!";
-    this.setCallout("Fight on!", 1.8);
-    this.sound.playBell(1);
-    this.sound.playCrowdReaction("cheer");
-    this.onCombatEvent?.({ type: "round_start" });
-    this.playCue(this.player, resolveFighterClip(this.player.profile, "idle"), true);
-    this.playCue(this.cpu, resolveFighterClip(this.cpu.profile, "idle"), true);
+    this.beginRoundWalkIn(1);
+  }
+
+  /** Both corners walk in from opposite sides before every round bell. */
+  private beginRoundWalkIn(roundNumber: number): void {
+    this.phase = "round_intro";
+    this.phaseTimer = 1.65;
+    this.lastCountdownSecond = 21;
+    this.bannerText = `ROUND ${roundNumber} — FIGHTERS TO CENTRE`;
+    this.guardHeld = false;
+    this.playerDefenseMode = null;
+    this.bufferedAction = null;
+    this.bufferedTargetZone = null;
+    this.activeStrikes = [];
+
+    this.player.pos.set(-1.62, this.ringSurfaceY, 1.52);
+    this.cpu.pos.set(1.62, this.ringSurfaceY, -1.52);
+    for (const sim of [this.player, this.cpu]) {
+      sim.velocity.set(0, 0, 0);
+      sim.impactVelocity.set(0, 0, 0);
+      sim.guardZones = [];
+      sim.aiGuardUntil = 0;
+      sim.busyUntil = 0;
+      sim.lockedAnimUntil = 0;
+      this.playCue(sim, resolveFighterClip(sim.profile, "moving_forward", sim.attrs.handSpeed), true);
+    }
+    this.syncTransforms();
+  }
+
+  private updateRoundWalkIn(dt: number): void {
+    const targets = [
+      { fighter: this.player, target: new THREE.Vector3(-0.72, this.ringSurfaceY, 0.82) },
+      { fighter: this.cpu, target: new THREE.Vector3(0.72, this.ringSurfaceY, -0.82) },
+    ];
+    let bothArrived = true;
+    for (const { fighter, target } of targets) {
+      const delta = new THREE.Vector3().subVectors(target, fighter.pos).setY(0);
+      const distance = delta.length();
+      if (distance > 0.045) {
+        bothArrived = false;
+        delta.normalize();
+        const speed = Math.min(1.18, distance / Math.max(dt, 0.001));
+        const desired = delta.multiplyScalar(speed);
+        fighter.velocity.lerp(desired, 1 - Math.exp(-9 * dt));
+        fighter.velocity.y = 0;
+        fighter.pos.addScaledVector(fighter.velocity, dt);
+        if (fighter.stepAccum + fighter.velocity.length() * dt >= 0.62) {
+          fighter.stepAccum = 0;
+          this.sound.playFootstep();
+        } else {
+          fighter.stepAccum += fighter.velocity.length() * dt;
+        }
+      } else {
+        fighter.pos.copy(target);
+        fighter.velocity.set(0, 0, 0);
+      }
+    }
+
+    this.phaseTimer -= dt;
+    if (bothArrived || this.phaseTimer <= 0) {
+      for (const { fighter, target } of targets) {
+        fighter.pos.copy(target);
+        fighter.velocity.set(0, 0, 0);
+        this.playCue(fighter, resolveFighterClip(fighter.profile, "idle", fighter.attrs.handSpeed), true);
+      }
+      this.phase = "fighting";
+      this.bannerText = `ROUND ${this.round} — BOX!`;
+      this.setCallout("FIGHT!", 1.35);
+      this.sound.playBell(1);
+      this.sound.playCrowdReaction("cheer");
+      this.onCombatEvent?.({ type: "round_start" });
+    }
   }
 
   setPlayerTargetZone(zone: UpperBodyZone): void {
     this.player.targetZone = zone;
-  }
-
-  setPlayerAutoAttackZone(zone: UpperBodyZone | null): void {
-    this.playerAutoAttackZone = zone;
-    this.nextAutoAttackAt = this.simTime;
-    if (zone) this.player.targetZone = zone;
   }
 
   setPlayerGuardZone(zone: UpperBodyZone, guarding: boolean): void {
@@ -652,8 +726,20 @@ export class BoxingMatchEngine {
     this.player.guardZones = [...zones];
   }
 
+  /** Internal test hook; no movement toggle is exposed to players. */
   setMovementAssist(enabled: boolean): void {
     this.playerMovementAssist = enabled;
+  }
+
+  setPlayerDefenseMode(mode: CpuDefenseAction | null): void {
+    this.playerDefenseMode = mode;
+    if (mode) {
+      this.playerDefenseModeStartedAt = this.simTime;
+      this.lastCallout =
+        mode === "bob_weave" ? "BOB & WEAVE" :
+        mode === "lean_back" ? "LEAN BACK" :
+        mode === "slip_left" ? "SLIP LEFT" : "SLIP RIGHT";
+    }
   }
 
   setDefenseAssist(enabled: boolean): void {
@@ -674,33 +760,6 @@ export class BoxingMatchEngine {
     this.setPlayerGuardZone("ribs_right", held);
   }
 
-  private chooseTargetedAttack(zone: UpperBodyZone): AttackActionKey {
-    const bestSlot = findBestTargetTechniqueIndex({
-      equippedTechniqueIds: this.player.profile.equippedTechniques,
-      techniques: TECHNIQUE_CATALOG,
-      targetZone: zone,
-      power: this.player.attrs.power,
-      combinationFlow: this.player.attrs.combinationFlow,
-      stamina: this.player.stamina,
-    });
-    if (bestSlot !== null) return `technique_${bestSlot}` as AttackActionKey;
-    const useLeadHand = this.nextAutoAttackUsesLead;
-    this.nextAutoAttackUsesLead = !this.nextAutoAttackUsesLead;
-    return chooseAlternatingBasicPunch(zone, useLeadHand);
-  }
-
-  private updatePlayerAutoAttack(): void {
-    const zone = this.playerAutoAttackZone;
-    const playerHasPendingStrike = this.activeStrikes.some(
-      (st) => !st.resolved && st.attackerSide === "player",
-    );
-    if (!zone || this.phase !== "fighting" || this.guardHeld || this.player.guardZones.length > 0 ||
-        this.simTime < this.nextAutoAttackAt || this.simTime < this.player.busyUntil || playerHasPendingStrike) return;
-    this.player.targetZone = zone;
-    this.executeCombatCommand(this.player, this.cpu, this.chooseTargetedAttack(zone), zone);
-    this.nextAutoAttackAt = this.simTime + 0.12;
-  }
-
   private isDefenseAction(action: AttackActionKey): boolean {
     return (
       action === "slip_left" ||
@@ -710,30 +769,59 @@ export class BoxingMatchEngine {
     );
   }
 
+  private getActionReach(action: AttackActionKey): number {
+    if (action === "jab") return 1.6;
+    if (action === "cross" || action === "power_punch") return 1.66;
+    if (action === "hook_left" || action === "hook_right" ||
+        action === "body_hook_left" || action === "body_hook_right") return 1.5;
+    if (action === "uppercut_left" || action === "uppercut_right") return 1.44;
+    return 1.66;
+  }
+
+  private isOffensiveAction(action: AttackActionKey): boolean {
+    if (action.startsWith("technique_")) {
+      const slot = Number(action.split("_")[1] ?? 0);
+      const techniqueId = this.player.profile.equippedTechniques[slot];
+      const category = techniqueId ? TECHNIQUE_CATALOG[techniqueId]?.category : undefined;
+      return category === "punch" || category === "combo";
+    }
+    return !this.isDefenseAction(action);
+  }
+
   triggerPlayerAction(action: AttackActionKey, targetZone?: UpperBodyZone): void {
     if (this.phase === "intro") {
       this.startRoundOne();
     }
     if (this.phase !== "fighting") return;
+    if (targetZone) this.player.targetZone = targetZone;
 
     const gate = this.isDefenseAction(action)
       ? this.player.defenseCancelAt
       : this.player.comboCancelAt;
-    if (this.simTime < gate) {
-      // Queue into 240ms responsive input buffer so punches/slips chain seamlessly
+    const distance = this.player.pos.distanceTo(this.cpu.pos);
+    const outsideRange = this.isOffensiveAction(action) &&
+      distance > this.getActionReach(action) + 0.16;
+
+    if (this.simTime < gate || outsideRange) {
+      // A punch requested at long range is buffered while the AI closes the
+      // gap. It is never fired into empty space simply because the user tapped.
       this.bufferedAction = action;
-      this.bufferedUntilSec = this.simTime + 0.24;
+      // Store the aim selected at input time; releasing BODY/FACE while an
+      // auto-step closes range must not silently retarget the queued punch.
+      this.bufferedTargetZone = targetZone ?? this.player.targetZone;
+      this.bufferedUntilSec = this.simTime + (outsideRange ? 2.6 : 0.32);
+      if (outsideRange) this.lastCallout = "CLOSING DISTANCE — STAY ON TARGET";
       return;
     }
 
     this.bufferedAction = null;
+    this.bufferedTargetZone = null;
     this.executeCombatCommand(this.player, this.cpu, action, targetZone);
   }
 
   clearInputState(): void {
-    this.moveInputX = 0;
-    this.moveInputZ = 0;
     this.guardHeld = false;
+    this.playerDefenseMode = null;
     // Clear every manual and assisted guard when focus/visibility is lost.
     // Otherwise a held body-guard zone can remain active after all keys are up.
     this.player.guardZones = [];
@@ -743,6 +831,7 @@ export class BoxingMatchEngine {
     this.player.skillGuardZone = null;
     this.player.skillGuardUntil = 0;
     this.bufferedAction = null;
+    this.bufferedTargetZone = null;
   }
 
   private executeCombatCommand(
@@ -964,15 +1053,27 @@ export class BoxingMatchEngine {
             `${selectedTechnique.id} ${selectedTechnique.clipKey} ${selectedTechnique.mixamoClipName ?? ""}`,
           )
         : false;
-      isBody = skillTargetsBody;
-      if (skillTargetsBody && !isBodyTargetZone(strikeTargetZone)) {
-        strikeTargetZone = "solar_plexus";
-      } else if (!skillTargetsBody && isBodyTargetZone(strikeTargetZone)) {
-        strikeTargetZone = "face_left";
+      const requestedBodyTarget = isBodyTargetZone(strikeTargetZone);
+
+      // The left-side FACE/BODY target is authoritative even when a purchased
+      // technique normally aims at the opposite level. Keep its cost/damage
+      // identity, but use the closest compatible body/head animation instead.
+      if (selectedTechnique && requestedBodyTarget !== skillTargetsBody) {
+        const skillSignature = `${selectedTechnique.id} ${selectedTechnique.clipKey} ${selectedTechnique.mixamoClipName ?? ""}`.toLowerCase();
+        const prefersRearHand = /right|cross|rear|uppercut_right/.test(skillSignature);
+        if (selectedTechnique.category === "combo") {
+          attackState = requestedBodyTarget ? "attack_combo_body_medium" : "attack_combo_head_medium";
+        } else if (requestedBodyTarget) {
+          attackState = prefersRearHand ? "attack_body_right" : "attack_body_left";
+        } else {
+          attackState = prefersRearHand ? "attack_hook_right" : "attack_hook_left";
+        }
+        // Let the selected compatible catalogue animation supply its own clip.
+        preferredMixamoClipName = undefined;
       }
+      isBody = requestedBodyTarget;
     } else if (isBody) {
-      // Aim the jab/cross/hooks at the body while preserving dedicated uppercut
-      // animations. The right uppercut's imported take is specifically body-authored.
+      // BODY uses an authored body-level clip for each selected hand.
       if (
         action === "jab" ||
         action === "cross" ||
@@ -983,6 +1084,12 @@ export class BoxingMatchEngine {
       ) {
         attackState = resolveBodyTargetPunchState(action, attackState);
       }
+    }
+
+    // The rear uppercut's Mixamo take is body-authored. FACE uses the
+    // native chin-authored clip while retaining the same right/rear glove.
+    if (action === "uppercut_right" && !isBodyTargetZone(strikeTargetZone)) {
+      attackState = resolveFaceTargetPunchState(action, attackState);
     }
 
     const stateTargetsBody =
@@ -1089,9 +1196,18 @@ export class BoxingMatchEngine {
 
     // Add a short lunge impulse; footwork remains available during recovery.
     const dirToTarget = this.tmpVecA.subVectors(target.pos, actor.pos).setY(0);
-    if (dirToTarget.lengthSq() > 0.01) {
+    const distanceToTarget = dirToTarget.length();
+    if (distanceToTarget > 1e-4) {
       dirToTarget.normalize();
-      actor.velocity.addScaledVector(dirToTarget, baseDamage >= 11 ? 0.56 : 0.42);
+      // An offensive input from outside range automatically becomes a short
+      // closing step plus the punch. The range queue below prevents early
+      // swings at air; this lunge handles the final fraction of distance.
+      const closingImpulse = THREE.MathUtils.clamp(
+        0.42 + Math.max(0, distanceToTarget - reach * 0.72) * 0.62,
+        0.42,
+        1.12,
+      );
+      actor.velocity.addScaledVector(dirToTarget, closingImpulse);
     }
 
     // Maintain at most one pending strike per attacker while NEVER overwriting the opponent's swing.
@@ -1262,11 +1378,29 @@ export class BoxingMatchEngine {
     defender.rig.root.updateWorldMatrix(true, true);
     const targetCollider = this.getTargetCollider(defender, s.targetZone);
     const gloveCenters = this.getStrikeGloveCenters(attacker, s.strikeArm);
-    const contact = resolveGloveContact(
+    const gloveRadius = 0.145 * (1 - s.accuracyPenalty);
+    let contact = resolveGloveContact(
       gloveCenters,
       targetCollider.center,
       targetCollider.radius,
-      0.145 * (1 - s.accuracyPenalty),
+      gloveRadius,
+    );
+
+    // The rendered punch can cross the anatomy collider between simulation
+    // ticks. Use the closest post-wind-up sample already captured from the
+    // actual animated glove, but only when that historical sample itself
+    // satisfies the same physical sphere-overlap test. This is temporal
+    // collision sampling, not a wider hitbox or a fighter-root-distance hit.
+    contact = resolveContactWithBestSample(
+      contact,
+      s.bestGloveCenter
+        ? { x: s.bestGloveCenter[0], y: s.bestGloveCenter[1], z: s.bestGloveCenter[2] }
+        : null,
+      s.bestTargetCenter
+        ? { x: s.bestTargetCenter[0], y: s.bestTargetCenter[1], z: s.bestTargetCenter[2] }
+        : null,
+      targetCollider.radius,
+      gloveRadius,
     );
     if (!contact.hit) {
       defender.counterWindowUntil = this.simTime + 0.95;
@@ -1408,6 +1542,11 @@ export class BoxingMatchEngine {
         outcomeCategory = "heavy_hit";
       } else if (appliedDamage < 6) {
         outcomeCategory = "light_hit";
+      }
+
+      if (outcomeCategory === "heavy_hit") {
+        defender.lastHitAtSec = this.simTime;
+        attacker.lastHeavyLandedAtSec = this.simTime;
       }
 
       this.recordCombatDiagnostic({
@@ -1719,6 +1858,21 @@ export class BoxingMatchEngine {
     this.lastCallout = `SMART GUARD — ${incoming.targetZone.replaceAll("_", " ").toUpperCase()}`;
   }
 
+  private getFootworkPressureContext(
+    self: FighterSim,
+    opponent: FighterSim,
+  ): FootworkPressureContext {
+    return {
+      selfHeavyHitAgeSec: Number.isFinite(self.lastHitAtSec)
+        ? Math.max(0, this.simTime - self.lastHitAtSec)
+        : undefined,
+      opponentHeavyHitAgeSec: Number.isFinite(self.lastHeavyLandedAtSec)
+        ? Math.max(0, this.simTime - self.lastHeavyLandedAtSec)
+        : undefined,
+      opponentHp: opponent.hp,
+    };
+  }
+
   private updateCpuAi(dt: number): void {
     const cpu = this.cpu;
     const player = this.player;
@@ -1788,7 +1942,7 @@ export class BoxingMatchEngine {
           cpu.lockedAnimUntil = Math.max(cpu.lockedAnimUntil, incoming.impactAtSec + 0.06);
           this.playCue(
             cpu,
-            resolveFighterClip(cpu.profile, "guarding", cpu.attrs.handSpeed),
+            resolveFighterClip(cpu.profile, this.getGuardingState(cpu), cpu.attrs.handSpeed),
             false,
             undefined,
             true,
@@ -1845,6 +1999,7 @@ export class BoxingMatchEngine {
       distance,
       preferredDistance,
       edgeMargin,
+      this.getFootworkPressureContext(cpu, player),
     );
     this.lastCpuFootworkIntent = footworkIntent;
     const ringCenterCorrection = new THREE.Vector3(
@@ -1853,120 +2008,189 @@ export class BoxingMatchEngine {
       Math.abs(cpu.pos.z) > edgeMargin ? (cpu.pos.z > 0 ? -1 : 1) : 0,
     );
 
+    const lateralOpponentSpeed = THREE.MathUtils.clamp(
+      player.velocity.dot(perpendicular),
+      -0.8,
+      0.8,
+    );
     if (footworkIntent === "escape_rope") {
       ringCenterCorrection.normalize();
       moveDirection.copy(ringCenterCorrection)
-        .addScaledVector(perpendicular, cpu.aiStrafeDir * 0.22);
-      moveState = ringCenterCorrection.dot(perpendicular) >= 0
+        .addScaledVector(perpendicular, cpu.aiStrafeDir * 0.34);
+      moveState = moveDirection.dot(perpendicular) >= 0
         ? "strafing_right"
         : "strafing_left";
-    } else if (footworkIntent === "advance") {
-      moveDirection.copy(forward);
+    } else if (footworkIntent === "pressure" || footworkIntent === "advance") {
+      // Lead the opponent's lateral escape rather than chasing their old position.
+      moveDirection.copy(forward)
+        .addScaledVector(perpendicular, THREE.MathUtils.clamp(lateralOpponentSpeed * 0.22, -0.18, 0.18));
       moveState = "moving_forward";
     } else if (footworkIntent === "retreat") {
-      moveDirection.copy(forward).multiplyScalar(-0.82);
+      moveDirection.copy(forward).multiplyScalar(-1)
+        .addScaledVector(perpendicular, cpu.aiStrafeDir * 0.2);
       moveState = "moving_back";
     } else {
-      moveDirection.copy(perpendicular).multiplyScalar(cpu.aiStrafeDir * 0.62);
+      moveDirection.copy(perpendicular).multiplyScalar(cpu.aiStrafeDir * 0.5);
       moveState = cpu.aiStrafeDir > 0 ? "strafing_right" : "strafing_left";
     }
 
-    const busyScale = this.simTime < cpu.busyUntil ? 0.24 : 1;
-    const desiredVelocity = moveDirection.multiplyScalar(moveSpeed * busyScale);
-    cpu.velocity.lerp(desiredVelocity, 1 - Math.exp(-12 * dt));
+    const guarding = cpu.guardZones.length > 0 || this.simTime < cpu.aiGuardUntil;
+    const busyScale = this.simTime < cpu.busyUntil ? 0.48 : 1;
+    const guardScale = guarding ? 0.72 : 1;
+    const desiredVelocity = moveDirection.multiplyScalar(moveSpeed * busyScale * guardScale);
+    cpu.velocity.lerp(desiredVelocity, 1 - Math.exp(-14 * dt));
     cpu.velocity.y = 0;
     cpu.pos.addScaledVector(cpu.velocity, dt);
     cpu.pos.addScaledVector(cpu.impactVelocity, dt);
     cpu.impactVelocity.multiplyScalar(Math.exp(-5.5 * dt));
     this.clampToRing(cpu.pos);
 
-    if (this.simTime >= cpu.busyUntil && this.simTime >= cpu.lockedAnimUntil) {
-      this.playCue(cpu, resolveFighterClip(cpu.profile, moveState, cpu.attrs.handSpeed), false);
+    cpu.stepAccum += Math.hypot(cpu.velocity.x, cpu.velocity.z) * dt;
+    if (cpu.stepAccum >= 0.82) {
+      cpu.stepAccum = 0;
+      this.sound.playFootstep();
+      this.onCombatEvent?.({ type: "canvas_dust", worldPos: cpu.pos.clone(), intensity: 0.36 });
     }
+
+    if (this.simTime >= cpu.busyUntil && this.simTime >= cpu.lockedAnimUntil) {
+      const cpuGuardingState = guarding ? this.getGuardingState(cpu) : moveState;
+      this.playCue(cpu, resolveFighterClip(cpu.profile, cpuGuardingState, cpu.attrs.handSpeed), false);
+    }
+  }
+
+  private getGuardingState(fighter: FighterSim, faceGuardHeld = false): CombatStateName {
+    const bodyOnly = !faceGuardHeld &&
+      fighter.guardZones.length > 0 &&
+      fighter.guardZones.every((zone) => isBodyTargetZone(zone));
+    return bodyOnly ? "guarding_low" : "guarding";
   }
 
   private updatePlayerMovement(dt: number): void {
     const p = this.player;
     const c = this.cpu;
-    // Drain buffered player punch/slip the instant its cancel window opens!
+
+    // Release a buffered punch only when both its recovery window and physical
+    // glove range are ready. The AI keeps moving the fighter into position.
     if (this.bufferedAction) {
-      const gate = this.isDefenseAction(this.bufferedAction)
-        ? p.defenseCancelAt
-        : p.comboCancelAt;
-      if (this.simTime >= gate) {
-        if (this.simTime <= this.bufferedUntilSec) {
-          const queued = this.bufferedAction;
-          this.bufferedAction = null;
-          this.executeCombatCommand(p, c, queued);
-          return;
-        }
+      const queued = this.bufferedAction;
+      const gate = this.isDefenseAction(queued) ? p.defenseCancelAt : p.comboCancelAt;
+      const inRange = !this.isOffensiveAction(queued) ||
+        p.pos.distanceTo(c.pos) <= this.getActionReach(queued) + 0.2;
+      if (this.simTime > this.bufferedUntilSec) {
         this.bufferedAction = null;
+        this.bufferedTargetZone = null;
+      } else if (this.simTime >= gate && inRange) {
+        const queuedTargetZone = this.bufferedTargetZone ?? p.targetZone;
+        this.bufferedAction = null;
+        this.bufferedTargetZone = null;
+        this.executeCombatCommand(p, c, queued, queuedTargetZone);
+        return;
       }
     }
 
     const guarding = this.guardHeld || p.guardZones.length > 0;
-    // Immediate guard cancel once peak punch extension finishes so blocking always feels crisp!
-    if (guarding && p.guard > 12 && this.simTime >= p.defenseCancelAt && this.simTime < p.lockedAnimUntil) {
+    const guardingState = this.getGuardingState(p, this.guardHeld);
+    const busy = this.simTime < p.busyUntil;
+    if (guarding && p.guard > 12 && this.simTime >= p.defenseCancelAt &&
+        this.simTime < p.lockedAnimUntil && !busy) {
       this.interruptPendingStrikes("guard_cancel", "player");
       p.busyUntil = this.simTime;
       p.lockedAnimUntil = this.simTime;
-      this.playCue(p, resolveFighterClip(p.profile, "guarding", p.attrs.handSpeed), false, undefined, true);
+      this.playCue(p, resolveFighterClip(p.profile, guardingState, p.attrs.handSpeed), false, undefined, true);
     }
-
-    const mag = Math.min(1, Math.hypot(this.moveInputX, this.moveInputZ));
-    const busy = this.simTime < p.busyUntil;
 
     const toCpu = new THREE.Vector3().subVectors(c.pos, p.pos).setY(0);
-    const fwd = toCpu.lengthSq() > 1e-4 ? toCpu.normalize() : new THREE.Vector3(0, 0, -1);
-    const right = new THREE.Vector3(fwd.z, 0, -fwd.x);
-    const desiredDirection = new THREE.Vector3();
-    let assistedMoveState: CombatStateName | null = null;
+    const distance = toCpu.length();
+    const forward = distance > 1e-4
+      ? toCpu.clone().multiplyScalar(1 / distance)
+      : new THREE.Vector3(0, 0, -1);
+    const perpendicular = new THREE.Vector3(-forward.z, 0, forward.x);
+    const preferredDistance = getCpuPreferredDistance(p.profile.fightingStyle);
+    const footworkIntent = chooseCpuFootworkIntent(
+      p.pos,
+      distance,
+      preferredDistance,
+      1.92,
+      this.getFootworkPressureContext(p, c),
+    );
 
-    if (mag > 0.08) {
-      const nx = THREE.MathUtils.clamp(this.moveInputX, -1, 1);
-      const nz = THREE.MathUtils.clamp(this.moveInputZ, -1, 1);
-      desiredDirection.addScaledVector(fwd, -nz);
-      desiredDirection.addScaledVector(right, nx);
-      if (desiredDirection.lengthSq() > 1) desiredDirection.normalize();
-      desiredDirection.multiplyScalar(mag);
-      p.stepAccum += mag * dt * 2.2;
-      if (p.stepAccum >= 0.62) {
-        p.stepAccum = 0;
-        this.sound.playFootstep();
-        this.onCombatEvent?.({ type: "canvas_dust", worldPos: p.pos.clone(), intensity: 0.45 });
-      }
-    } else if (this.playerMovementAssist && !guarding && !busy) {
-      const style = p.profile.fightingStyle;
-      const preferred = style === "out_boxer" ? 1.52 : style === "swarmer" ? 1.08 : style === "slugger" ? 1.24 : 1.32;
-      const distance = p.pos.distanceTo(c.pos);
-      if (distance > preferred + 0.16) {
-        desiredDirection.copy(fwd);
-        assistedMoveState = "moving_forward";
-      } else if (distance < preferred - 0.2) {
-        desiredDirection.copy(fwd).multiplyScalar(-0.8);
-        assistedMoveState = "moving_back";
+    let moveDirection = new THREE.Vector3();
+    let moveState: CombatStateName = p.stamina < 22 ? "low_stamina_idle" : "idle";
+    const ringCorrection = new THREE.Vector3(
+      Math.abs(p.pos.x) > 1.92 ? (p.pos.x > 0 ? -1 : 1) : 0,
+      0,
+      Math.abs(p.pos.z) > 1.92 ? (p.pos.z > 0 ? -1 : 1) : 0,
+    );
+    const opponentLateralSpeed = THREE.MathUtils.clamp(c.velocity.dot(perpendicular), -0.8, 0.8);
+    if (this.simTime >= p.aiNextThinkAt) {
+      p.aiNextThinkAt = this.simTime + 0.82 + (100 - p.attrs.reflexVision) * 0.002;
+      p.aiStrafeDir *= -1;
+    }
+
+    if (footworkIntent === "escape_rope") {
+      ringCorrection.normalize();
+      moveDirection.copy(ringCorrection).addScaledVector(perpendicular, p.aiStrafeDir * 0.36);
+      moveState = moveDirection.dot(perpendicular) >= 0 ? "strafing_right" : "strafing_left";
+    } else if (footworkIntent === "pressure" || footworkIntent === "advance") {
+      moveDirection.copy(forward)
+        .addScaledVector(perpendicular, THREE.MathUtils.clamp(opponentLateralSpeed * 0.22, -0.18, 0.18));
+      moveState = "moving_forward";
+    } else if (footworkIntent === "retreat") {
+      moveDirection.copy(forward).multiplyScalar(-1)
+        .addScaledVector(perpendicular, p.aiStrafeDir * 0.22);
+      moveState = "moving_back";
+    } else {
+      moveDirection.copy(perpendicular).multiplyScalar(p.aiStrafeDir * 0.48);
+      moveState = p.aiStrafeDir > 0 ? "strafing_right" : "strafing_left";
+    }
+
+    const defenseMode = this.playerDefenseMode;
+    if (defenseMode) {
+      const drain = this.playerDefenseDrainPerSecond[defenseMode] * dt;
+      p.stamina = Math.max(0, p.stamina - drain);
+      if (p.stamina <= 0.5) {
+        this.playerDefenseMode = null;
+        this.lastCallout = "EXHAUSTED — RECOVER YOUR STAMINA";
       } else {
-        desiredDirection.copy(right).multiplyScalar(p.aiStrafeDir * 0.16);
-        assistedMoveState = p.aiStrafeDir > 0 ? "strafing_right" : "strafing_left";
+        const cadence = defenseMode === "bob_weave" ? 0.68 : 0.78;
+        const evadeWindow = defenseMode === "bob_weave" ? 0.2 : 0.14;
+        const phase = (this.simTime - this.playerDefenseModeStartedAt) % cadence;
+        if (!guarding && phase >= 0 && phase <= evadeWindow) {
+          // Brief rhythmic evasion windows, not permanent invulnerability.
+          p.invulnerableUntil = Math.max(p.invulnerableUntil, this.simTime + dt + 0.012);
+        }
+
+        if (defenseMode === "slip_left") {
+          moveDirection.addScaledVector(perpendicular, -0.78);
+          moveState = "slipping_left";
+        } else if (defenseMode === "slip_right") {
+          moveDirection.addScaledVector(perpendicular, 0.78);
+          moveState = "slipping_right";
+        } else if (defenseMode === "lean_back") {
+          moveDirection.addScaledVector(forward, -0.58);
+          moveState = "leaning_back";
+        } else {
+          moveDirection.addScaledVector(perpendicular, p.aiStrafeDir * 0.34);
+          moveState = "bobbing";
+        }
       }
     }
 
-    const baseSpeed = (1.75 + (p.attrs.footwork / 100) * 0.95) * (guarding ? 0.62 : 1);
-    const desiredSpeed = baseSpeed * (busy ? 0.34 : 1);
-    const desiredVelocity = desiredDirection.multiplyScalar(desiredSpeed);
-    const response = 1 - Math.exp(-(desiredDirection.lengthSq() > 1e-4 ? 14 : 10) * dt);
-    p.velocity.lerp(desiredVelocity, response);
+    if (!this.playerMovementAssist) moveDirection.set(0, 0, 0);
+    if (moveDirection.lengthSq() > 1) moveDirection.normalize();
+    const footworkSpeed = 1.82 + (p.attrs.footwork / 100) * 1.02;
+    const desiredSpeed = footworkSpeed * (guarding ? 0.68 : 1) * (busy ? 0.5 : 1);
+    const desiredVelocity = moveDirection.multiplyScalar(desiredSpeed);
+    p.velocity.lerp(desiredVelocity, 1 - Math.exp(-14 * dt));
     p.velocity.y = 0;
     p.pos.addScaledVector(p.velocity, dt);
     p.pos.addScaledVector(p.impactVelocity, dt);
     p.impactVelocity.multiplyScalar(Math.exp(-5.5 * dt));
 
-    // Resolve body-to-body spacing while preserving continuous movement.
-    const separation = new THREE.Vector3().subVectors(c.pos, p.pos);
-    separation.y = 0;
-    const minSpacing = 0.82;
-    if (separation.length() < minSpacing && separation.length() > 1e-4) {
-      const push = (minSpacing - separation.length()) * 0.5;
+    // Resolve minimum body spacing after both fighters' movement targets are applied.
+    const separation = new THREE.Vector3().subVectors(c.pos, p.pos).setY(0);
+    if (separation.length() < 0.84 && separation.length() > 1e-4) {
+      const push = (0.84 - separation.length()) * 0.5;
       separation.normalize();
       p.pos.addScaledVector(separation, -push);
       c.pos.addScaledVector(separation, push);
@@ -1978,22 +2202,26 @@ export class BoxingMatchEngine {
     if (p.pos.x !== beforeX) p.velocity.x = 0;
     if (p.pos.z !== beforeZ) p.velocity.z = 0;
 
-    // Movement can continue under attack animations; do not replace those animations.
+    const distanceTravelled = Math.hypot(p.velocity.x, p.velocity.z) * dt;
+    p.stepAccum += distanceTravelled;
+    if (p.stepAccum >= 0.82) {
+      p.stepAccum = 0;
+      this.sound.playFootstep();
+      this.onCombatEvent?.({ type: "canvas_dust", worldPos: p.pos.clone(), intensity: 0.38 });
+    }
+
+    // Preserve attack animation during simultaneous defence + offence. As soon
+    // as the punch frees the rig, the held defensive movement resumes.
     if (!busy && this.simTime >= p.lockedAnimUntil) {
       if (guarding && p.guard > 12) {
-        this.playCue(p, resolveFighterClip(p.profile, "guarding", p.attrs.handSpeed), false);
-      } else if (mag > 0.12 || assistedMoveState) {
-        const st: CombatStateName =
-          mag > 0.12
-            ? Math.abs(this.moveInputZ) >= Math.abs(this.moveInputX)
-              ? this.moveInputZ < 0
-                ? "moving_forward"
-                : "moving_back"
-              : this.moveInputX > 0
-                ? "strafing_right"
-                : "strafing_left"
-            : assistedMoveState!;
-        this.playCue(p, resolveFighterClip(p.profile, st, p.attrs.handSpeed), false);
+        this.playCue(p, resolveFighterClip(p.profile, guardingState, p.attrs.handSpeed), false);
+      } else if (this.playerDefenseMode && p.stamina > 0.5) {
+        const state = this.playerDefenseMode === "bob_weave" ? "bobbing" :
+          this.playerDefenseMode === "lean_back" ? "leaning_back" :
+          this.playerDefenseMode === "slip_left" ? "slipping_left" : "slipping_right";
+        this.playCue(p, resolveFighterClip(p.profile, state, p.attrs.handSpeed), false);
+      } else if (distanceTravelled > 0.0005) {
+        this.playCue(p, resolveFighterClip(p.profile, moveState, p.attrs.handSpeed), false);
       } else {
         const lowStam = p.stamina < 20;
         const staggered = p.hp < 26 && p.stamina < 35;
@@ -2047,10 +2275,15 @@ export class BoxingMatchEngine {
         targetCollider.radius,
         0.145 * (1 - strike.accuracyPenalty),
       );
+      const elapsedSinceStart = this.simTime - strike.startedAtSec;
+      const contactWindupSec = getStrikeContactWindupSec(
+        strike.impactAtSec - strike.startedAtSec,
+      );
       if (
         canResolveStrikeOnAnimatedContact(
           measurement.hit,
-          this.simTime - strike.startedAtSec,
+          elapsedSinceStart,
+          contactWindupSec,
         )
       ) {
         // Retarget impact to the real GLB glove-contact frame. Resolving later
@@ -2058,7 +2291,13 @@ export class BoxingMatchEngine {
         // the anatomy target, producing a visible near-hit that registers as miss.
         strike.impactAtSec = Math.min(strike.impactAtSec, this.simTime);
       }
-      if (measurement.distance < strike.bestContactDistance) {
+      // Ignore the resting/guard pose before the strike has meaningfully
+      // started; only samples after the same minimum wind-up used by contact
+      // resolution may become candidates for a real collision.
+      if (
+        elapsedSinceStart >= contactWindupSec &&
+        measurement.distance < strike.bestContactDistance
+      ) {
         strike.bestContactDistance = measurement.distance;
         strike.bestContactAtSec = this.simTime;
         strike.bestGloveCenter = [
@@ -2099,6 +2338,8 @@ export class BoxingMatchEngine {
     if (this.phase === "intro") {
       this.phaseTimer -= clampedDt;
       if (this.phaseTimer <= 0) this.startRoundOne();
+    } else if (this.phase === "round_intro") {
+      this.updateRoundWalkIn(clampedDt);
     } else if (this.phase === "knockdown") {
       const downed = this.whoIsDown === "player" ? this.player : this.cpu;
       // Transition cleanly into grounded-down breathing loop after collapse lands
@@ -2153,28 +2394,31 @@ export class BoxingMatchEngine {
           sim.hp = Math.min(100, sim.hp + 16 * rec);
           sim.stamina = Math.min(100, sim.stamina + 38 * rec);
           sim.guard = 100;
-          sim.pos.set(
-            sim.side === "player" ? -0.72 : 0.72,
-            this.ringSurfaceY,
-            sim.side === "player" ? 0.82 : -0.82,
-          );
+          sim.lastHitAtSec = Number.NEGATIVE_INFINITY;
+          sim.lastHeavyLandedAtSec = Number.NEGATIVE_INFINITY;
           sim.velocity.set(0, 0, 0);
           sim.impactVelocity.set(0, 0, 0);
         }
-        this.phase = "fighting";
-        this.bannerText = `ROUND ${this.round} — BOX!`;
-        this.sound.playBell(1);
-        this.sound.playCrowdReaction("cheer");
-        this.onCombatEvent?.({ type: "round_start" });
+        this.beginRoundWalkIn(this.round);
       }
     } else if (this.phase === "fighting") {
       this.clockSec = Math.max(0, this.clockSec - clampedDt);
+      const countdownSecond = Math.ceil(this.clockSec);
+      if (countdownSecond <= 20 && countdownSecond > 0 && countdownSecond !== this.lastCountdownSecond) {
+        this.lastCountdownSecond = countdownSecond;
+        this.sound.playCountdownTick(countdownSecond);
+        if (countdownSecond === 20) this.setCallout("FINAL 20 SECONDS — KEEP THE PRESSURE!", 1.8);
+        if (countdownSecond === 10) this.setCallout("FINAL 10 SECONDS!", 1.6);
+        if (countdownSecond <= 5) this.setCallout(`${countdownSecond} SECONDS!`, 0.72);
+      }
 
       for (const sim of [this.player, this.cpu]) {
         const capScalar = 0.75 + (sim.attrs.staminaCapacity / 100) * 0.5;
         const playerIsHoldingGuard =
           sim.side === "player" && (this.guardHeld || sim.guardZones.length > 0);
-        const recRate = (playerIsHoldingGuard ? 3.5 : 10.5) * capScalar;
+        const playerIsWeavingOrSlipping =
+          sim.side === "player" && this.playerDefenseMode !== null;
+        const recRate = (playerIsWeavingOrSlipping ? 0 : playerIsHoldingGuard ? 3.5 : 10.5) * capScalar;
         if (this.simTime > sim.busyUntil) {
           sim.stamina = Math.min(100, sim.stamina + recRate * clampedDt);
           const armPerf = computeArmPerformance({
@@ -2207,7 +2451,6 @@ export class BoxingMatchEngine {
       if (this.phase === "fighting") {
         this.updatePlayerMovement(clampedDt);
         this.updateCpuAi(clampedDt);
-        this.updatePlayerAutoAttack();
         this.updatePlayerDefenseAssist();
       }
 

@@ -3,129 +3,119 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { HybridTouchControls } from "./HybridTouchControls";
 
-const callbacks = () => ({
-  onMove: vi.fn(),
-  onAction: vi.fn(),
-  onGuardChange: vi.fn(),
-  onBodyGuardChange: vi.fn(),
-  onDodge: vi.fn(),
-  onTechnique: vi.fn(),
-  onToggleAssist: vi.fn(),
-});
-
-function renderControls(overrides: Partial<ReturnType<typeof callbacks>> = {}) {
-  const handlers = { ...callbacks(), ...overrides };
+function renderControls(variant: "overlay" | "deck" = "overlay") {
+  const handlers = {
+    onAction: vi.fn(),
+    onTechnique: vi.fn(),
+    onGuardChange: vi.fn(),
+    onBodyGuardChange: vi.fn(),
+    onDefenseModeChange: vi.fn(),
+    onTargetModeChange: vi.fn(),
+  };
   render(
     <HybridTouchControls
-      movementAssist
-      techniqueLabels={["Shoulder Roll", "Counter Cross"]}
-      onMove={handlers.onMove}
-      onAction={handlers.onAction}
-      onGuardChange={handlers.onGuardChange}
-      onBodyGuardChange={handlers.onBodyGuardChange}
-      onDodge={handlers.onDodge}
-      onTechnique={handlers.onTechnique}
-      onToggleAssist={handlers.onToggleAssist}
+      variant={variant}
+      techniqueSlots={[
+        { index: 0, label: "Counter Cross", category: "punch" },
+        { index: 1, label: "Jab Cross Combo", category: "combo" },
+        { index: 2, label: "Shoulder Roll", category: "defense" },
+      ]}
+      {...handlers}
     />,
   );
   return handlers;
 }
 
-describe("HybridTouchControls pointer handling", () => {
+describe("TRC Boxing tactical controls", () => {
   beforeEach(() => {
-    Object.defineProperty(window, "matchMedia", {
-      configurable: true,
-      writable: true,
-      value: vi.fn().mockImplementation((query: string) => ({
-        matches: query === "(pointer: coarse)",
-        media: query,
-        onchange: null,
-        addListener: vi.fn(),
-        removeListener: vi.fn(),
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-        dispatchEvent: vi.fn(),
-      })),
-    });
     Object.defineProperty(HTMLElement.prototype, "setPointerCapture", {
       configurable: true,
       value: vi.fn(),
     });
   });
 
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
+  afterEach(() => vi.restoreAllMocks());
 
-  it("shows the hybrid deck on coarse-pointer devices", () => {
+  it("renders the mobile three-zone control overlay", () => {
     renderControls();
     expect(screen.getByTestId("boxing-hybrid-controls")).toBeVisible();
+    expect(screen.getByTestId("boxing-target-face")).toBeVisible();
+    expect(screen.getByTestId("boxing-special-power")).toBeVisible();
+    expect(screen.getByTestId("boxing-attack-jab")).toBeVisible();
   });
 
-  it("keeps movement, punch and both held guards independent across pointer IDs", () => {
+  it("keeps the mobile control overlay above the fixed navigation dock safe area", () => {
+    renderControls("overlay");
+    const controls = screen.getByTestId("boxing-hybrid-controls");
+    expect(controls.style.bottom).toContain("5rem");
+    expect(controls.style.bottom).toContain("safe-area-inset-bottom");
+  });
+
+  it("allows Body Target and Weave to stay held while right-side punches fire", () => {
     const handlers = renderControls();
-    const stick = screen.getByTestId("boxing-movement-stick");
-    const pad = screen.getByTestId("boxing-punch-gesture-pad");
-    const headGuard = screen.getByTestId("boxing-gesture-head-guard");
-    const bodyGuard = screen.getByTestId("boxing-gesture-body-guard");
+    const body = screen.getByTestId("boxing-target-body");
+    const weave = screen.getByTestId("boxing-hold-weave");
+    const hook = screen.getByTestId("boxing-attack-hook-right");
 
-    Object.defineProperty(stick, "getBoundingClientRect", {
-      value: () => ({
-        left: 0,
-        top: 0,
-        width: 88,
-        height: 88,
-        right: 88,
-        bottom: 88,
-        x: 0,
-        y: 0,
-        toJSON: () => ({}),
-      }),
-    });
+    fireEvent.pointerDown(body, { pointerId: 1, pointerType: "touch", button: 0 });
+    fireEvent.pointerDown(weave, { pointerId: 2, pointerType: "touch", button: 0 });
+    fireEvent.pointerDown(hook, { pointerId: 3, pointerType: "touch", button: 0 });
 
-    fireEvent.pointerDown(stick, { pointerId: 1, clientX: 44, clientY: 44 });
-    fireEvent.pointerMove(stick, { pointerId: 1, clientX: 78, clientY: 44 });
-
-    fireEvent.pointerDown(pad, { pointerId: 2, clientX: 150, clientY: 150 });
-    fireEvent.pointerUp(pad, { pointerId: 2, clientX: 210, clientY: 150 });
-
-    fireEvent.pointerDown(headGuard, { pointerId: 3 });
-    fireEvent.pointerDown(bodyGuard, { pointerId: 4 });
-
-    expect(handlers.onMove).toHaveBeenLastCalledWith(expect.any(Number), 0);
+    expect(handlers.onTargetModeChange).toHaveBeenCalledWith("solar_plexus");
+    expect(handlers.onDefenseModeChange).toHaveBeenCalledWith("bob_weave");
     expect(handlers.onAction).toHaveBeenCalledWith("hook_right");
-    expect(handlers.onGuardChange).toHaveBeenCalledWith(true);
-    expect(handlers.onBodyGuardChange).toHaveBeenCalledWith(true);
 
-    fireEvent.pointerUp(headGuard, { pointerId: 3 });
-    fireEvent.pointerCancel(bodyGuard, { pointerId: 4 });
-    fireEvent.pointerUp(stick, { pointerId: 1 });
+    fireEvent.pointerUp(hook, { pointerId: 3 });
+    fireEvent.pointerUp(body, { pointerId: 1 });
+    fireEvent.pointerUp(weave, { pointerId: 2 });
+    expect(handlers.onTargetModeChange).toHaveBeenLastCalledWith(null);
+    expect(handlers.onDefenseModeChange).toHaveBeenLastCalledWith(null);
+  });
 
+  it("keeps face/body guards independent and allows both to be held together", () => {
+    const handlers = renderControls();
+    const faceGuard = screen.getByTestId("boxing-high-guard");
+    const bodyGuard = screen.getByTestId("boxing-body-guard");
+
+    fireEvent.pointerDown(faceGuard, { pointerId: 7, pointerType: "touch", button: 0 });
+    fireEvent.pointerDown(bodyGuard, { pointerId: 8, pointerType: "touch", button: 0 });
+    expect(handlers.onGuardChange).toHaveBeenLastCalledWith(true);
+    expect(handlers.onBodyGuardChange).toHaveBeenLastCalledWith(true);
+
+    fireEvent.pointerUp(faceGuard, { pointerId: 7 });
+    fireEvent.pointerCancel(bodyGuard, { pointerId: 8 });
     expect(handlers.onGuardChange).toHaveBeenLastCalledWith(false);
     expect(handlers.onBodyGuardChange).toHaveBeenLastCalledWith(false);
-    expect(handlers.onMove).toHaveBeenLastCalledWith(0, 0);
   });
 
-  it("ignores an unrelated pointer when ending the movement gesture", () => {
+  it("ignores an unrelated pointer when ending a held defence action", () => {
     const handlers = renderControls();
-    const stick = screen.getByTestId("boxing-movement-stick");
+    const slip = screen.getByTestId("boxing-hold-slip-left");
 
-    fireEvent.pointerDown(stick, { pointerId: 7, clientX: 60, clientY: 44 });
-    fireEvent.pointerCancel(stick, { pointerId: 8 });
+    fireEvent.pointerDown(slip, { pointerId: 9, pointerType: "touch", button: 0 });
+    fireEvent.pointerCancel(slip, { pointerId: 10 });
+    expect(handlers.onDefenseModeChange).toHaveBeenLastCalledWith("slip_left");
 
-    expect(handlers.onMove).not.toHaveBeenLastCalledWith(0, 0);
-
-    fireEvent.pointerCancel(stick, { pointerId: 7 });
-    expect(handlers.onMove).toHaveBeenLastCalledWith(0, 0);
+    fireEvent.pointerCancel(slip, { pointerId: 9 });
+    expect(handlers.onDefenseModeChange).toHaveBeenLastCalledWith(null);
   });
 
-  it("does not turn a cancelled punch gesture into an attack", () => {
+  it("renders the desktop control deck with skills and special actions", () => {
+    renderControls("deck");
+    expect(screen.getByTestId("boxing-desktop-control-deck")).toBeVisible();
+    expect(screen.getByTestId("boxing-special-technique-2")).toBeVisible();
+    expect(screen.getByTestId("boxing-attack-technique-1")).toBeVisible();
+  });
+
+  it("does not duplicate pointer-fired actions on the following click event", () => {
     const handlers = renderControls();
-    const pad = screen.getByTestId("boxing-punch-gesture-pad");
+    const jab = screen.getByTestId("boxing-attack-jab");
 
-    fireEvent.pointerDown(pad, { pointerId: 9, clientX: 150, clientY: 150 });
-    fireEvent.pointerCancel(pad, { pointerId: 9 });
+    fireEvent.pointerDown(jab, { pointerId: 12, pointerType: "touch", button: 0 });
+    fireEvent.click(jab, { detail: 1 });
+    expect(handlers.onAction).toHaveBeenCalledTimes(1);
 
-    expect(handlers.onAction).not.toHaveBeenCalled();
+    fireEvent.click(jab, { detail: 0 });
+    expect(handlers.onAction).toHaveBeenCalledTimes(2);
   });
 });

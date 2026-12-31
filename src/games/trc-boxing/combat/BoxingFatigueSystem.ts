@@ -60,6 +60,7 @@ export function resolveStrikeArmRole(attackState: string): StrikeArmRole {
     attackState === "attack_cross" ||
     attackState === "attack_hook_right" ||
     attackState === "attack_uppercut_right" ||
+    attackState === "attack_uppercut_right_head" ||
     attackState === "attack_body_right" ||
     attackState === "attack_overhand"
   ) return "rear";

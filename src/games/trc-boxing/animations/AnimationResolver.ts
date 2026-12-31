@@ -17,6 +17,7 @@ export type CombatStateName =
   | "pivoting_right"
   | "retreating"
   | "guarding"
+  | "guarding_low"
   | "block_impact"
   | "blocking_high"
   | "blocking_low"
@@ -43,6 +44,7 @@ export type CombatStateName =
   | "attack_hook_right"
   | "attack_uppercut_left"
   | "attack_uppercut_right"
+  | "attack_uppercut_right_head"
   | "attack_overhand"
   | "attack_body_left"
   | "attack_body_right"
@@ -83,11 +85,23 @@ export interface ExchangeAnimationPair {
 }
 
 const STYLE_IDLE_CLIP: Record<FightingStyle, string> = {
+  // Upright range fighter; keeps the eyes level and the stance tall.
   out_boxer: "idle_pro",
-  slugger: "idle_pro",
-  swarmer: "idle_pro",
-  counter_puncher: "idle_pro",
-  boxer_puncher: "idle_pro",
+  // Power stance uses the Blender-authored pro pose with a compact chin guard.
+  slugger: "idle_core_pro",
+  // A lower head/shoulder line differentiates the swarmer's peek-a-boo posture.
+  swarmer: "idle_swarmer",
+  // Bouncy, mobile idle to support the counter-puncher's lateral reactions.
+  counter_puncher: "idle_m2m",
+  boxer_puncher: "idle_core_pro",
+};
+
+const STYLE_GUARD_CLIP: Record<FightingStyle, string> = {
+  out_boxer: "guard_pro",
+  slugger: "guard_core",
+  swarmer: "guard_m2m",
+  counter_puncher: "guard_ara",
+  boxer_puncher: "guard_core",
 };
 
 const STYLE_JAB_CLIP: Record<FightingStyle, string> = {
@@ -147,7 +161,9 @@ export function resolveFighterClip(
       return pick("retreat_dodge");
     case "guarding":
       if (equippedSet.has("tech_rope_a_dope")) return pick("rope_a_dope");
-      return pick(profile.fightingStyle === "counter_puncher" ? "guard_ara" : "guard_pro");
+      return pick(STYLE_GUARD_CLIP[profile.fightingStyle]);
+    case "guarding_low":
+      return pick("guard_low");
     case "block_impact":
       return pick("block_impact");
     case "blocking_high":
@@ -210,6 +226,8 @@ export function resolveFighterClip(
       return pick("uppercut_left");
     case "attack_uppercut_right":
       return pick("uppercut_right");
+    case "attack_uppercut_right_head":
+      return pick("uppercut_right_head");
     case "attack_overhand":
       return pick(
         equippedSet.has("tech_overhand_bomb") || profile.fightingStyle === "slugger"

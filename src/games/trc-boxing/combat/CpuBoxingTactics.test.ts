@@ -62,6 +62,63 @@ describe("TRC Boxing deterministic CPU tactics", () => {
     expect(chooseCpuFootworkIntent({ x: 0, z: 0 }, 1.3, 1.3)).toBe("circle");
   });
 
+  it("makes a fighter retreat and angle out immediately after taking a heavy shot", () => {
+    expect(
+      chooseCpuFootworkIntent(
+        { x: 0, z: 0 },
+        1.1,
+        1.1,
+        1.92,
+        { selfHeavyHitAgeSec: 0.18, opponentHeavyHitAgeSec: Number.POSITIVE_INFINITY },
+      ),
+    ).toBe("retreat");
+  });
+
+  it("makes the fighter who landed the heavy shot pursue instead of circling", () => {
+    expect(
+      chooseCpuFootworkIntent(
+        { x: 0, z: 0 },
+        1.35,
+        1.1,
+        1.92,
+        { selfHeavyHitAgeSec: Number.POSITIVE_INFINITY, opponentHeavyHitAgeSec: 0.22 },
+      ),
+    ).toBe("pressure");
+  });
+
+  it("prioritises the most recent heavy exchange when both fighters have been rocked", () => {
+    expect(
+      chooseCpuFootworkIntent(
+        { x: 0, z: 0 },
+        1.1,
+        1.1,
+        1.92,
+        { selfHeavyHitAgeSec: 0.5, opponentHeavyHitAgeSec: 0.12 },
+      ),
+    ).toBe("pressure");
+    expect(
+      chooseCpuFootworkIntent(
+        { x: 0, z: 0 },
+        1.1,
+        1.1,
+        1.92,
+        { selfHeavyHitAgeSec: 0.12, opponentHeavyHitAgeSec: 0.5 },
+      ),
+    ).toBe("retreat");
+  });
+
+  it("keeps pressure on a badly hurt opponent rather than circling at long range", () => {
+    expect(
+      chooseCpuFootworkIntent(
+        { x: 0, z: 0 },
+        1.25,
+        1.1,
+        1.92,
+        { opponentHp: 18 },
+      ),
+    ).toBe("pressure");
+  });
+
   it("closes into real glove range before pressure-style hooks and body punches", () => {
     expect(getCpuPreferredDistance("slugger")).toBe(0.84);
     expect(getCpuPreferredDistance("swarmer")).toBe(0.84);

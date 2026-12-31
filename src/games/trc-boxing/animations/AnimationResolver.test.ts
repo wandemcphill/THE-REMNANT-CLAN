@@ -39,6 +39,32 @@ describe("TRC Boxing Animation Resolver & Southpaw Mirroring", () => {
     expect(counter.handSpeedScalar).toBeGreaterThan(1.0);
   });
 
+  it("gives each fighting style a recognisable idle posture and glove guard shape", () => {
+    const profile = (fightingStyle: "out_boxer" | "slugger" | "swarmer" | "counter_puncher" | "boxer_puncher") => ({
+      fightingStyle,
+      stance: "orthodox" as const,
+      equippedTechniques: [] as string[],
+    });
+
+    expect(resolveFighterClip(profile("out_boxer"), "idle").descriptor.mixamoClipName)
+      .toBe("trc-boxing-mixamo/fighting_idle");
+    expect(resolveFighterClip(profile("slugger"), "idle").descriptor.clipName).toBe("bx_pro_idle");
+    expect(resolveFighterClip(profile("swarmer"), "idle").descriptor.clipName).toBe("m2m_tired_hunched");
+    expect(resolveFighterClip(profile("counter_puncher"), "idle").descriptor.mixamoClipName)
+      .toBe("trc-boxing-mixamo/bouncing_boxing_idle");
+
+    expect(resolveFighterClip(profile("slugger"), "guarding").descriptor.clipName).toBe("bx_guard_high");
+    expect(resolveFighterClip(profile("swarmer"), "guarding").descriptor.clipName).toBe("m2m_defend");
+    expect(resolveFighterClip(profile("out_boxer"), "guarding").descriptor.mixamoClipName)
+      .toBe("trc-boxing-mixamo/bouncing_fight_idle_with_guard_up");
+    expect(resolveFighterClip(profile("slugger"), "guarding_low").descriptor.mixamoClipName)
+      .toBe("trc-boxing-mixamo/low_center_block");
+    expect(resolveFighterClip(profile("out_boxer"), "attack_uppercut_right_head").descriptor.clipName)
+      .toBe("bx_uppercut_right");
+    expect(resolveFighterClip(profile("out_boxer"), "attack_uppercut_right_head").descriptor.mixamoClipName)
+      .toBeUndefined();
+  });
+
   it("resolves distinct lead/rear hooks, uppercuts and body hooks for orthodox and southpaw stances", () => {
     for (const stance of ["orthodox", "southpaw"] as const) {
       const profile = { fightingStyle: "boxer_puncher" as const, stance, equippedTechniques: [] as string[] };
@@ -97,7 +123,6 @@ describe("TRC Boxing Animation Resolver & Southpaw Mirroring", () => {
       "body_hook_right",
       "punch_combo",
       "guard_ara",
-      "guard_m2m",
       "block_high_center",
       "block_low_center",
       "block_high_left",
@@ -142,6 +167,9 @@ describe("TRC Boxing Animation Resolver & Southpaw Mirroring", () => {
     expect(CLIP_CATALOGUE.retreat_dodge.mixamoClipName).toBe("trc-boxing-mixamo/boxing_dadge_retreat");
     expect(CLIP_CATALOGUE.jab_fast.mixamoClipName).toBe("trc-boxing-mixamo/long_head_jab");
     expect(CLIP_CATALOGUE.guard_ara.mixamoClipName).toBe("trc-boxing-mixamo/bouncing_fight_idle_with_guard_up");
+    // The low swarmer guard deliberately uses the native M2M defend clip to
+    // retain its distinct glove position rather than the high-guard Mixamo take.
+    expect(CLIP_CATALOGUE.guard_m2m.mixamoClipName).toBeUndefined();
     expect(CLIP_CATALOGUE.block_high_center.mixamoClipName).toBe("trc-boxing-mixamo/high_center_block");
     expect(CLIP_CATALOGUE.block_low_center.mixamoClipName).toBe("trc-boxing-mixamo/low_center_block");
     expect(CLIP_CATALOGUE.knockdown.mixamoClipName).toBe("trc-boxing-mixamo/knocked_out_falling_on_back");

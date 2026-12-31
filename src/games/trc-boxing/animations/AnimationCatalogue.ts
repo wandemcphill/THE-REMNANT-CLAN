@@ -75,6 +75,10 @@ export const CLIP_CATALOGUE: Record<string, ClipDescriptor> = {
   idle_pro: { move: "idle", clipName: "ara_fight_idle", mixamoClipName: mixamoClip("fighting_idle"), pack: "core", loop: true, timeScale: 1.05, fadeSeconds: 0.1 },
   idle_ara: { move: "idle", clipName: "ara_fight_idle", mixamoClipName: mixamoClip("fighting_idle"), pack: "core", loop: true, timeScale: 1.0, fadeSeconds: 0.1 },
   idle_m2m: { move: "idle", clipName: "m2m_fighting_idle", mixamoClipName: mixamoClip("bouncing_boxing_idle"), pack: "core", loop: true, timeScale: 1.0, fadeSeconds: 0.1 },
+  // The low swarmer silhouette tucks the head and keeps the guard compact.
+  idle_swarmer: { move: "idle", clipName: "m2m_tired_hunched", pack: "core", loop: true, timeScale: 1.0, fadeSeconds: 0.1 },
+  // Blender-authored orthodox pro stance places both gloves in front of the chin.
+  idle_core_pro: { move: "idle", clipName: "bx_pro_idle", pack: "core", loop: true, timeScale: 1.0, fadeSeconds: 0.1 },
   idle_tired: { move: "idle_tired", clipName: "m2m_tired_hunched", pack: "core", loop: true, timeScale: 0.9, fadeSeconds: 0.14 },
   idle_hurt: { move: "idle_tired", clipName: "m2m_idle_hurt", pack: "core", loop: true, timeScale: 0.95, fadeSeconds: 0.14 },
 
@@ -92,14 +96,20 @@ export const CLIP_CATALOGUE: Record<string, ClipDescriptor> = {
 
   uppercut_left: { move: "uppercut_left", clipName: "bx_uppercut_left", pack: "core", loop: false, timeScale: 1.85, impactFraction: 0.5, fadeSeconds: 0.04 },
   uppercut_right: { move: "uppercut_right", clipName: "bx_uppercut_right", mixamoClipName: mixamoClip("uppercut_to_the_body"), mixamoImpactFraction: 0.55, pack: "core", loop: false, timeScale: 1.38, impactFraction: 0.48, fadeSeconds: 0.04 },
+  // Same rear-hand uppercut state, but use the native chin-authored take for FACE targeting.
+  uppercut_right_head: { move: "uppercut_right", clipName: "bx_uppercut_right", pack: "core", loop: false, timeScale: 1.85, impactFraction: 0.5, fadeSeconds: 0.04 },
 
   body_hook_left: { move: "body_hook_left", clipName: "bx_body_hook_left", mixamoClipName: mixamoClip("hook_to_body"), mixamoImpactFraction: 0.52, pack: "core", loop: false, timeScale: 1.35, impactFraction: 0.45, fadeSeconds: 0.04 },
   body_hook_right: { move: "body_hook_right", clipName: "ara_punch_low", mixamoClipName: mixamoClip("long_hook_punch_to_body"), mixamoImpactFraction: 0.54, pack: "core", loop: false, timeScale: 1.38, impactFraction: 0.45, fadeSeconds: 0.04 },
   punch_combo: { move: "combo", clipName: "ara_punch_combo", mixamoClipName: mixamoClip("4_punch_combo"), mixamoImpactFraction: 0.62, pack: "core", loop: false, timeScale: 1.35, impactFraction: 0.52, fadeSeconds: 0.045 },
 
   guard_pro: { move: "guard_high", clipName: "ara_block", mixamoClipName: mixamoClip("bouncing_fight_idle_with_guard_up"), pack: "core", loop: true, timeScale: 1.0, fadeSeconds: 0.045 },
+  // Tight, chin-level orthodox guard from the existing Blender-authored pose.
+  guard_core: { move: "guard_high", clipName: "bx_guard_high", pack: "core", loop: true, timeScale: 1.0, fadeSeconds: 0.045 },
+  // Repeating low-centre block holds the gloves in front of the ribs while Body Guard is held.
+  guard_low: { move: "block_low", clipName: "ara_block", mixamoClipName: mixamoClip("low_center_block"), pack: "core", loop: true, timeScale: 0.76, fadeSeconds: 0.06 },
   guard_ara: { move: "guard_high", clipName: "ara_block", mixamoClipName: mixamoClip("bouncing_fight_idle_with_guard_up"), pack: "core", loop: true, timeScale: 1.0, fadeSeconds: 0.045 },
-  guard_m2m: { move: "guard_high", clipName: "m2m_defend", mixamoClipName: mixamoClip("bouncing_fight_idle_with_guard_up"), pack: "core", loop: true, timeScale: 1.0, fadeSeconds: 0.045 },
+  guard_m2m: { move: "guard_high", clipName: "m2m_defend", pack: "core", loop: true, timeScale: 1.0, fadeSeconds: 0.045 },
   block_impact: { move: "block_impact", clipName: "bx_block_impact", pack: "core", loop: false, timeScale: 1.5, fadeSeconds: 0.025 },
   block_high_center: { move: "block_high", clipName: "ara_block", mixamoClipName: mixamoClip("high_center_block"), pack: "core", loop: false, timeScale: 1.0, fadeSeconds: 0.035 },
   block_low_center: { move: "block_low", clipName: "ara_block", mixamoClipName: mixamoClip("low_center_block"), pack: "core", loop: false, timeScale: 1.0, fadeSeconds: 0.035 },

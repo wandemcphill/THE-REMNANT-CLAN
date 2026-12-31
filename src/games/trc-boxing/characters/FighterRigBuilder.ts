@@ -13,20 +13,40 @@ export interface FighterModelAsset {
   bakedHair: "cornrows" | null;
 }
 
-/** Male fights use the new high-detail Ara export; female fighters retain their existing base. */
-export function resolveFighterModelAsset(gender: BoxerGender, overrideUrl?: string): FighterModelAsset {
-  const asset = gender === "female"
+export type FighterModelQuality = "standard" | "mobile_safe";
+
+/**
+ * Standard desktop fights use the 69-joint, high-detail Ara export.
+ * Resource-constrained devices use the existing 66-joint production boxer
+ * base (same combat bone names, no facial-only bones), avoiding the 25 MB
+ * character-plus-animation container on phones.
+ */
+export function resolveFighterModelAsset(
+  gender: BoxerGender,
+  overrideUrl?: string,
+  quality: FighterModelQuality = "standard",
+): FighterModelAsset {
+  const standardAsset: FighterModelAsset = gender === "female"
     ? {
         url: "/assets/boxing/characters/boxer_female_base.glb",
         nominalHeightCm: 166,
-        bakedHair: null as "cornrows" | null,
+        bakedHair: null,
       }
     : {
         url: "/assets/boxing/characters/boxer_male_ara.glb",
         nominalHeightCm: 219,
-        bakedHair: "cornrows" as "cornrows" | null,
+        bakedHair: "cornrows",
       };
-  return overrideUrl ? { ...asset, url: overrideUrl } : asset;
+
+  if (overrideUrl) return { ...standardAsset, url: overrideUrl };
+  if (gender === "male" && quality === "mobile_safe") {
+    return {
+      url: "/assets/boxing/characters/boxer_male_base.glb",
+      nominalHeightCm: 186,
+      bakedHair: "cornrows",
+    };
+  }
+  return standardAsset;
 }
 
 export interface LoadedFighterRig {
@@ -203,8 +223,9 @@ export async function buildBoxerRig(params: {
   castShadow: boolean;
   loadEntranceRobe?: boolean;
   baseModelUrl?: string;
+  modelQuality?: FighterModelQuality;
 }): Promise<LoadedFighterRig> {
-  const modelAsset = resolveFighterModelAsset(params.gender, params.baseModelUrl);
+  const modelAsset = resolveFighterModelAsset(params.gender, params.baseModelUrl, params.modelQuality);
   const baseUrl = modelAsset.url;
 
   const [baseGltf, glovesGltf] = await Promise.all([

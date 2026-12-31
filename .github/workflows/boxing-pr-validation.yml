@@ -40,7 +40,10 @@ jobs:
 
       - name: Focused boxing and mobile-control tests
         if: github.event_name == 'pull_request'
-        run: npm run test --ignore-scripts -- --pool=threads --maxWorkers=1 src/games/trc-boxing/animations/AnimationResolver.test.ts src/games/trc-boxing/characters/FighterRigBuilder.test.ts src/games/trc-boxing/combat/BoxingFatigueSystem.test.ts src/games/trc-boxing/combat/CpuBoxingTactics.test.ts src/games/trc-boxing/combat/PunchCollision.test.ts src/games/trc-boxing/combat/TargetingAssist.test.ts src/games/trc-boxing/controls/TouchGestureMapper.test.ts src/games/trc-boxing/controls/HybridTouchControls.test.tsx src/games/trc-boxing/engine/BoxingImpactEffects.test.ts src/games/trc-boxing/venue/BoxingCrowdBuilder.test.ts src/games/trc-boxing/venue/BoxingRingCatalog.test.ts src/games/trc-boxing/lab/BoxerRetargetProfile.test.ts src/lib/boxing/validation.test.ts src/lib/boxing/combat-authority.test.ts src/lib/boxing/multiplayer-acceptance.test.ts
+        run: npm run test --ignore-scripts -- --pool=threads --maxWorkers=1 src/games/trc-boxing/animations/AnimationResolver.test.ts src/games/trc-boxing/characters/FighterRigBuilder.test.ts src/games/trc-boxing/combat/BoxingFatigueSystem.test.ts src/games/trc-boxing/combat/CpuBoxingTactics.test.ts src/games/trc-boxing/combat/PunchCollision.test.ts src/games/trc-boxing/combat/TargetingAssist.test.ts src/games/trc-boxing/controls/TouchGestureMapper.test.ts src/games/trc-boxing/controls/HybridTouchControls.test.tsx src/games/trc-boxing/engine/BoxingImpactEffects.test.ts src/games/trc-boxing/engine/QualityManager.test.ts src/games/trc-boxing/venue/BoxingCrowdBuilder.test.ts src/games/trc-boxing/venue/BoxingRingCatalog.test.ts src/games/trc-boxing/lab/BoxerRetargetProfile.test.ts src/lib/boxing/validation.test.ts src/lib/boxing/combat-authority.test.ts src/lib/boxing/multiplayer-acceptance.test.ts
+
+      - name: Verify compact mobile Boxing assets and animation compatibility
+        run: node scripts/boxing/verify-mobile-assets.mjs
 
       - name: Unit tests
         if: github.event_name != 'pull_request'
@@ -52,6 +55,7 @@ jobs:
         run: npm run lint
 
       - name: Production build
+        id: production_build
         env:
           NODE_OPTIONS: --max-old-space-size=6144
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
@@ -64,6 +68,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Start production server for live combat acceptance
+        id: boxing_server
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
@@ -88,6 +93,12 @@ jobs:
           TRC_ACCEPT_FORCE_SOFTWARE: "1"
         run: node scripts/boxing/acceptance-verify.mjs
 
+      - name: Verify mobile Boxing low-memory stability and touch controls
+        if: ${{ always() && steps.production_build.outcome == 'success' && steps.boxing_server.outcome == 'success' }}
+        env:
+          TRC_BASE_URL: http://127.0.0.1:3099
+        run: node scripts/boxing/capture-after-mobile-and-perf.mjs
+
       - name: Upload live combat acceptance evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -96,6 +107,8 @@ jobs:
           path: |
             docs/visual-evidence/trc-boxing/acceptance/acceptance_combat_report.json
             docs/visual-evidence/trc-boxing/acceptance/accept_live_combat.png
+            docs/visual-evidence/trc-boxing/after/after_05_mobile_portrait.png
+            docs/visual-evidence/trc-boxing/after/after_summary.json
           if-no-files-found: warn
           retention-days: 7
 
