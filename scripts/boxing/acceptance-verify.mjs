@@ -595,7 +595,27 @@ try {
       throw new Error("Live combat did not demonstrate both player gloves");
     }
     if (!cpuHands.includes("left") || !cpuHands.includes("right")) {
-      throw new Error("Live combat did not demonstrate both CPU gloves");
+      throw new Error(
+        "Live combat did not demonstrate both CPU gloves: " +
+        JSON.stringify({
+          cpuHands,
+          cpuActions: combat.cpuActions,
+          cpuContactHands,
+          cpuStarts: cpuStarts.map((event) => ({
+            id: event.id,
+            atSec: event.atSec,
+            action: event.action,
+            attackState: event.attackState,
+            physicalArm: event.physicalArm,
+            clipName: event.clipName,
+            targetZone: event.targetZone,
+            fighterDistance: event.fighterDistance,
+          })),
+          resolutions: combat.resolutions,
+          final: combat.final,
+          recentEvents: allEvents.slice(-48),
+        }),
+      );
     }
     // The opponent is allowed to evade or interrupt individual shots. A
     // missed player punch is not a broken glove/contact rig. Require a real
