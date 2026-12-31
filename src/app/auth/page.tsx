@@ -240,11 +240,16 @@ function AuthCard() {
         }
 
         if (!data.session) {
-          const { error: signInErr } = await supabase.auth.signInWithPassword({
-            email: internalEmail,
-            password,
-          });
-          if (signInErr) throw signInErr;
+          const { data: signInData, error: signInErr } =
+            await supabase.auth.signInWithPassword({
+              email: internalEmail,
+              password,
+            });
+          if (signInErr || !signInData.session) {
+            throw new Error(
+              "Your TRC account was created, but automatic sign-in could not finish. Switch to Sign In and use the same username and password. Do not create another account."
+            );
+          }
         }
 
         if (!data.user) {
@@ -530,7 +535,7 @@ function AuthCard() {
             ) : null}
             {mode === "register" &&
             error &&
-            /already (registered|in use)|already exists/i.test(error) ? (
+            /already (registered|in use)|already exists|account was created/i.test(error) ? (
               <button
                 type="button"
                 onClick={() => {
