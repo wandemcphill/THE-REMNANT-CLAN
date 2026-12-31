@@ -29,7 +29,6 @@ import { StaffResetPanel } from "@/components/auth/StaffResetPanel";
 import { LoadingSkeleton, StatusBanner } from "@/components/ui/StatePrimitives";
 import {
   escapePostgresLikePattern,
-  isValidAuthEmail,
   resolveAuthIdentifier,
   validateAuthCredentials,
   usernameBaseFromEmail,
