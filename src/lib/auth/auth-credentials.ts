@@ -81,3 +81,14 @@ export function validateAuthCredentials(options: {
   }
   return { ok: true, username };
 }
+
+
+/** Create a readable public TRC username from an email local-part. */
+export function usernameBaseFromEmail(rawEmail: string): string {
+  const localPart = rawEmail.trim().toLowerCase().split("@")[0] ?? "";
+  const cleaned = localPart
+    .replace(/[^a-z0-9_.-]/g, "")
+    .replace(/^[._-]+|[._-]+$/g, "")
+    .slice(0, 32);
+  return cleaned.length >= 3 ? cleaned : `member_${cleaned || "trc"}`.slice(0, 32);
+}

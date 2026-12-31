@@ -5,6 +5,7 @@ import {
   isValidAuthEmail,
   resolveAuthIdentifier,
   validateAuthCredentials,
+  usernameBaseFromEmail,
 } from "@/lib/auth/auth-credentials";
 
 describe("auth credentials", () => {
@@ -24,6 +25,13 @@ describe("auth credentials", () => {
   it("escapes SQL LIKE wildcards in literal username lookups", () => {
     expect(escapePostgresLikePattern("john_smith")).toBe("john\\_smith");
     expect(escapePostgresLikePattern("a%b\\c")).toBe("a\\%b\\\\c");
+  });
+
+  it("derives a valid public username from an email address", () => {
+    expect(usernameBaseFromEmail("Adewale.Lagos@example.com")).toBe("adewale.lagos");
+    expect(usernameBaseFromEmail("ab@example.com")).toBe("member_ab");
+    expect(usernameBaseFromEmail("...@example.com")).toBe("member_trc");
+    expect(usernameBaseFromEmail("Very Long Local Part That Exceeds Thirty Two@example.com")).toHaveLength(32);
   });
 
   it("accepts a valid username and password pair", () => {

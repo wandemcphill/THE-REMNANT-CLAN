@@ -29,9 +29,9 @@ import { StaffResetPanel } from "@/components/auth/StaffResetPanel";
 import { LoadingSkeleton, StatusBanner } from "@/components/ui/StatePrimitives";
 import {
   escapePostgresLikePattern,
-  isValidAuthEmail,
   resolveAuthIdentifier,
   validateAuthCredentials,
+  usernameBaseFromEmail,
 } from "@/lib/auth/auth-credentials";
 import { friendlyAuthError } from "@/lib/auth/auth-messages";
 import {
@@ -67,7 +67,6 @@ function AuthCard() {
   const [showPassword, setShowPassword] = useState(false);
 
   const [username, setUsername] = useState("");
-  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [tiktokHandle, setTiktokHandle] = useState("");
@@ -113,15 +112,18 @@ function AuthCard() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading) return;
     setError(null);
     setNotice(null);
 
     const flow = mode === "register" ? "signup" : "login";
+    const registrationIdentifier =
+      mode === "register" ? resolveAuthIdentifier(username) : null;
     const loginIdentifier =
       mode === "login" ? resolveAuthIdentifier(username) : null;
     const initialIdentifierKind =
       mode === "register"
-        ? email.trim() ? "email" : "username"
+        ? registrationIdentifier?.ok ? registrationIdentifier.kind : undefined
         : loginIdentifier?.ok ? loginIdentifier.kind : undefined;
 
     void recordAuthFunnelEvent("attempted", flow, {
@@ -129,42 +131,80 @@ function AuthCard() {
     });
 
     if (mode === "register") {
-      const credentials = validateAuthCredentials({ username, password });
-      if (!credentials.ok) {
+      if (!registrationIdentifier?.ok) {
         void recordAuthFunnelEvent("failed", "signup", {
-          identifierKind: "username",
-          errorCode: credentials.code,
+          errorCode: "identifier_invalid",
         });
-        setError(credentials.error);
+        setError(registrationIdentifier?.error ?? "Enter a valid TRC username or email address.");
         return;
       }
 
-      const cleanUsername = credentials.username;
-      const contactEmail = email.trim().toLowerCase();
-      if (contactEmail && !isValidAuthEmail(contactEmail)) {
-        void recordAuthFunnelEvent("failed", "signup", {
-          identifierKind: "email",
-          errorCode: "email_invalid",
-        });
-        setError("Enter a valid email address, or leave the email field blank.");
-        return;
-      }
+      const contactEmail =
+        registrationIdentifier.kind === "email" ? registrationIdentifier.value : "";
+      let cleanUsername = registrationIdentifier.value;
 
       setLoading(true);
       const supabase = createClient();
-      const internalEmail = usernameToInternalAuthEmail(cleanUsername);
 
       try {
-        const { data: existing, error: existingError } = await supabase
-          .from("profiles")
-          .select("id")
-          .ilike("username", escapePostgresLikePattern(cleanUsername))
-          .maybeSingle();
+        if (contactEmail) {
+          // Email is the sole identifier entered by the visitor. Generate their
+          // public TRC username from the email local-part and add a suffix if
+          // that public username is already in use.
+          const baseUsername = usernameBaseFromEmail(contactEmail);
+          let availableUsername: string | null = null;
+          for (let suffix = 1; suffix <= 1000; suffix += 1) {
+            const candidate =
+              suffix === 1
+                ? baseUsername
+                : `${baseUsername.slice(0, 32 - String(suffix).length - 1)}-${suffix}`;
+            const { data: existing, error: existingError } = await supabase
+              .from("profiles")
+              .select("id")
+              .ilike("username", escapePostgresLikePattern(candidate))
+              .maybeSingle();
+            if (existingError) throw existingError;
+            if (!existing) {
+              availableUsername = candidate;
+              break;
+            }
+          }
+          if (!availableUsername) {
+            throw new Error("We couldn't generate an available TRC username for this email. Please contact support.");
+          }
+          cleanUsername = availableUsername;
+        } else {
+          const credentials = validateAuthCredentials({
+            username: registrationIdentifier.value,
+            password,
+          });
+          if (!credentials.ok) {
+            void recordAuthFunnelEvent("failed", "signup", {
+              identifierKind: "username",
+              errorCode: credentials.code,
+            });
+            setError(credentials.error);
+            return;
+          }
+          cleanUsername = credentials.username;
 
-        if (existingError) throw existingError;
-        if (existing) {
-          throw new Error("That username is already registered in The Remnant Clan.");
+          const { data: existing, error: existingError } = await supabase
+            .from("profiles")
+            .select("id")
+            .ilike("username", escapePostgresLikePattern(cleanUsername))
+            .maybeSingle();
+          if (existingError) throw existingError;
+          if (existing) {
+            throw new Error("That username is already registered in The Remnant Clan.");
+          }
         }
+
+        // Keep the same minimum password rule for either identifier type.
+        if ([...password].length < 6) {
+          throw new Error("Password must contain at least 6 characters. Letters, words, numbers or a mix are accepted.");
+        }
+
+        const internalEmail = usernameToInternalAuthEmail(cleanUsername);
 
         const normalizedCountry = normalizeCountryLabel(country.trim() || "Nigeria");
         const cleanRef = referralCode.trim().replace(/^@/, "");
@@ -228,7 +268,7 @@ function AuthCard() {
             identifierKind: "email",
           });
           setNotice(
-            `We created your TRC account and sent a confirmation link to your email. Open that link to activate your account. After confirmation, you can sign in with either your TRC username or email.${avatarFile ? " You can add your profile photo after confirming your email." : ""}`
+            `We created your TRC account and sent a confirmation link to your email. Open that link to activate your account. Your TRC username is @${cleanUsername}; afterwards you can sign in with either that username or your email.${avatarFile ? " You can add your profile photo after confirming your email." : ""}`
           );
           try {
             localStorage.removeItem(REFERRAL_STORAGE_KEY);
@@ -239,24 +279,29 @@ function AuthCard() {
         }
 
         if (!data.session) {
-          const { error: signInErr } = await supabase.auth.signInWithPassword({
-            email: internalEmail,
-            password,
-          });
-          if (signInErr) throw signInErr;
+          const { data: signInData, error: signInErr } =
+            await supabase.auth.signInWithPassword({
+              email: internalEmail,
+              password,
+            });
+          if (signInErr || !signInData.session) {
+            throw new Error(
+              "Your TRC account was created, but automatic sign-in could not finish. Switch to Sign In and use the same username and password. Do not create another account."
+            );
+          }
         }
 
-        if (data.user) {
-          let uploadedAvatarUrl: string | undefined;
-          if (avatarFile) {
-            try {
-              const up = await uploadClanMedia(avatarFile, "avatar");
-              uploadedAvatarUrl = up.url;
-            } catch {
-              // Non-fatal: user can upload avatar later from Dashboard
-            }
-          }
+        if (!data.user) {
+          throw new Error(
+            "TRC could not confirm that your account was created. Please try again."
+          );
+        }
 
+        // The account and session are now established. Do not make optional
+        // profile enrichment, avatar uploads, referral claims, or analytics
+        // delay the first navigation into TRC.
+        const createdUserId = data.user.id;
+        void (async () => {
           const profilePatch: Record<string, unknown> = {
             country: normalizedCountry,
           };
@@ -266,36 +311,60 @@ function AuthCard() {
           if (socialLink.trim()) {
             profilePatch.social_links = { website: socialLink.trim() };
           }
-          if (uploadedAvatarUrl) {
-            profilePatch.avatar_url = uploadedAvatarUrl;
+
+          if (avatarFile) {
+            try {
+              const uploaded = await uploadClanMedia(avatarFile, "avatar");
+              profilePatch.avatar_url = uploaded.url;
+            } catch {
+              // Avatar upload is optional; members can add it later.
+            }
           }
 
-          await supabase
-            .from("profiles")
-            .update(profilePatch)
-            .eq("id", data.user.id);
-
-          // Mandatory free subscription to official MUMCY IMISI (also DB-triggered)
-          await supabase.rpc("trc_ensure_official_platform_follow", {
-            p_user_id: data.user.id,
-          });
-        }
-
-        if (cleanRef && cleanRef.toLowerCase() !== cleanUsername.toLowerCase()) {
-          await supabase.rpc("claim_referral_code", {
-            p_referrer_username: cleanRef,
-          });
           try {
-            localStorage.removeItem(REFERRAL_STORAGE_KEY);
+            await supabase
+              .from("profiles")
+              .update(profilePatch)
+              .eq("id", createdUserId);
           } catch {
-            // Ignore
+            // The account is already usable; profile enrichment can be retried later.
           }
-        }
 
-        await recordAuthFunnelEvent("succeeded", "signup", {
+          try {
+            await supabase.rpc("trc_ensure_official_platform_follow", {
+              p_user_id: createdUserId,
+            });
+          } catch {
+            // The profile insert trigger also ensures the official follow.
+          }
+
+          if (cleanRef && cleanRef.toLowerCase() !== cleanUsername.toLowerCase()) {
+            try {
+              await supabase.rpc("claim_referral_code", {
+                p_referrer_username: cleanRef,
+              });
+              localStorage.removeItem(REFERRAL_STORAGE_KEY);
+            } catch {
+              // Referral attribution must not block a successful registration.
+            }
+          } else {
+            try {
+              localStorage.removeItem(REFERRAL_STORAGE_KEY);
+            } catch {
+              // Ignore storage errors.
+            }
+          }
+        })();
+
+        void recordAuthFunnelEvent("succeeded", "signup", {
           identifierKind: contactEmail ? "email" : "username",
-          userId: data.user?.id ?? null,
+          userId: createdUserId,
         });
+
+        // replace() prevents Back from returning to a completed signup form.
+        // Refresh asks the server-rendered shell to read the new auth session.
+        router.replace(nextPath || "/");
+        router.refresh();
       } catch (err) {
         void recordAuthFunnelEvent("failed", "signup", {
           identifierKind: contactEmail ? "email" : "username",
@@ -390,7 +459,7 @@ function AuthCard() {
                 One username opens Live &amp; Games, Community, and your Coin Wallet.
               </h2>
               <p className="text-sm leading-relaxed text-zinc-300">
-                Built around TikTok LIVE, with username sign-in and the option to add email access.
+                Built around TikTok LIVE, with one sign-in field for either your TRC username or email.
               </p>
             </div>
 
@@ -414,7 +483,7 @@ function AuthCard() {
           <ul className="space-y-2.5 border-t border-white/10 pt-5 text-xs text-zinc-300">
             <li className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-[#2CEAA3] shrink-0" />
-              <span>Use a username, and optionally add an email sign-in</span>
+              <span>Sign in with either your TRC username or email</span>
             </li>
             <li className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-[#2CEAA3] shrink-0" />
@@ -449,7 +518,7 @@ function AuthCard() {
                     : "Sign in with your TRC username or email and password."
                   : nextPath && destinationName(nextPath)
                     ? `Create a username and password to continue to ${destinationName(nextPath)}.`
-                    : "Start with a username and password. Add your email now or later as another sign-in option."}
+                    : "Register with either a username or an email address, plus a password. You do not need to enter both."}
               </p>
             </div>
 
@@ -500,8 +569,23 @@ function AuthCard() {
                 tone="error"
                 title={mode === "register" ? "Registration issue" : "Sign-in blocked"}
                 message={error}
-                className="mb-4"
+                className="mb-2"
               />
+            ) : null}
+            {mode === "register" &&
+            error &&
+            /already (registered|in use)|already exists|account was created/i.test(error) ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("login");
+                  setError(null);
+                  setNotice(null);
+                }}
+                className="mb-4 text-sm font-bold text-[var(--trc-blue)] underline underline-offset-4"
+              >
+                This account may already exist — sign in with these details
+              </button>
             ) : null}
 
             {mode === "register" && referralCode ? (
@@ -526,7 +610,7 @@ function AuthCard() {
             >
               <div>
                 <label className="block text-xs font-bold text-[var(--trc-ink-soft)] mb-1.5">
-                  {mode === "register" ? "Choose a TRC username *" : "TRC username or email *"}
+                  {mode === "register" ? "TRC username or email address *" : "TRC username or email address *"}
                 </label>
                 <div className="relative">
                   <User className="absolute left-3.5 top-3.5 h-4 w-4 text-[var(--trc-ink-muted)]" />
@@ -540,39 +624,16 @@ function AuthCard() {
                     autoComplete="username"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    placeholder={mode === "register" ? "e.g. adewale_lagos" : "username or you@example.com"}
+                    placeholder="Enter username or email address"
                     className="trc-field pl-10"
                   />
                 </div>
                 <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--trc-ink-muted)]">
                   {mode === "register"
-                    ? "Use 3–32 letters, numbers, dots, underscores or hyphens. Your username remains your public TRC identity."
+                    ? "Enter either a username you choose or your email address. If you use email, TRC creates your public username automatically."
                     : "Enter your TRC username or the email address you registered with."}
                 </p>
               </div>
-
-              {mode === "register" ? (
-                <div>
-                  <label className="block text-xs font-bold text-[var(--trc-ink-soft)] mb-1.5">
-                    Email address (optional)
-                  </label>
-                  <input
-                    type="email"
-                    name="email"
-                    inputMode="email"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
-                    className="trc-field"
-                  />
-                  <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--trc-ink-muted)]">
-                    Add an email to use it as another sign-in option. We will send a confirmation link; your email is not shown on your public profile.
-                  </p>
-                </div>
-              ) : null}
 
               <div>
                 <label className="block text-xs font-bold text-[var(--trc-ink-soft)] mb-1.5">
