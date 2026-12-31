@@ -10,6 +10,9 @@ const SPECTATOR_DIR = path.join(PUBLIC, "assets/boxing/spectators");
 const BASIS_SOURCE = path.join(ROOT, "node_modules/three/examples/jsm/libs/basis");
 const BASIS_DEST = path.join(PUBLIC, "assets/three/basis");
 const REQUIRED = process.argv.includes("--required");
+// The six downloaded poses are optional alternate crowd layouts. Production builds
+// must not depend on the third-party CDN; the primary TRC crowd is tracked in-repo.
+const STRICT_SPECTATOR_ASSETS = process.argv.includes("--strict-spectator-assets");
 
 const assets = [
   {
@@ -90,7 +93,7 @@ async function ensureBasisTranscoder() {
   }
 }
 
-async function ensureAsset(asset) {
+async function ensureAsset(asset, allowDownload = true) {
   const target = path.join(SPECTATOR_DIR, asset.file);
   try {
     const existing = await fs.readFile(target);
@@ -100,6 +103,10 @@ async function ensureAsset(asset) {
     if (error?.code !== "ENOENT") {
       await fs.rm(target, { force: true });
     }
+  }
+
+  if (!allowDownload) {
+    throw new Error(`${asset.file}: optional spectator model is absent from the checkout; production builds skip third-party CDN downloads`);
   }
 
   let downloaded = null;
@@ -221,13 +228,13 @@ async function main() {
   const errors = [];
   for (const asset of assets) {
     try {
-      const result = await ensureAsset(asset);
+      const result = await ensureAsset(asset, !REQUIRED || STRICT_SPECTATOR_ASSETS);
       results.push(result);
       console.log(`[boxing-assets] ${result.action}: ${asset.file} (${result.bytes.toLocaleString()} bytes)`);
     } catch (error) {
       errors.push({ file: asset.file, message: error instanceof Error ? error.message : String(error) });
       console.error(`[boxing-assets] failed: ${asset.file}: ${errors.at(-1).message}`);
-      if (REQUIRED) break;
+      if (STRICT_SPECTATOR_ASSETS) break;
     }
   }
 
@@ -245,11 +252,11 @@ async function main() {
     JSON.stringify(manifest, null, 2) + "\n",
   );
 
-  if (REQUIRED && (errors.length > 0 || results.length !== assets.length)) {
+  if (STRICT_SPECTATOR_ASSETS && (errors.length > 0 || results.length !== assets.length)) {
     throw new Error(`Boxing spectator asset preparation failed: ${errors.map((e) => e.file).join(", ")}`);
   }
   if (errors.length > 0) {
-    console.warn("[boxing-assets] dev mode will not be able to render the full spectator crowd until the missing assets are fetched.");
+    console.warn("[boxing-assets] Optional alternate spectator poses are unavailable. The primary TRC crowd asset and procedural runtime fallback remain available.");
   }
 
   await validateBoxingFighter(REQUIRED);
