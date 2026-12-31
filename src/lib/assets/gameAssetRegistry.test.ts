@@ -43,7 +43,7 @@ describe("Canonical TRC Game Asset & Character Registry", () => {
     expect(byId.get("veh_keke_napep")?.runtimeUrl).toBe("/assets/vehicles/keke-napep.glb");
   });
 
-  it("ensures every non-pending asset file exists on disk and Property Tycoon missing packs stay PENDING_DOWNLOAD", () => {
+  it("requires tracked runtime assets while declaring optional spectator poses and missing Property Tycoon packs as pending", () => {
     const seen = new Set<string>();
     const repoRoot = process.cwd();
 
@@ -53,16 +53,24 @@ describe("Canonical TRC Game Asset & Character Registry", () => {
 
       const fullPath = path.join(repoRoot, asset.repoPath);
       if (asset.auditStatus === "PENDING_DOWNLOAD") {
-        expect(asset.licenseStatus).toBe("PENDING_DOWNLOAD");
-        expect(asset.games).toContain("lagos-property-tycoon");
+        expect(fs.existsSync(fullPath), `Pending asset unexpectedly exists: ${asset.repoPath}`).toBe(false);
+        if (asset.licenseStatus === "PENDING_DOWNLOAD") {
+          expect(asset.games).toContain("lagos-property-tycoon");
+        } else {
+          expect(asset.licenseStatus).toBe("LICENSE_VERIFIED");
+          expect(asset.games).toContain("trc-boxing");
+          expect(asset.required).toBe(false);
+        }
       } else {
         expect(fs.existsSync(fullPath), `Missing tracked asset file: ${asset.repoPath}`).toBe(true);
         expect(asset.licenseStatus).not.toBe("PENDING_DOWNLOAD");
       }
     }
 
-    const pendingCount = TRC_GAME_ASSET_REGISTER.filter((a) => a.auditStatus === "PENDING_DOWNLOAD").length;
-    expect(pendingCount).toBe(13);
+    const pending = TRC_GAME_ASSET_REGISTER.filter((a) => a.auditStatus === "PENDING_DOWNLOAD");
+    expect(pending.filter((a) => a.licenseStatus === "PENDING_DOWNLOAD")).toHaveLength(13);
+    expect(pending.filter((a) => a.licenseStatus === "LICENSE_VERIFIED")).toHaveLength(6);
+    expect(pending).toHaveLength(19);
   });
 
   it("records character role manifests and shared asset dependencies across TRC games", () => {
