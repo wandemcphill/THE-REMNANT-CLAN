@@ -113,6 +113,7 @@ function AuthCard() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading) return;
     setError(null);
     setNotice(null);
 
@@ -246,17 +247,17 @@ function AuthCard() {
           if (signInErr) throw signInErr;
         }
 
-        if (data.user) {
-          let uploadedAvatarUrl: string | undefined;
-          if (avatarFile) {
-            try {
-              const up = await uploadClanMedia(avatarFile, "avatar");
-              uploadedAvatarUrl = up.url;
-            } catch {
-              // Non-fatal: user can upload avatar later from Dashboard
-            }
-          }
+        if (!data.user) {
+          throw new Error(
+            "TRC could not confirm that your account was created. Please try again."
+          );
+        }
 
+        // The account and session are now established. Do not make optional
+        // profile enrichment, avatar uploads, referral claims, or analytics
+        // delay the first navigation into TRC.
+        const createdUserId = data.user.id;
+        void (async () => {
           const profilePatch: Record<string, unknown> = {
             country: normalizedCountry,
           };
@@ -266,36 +267,60 @@ function AuthCard() {
           if (socialLink.trim()) {
             profilePatch.social_links = { website: socialLink.trim() };
           }
-          if (uploadedAvatarUrl) {
-            profilePatch.avatar_url = uploadedAvatarUrl;
+
+          if (avatarFile) {
+            try {
+              const uploaded = await uploadClanMedia(avatarFile, "avatar");
+              profilePatch.avatar_url = uploaded.url;
+            } catch {
+              // Avatar upload is optional; members can add it later.
+            }
           }
 
-          await supabase
-            .from("profiles")
-            .update(profilePatch)
-            .eq("id", data.user.id);
-
-          // Mandatory free subscription to official MUMCY IMISI (also DB-triggered)
-          await supabase.rpc("trc_ensure_official_platform_follow", {
-            p_user_id: data.user.id,
-          });
-        }
-
-        if (cleanRef && cleanRef.toLowerCase() !== cleanUsername.toLowerCase()) {
-          await supabase.rpc("claim_referral_code", {
-            p_referrer_username: cleanRef,
-          });
           try {
-            localStorage.removeItem(REFERRAL_STORAGE_KEY);
+            await supabase
+              .from("profiles")
+              .update(profilePatch)
+              .eq("id", createdUserId);
           } catch {
-            // Ignore
+            // The account is already usable; profile enrichment can be retried later.
           }
-        }
 
-        await recordAuthFunnelEvent("succeeded", "signup", {
+          try {
+            await supabase.rpc("trc_ensure_official_platform_follow", {
+              p_user_id: createdUserId,
+            });
+          } catch {
+            // The profile insert trigger also ensures the official follow.
+          }
+
+          if (cleanRef && cleanRef.toLowerCase() !== cleanUsername.toLowerCase()) {
+            try {
+              await supabase.rpc("claim_referral_code", {
+                p_referrer_username: cleanRef,
+              });
+              localStorage.removeItem(REFERRAL_STORAGE_KEY);
+            } catch {
+              // Referral attribution must not block a successful registration.
+            }
+          } else {
+            try {
+              localStorage.removeItem(REFERRAL_STORAGE_KEY);
+            } catch {
+              // Ignore storage errors.
+            }
+          }
+        })();
+
+        void recordAuthFunnelEvent("succeeded", "signup", {
           identifierKind: contactEmail ? "email" : "username",
-          userId: data.user?.id ?? null,
+          userId: createdUserId,
         });
+
+        // replace() prevents Back from returning to a completed signup form.
+        // Refresh asks the server-rendered shell to read the new auth session.
+        router.replace(nextPath || "/");
+        router.refresh();
       } catch (err) {
         void recordAuthFunnelEvent("failed", "signup", {
           identifierKind: contactEmail ? "email" : "username",
@@ -500,8 +525,23 @@ function AuthCard() {
                 tone="error"
                 title={mode === "register" ? "Registration issue" : "Sign-in blocked"}
                 message={error}
-                className="mb-4"
+                className="mb-2"
               />
+            ) : null}
+            {mode === "register" &&
+            error &&
+            /already (registered|in use)|already exists/i.test(error) ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("login");
+                  setError(null);
+                  setNotice(null);
+                }}
+                className="mb-4 text-sm font-bold text-[var(--trc-blue)] underline underline-offset-4"
+              >
+                This account may already exist — sign in with these details
+              </button>
             ) : null}
 
             {mode === "register" && referralCode ? (
