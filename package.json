@@ -6,7 +6,7 @@
   "scripts": {
     "predev": "node scripts/assets/prepare-boxing-assets.mjs",
     "prebuild": "node scripts/assets/prepare-boxing-assets.mjs --required",
-    "assets:prepare-boxing": "node scripts/assets/prepare-boxing-assets.mjs --required",
+    "assets:prepare-boxing": "node scripts/assets/prepare-boxing-assets.mjs --required --strict-spectator-assets",
     "dev": "next dev --webpack",
     "dev:turbo": "next dev --turbopack",
     "dev:local": "node scripts/dev-local.mjs",
