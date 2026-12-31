@@ -57,7 +57,10 @@ try {
   result.desktopPerfByTier.high = await dPage.evaluate(() => window.__TRC_BOXING_PERF__ || null);
 
   await dPage.evaluate(() => { window.__TRC_BOXING_PERF__ = undefined; });
-  await dPage.locator('[data-testid="quality-btn-low"]').click({ noWaitAfter: true });
+  // In software-WebGL CI, Playwright's pointer stability check can stall on
+  // the continuously rendered arena even though the tier control is usable.
+  // Dispatch the real DOM click handler directly, as in live-combat acceptance.
+  await dPage.locator('[data-testid="quality-btn-low"]').evaluate((button) => button.click());
   await dPage.waitForFunction(() => !document.body.innerText.includes("Loading fighters"), undefined, { timeout: 90000 });
   await dPage.waitForFunction(() => Boolean(window.__TRC_BOXING_PERF__), undefined, { timeout: 30000 }).catch(() => {});
   result.desktopPerfByTier.low = await dPage.evaluate(() => window.__TRC_BOXING_PERF__ || null);
