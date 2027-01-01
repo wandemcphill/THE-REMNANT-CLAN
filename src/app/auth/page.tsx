@@ -630,7 +630,7 @@ function AuthCard() {
                 </div>
                 <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--trc-ink-muted)]">
                   {mode === "register"
-                    ? "Enter either a username you choose or your email address. If you use email, TRC creates your public username automatically."
+                    ? "Choose a username with no spaces (for example, KehindSamson or Kehind_Samson), or enter your email address. If you use email, TRC creates your public username automatically."
                     : "Enter your TRC username or the email address you registered with."}
                 </p>
               </div>
