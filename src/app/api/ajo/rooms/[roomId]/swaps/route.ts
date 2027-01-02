@@ -23,7 +23,11 @@ export async function POST(
     const swap = await getAjoService().requestTurnSwap({
       roomId,
       requesterUserId: actor.userId,
+      requesterSlotId:
+        typeof body.requesterSlotId === "string" ? body.requesterSlotId : undefined,
       targetUserId,
+      targetSlotId:
+        typeof body.targetSlotId === "string" ? body.targetSlotId : undefined,
       note: typeof body.note === "string" ? body.note : undefined,
       incentiveCoins:
         body.incentiveCoins != null ? Number(body.incentiveCoins) : undefined,

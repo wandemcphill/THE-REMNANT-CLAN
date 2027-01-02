@@ -2,9 +2,11 @@ import { randomUUID } from "node:crypto";
 import { assertNotMockInProduction } from "../config";
 import { assertTransactionBalanced, calculatePoolBreakdown } from "../financial";
 import {
+  computeLagosCalendarDueAtIso,
   computeRoomMaturityLevel,
   computeYellowRestrictionCeiling,
   createCyclePrecommitment,
+  evaluateLagosPayoutWindow,
   generateVerifiablePayoutRotation,
 } from "../rules";
 import { AjoService } from "../service";
@@ -17,6 +19,7 @@ import type {
   AtomicCancelResult,
   AtomicCollectResult,
   AtomicJoinResult,
+  AtomicPayoutSweepResult,
   AtomicReleasePayoutResult,
   CreateRoomStoreInput,
   IAjoStore,
@@ -39,9 +42,12 @@ import {
   type AjoLedgerTransaction,
   type AjoMembership,
   type AjoNotification,
+  type AjoPayoutEntitlement,
+  type AjoPayoutReleaseBatch,
   type AjoReservation,
   type AjoRestriction,
   type AjoRoom,
+  type AjoSlotOverlayEvent,
   type AjoWorkerRunSummary,
   type ContributionObligation,
   type MultiWaySwapRequest,
@@ -327,6 +333,9 @@ export class MemoryAjoStore implements IAjoStore {
   reservations = new Map<string, AjoReservation>();
   obligations = new Map<string, ContributionObligation>();
   schedules = new Map<string, PayoutScheduleSlot>();
+  entitlements = new Map<string, AjoPayoutEntitlement>();
+  releaseBatches = new Map<string, AjoPayoutReleaseBatch>();
+  overlayEvents = new Map<string, AjoSlotOverlayEvent>();
   swaps = new Map<string, TurnSwapRequest>();
   multiSwaps = new Map<string, MultiWaySwapRequest>();
   flexOffers = new Map<string, PayoutSharingAgreement>();
@@ -492,9 +501,28 @@ export class MemoryAjoStore implements IAjoStore {
       }));
   }
 
+  async listPayoutEntitlements(cycleId: string) {
+    return [...this.entitlements.values()]
+      .filter((e) => e.cycleId === cycleId)
+      .sort((a, b) => a.effectiveTurn - b.effectiveTurn || a.dueLocalDate.localeCompare(b.dueLocalDate));
+  }
+
+  async listPayoutReleaseBatches(cycleId?: string) {
+    return [...this.releaseBatches.values()]
+      .filter((b) => !cycleId || b.cycleId === cycleId)
+      .sort((a, b) => b.dueLocalDate.localeCompare(a.dueLocalDate));
+  }
+
+  async listSlotOverlayEvents(cycleId: string) {
+    return [...this.overlayEvents.values()]
+      .filter((e) => e.cycleId === cycleId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
   async listObligations(filter: {
     cycleId?: string;
     userId?: string;
+    slotId?: string;
     dueOnly?: boolean;
     asOfIso?: string;
   }) {
@@ -502,6 +530,7 @@ export class MemoryAjoStore implements IAjoStore {
     return [...this.obligations.values()].filter((o) => {
       if (filter.cycleId && o.cycleId !== filter.cycleId) return false;
       if (filter.userId && o.userId !== filter.userId) return false;
+      if (filter.slotId && o.slotId !== filter.slotId) return false;
       if (filter.dueOnly) {
         if (o.status === ContributionStatus.PAID) return false;
         if (Date.parse(o.dueDate) > cutoff) return false;
@@ -602,6 +631,7 @@ export class MemoryAjoStore implements IAjoStore {
           ok: true,
           replayed: true,
           reservationId: replay.id,
+          slotId: replay.slotId ?? null,
           cycleId: replay.cycleId,
           ledgerTxnId: replay.ledgerTxnId ?? null,
         };
@@ -615,9 +645,6 @@ export class MemoryAjoStore implements IAjoStore {
       }
 
       const cycleMembers = await this.listMembers(cycle.id);
-      if (cycleMembers.some((m) => m.userId === params.userId)) {
-        return { ok: false, code: "ALREADY_IN_CYCLE" };
-      }
       if (cycleMembers.length >= room.maxParticipants) {
         return { ok: false, code: "ROOM_FULL" };
       }
@@ -653,11 +680,13 @@ export class MemoryAjoStore implements IAjoStore {
 
       const nowIso = params.nowIso ?? new Date().toISOString();
       const resId = `res_${randomUUID().slice(0, 8)}`;
+      const slotId = `mem_${randomUUID().slice(0, 8)}`;
       const reservation: AjoReservation = {
         id: resId,
         roomId: room.id,
         cycleId: cycle.id,
         userId: params.userId,
+        slotId,
         amountCoins: cycle.contributionAmountCoins,
         status: "RESERVED",
         idempotencyKey: params.idempotencyKey,
@@ -675,7 +704,7 @@ export class MemoryAjoStore implements IAjoStore {
       );
 
       const mem: AjoMembership = {
-        id: `mem_${randomUUID().slice(0, 8)}`,
+        id: slotId,
         roomId: room.id,
         cycleId: cycle.id,
         cycleNumber: cycle.cycleNumber,
@@ -692,25 +721,55 @@ export class MemoryAjoStore implements IAjoStore {
 
       const updatedMembers = await this.listMembers(cycle.id);
       let locked = false;
+      let orderedSlotIds: string[] | undefined;
       let orderedUserIds: string[] | undefined;
 
       if (updatedMembers.length === room.maxParticipants) {
+        // Verify every distinct slot owner before locking.
+        const distinctOwners = [...new Set(updatedMembers.map((m) => m.userId))];
+        const unverified: string[] = [];
+        for (const ownerId of distinctOwners) {
+          const v = await this.verif.getVerificationStatus(ownerId);
+          if (!v.verified) unverified.push(ownerId);
+        }
+        if (unverified.length > 0) {
+          return {
+            ok: true,
+            replayed: false,
+            reservationId: resId,
+            slotId,
+            cycleId: cycle.id,
+            ledgerTxnId: txRes.ledgerTxnId,
+            locked: false,
+            code: "UNVERIFIED_SLOT_OWNER",
+            unverifiedUserIds: unverified,
+            seatsFilled: updatedMembers.length,
+            targetMemberCount: room.maxParticipants,
+          };
+        }
+
         locked = true;
         const precommit = this.precommits.get(cycle.id);
         const audit = generateVerifiablePayoutRotation({
           cycleId: cycle.id,
           roomId: room.id,
           cycleNumber: cycle.cycleNumber,
-          memberUserIds: updatedMembers.map((m) => m.userId),
+          memberUserIds: updatedMembers.map((m) => m.id),
           precommitment: precommit,
           clientEntropy: params.clientEntropy,
         });
-        orderedUserIds = audit.resultingOrderUserIds;
+        orderedSlotIds = audit.resultingOrderUserIds;
+        orderedUserIds = orderedSlotIds.map(
+          (sid) => updatedMembers.find((x) => x.id === sid)!.userId
+        );
 
         cycle.status = RoomRecruitmentStatus.LOCKED_ACTIVE;
         cycle.lockedAt = nowIso;
         cycle.startDate = nowIso;
-        cycle.allocationAudit = audit;
+        cycle.allocationAudit = {
+          ...audit,
+          resultingOrderUserIds: orderedUserIds,
+        };
         room.recruitmentStatus = RoomRecruitmentStatus.LOCKED_ACTIVE;
 
         for (const r of this.reservations.values()) {
@@ -724,24 +783,59 @@ export class MemoryAjoStore implements IAjoStore {
           room.maxParticipants
         );
 
-        orderedUserIds.forEach((uid, idx) => {
+        orderedSlotIds.forEach((sid, idx) => {
           const turn = idx + 1;
-          const m = updatedMembers.find((x) => x.userId === uid)!;
+          const m = updatedMembers.find((x) => x.id === sid)!;
+          const uid = m.userId;
           m.status = "ACTIVE";
           m.payoutPosition = turn;
 
-          const slotDue = new Date(
-            Date.parse(nowIso) + (turn - 1) * 7 * 86400_000
-          ).toISOString();
+          const { dueLocalDate, dueAtIso } = computeLagosCalendarDueAtIso({
+            anchorIso: nowIso,
+            frequency: cycle.frequency,
+            customIntervalDays: cycle.customIntervalDays,
+            periodNumber: turn - 1,
+          });
 
-          const slotId = `slot_${cycle.id}_${turn}`;
-          this.schedules.set(slotId, {
-            id: slotId,
+          const entId = `ent_${cycle.id}_${sid}`;
+          this.entitlements.set(entId, {
+            id: entId,
+            roomId: room.id,
+            cycleId: cycle.id,
+            cycleNumber: cycle.cycleNumber,
+            slotId: sid,
+            originalTurn: turn,
+            effectiveTurn: turn,
+            originalOwnerUserId: uid,
+            recipientUserId: uid,
+            dueLocalDate,
+            dueAt: dueAtIso,
+            timezone: "Africa/Lagos",
+            grossAmountCoins: pool.grossPoolCoins,
+            feeRate: 0.03,
+            feeAmountCoins: pool.serviceFeeCoins,
+            netAmountCoins: pool.netPayoutCoins,
+            status: turn === 1 ? "READY" : "SCHEDULED",
+            idempotencyKey: `ajo:entitlement:${cycle.id}:slot:${sid}`,
+            releaseBatchId: null,
+            releaseLedgerRef: null,
+            releaseLedgerTxnId: null,
+            releasedAt: null,
+            lateRecovery: false,
+            lateRecoveryReason: null,
+            shareAllocations: [
+              { recipientUserId: uid, amountTrc: pool.netPayoutCoins, reason: "PRIMARY_TURN" },
+            ],
+          });
+
+          const schedId = `slot_${cycle.id}_${turn}`;
+          this.schedules.set(schedId, {
+            id: schedId,
             roomId: room.id,
             cycleId: cycle.id,
             cycleNumber: cycle.cycleNumber,
             periodIndex: turn,
-            dueDate: slotDue,
+            dueDate: dueAtIso,
             originalUserId: uid,
             currentRecipientUserId: uid,
             grossPoolCoins: pool.grossPoolCoins,
@@ -755,6 +849,7 @@ export class MemoryAjoStore implements IAjoStore {
             shareAllocations: [
               {
                 recipientUserId: uid,
+                slotId: sid,
                 percentage: 100,
                 amountCoins: pool.netPayoutCoins,
               },
@@ -763,13 +858,16 @@ export class MemoryAjoStore implements IAjoStore {
           });
 
           for (let rIdx = 1; rIdx <= room.maxParticipants; rIdx++) {
-            const due = new Date(
-              Date.parse(nowIso) + (rIdx - 1) * 7 * 86400_000
-            ).toISOString();
+            const { dueAtIso: obDueIso } = computeLagosCalendarDueAtIso({
+              anchorIso: nowIso,
+              frequency: cycle.frequency,
+              customIntervalDays: cycle.customIntervalDays,
+              periodNumber: rIdx - 1,
+            });
             const grace = new Date(
-              Date.parse(due) + room.gracePeriodHours * 3600_000
+              Date.parse(obDueIso) + room.gracePeriodHours * 3600_000
             ).toISOString();
-            const obId = `ob_${cycle.id}_p${rIdx}_${uid}`;
+            const obId = `ob_${cycle.id}_p${rIdx}_${sid}`;
             this.obligations.set(obId, {
               id: obId,
               roomId: room.id,
@@ -777,13 +875,14 @@ export class MemoryAjoStore implements IAjoStore {
               cycleNumber: cycle.cycleNumber,
               periodIndex: rIdx,
               userId: uid,
+              slotId: sid,
               amountCoins: cycle.contributionAmountCoins,
-              dueDate: due,
+              dueDate: obDueIso,
               graceDeadline: grace,
               status:
                 rIdx === 1 ? ContributionStatus.PAID : ContributionStatus.PENDING,
               attemptCount: rIdx === 1 ? 1 : 0,
-              idempotencyKey: `ajo:ob:${cycle.id}:r${rIdx}:${uid}`,
+              idempotencyKey: `ajo:ob:${cycle.id}:r${rIdx}:slot:${sid}`,
               paidAt: rIdx === 1 ? nowIso : null,
               ledgerTransactionId: rIdx === 1 ? txRes.ledgerTxnId ?? null : null,
               failureReason: null,
@@ -796,11 +895,13 @@ export class MemoryAjoStore implements IAjoStore {
         ok: true,
         replayed: false,
         reservationId: resId,
+        slotId,
         cycleId: cycle.id,
         ledgerTxnId: txRes.ledgerTxnId,
         locked,
         seatsFilled: updatedMembers.length,
         targetMemberCount: room.maxParticipants,
+        orderedSlotIds,
         orderedUserIds,
       };
     });
@@ -809,6 +910,8 @@ export class MemoryAjoStore implements IAjoStore {
   async cancelReservationAtomic(params: {
     roomId: string;
     userId: string;
+    reservationId?: string;
+    slotId?: string;
     idempotencyKey: string;
     nowIso?: string;
   }): Promise<AtomicCancelResult> {
@@ -824,12 +927,14 @@ export class MemoryAjoStore implements IAjoStore {
         (r) =>
           r.cycleId === cycle.id &&
           r.userId === params.userId &&
-          r.status === "RESERVED"
+          r.status === "RESERVED" &&
+          (!params.reservationId || r.id === params.reservationId) &&
+          (!params.slotId || r.slotId === params.slotId)
       );
       if (!res) return { ok: false, code: "RESERVATION_NOT_FOUND" };
 
       const txRes = await this.ledger.executeDoubleEntry({
-        idempotencyKey: `release:${params.idempotencyKey}`,
+        idempotencyKey: `release:${res.id}`,
         roomId: room.id,
         cycleNumber: cycle.cycleNumber,
         transactionType: "RESERVATION_RELEASE",
@@ -851,17 +956,242 @@ export class MemoryAjoStore implements IAjoStore {
       });
       if (!txRes.success) return { ok: false, code: "RELEASE_FAILED" };
 
+      const cancelledSlotId = res.slotId ?? null;
       res.status = "REFUNDED";
-      for (const [mid, m] of this.members.entries()) {
-        if (m.cycleId === cycle.id && m.userId === params.userId) {
-          this.members.delete(mid);
+      if (cancelledSlotId) {
+        this.members.delete(cancelledSlotId);
+      } else {
+        for (const [mid, m] of this.members.entries()) {
+          if (m.cycleId === cycle.id && m.userId === params.userId) {
+            this.members.delete(mid);
+            break;
+          }
         }
       }
       return {
         ok: true,
         replayed: false,
+        reservationId: res.id,
+        slotId: cancelledSlotId,
         releasedCoins: res.amountCoins,
         ledgerTxnId: txRes.ledgerTxnId,
+      };
+    });
+  }
+
+  async releasePayoutEntitlementAtomic(params: {
+    entitlementId: string;
+    batchId?: string;
+    idempotencyKey?: string;
+    nowIso?: string;
+    allowLateRecovery?: boolean;
+    lateRecoveryReason?: string;
+  }): Promise<AtomicReleasePayoutResult> {
+    return this.withLock(`ent:${params.entitlementId}`, async () => {
+      const ent = this.entitlements.get(params.entitlementId);
+      if (!ent) return { ok: false, code: "ENTITLEMENT_NOT_FOUND" };
+      if (ent.status === "RELEASED") {
+        return {
+          ok: true,
+          replayed: true,
+          entitlementId: ent.id,
+          slotId: ent.slotId,
+          ledgerTxnId: ent.releaseLedgerTxnId,
+        };
+      }
+
+      const nowIso = params.nowIso ?? new Date().toISOString();
+      const win = evaluateLagosPayoutWindow(ent.dueLocalDate, nowIso);
+      if (win === "BEFORE_WINDOW") {
+        return { ok: false, code: "PAYOUT_WINDOW_NOT_OPEN" };
+      }
+      if (win === "MISSED_WINDOW" && !params.allowLateRecovery) {
+        return { ok: false, code: "PAYOUT_WINDOW_MISSED" };
+      }
+
+      const obs = [...this.obligations.values()].filter(
+        (o) => o.cycleId === ent.cycleId && o.periodIndex === ent.effectiveTurn
+      );
+      const unpaid = obs.filter((o) => o.status !== ContributionStatus.PAID).length;
+      if (unpaid > 0) {
+        ent.status = "HOLD_UNDERFUNDED";
+        return { ok: false, code: "UNDERFUNDED_POOL", unpaidCount: unpaid };
+      }
+
+      const entries: Array<{
+        accountId: string;
+        accountType: "USER_WALLET" | "ROOM_RESERVATION_ESCROW" | "TRC_FEE_REVENUE";
+        direction: "DEBIT" | "CREDIT";
+        amountCoins: number;
+      }> = [
+        {
+          accountId: "platform:trc_coin:ajo_escrow",
+          accountType: "ROOM_RESERVATION_ESCROW",
+          direction: "DEBIT",
+          amountCoins: ent.grossAmountCoins,
+        },
+        {
+          accountId: "platform:trc_coin:fee",
+          accountType: "TRC_FEE_REVENUE",
+          direction: "CREDIT",
+          amountCoins: ent.feeAmountCoins,
+        },
+      ];
+      for (const a of ent.shareAllocations) {
+        entries.push({
+          accountId: `wallet:${a.recipientUserId}`,
+          accountType: "USER_WALLET",
+          direction: "CREDIT",
+          amountCoins: a.amountTrc,
+        });
+      }
+
+      const txRes = await this.ledger.executeDoubleEntry({
+        idempotencyKey: ent.idempotencyKey,
+        roomId: ent.roomId,
+        cycleNumber: ent.cycleNumber,
+        transactionType: "PAYOUT_DISBURSEMENT",
+        description: `Slot entitlement payout (${ent.slotId})`,
+        entries,
+      });
+      if (!txRes.success) return { ok: false, code: "LEDGER_POST_FAILED" };
+
+      ent.status = "RELEASED";
+      ent.releaseBatchId = params.batchId ?? ent.releaseBatchId;
+      ent.releaseLedgerTxnId = txRes.ledgerTxnId ?? null;
+      ent.releasedAt = nowIso;
+      ent.lateRecovery = win === "MISSED_WINDOW";
+      ent.lateRecoveryReason = ent.lateRecovery
+        ? params.lateRecoveryReason ?? "AUDITED_LATE_RECOVERY"
+        : null;
+
+      const mem = this.members.get(ent.slotId);
+      if (mem) mem.payoutReceived = true;
+
+      const remaining = [...this.entitlements.values()].filter(
+        (e) => e.cycleId === ent.cycleId && e.status !== "RELEASED"
+      ).length;
+
+      return {
+        ok: true,
+        replayed: false,
+        entitlementId: ent.id,
+        slotId: ent.slotId,
+        grossPoolCoins: ent.grossAmountCoins,
+        feeCoins: ent.feeAmountCoins,
+        netPoolCoins: ent.netAmountCoins,
+        ledgerTxnId: txRes.ledgerTxnId ?? null,
+        lateRecovery: ent.lateRecovery,
+        cycleCompleted: remaining === 0,
+      };
+    });
+  }
+
+  async sweepDuePayoutsAtomic(params?: {
+    nowIso?: string;
+    allowLateRecovery?: boolean;
+    lateRecoveryReason?: string;
+  }): Promise<AtomicPayoutSweepResult> {
+    return this.withLock("global:payout-sweep", async () => {
+      const nowIso = params?.nowIso ?? new Date().toISOString();
+      const allowLate = params?.allowLateRecovery ?? false;
+      let batchesClaimed = 0;
+      let entitlementsReleased = 0;
+      let entitlementsReplayed = 0;
+      let missedWindowsDetected = 0;
+      const errors: Array<{ entitlementId: string; slotId?: string; reason: string }> = [];
+
+      const byBatchKey = new Map<string, AjoPayoutEntitlement[]>();
+      for (const e of this.entitlements.values()) {
+        if (e.status === "RELEASED" || e.status === "CANCELLED") continue;
+        const win = evaluateLagosPayoutWindow(e.dueLocalDate, nowIso);
+        if (win === "MISSED_WINDOW") {
+          missedWindowsDetected += 1;
+          const bKey = `${e.cycleId}:${e.dueLocalDate}`;
+          if (!this.releaseBatches.has(bKey)) {
+            const openIso = new Date(`${e.dueLocalDate}T00:00:00+01:00`).toISOString();
+            const closeIso = new Date(Date.parse(openIso) + 3 * 3600_000).toISOString();
+            this.releaseBatches.set(bKey, {
+              id: `batch_${bKey}`,
+              cycleId: e.cycleId,
+              dueLocalDate: e.dueLocalDate,
+              timezone: "Africa/Lagos",
+              windowOpensAt: openIso,
+              windowClosesAt: closeIso,
+              status: "MISSED_WINDOW",
+              idempotencyKey: `ajo:batch:${bKey}`,
+              claimedAt: null,
+              completedAt: null,
+              missedWindowAt: nowIso,
+              lateRecovery: false,
+              lastError: "Payout window [00:00, 03:00) Africa/Lagos expired",
+            });
+          }
+          if (!allowLate) continue;
+        }
+        if (win === "BEFORE_WINDOW") continue;
+        const key = `${e.cycleId}:${e.dueLocalDate}`;
+        const list = byBatchKey.get(key) ?? [];
+        list.push(e);
+        byBatchKey.set(key, list);
+      }
+
+      for (const [bKey, ents] of byBatchKey.entries()) {
+        batchesClaimed += 1;
+        const first = ents[0];
+        const openIso = new Date(`${first.dueLocalDate}T00:00:00+01:00`).toISOString();
+        const closeIso = new Date(Date.parse(openIso) + 3 * 3600_000).toISOString();
+        const batch: AjoPayoutReleaseBatch = this.releaseBatches.get(bKey) ?? {
+          id: `batch_${bKey}`,
+          cycleId: first.cycleId,
+          dueLocalDate: first.dueLocalDate,
+          timezone: "Africa/Lagos",
+          windowOpensAt: openIso,
+          windowClosesAt: closeIso,
+          status: "PROCESSING",
+          idempotencyKey: `ajo:batch:${bKey}`,
+          claimedAt: nowIso,
+          completedAt: null,
+          missedWindowAt: null,
+          lateRecovery: allowLate,
+          lastError: null,
+        };
+        this.releaseBatches.set(bKey, batch);
+
+        let anyFail = false;
+        for (const e of ents) {
+          const res = await this.releasePayoutEntitlementAtomic({
+            entitlementId: e.id,
+            batchId: batch.id,
+            nowIso,
+            allowLateRecovery: allowLate,
+            lateRecoveryReason: params?.lateRecoveryReason,
+          });
+          if (res.ok) {
+            if (res.replayed) entitlementsReplayed += 1;
+            else entitlementsReleased += 1;
+          } else {
+            anyFail = true;
+            errors.push({
+              entitlementId: e.id,
+              slotId: e.slotId,
+              reason: res.code ?? "RELEASE_FAILED",
+            });
+          }
+        }
+        batch.status = anyFail ? "FAILED" : "RELEASED";
+        if (!anyFail) batch.completedAt = nowIso;
+      }
+
+      return {
+        ok: true,
+        liveFinancialsEnabled: true,
+        leaseBusy: false,
+        batchesClaimed,
+        entitlementsReleased,
+        entitlementsReplayed,
+        missedWindowsDetected,
+        errors,
       };
     });
   }
@@ -1334,24 +1664,57 @@ export class MemoryAjoStore implements IAjoStore {
   }
   async acceptDeferralVolunteerAtomic(params: {
     deferralId: string;
-    volunteerUserId: string;
+    volunteerUserId?: string;
+    volunteerSlotId?: string;
+    directTargetTurn?: number;
     nowIso?: string;
   }) {
     const d = this.deferrals.get(params.deferralId);
     if (!d || d.status !== DeferralStatus.OPEN) return { ok: false, code: "DEFERRAL_NOT_OPEN" };
-    const vol = [...this.members.values()].find(
-      (m) => m.cycleId === d.cycleId && m.userId === params.volunteerUserId && m.status === "ACTIVE"
-    );
     const req = [...this.members.values()].find(
-      (m) => m.cycleId === d.cycleId && m.userId === d.deferringUserId && m.status === "ACTIVE"
+      (m) =>
+        m.cycleId === d.cycleId &&
+        m.userId === d.deferringUserId &&
+        m.status === "ACTIVE" &&
+        (!d.requesterSlotId || m.id === d.requesterSlotId)
     );
-    if (!vol || !req || !vol.payoutPosition || vol.payoutPosition <= d.originalPeriodIndex) {
+    if (!req) return { ok: false, code: "REQUESTER_NOT_FOUND" };
+
+    if (!params.volunteerSlotId && params.directTargetTurn) {
+      req.payoutPosition = params.directTargetTurn;
+      const reqEnt = [...this.entitlements.values()].find(
+        (e) => e.cycleId === d.cycleId && e.slotId === req.id
+      );
+      const targetEnt = [...this.entitlements.values()].find(
+        (e) => e.cycleId === d.cycleId && e.effectiveTurn === params.directTargetTurn
+      );
+      if (reqEnt && targetEnt) {
+        reqEnt.effectiveTurn = targetEnt.effectiveTurn;
+        reqEnt.dueLocalDate = targetEnt.dueLocalDate;
+        reqEnt.dueAt = targetEnt.dueAt;
+      }
+      d.volunteerOriginalPeriodIndex = params.directTargetTurn;
+      d.status = DeferralStatus.ACCEPTED;
+      d.resolvedAt = params.nowIso ?? new Date().toISOString();
+      return { ok: true, volunteerRound: params.directTargetTurn };
+    }
+
+    const vol = [...this.members.values()].find(
+      (m) =>
+        m.cycleId === d.cycleId &&
+        m.status === "ACTIVE" &&
+        (params.volunteerSlotId
+          ? m.id === params.volunteerSlotId
+          : m.userId === params.volunteerUserId)
+    );
+    if (!vol || !vol.payoutPosition || vol.payoutPosition <= d.originalPeriodIndex) {
       return { ok: false, code: "VOLUNTEER_NOT_ELIGIBLE" };
     }
     const volRound = vol.payoutPosition;
     vol.payoutPosition = d.originalPeriodIndex;
     req.payoutPosition = volRound;
     d.volunteerUserId = vol.userId;
+    d.volunteerSlotId = vol.id;
     d.volunteerOriginalPeriodIndex = volRound;
     d.status = DeferralStatus.ACCEPTED;
     d.resolvedAt = params.nowIso ?? new Date().toISOString();

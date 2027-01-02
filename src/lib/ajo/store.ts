@@ -1,9 +1,12 @@
 import type {
   AjoCycle,
   AjoMembership,
+  AjoPayoutEntitlement,
+  AjoPayoutReleaseBatch,
   AjoReservation,
   AjoRestriction,
   AjoRoom,
+  AjoSlotOverlayEvent,
   AjoWorkerRunSummary,
   ContributionFrequency,
   ContributionObligation,
@@ -45,18 +48,23 @@ export interface AtomicJoinResult {
   code?: string;
   replayed?: boolean;
   reservationId?: string;
+  slotId?: string | null;
   cycleId?: string;
   ledgerTxnId?: string | null;
   locked?: boolean;
   seatsFilled?: number;
   targetMemberCount?: number;
+  orderedSlotIds?: string[];
   orderedUserIds?: string[];
+  unverifiedUserIds?: string[];
 }
 
 export interface AtomicCancelResult {
   ok: boolean;
   code?: string;
   replayed?: boolean;
+  reservationId?: string;
+  slotId?: string | null;
   releasedCoins?: number;
   ledgerTxnId?: string | null;
 }
@@ -65,6 +73,7 @@ export interface AtomicCollectResult {
   ok: boolean;
   code?: string;
   replayed?: boolean;
+  slotId?: string | null;
   status?: string;
   defaultLevel?: "YELLOW" | "RED" | null;
   reason?: string;
@@ -76,12 +85,26 @@ export interface AtomicReleasePayoutResult {
   ok: boolean;
   code?: string;
   replayed?: boolean;
+  entitlementId?: string;
+  slotId?: string | null;
   grossPoolCoins?: number;
   feeCoins?: number;
   netPoolCoins?: number;
   unpaidCount?: number;
   ledgerTxnId?: string | null;
+  lateRecovery?: boolean;
   cycleCompleted?: boolean;
+}
+
+export interface AtomicPayoutSweepResult {
+  ok: boolean;
+  liveFinancialsEnabled: boolean;
+  leaseBusy: boolean;
+  batchesClaimed: number;
+  entitlementsReleased: number;
+  entitlementsReplayed: number;
+  missedWindowsDetected: number;
+  errors: Array<{ entitlementId: string; slotId?: string; reason: string }>;
 }
 
 export interface PublicTrustSummary {
@@ -115,9 +138,13 @@ export interface IAjoStore {
   listMembers(cycleId: string): Promise<AjoMembership[]>;
   listReservations(cycleId: string): Promise<AjoReservation[]>;
   listPayoutSchedules(cycleId: string): Promise<PayoutScheduleSlot[]>;
+  listPayoutEntitlements(cycleId: string): Promise<AjoPayoutEntitlement[]>;
+  listPayoutReleaseBatches(cycleId?: string): Promise<AjoPayoutReleaseBatch[]>;
+  listSlotOverlayEvents(cycleId: string): Promise<AjoSlotOverlayEvent[]>;
   listObligations(filter: {
     cycleId?: string;
     userId?: string;
+    slotId?: string;
     dueOnly?: boolean;
     asOfIso?: string;
   }): Promise<ContributionObligation[]>;
@@ -138,6 +165,8 @@ export interface IAjoStore {
   cancelReservationAtomic(params: {
     roomId: string;
     userId: string;
+    reservationId?: string;
+    slotId?: string;
     idempotencyKey: string;
     nowIso?: string;
   }): Promise<AtomicCancelResult>;
@@ -156,6 +185,21 @@ export interface IAjoStore {
     nowIso?: string;
   }): Promise<AtomicReleasePayoutResult>;
 
+  releasePayoutEntitlementAtomic(params: {
+    entitlementId: string;
+    batchId?: string;
+    idempotencyKey?: string;
+    nowIso?: string;
+    allowLateRecovery?: boolean;
+    lateRecoveryReason?: string;
+  }): Promise<AtomicReleasePayoutResult>;
+
+  sweepDuePayoutsAtomic(params?: {
+    nowIso?: string;
+    allowLateRecovery?: boolean;
+    lateRecoveryReason?: string;
+  }): Promise<AtomicPayoutSweepResult>;
+
   // Swaps & Flex & Deferrals
   listTurnSwaps(cycleId: string): Promise<TurnSwapRequest[]>;
   insertTurnSwap(swap: Omit<TurnSwapRequest, "id">): Promise<TurnSwapRequest>;
@@ -166,6 +210,7 @@ export interface IAjoStore {
   executeTurnSwapAtomic(params: {
     offerId: string;
     actorUserId: string;
+    consentSlotId?: string;
     nowIso?: string;
   }): Promise<{ ok: boolean; code?: string; executed?: boolean; awaitingOtherParty?: boolean }>;
 
@@ -176,6 +221,7 @@ export interface IAjoStore {
   executeMultiWaySwapAtomic(params: {
     swapId: string;
     actorUserId: string;
+    consentSlotId?: string;
     nowIso?: string;
   }): Promise<{ ok: boolean; code?: string; executed?: boolean }>;
   rejectMultiWaySwap(swapId: string, nowIso: string): Promise<void>;
@@ -202,7 +248,9 @@ export interface IAjoStore {
   ): Promise<void>;
   acceptDeferralVolunteerAtomic(params: {
     deferralId: string;
-    volunteerUserId: string;
+    volunteerUserId?: string;
+    volunteerSlotId?: string;
+    directTargetTurn?: number;
     nowIso?: string;
   }): Promise<{ ok: boolean; code?: string; volunteerRound?: number }>;
 
@@ -224,7 +272,7 @@ export interface IAjoStore {
     listingId: string;
     idempotencyKey: string;
     nowIso?: string;
-  }): Promise<{ ok: boolean; code?: string; ledgerTxnId?: string | null }>;
+  }): Promise<{ ok: boolean; code?: string; slotId?: string | null; ledgerTxnId?: string | null }>;
 
   // Renewals
   getRenewalState(

@@ -27,7 +27,11 @@ export async function POST(
     const agreement = await getAjoService().proposeFlexAgreement({
       roomId,
       requesterUserId: actor.userId,
+      requesterSlotId:
+        typeof body.requesterSlotId === "string" ? body.requesterSlotId : undefined,
       targetUserId,
+      targetSlotId:
+        typeof body.targetSlotId === "string" ? body.targetSlotId : undefined,
       agreementType,
       requestedPercentOfTarget: Number(body.requestedPercentOfTarget),
       reciprocalPercentOfRequester:

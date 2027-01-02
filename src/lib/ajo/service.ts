@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { assertAjoFeatureEnabled, assertAjoLiveFinancialsEnv } from "./config";
 import { AjoDomainError } from "./errors";
 import {
@@ -295,6 +296,9 @@ export class AjoService {
 
     const [
       payoutSchedule,
+      payoutEntitlements,
+      slotOverlays,
+      reservations,
       obligations,
       swaps,
       multiWaySwaps,
@@ -305,6 +309,9 @@ export class AjoService {
       chatMessages,
     ] = await Promise.all([
       this.store.listPayoutSchedules(cycle.id),
+      this.store.listPayoutEntitlements(cycle.id),
+      this.store.listSlotOverlayEvents(cycle.id),
+      this.store.listReservations(cycle.id),
       this.store.listObligations({ cycleId: cycle.id }),
       this.store.listTurnSwaps(cycle.id),
       this.store.listMultiWaySwaps(cycle.id),
@@ -317,6 +324,36 @@ export class AjoService {
         : Promise.resolve([]),
     ]);
 
+    const viewerSlots = activeMembers.filter((m) => m.userId === viewerUserId);
+    const viewerObligations = obligations.filter((o) => o.userId === viewerUserId);
+    const viewerEntitlements = payoutEntitlements.filter(
+      (e) =>
+        e.recipientUserId === viewerUserId ||
+        e.originalOwnerUserId === viewerUserId ||
+        viewerSlots.some((s) => s.id === e.slotId)
+    );
+    const viewerReservations = reservations.filter(
+      (r) => r.userId === viewerUserId
+    );
+    const accountTotals = {
+      ownedSlotCount: viewerSlots.length,
+      totalContributionPerRoundCoins:
+        viewerSlots.length * cycle.contributionAmountCoins,
+      totalPaidCoins: viewerObligations
+        .filter((o) => o.status === ContributionStatus.PAID)
+        .reduce((acc, o) => acc + o.amountCoins, 0),
+      totalRemainingObligationsCoins: viewerObligations
+        .filter((o) => o.status !== ContributionStatus.PAID)
+        .reduce((acc, o) => acc + o.amountCoins, 0),
+      totalExpectedNetPayoutCoins:
+        viewerEntitlements.length > 0
+          ? viewerEntitlements.reduce((acc, e) => acc + e.netAmountCoins, 0)
+          : viewerSlots.length * cycle.netPayoutCoins,
+      totalReleasedNetPayoutCoins: viewerEntitlements
+        .filter((e) => e.status === "RELEASED")
+        .reduce((acc, e) => acc + e.netAmountCoins, 0),
+    };
+
     return {
       room,
       cycle,
@@ -327,10 +364,12 @@ export class AjoService {
       isViewerMember,
       viewerEligibility,
       members: membersView,
+      viewerReservations,
       payoutSchedule,
-      obligations: isOps
-        ? obligations
-        : obligations.filter((o) => o.userId === viewerUserId),
+      payoutEntitlements: isOps ? payoutEntitlements : viewerEntitlements,
+      slotOverlays,
+      accountTotals,
+      obligations: isOps ? obligations : viewerObligations,
       swaps,
       multiWaySwaps,
       flexAgreements,
@@ -486,6 +525,8 @@ export class AjoService {
       currentOccupiedSlots: active.length,
       alreadyMemberInCycle: active.some((m) => m.userId === params.userId),
       availableWalletCoins: wallet.availableCoins,
+      allowMultipleSlots: true,
+      viewerSlotCount: active.filter((m) => m.userId === params.userId).length,
     });
 
     if (!eligibility.eligible) {
@@ -497,8 +538,8 @@ export class AjoService {
     }
 
     const idempotencyKey =
-      params.idempotencyKey ||
-      `join-${room.id}-c${cycle.cycleNumber}-${params.userId}`;
+      params.idempotencyKey?.trim() ||
+      `join-${room.id}-c${cycle.cycleNumber}-${params.userId}-${randomUUID()}`;
 
     const result = await this.store.joinAndReserveSeatAtomic({
       roomId: room.id,
@@ -519,37 +560,51 @@ export class AjoService {
             : 409;
       throw new AjoDomainError(
         code,
-        `Could not reserve seat (${code}). No funds were charged.`,
+        `Could not reserve slot (${code}). No funds were charged.`,
         status
       );
     }
 
+    const notifySlotKey = result.reservationId ?? result.slotId ?? idempotencyKey;
     await this.notificationAdapter.dispatch({
       userId: params.userId,
       roomId: room.id,
       cycleNumber: cycle.cycleNumber,
       category: NotificationCategory.ROOM_LIFECYCLE,
       title: result.locked
-        ? `Seat Confirmed & Room Locked — ${room.name}`
-        : `Seat Reserved in ${room.name}`,
+        ? `Slot Confirmed & Room Locked — ${room.name}`
+        : `Slot Reserved in ${room.name}`,
       body: result.locked
-        ? `${room.name} filled all ${room.maxParticipants} seats! Your verifiable payout schedule is now live.`
-        : `Reserved your position with ${room.contributionAmountCoins.toLocaleString()} TRC Coin held in escrow (${result.seatsFilled}/${room.maxParticipants} filled).`,
-      idempotencyKey: `ajo:notify:join:${room.id}:${cycle.cycleNumber}:${params.userId}`,
+        ? `${room.name} filled all ${room.maxParticipants} slots! Your verifiable payout schedule is now live.`
+        : `Reserved slot ${result.slotId ? result.slotId.slice(0, 8) : ""} with ${room.contributionAmountCoins.toLocaleString()} TRC Coin held in escrow (${result.seatsFilled}/${room.maxParticipants} filled).`,
+      idempotencyKey: `ajo:notify:join:${room.id}:${cycle.cycleNumber}:${notifySlotKey}`,
     });
 
     if (result.locked) {
       const updatedMembers = await this.store.listMembers(cycle.id);
+      const turnsByOwner = new Map<string, number[]>();
       for (const m of updatedMembers) {
-        if (m.userId === params.userId) continue;
+        if (m.payoutPosition == null) continue;
+        const arr = turnsByOwner.get(m.userId) ?? [];
+        arr.push(m.payoutPosition);
+        turnsByOwner.set(m.userId, arr);
+      }
+
+      for (const [ownerId, turns] of turnsByOwner.entries()) {
+        if (ownerId === params.userId) continue;
+        const sortedTurns = [...turns].sort((a, b) => a - b);
+        const turnLabel =
+          sortedTurns.length === 1
+            ? `Period #${sortedTurns[0]}`
+            : `Periods ${sortedTurns.map((t) => `#${t}`).join(", ")}`;
         await this.notificationAdapter.dispatch({
-          userId: m.userId,
+          userId: ownerId,
           roomId: room.id,
           cycleNumber: cycle.cycleNumber,
           category: NotificationCategory.PAYOUTS,
           title: `Cycle Locked & Rotation Published — ${room.name}`,
-          body: `All ${room.maxParticipants} members confirmed! Your assigned payout turn is Period #${m.payoutPosition}.`,
-          idempotencyKey: `ajo:notify:lock:${cycle.id}:${m.userId}`,
+          body: `All ${room.maxParticipants} slots confirmed! Your ${sortedTurns.length} slot(s) are assigned to ${turnLabel}.`,
+          idempotencyKey: `ajo:notify:lock:${cycle.id}:${ownerId}`,
         });
       }
 
@@ -561,7 +616,7 @@ export class AjoService {
         senderUserId: null,
         senderDisplayName: "TRC Ajo System",
         messageType: "SYSTEM_GENERAL",
-        body: `All ${room.maxParticipants} seats funded and locked. Cryptographic payout rotation verified (${cycle.precommitmentHash?.slice(0, 12) ?? "precommitted"}...).`,
+        body: `All ${room.maxParticipants} slots funded and locked. Cryptographic payout rotation verified (${cycle.precommitmentHash?.slice(0, 12) ?? "precommitted"}...).`,
         replyToMessageId: null,
         reactions: {},
         readByUserIds: [],
@@ -575,6 +630,8 @@ export class AjoService {
   async cancelReservation(params: {
     roomId: string;
     userId: string;
+    reservationId?: string;
+    slotId?: string;
     idempotencyKey?: string;
     nowIso?: string;
   }) {
@@ -584,11 +641,36 @@ export class AjoService {
       throw new AjoDomainError("ROOM_NOT_FOUND", "Room not found.", 404);
     }
 
+    let reservationId = params.reservationId;
+    let slotId = params.slotId;
+    if (!reservationId && !slotId) {
+      const cycle = await this.store.getCurrentCycle(room.id);
+      if (cycle) {
+        const activeHolds = (await this.store.listReservations(cycle.id)).filter(
+          (r) => r.userId === params.userId && r.status === "RESERVED"
+        );
+        if (activeHolds.length > 1) {
+          throw new AjoDomainError(
+            "SLOT_OR_RESERVATION_ID_REQUIRED",
+            "You hold multiple pending slots in this cycle. Specify the exact reservationId or slotId to cancel.",
+            400
+          );
+        }
+        if (activeHolds.length === 1) {
+          reservationId = activeHolds[0].id;
+          slotId = activeHolds[0].slotId ?? undefined;
+        }
+      }
+    }
+
     const res = await this.store.cancelReservationAtomic({
       roomId: room.id,
       userId: params.userId,
+      reservationId,
+      slotId,
       idempotencyKey:
-        params.idempotencyKey || `cancel-${room.id}-c${room.currentCycleNumber}-${params.userId}-${Date.now()}`,
+        params.idempotencyKey ||
+        `cancel-${room.id}-c${room.currentCycleNumber}-${reservationId ?? slotId ?? params.userId}-${Date.now()}`,
       nowIso: params.nowIso,
     });
 
@@ -607,9 +689,9 @@ export class AjoService {
       roomId: room.id,
       cycleNumber: room.currentCycleNumber,
       category: NotificationCategory.ROOM_LIFECYCLE,
-      title: `Reservation Released — ${room.name}`,
+      title: `Slot Reservation Released — ${room.name}`,
       body: `${(res.releasedCoins ?? room.contributionAmountCoins).toLocaleString()} TRC Coin has been released back to your TRC Ordinary wallet.`,
-      idempotencyKey: `ajo:notify:cancel:${room.id}:${params.userId}:${Date.now()}`,
+      idempotencyKey: `ajo:notify:cancel:${room.id}:${res.reservationId ?? reservationId ?? params.userId}`,
     });
 
     return res;
@@ -777,7 +859,9 @@ export class AjoService {
   async requestTurnSwap(params: {
     roomId: string;
     requesterUserId: string;
+    requesterSlotId?: string;
     targetUserId: string;
+    targetSlotId?: string;
     note?: string;
     incentiveCoins?: number;
   }): Promise<TurnSwapRequest> {
@@ -790,17 +874,24 @@ export class AjoService {
 
     const members = await this.store.listMembers(cycle.id);
     const reqMem = members.find(
-      (m) => m.userId === params.requesterUserId && m.status === "ACTIVE"
+      (m) =>
+        m.userId === params.requesterUserId &&
+        m.status === "ACTIVE" &&
+        (!params.requesterSlotId || m.id === params.requesterSlotId)
     );
     const tgtMem = members.find(
-      (m) => m.userId === params.targetUserId && m.status === "ACTIVE"
+      (m) =>
+        m.userId === params.targetUserId &&
+        m.status === "ACTIVE" &&
+        (!params.targetSlotId || m.id === params.targetSlotId) &&
+        (!reqMem || m.id !== reqMem.id)
     );
 
     if (!reqMem || !tgtMem || !reqMem.payoutPosition || !tgtMem.payoutPosition) {
-      throw new AjoDomainError("NOT_ACTIVE_MEMBERS", "Both swap parties must be active cycle members.", 400);
+      throw new AjoDomainError("NOT_ACTIVE_MEMBERS", "Both swap slots must belong to active cycle members.", 400);
     }
     if (reqMem.payoutReceived || tgtMem.payoutReceived) {
-      throw new AjoDomainError("TURN_ALREADY_PAID", "Cannot swap a turn whose payout was already released.", 409);
+      throw new AjoDomainError("TURN_ALREADY_PAID", "Cannot swap a slot whose payout was already released.", 409);
     }
 
     const existingSwaps = await this.store.listTurnSwaps(cycle.id);
@@ -820,13 +911,16 @@ export class AjoService {
       roomId: room.id,
       cycleId: cycle.id,
       requesterUserId: params.requesterUserId,
+      requesterSlotId: reqMem.id,
       requesterOriginalPeriod: reqMem.payoutPosition,
       targetUserId: params.targetUserId,
+      targetSlotId: tgtMem.id,
       targetOriginalPeriod: tgtMem.payoutPosition,
       proposedRequesterNewPeriod: tgtMem.payoutPosition,
       proposedTargetNewPeriod: reqMem.payoutPosition,
       incentiveCoins: params.incentiveCoins ?? 0,
       agreedByUserIds: [params.requesterUserId],
+      agreedSlotIds: [reqMem.id],
       counterOfferNote: params.note?.trim(),
       status: SwapStatus.PENDING,
       expiresAt: new Date(now.getTime() + 48 * 3600_000).toISOString(),
@@ -841,7 +935,7 @@ export class AjoService {
       cycleNumber: cycle.cycleNumber,
       category: NotificationCategory.SWAPS_AND_FLEX,
       title: `Turn Swap Request — ${room.name}`,
-      body: `A fellow member requested to swap Period #${reqMem.payoutPosition} for your Period #${tgtMem.payoutPosition}.`,
+      body: `A fellow member requested to swap slot ${reqMem.id.slice(0, 8)} (Period #${reqMem.payoutPosition}) for your slot ${tgtMem.id.slice(0, 8)} (Period #${tgtMem.payoutPosition}).`,
     });
 
     return created;
@@ -850,6 +944,7 @@ export class AjoService {
   async respondToTurnSwap(params: {
     swapId: string;
     actorUserId: string;
+    consentSlotId?: string;
     action: "ACCEPT" | "COUNTER" | "DECLINE" | "CANCEL";
     counterNote?: string;
     roomId?: string;
@@ -858,6 +953,7 @@ export class AjoService {
       const exec = await this.store.executeTurnSwapAtomic({
         offerId: params.swapId,
         actorUserId: params.actorUserId,
+        consentSlotId: params.consentSlotId,
       });
       if (!exec.ok) {
         throw new AjoDomainError(
@@ -889,7 +985,7 @@ export class AjoService {
   async proposeMultiWaySwap(params: {
     roomId: string;
     initiatorUserId: string;
-    legs: Array<{ userId: string; fromPeriod: number; toPeriod: number }>;
+    legs: Array<{ userId: string; slotId?: string; fromPeriod: number; toPeriod: number }>;
   }): Promise<MultiWaySwapRequest> {
     const room = await this.store.getRoomByIdOrCode(params.roomId);
     if (!room) throw new AjoDomainError("ROOM_NOT_FOUND", "Room not found.", 404);
@@ -897,7 +993,7 @@ export class AjoService {
     if (!cycle) throw new AjoDomainError("CYCLE_NOT_FOUND", "Cycle missing.", 404);
 
     if (params.legs.length < 3) {
-      throw new AjoDomainError("INVALID_MULTIWAY_SWAP", "Multi-way swap requires at least 3 members.", 400);
+      throw new AjoDomainError("INVALID_MULTIWAY_SWAP", "Multi-way swap requires at least 3 slots.", 400);
     }
 
     const fromSet = [...params.legs.map((l) => l.fromPeriod)].sort((a, b) => a - b);
@@ -910,25 +1006,44 @@ export class AjoService {
       );
     }
 
-    const formattedLegs: MultiWaySwapLeg[] = params.legs.map((l) => ({
-      userId: l.userId,
-      fromPeriod: l.fromPeriod,
-      toPeriod: l.toPeriod,
-      accepted: l.userId === params.initiatorUserId,
-    }));
+    const members = await this.store.listMembers(cycle.id);
+    const formattedLegs: MultiWaySwapLeg[] = params.legs.map((l) => {
+      const matched = members.find(
+        (m) =>
+          m.status === "ACTIVE" &&
+          (l.slotId
+            ? m.id === l.slotId
+            : m.userId === l.userId && m.payoutPosition === l.fromPeriod)
+      );
+      return {
+        userId: l.userId,
+        slotId: l.slotId ?? matched?.id ?? null,
+        fromPeriod: l.fromPeriod,
+        toPeriod: l.toPeriod,
+        accepted: l.userId === params.initiatorUserId,
+      };
+    });
 
     const created = await this.store.insertMultiWaySwap({
       roomId: room.id,
       cycleId: cycle.id,
       initiatorUserId: params.initiatorUserId,
       legs: formattedLegs,
+      requiredSlotIds: formattedLegs
+        .map((l) => l.slotId)
+        .filter((id): id is string => Boolean(id)),
+      acceptedSlotIds: formattedLegs
+        .filter((l) => l.accepted && l.slotId)
+        .map((l) => l.slotId as string),
       status: SwapStatus.PENDING,
       createdAt: new Date().toISOString(),
       resolvedAt: null,
     });
 
+    const notifiedOwners = new Set<string>();
     for (const leg of formattedLegs) {
-      if (leg.userId !== params.initiatorUserId) {
+      if (leg.userId !== params.initiatorUserId && !notifiedOwners.has(leg.userId)) {
+        notifiedOwners.add(leg.userId);
         await this.notificationAdapter.dispatch({
           userId: leg.userId,
           actorUserId: params.initiatorUserId,
@@ -936,7 +1051,7 @@ export class AjoService {
           cycleNumber: cycle.cycleNumber,
           category: NotificationCategory.SWAPS_AND_FLEX,
           title: `Multi-Way Turn Swap Proposal — ${room.name}`,
-          body: `You are invited to move from Period #${leg.fromPeriod} to Period #${leg.toPeriod} once all ${formattedLegs.length} parties approve.`,
+          body: `You are invited to move from Period #${leg.fromPeriod} to Period #${leg.toPeriod} once all ${formattedLegs.length} slot owners approve.`,
         });
       }
     }
@@ -947,6 +1062,7 @@ export class AjoService {
   async respondMultiWaySwap(params: {
     swapId: string;
     actorUserId: string;
+    consentSlotId?: string;
     accept: boolean;
   }) {
     if (!params.accept) {
@@ -956,6 +1072,7 @@ export class AjoService {
     const res = await this.store.executeMultiWaySwapAtomic({
       swapId: params.swapId,
       actorUserId: params.actorUserId,
+      consentSlotId: params.consentSlotId,
     });
     if (!res.ok) {
       throw new AjoDomainError(res.code || "MULTIWAY_FAILED", "Multi-way swap failed.", 409);
@@ -966,7 +1083,9 @@ export class AjoService {
   async proposeFlexAgreement(params: {
     roomId: string;
     requesterUserId: string;
+    requesterSlotId?: string;
     targetUserId: string;
+    targetSlotId?: string;
     agreementType: "RECIPROCAL" | "ONE_SIDED";
     requestedPercentOfTarget: number;
     reciprocalPercentOfRequester?: number;
@@ -985,14 +1104,21 @@ export class AjoService {
 
     const members = await this.store.listMembers(cycle.id);
     const reqMem = members.find(
-      (m) => m.userId === params.requesterUserId && m.status === "ACTIVE"
+      (m) =>
+        m.userId === params.requesterUserId &&
+        m.status === "ACTIVE" &&
+        (!params.requesterSlotId || m.id === params.requesterSlotId)
     );
     const tgtMem = members.find(
-      (m) => m.userId === params.targetUserId && m.status === "ACTIVE"
+      (m) =>
+        m.userId === params.targetUserId &&
+        m.status === "ACTIVE" &&
+        (!params.targetSlotId || m.id === params.targetSlotId) &&
+        (!reqMem || m.id !== reqMem.id)
     );
 
     if (!reqMem || !tgtMem || !reqMem.payoutPosition || !tgtMem.payoutPosition) {
-      throw new AjoDomainError("NOT_ACTIVE_MEMBERS", "Both parties must be active cycle members.", 400);
+      throw new AjoDomainError("NOT_ACTIVE_MEMBERS", "Both slots must belong to active cycle members.", 400);
     }
 
     const now = new Date();
@@ -1002,8 +1128,10 @@ export class AjoService {
       cycleNumber: cycle.cycleNumber,
       agreementType: params.agreementType,
       requesterUserId: params.requesterUserId,
+      requesterSlotId: reqMem.id,
       requesterPeriodIndex: reqMem.payoutPosition,
       targetUserId: params.targetUserId,
+      targetSlotId: tgtMem.id,
       targetPeriodIndex: tgtMem.payoutPosition,
       requestedPercentOfTarget: params.requestedPercentOfTarget,
       reciprocalPercentOfRequester:
@@ -1037,7 +1165,7 @@ export class AjoService {
       cycleNumber: cycle.cycleNumber,
       category: NotificationCategory.SWAPS_AND_FLEX,
       title: `Ajo Flex Sharing Proposal — ${room.name}`,
-      body: `Proposed ${params.requestedPercentOfTarget}% share agreement on Period #${tgtMem.payoutPosition}.`,
+      body: `Proposed ${params.requestedPercentOfTarget}% share agreement on slot ${tgtMem.id.slice(0, 8)} (Period #${tgtMem.payoutPosition}).`,
     });
 
     return created;
@@ -1089,6 +1217,7 @@ export class AjoService {
   async requestPayoutDeferral(params: {
     roomId: string;
     userId: string;
+    slotId?: string;
     preferredLaterPeriodIndex?: number | null;
     note?: string;
   }): Promise<PayoutDeferral> {
@@ -1099,19 +1228,24 @@ export class AjoService {
 
     const members = await this.store.listMembers(cycle.id);
     const mem = members.find(
-      (m) => m.userId === params.userId && m.status === "ACTIVE"
+      (m) =>
+        m.userId === params.userId &&
+        m.status === "ACTIVE" &&
+        (!params.slotId || m.id === params.slotId)
     );
     if (!mem || !mem.payoutPosition || mem.payoutReceived) {
-      throw new AjoDomainError("DEFERRAL_NOT_ELIGIBLE", "You must hold an upcoming un-paid payout turn.", 400);
+      throw new AjoDomainError("DEFERRAL_NOT_ELIGIBLE", "You must hold an upcoming un-paid payout slot.", 400);
     }
 
     const created = await this.store.insertDeferral({
       roomId: room.id,
       cycleId: cycle.id,
       deferringUserId: params.userId,
+      requesterSlotId: mem.id,
       originalPeriodIndex: mem.payoutPosition,
       preferredLaterPeriodIndex: params.preferredLaterPeriodIndex ?? null,
       volunteerUserId: null,
+      volunteerSlotId: null,
       volunteerOriginalPeriodIndex: null,
       note: params.note?.trim() || "Voluntary payout deferral request",
       status: DeferralStatus.OPEN,
@@ -1119,8 +1253,10 @@ export class AjoService {
       resolvedAt: null,
     });
 
+    const notified = new Set<string>();
     for (const m of members) {
-      if (m.userId !== params.userId && !m.payoutReceived) {
+      if (m.userId !== params.userId && !m.payoutReceived && !notified.has(m.userId)) {
+        notified.add(m.userId);
         await this.notificationAdapter.dispatch({
           userId: m.userId,
           actorUserId: params.userId,
@@ -1138,11 +1274,15 @@ export class AjoService {
 
   async volunteerForDeferral(params: {
     deferralId: string;
-    volunteerUserId: string;
+    volunteerUserId?: string;
+    volunteerSlotId?: string;
+    directTargetTurn?: number;
   }) {
     const res = await this.store.acceptDeferralVolunteerAtomic({
       deferralId: params.deferralId,
       volunteerUserId: params.volunteerUserId,
+      volunteerSlotId: params.volunteerSlotId,
+      directTargetTurn: params.directTargetTurn,
     });
     if (!res.ok) {
       throw new AjoDomainError(
@@ -1167,6 +1307,7 @@ export class AjoService {
   async createRescueSeatListing(params: {
     roomId: string;
     outgoingUserId: string;
+    slotId?: string;
     proposedSettlementCoins?: number;
   }): Promise<RescueSeatTransfer> {
     const room = await this.store.getRoomByIdOrCode(params.roomId);
@@ -1178,12 +1319,15 @@ export class AjoService {
 
     const members = await this.store.listMembers(cycle.id);
     const mem = members.find(
-      (m) => m.userId === params.outgoingUserId && m.status === "ACTIVE"
+      (m) =>
+        m.userId === params.outgoingUserId &&
+        m.status === "ACTIVE" &&
+        (!params.slotId || m.id === params.slotId)
     );
     if (!mem || !mem.payoutPosition || mem.payoutReceived) {
       throw new AjoDomainError(
         "CANNOT_LIST_PAID_SEAT",
-        "Members who have already collected payout cannot transfer seats without Ops restructuring.",
+        "Slots that have already collected payout cannot be transferred without Ops restructuring.",
         409
       );
     }
@@ -1191,6 +1335,7 @@ export class AjoService {
     const obs = await this.store.listObligations({
       cycleId: cycle.id,
       userId: params.outgoingUserId,
+      slotId: mem.id,
     });
     const paid = obs
       .filter((o) => o.status === ContributionStatus.PAID)
@@ -1213,6 +1358,7 @@ export class AjoService {
     const created = await this.store.insertRescueListing({
       roomId: room.id,
       cycleId: cycle.id,
+      slotId: mem.id,
       outgoingUserId: params.outgoingUserId,
       payoutPosition: mem.payoutPosition,
       paidContributionsCoins: paid,
@@ -1265,16 +1411,10 @@ export class AjoService {
       let eligible = false;
       let reason: string | null = "Sign in to view eligibility.";
       if (viewer && wallet) {
-        const members = await this.store.listMembers(seat.cycleId);
-        const alreadyIn = members.some(
-          (m) => m.userId === viewer.id && (m.status === "ACTIVE" || m.status === "RESERVED")
-        );
         if (seat.outgoingUserId === viewer.id) {
-          reason = "This is your own seat listing.";
+          reason = "This is your own slot listing.";
         } else if (!viewer.verification.verified) {
-          reason = "TRC verification required to take over a Rescue Seat.";
-        } else if (alreadyIn) {
-          reason = "You already hold a seat in this cycle.";
+          reason = "TRC verification required to take over a Rescue Slot.";
         } else if (
           viewer.activeRestrictions.some(
             (r) => r.active && r.severity === RestrictionSeverity.RED

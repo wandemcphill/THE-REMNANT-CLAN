@@ -17,6 +17,9 @@ export async function POST(
     const result = await getAjoService().cancelReservation({
       roomId,
       userId: actor.userId,
+      reservationId:
+        typeof body.reservationId === "string" ? body.reservationId : undefined,
+      slotId: typeof body.slotId === "string" ? body.slotId : undefined,
       idempotencyKey:
         typeof body.idempotencyKey === "string" ? body.idempotencyKey : undefined,
     });

@@ -64,15 +64,14 @@ describe("TRC Ajo full service lifecycle & concurrency boundaries", () => {
       recurringDebitAuthorized: true,
     });
 
-    // Duplicate seat in same cycle rejected cleanly
-    await expect(
-      service.expressInterest({
-        roomId: roomA.id,
-        userId: "usr-1",
-        recurringDebitAuthorized: true,
-        idempotencyKey: "dup-a-1",
-      })
-    ).rejects.toMatchObject({ code: "ALREADY_MEMBER" });
+    // Exact retry with the same idempotencyKey replays original reservation/slot without double-charging
+    const replayRes = await service.expressInterest({
+      roomId: roomA.id,
+      userId: "usr-1",
+      recurringDebitAuthorized: true,
+      idempotencyKey: "rejoin-a-1",
+    });
+    expect(replayRes.replayed).toBe(true);
 
     // Seat 2 in Room A
     await service.expressInterest({

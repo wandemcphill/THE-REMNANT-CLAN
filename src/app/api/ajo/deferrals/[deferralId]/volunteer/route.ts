@@ -25,6 +25,10 @@ export async function POST(
     const result = await getAjoService().volunteerForDeferral({
       deferralId,
       volunteerUserId: actor.userId,
+      volunteerSlotId:
+        typeof body.volunteerSlotId === "string" ? body.volunteerSlotId : undefined,
+      directTargetTurn:
+        body.directTargetTurn != null ? Number(body.directTargetTurn) : undefined,
     });
     return jsonOk(result);
   } catch (err) {

@@ -14,9 +14,12 @@ import {
   SwapStatus,
   type AjoCycle,
   type AjoMembership,
+  type AjoPayoutEntitlement,
+  type AjoPayoutReleaseBatch,
   type AjoReservation,
   type AjoRestriction,
   type AjoRoom,
+  type AjoSlotOverlayEvent,
   type ContributionObligation,
   type MultiWaySwapRequest,
   type OpsAuditRecord,
@@ -317,6 +320,7 @@ export function mapReservationRow(r: DbRow): AjoReservation {
     roomId: String(r.room_id),
     cycleId: String(r.cycle_id),
     userId: String(r.user_id),
+    slotId: r.slot_id ? String(r.slot_id) : null,
     amountCoins: Number(r.amount_trc),
     status: statusMap[String(r.status)] ?? "RESERVED",
     idempotencyKey: String(r.idempotency_key),
@@ -334,6 +338,7 @@ export function mapObligationRow(o: DbRow): ContributionObligation {
     cycleNumber: Number(o.cycle_number),
     periodIndex: Number(o.round_number),
     userId: String(o.user_id),
+    slotId: o.slot_id ? String(o.slot_id) : null,
     amountCoins: Number(o.amount_trc),
     dueDate: String(o.due_at),
     graceDeadline: String(o.grace_ends_at),
@@ -371,6 +376,7 @@ export function mapScheduleRow(
     activeFlexAgreementIds: [],
     shareAllocations: rawAllocs.map((a) => ({
       recipientUserId: String(a.recipientUserId),
+      slotId: a.slotId ? String(a.slotId) : null,
       amountCoins: Number(a.amountTrc),
       percentage: net > 0 ? Math.round((Number(a.amountTrc) / net) * 10000) / 100 : 100,
     })),
@@ -380,20 +386,93 @@ export function mapScheduleRow(
   };
 }
 
+export function mapPayoutEntitlementRow(e: DbRow): AjoPayoutEntitlement {
+  const rawAllocs = Array.isArray(e.share_allocations)
+    ? (e.share_allocations as DbRow[])
+    : [];
+  return {
+    id: String(e.id),
+    roomId: String(e.room_id),
+    cycleId: String(e.cycle_id),
+    cycleNumber: Number(e.cycle_number),
+    slotId: String(e.slot_id),
+    originalTurn: Number(e.original_turn),
+    effectiveTurn: Number(e.effective_turn),
+    originalOwnerUserId: String(e.original_owner_user_id),
+    recipientUserId: String(e.recipient_user_id),
+    dueLocalDate: String(e.due_local_date),
+    dueAt: String(e.due_at),
+    timezone: "Africa/Lagos",
+    grossAmountCoins: Number(e.gross_amount_trc),
+    feeRate: Number(e.fee_rate),
+    feeAmountCoins: Number(e.fee_amount_trc),
+    netAmountCoins: Number(e.net_amount_trc),
+    status: String(e.status) as AjoPayoutEntitlement["status"],
+    idempotencyKey: String(e.idempotency_key),
+    releaseBatchId: e.release_batch_id ? String(e.release_batch_id) : null,
+    releaseLedgerRef: e.release_ledger_ref ? String(e.release_ledger_ref) : null,
+    releaseLedgerTxnId: e.release_ledger_txn_id ? String(e.release_ledger_txn_id) : null,
+    releasedAt: e.released_at ? String(e.released_at) : null,
+    lateRecovery: Boolean(e.late_recovery),
+    lateRecoveryReason: e.late_recovery_reason ? String(e.late_recovery_reason) : null,
+    shareAllocations: rawAllocs.map((a) => ({
+      recipientUserId: String(a.recipientUserId),
+      amountTrc: Number(a.amountTrc),
+      reason: a.reason ? String(a.reason) : undefined,
+      offerId: a.offerId ? String(a.offerId) : undefined,
+    })),
+  };
+}
+
+export function mapPayoutReleaseBatchRow(b: DbRow): AjoPayoutReleaseBatch {
+  return {
+    id: String(b.id),
+    cycleId: String(b.cycle_id),
+    dueLocalDate: String(b.due_local_date),
+    timezone: "Africa/Lagos",
+    windowOpensAt: String(b.window_opens_at),
+    windowClosesAt: String(b.window_closes_at),
+    status: String(b.status) as AjoPayoutReleaseBatch["status"],
+    idempotencyKey: String(b.idempotency_key),
+    claimedAt: b.claimed_at ? String(b.claimed_at) : null,
+    completedAt: b.completed_at ? String(b.completed_at) : null,
+    missedWindowAt: b.missed_window_at ? String(b.missed_window_at) : null,
+    lateRecovery: Boolean(b.late_recovery),
+    lastError: b.last_error ? String(b.last_error) : null,
+  };
+}
+
+export function mapSlotOverlayEventRow(e: DbRow): AjoSlotOverlayEvent {
+  return {
+    id: String(e.id),
+    roomId: String(e.room_id),
+    cycleId: String(e.cycle_id),
+    eventType: String(e.event_type) as AjoSlotOverlayEvent["eventType"],
+    createdByUserId: String(e.created_by_user_id),
+    payload: (e.payload as Record<string, unknown>) ?? {},
+    createdAt: String(e.created_at),
+  };
+}
+
 export function mapSwapRow(s: DbRow): TurnSwapRequest {
   return {
     id: String(s.id),
     roomId: String(s.room_id),
     cycleId: String(s.cycle_id),
     requesterUserId: String(s.proposer_user_id),
+    requesterSlotId: s.proposer_slot_id ? String(s.proposer_slot_id) : null,
     requesterOriginalPeriod: Number(s.proposer_round),
     targetUserId: String(s.target_user_id),
+    targetSlotId: s.target_slot_id ? String(s.target_slot_id) : null,
     targetOriginalPeriod: Number(s.target_round),
     proposedRequesterNewPeriod: Number(s.target_round),
     proposedTargetNewPeriod: Number(s.proposer_round),
     incentiveCoins: Number(s.incentive_trc ?? 0),
     agreedByUserIds: Array.isArray(s.agreed_by_user_ids)
       ? (s.agreed_by_user_ids as string[])
+      : [],
+    agreedSlotIds: Array.isArray(s.agreed_slot_ids)
+      ? (s.agreed_slot_ids as string[])
       : [],
     counterOfferNote: s.note ? String(s.note) : undefined,
     status: (s.status as SwapStatus) ?? SwapStatus.PENDING,
@@ -404,8 +483,11 @@ export function mapSwapRow(s: DbRow): TurnSwapRequest {
 }
 
 export function mapMultiWaySwapRow(s: DbRow): MultiWaySwapRequest {
-  const acceptedSet = new Set(
+  const acceptedUsers = new Set(
     Array.isArray(s.accepted_user_ids) ? (s.accepted_user_ids as string[]) : []
+  );
+  const acceptedSlots = new Set(
+    Array.isArray(s.accepted_slot_ids) ? (s.accepted_slot_ids as string[]) : []
   );
   const rawLegs = Array.isArray(s.legs) ? (s.legs as DbRow[]) : [];
   const statusMap: Record<string, SwapStatus> = {
@@ -421,10 +503,19 @@ export function mapMultiWaySwapRow(s: DbRow): MultiWaySwapRequest {
     initiatorUserId: String(s.initiator_user_id),
     legs: rawLegs.map((l) => ({
       userId: String(l.userId),
-      fromPeriod: Number(l.fromPeriod),
-      toPeriod: Number(l.toPeriod),
-      accepted: acceptedSet.has(String(l.userId)),
+      slotId: l.slotId ? String(l.slotId) : null,
+      fromPeriod: Number(l.fromPeriod ?? l.fromRound),
+      toPeriod: Number(l.toPeriod ?? l.toRound),
+      accepted: l.slotId
+        ? acceptedSlots.has(String(l.slotId))
+        : acceptedUsers.has(String(l.userId)),
     })),
+    requiredSlotIds: Array.isArray(s.required_slot_ids)
+      ? (s.required_slot_ids as string[])
+      : [],
+    acceptedSlotIds: Array.isArray(s.accepted_slot_ids)
+      ? (s.accepted_slot_ids as string[])
+      : [],
     status: statusMap[String(s.status)] ?? SwapStatus.PENDING,
     createdAt: String(s.created_at),
     resolvedAt: s.executed_at ? String(s.executed_at) : null,
@@ -440,8 +531,10 @@ export function mapFlexRow(f: DbRow): PayoutSharingAgreement {
     agreementType:
       f.mode === "RECIPROCAL_SWAP_SPLIT" ? "RECIPROCAL" : "ONE_SIDED",
     requesterUserId: String(f.proposer_user_id),
+    requesterSlotId: f.proposer_slot_id ? String(f.proposer_slot_id) : null,
     requesterPeriodIndex: Number(f.proposer_round),
     targetUserId: String(f.partner_user_id),
+    targetSlotId: f.partner_slot_id ? String(f.partner_slot_id) : null,
     targetPeriodIndex: Number(f.partner_round ?? f.proposer_round),
     requestedPercentOfTarget: Number(f.proposer_round_share_pct),
     reciprocalPercentOfRequester: f.partner_round_share_pct
@@ -472,11 +565,13 @@ export function mapDeferralRow(d: DbRow): PayoutDeferral {
     roomId: String(d.room_id),
     cycleId: String(d.cycle_id),
     deferringUserId: String(d.requester_user_id),
+    requesterSlotId: d.requester_slot_id ? String(d.requester_slot_id) : null,
     originalPeriodIndex: Number(d.current_round),
     preferredLaterPeriodIndex: d.preferred_target_round
       ? Number(d.preferred_target_round)
       : null,
     volunteerUserId: d.volunteer_user_id ? String(d.volunteer_user_id) : null,
+    volunteerSlotId: d.volunteer_slot_id ? String(d.volunteer_slot_id) : null,
     volunteerOriginalPeriodIndex: d.volunteer_round
       ? Number(d.volunteer_round)
       : null,
@@ -500,6 +595,7 @@ export function mapRescueRow(r: DbRow): RescueSeatTransfer {
     id: String(r.id),
     roomId: String(r.room_id),
     cycleId: String(r.cycle_id),
+    slotId: r.slot_id ? String(r.slot_id) : null,
     outgoingUserId: String(r.outgoing_user_id),
     payoutPosition: Number(r.current_turn),
     paidContributionsCoins: Number(r.contributions_paid_so_far_trc),

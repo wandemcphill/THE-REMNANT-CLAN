@@ -306,6 +306,7 @@ export interface AjoReservation {
   roomId: string;
   cycleId: string;
   userId: string;
+  slotId?: string | null;
   amountCoins: number;
   status: "RESERVED" | "CONFIRMED" | "CANCELLED" | "REFUNDED";
   idempotencyKey: string;
@@ -321,6 +322,7 @@ export interface ContributionObligation {
   cycleNumber: number;
   periodIndex: number;
   userId: string;
+  slotId?: string | null;
   amountCoins: number;
   dueDate: string;
   graceDeadline: string;
@@ -334,6 +336,7 @@ export interface ContributionObligation {
 
 export interface PayoutShareAllocation {
   recipientUserId: string;
+  slotId?: string | null;
   percentage: number;
   amountCoins: number;
   sourceAgreementId?: string;
@@ -360,18 +363,89 @@ export interface PayoutScheduleSlot {
   ledgerTransactionId: string | null;
 }
 
+export interface AjoPayoutEntitlement {
+  id: string;
+  roomId: string;
+  cycleId: string;
+  cycleNumber: number;
+  slotId: string;
+  originalTurn: number;
+  effectiveTurn: number;
+  originalOwnerUserId: string;
+  recipientUserId: string;
+  dueLocalDate: string;
+  dueAt: string;
+  timezone: "Africa/Lagos";
+  grossAmountCoins: number;
+  feeRate: number;
+  feeAmountCoins: number;
+  netAmountCoins: number;
+  status: "SCHEDULED" | "HOLD_UNDERFUNDED" | "READY" | "RELEASED" | "CANCELLED";
+  idempotencyKey: string;
+  releaseBatchId: string | null;
+  releaseLedgerRef: string | null;
+  releaseLedgerTxnId: string | null;
+  releasedAt: string | null;
+  lateRecovery: boolean;
+  lateRecoveryReason: string | null;
+  shareAllocations: Array<{
+    recipientUserId: string;
+    amountTrc: number;
+    reason?: string;
+    offerId?: string;
+  }>;
+}
+
+export interface AjoPayoutReleaseBatch {
+  id: string;
+  cycleId: string;
+  dueLocalDate: string;
+  timezone: "Africa/Lagos";
+  windowOpensAt: string;
+  windowClosesAt: string;
+  status: "PENDING" | "PROCESSING" | "RELEASED" | "FAILED" | "MISSED_WINDOW" | "CANCELLED";
+  idempotencyKey: string;
+  claimedAt: string | null;
+  completedAt: string | null;
+  missedWindowAt: string | null;
+  lateRecovery: boolean;
+  lastError: string | null;
+}
+
+export interface AjoSlotOverlayEvent {
+  id: string;
+  roomId: string;
+  cycleId: string;
+  eventType: "TURN_SWAP" | "MULTIWAY_SWAP" | "PAYOUT_SHARE" | "DEFERRAL" | "RESCUE_TRANSFER";
+  createdByUserId: string;
+  payload: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface AjoAccountSlotTotals {
+  ownedSlotCount: number;
+  totalContributionPerRoundCoins: number;
+  totalPaidCoins: number;
+  totalRemainingObligationsCoins: number;
+  totalExpectedNetPayoutCoins: number;
+  totalReleasedNetPayoutCoins: number;
+}
+
 export interface TurnSwapRequest {
   id: string;
   roomId: string;
   cycleId: string;
   requesterUserId: string;
+  requesterSlotId?: string | null;
   requesterOriginalPeriod: number;
   targetUserId: string;
+  targetSlotId?: string | null;
   targetOriginalPeriod: number;
   proposedRequesterNewPeriod: number;
   proposedTargetNewPeriod: number;
   incentiveCoins?: number;
   agreedByUserIds: string[];
+  agreedSlotIds?: string[];
   counterOfferNote?: string;
   status: SwapStatus;
   expiresAt: string;
@@ -386,8 +460,10 @@ export interface PayoutSharingAgreement {
   cycleNumber: number;
   agreementType: "RECIPROCAL" | "ONE_SIDED";
   requesterUserId: string;
+  requesterSlotId?: string | null;
   requesterPeriodIndex: number;
   targetUserId: string;
+  targetSlotId?: string | null;
   targetPeriodIndex: number;
   requestedPercentOfTarget: number;
   reciprocalPercentOfRequester: number;
@@ -404,6 +480,7 @@ export interface PayoutSharingAgreement {
 
 export interface MultiWaySwapLeg {
   userId: string;
+  slotId?: string | null;
   fromPeriod: number;
   toPeriod: number;
   accepted: boolean;
@@ -415,6 +492,8 @@ export interface MultiWaySwapRequest {
   cycleId: string;
   initiatorUserId: string;
   legs: MultiWaySwapLeg[];
+  requiredSlotIds?: string[];
+  acceptedSlotIds?: string[];
   status: SwapStatus;
   createdAt: string;
   resolvedAt: string | null;
@@ -425,9 +504,11 @@ export interface PayoutDeferral {
   roomId: string;
   cycleId: string;
   deferringUserId: string;
+  requesterSlotId?: string | null;
   originalPeriodIndex: number;
   preferredLaterPeriodIndex: number | null;
   volunteerUserId: string | null;
+  volunteerSlotId?: string | null;
   volunteerOriginalPeriodIndex: number | null;
   note: string;
   status: DeferralStatus;
@@ -451,6 +532,7 @@ export interface RescueSeatTransfer {
   id: string;
   roomId: string;
   cycleId: string;
+  slotId?: string | null;
   outgoingUserId: string;
   payoutPosition: number;
   paidContributionsCoins: number;
@@ -682,7 +764,11 @@ export interface RoomDetailView {
     membership: AjoMembership;
     profile: PublicUserProfile;
   }>;
+  viewerReservations?: AjoReservation[];
   payoutSchedule: PayoutScheduleSlot[];
+  payoutEntitlements?: AjoPayoutEntitlement[];
+  slotOverlays?: AjoSlotOverlayEvent[];
+  accountTotals?: AjoAccountSlotTotals;
   obligations: ContributionObligation[];
   swaps: TurnSwapRequest[];
   multiWaySwaps: MultiWaySwapRequest[];
@@ -697,6 +783,7 @@ export interface RoomDetailView {
 
 export interface AjoWorkerRunSummary {
   id: string;
+  sweepKind?: "COLLECTION" | "PAYOUT_RELEASE";
   triggerSource: string;
   startedAt: string;
   completedAt: string;
@@ -705,6 +792,24 @@ export interface AjoWorkerRunSummary {
   failedCount: number;
   defaultedCount: number;
   payoutsMarkedReady: number;
+  batchesClaimed?: number;
+  entitlementsReleased?: number;
+  missedWindowsDetected?: number;
   liveFinancialsEnabled: boolean;
   errors: Array<{ obligationId: string; reason: string }>;
+}
+
+export interface AjoPayoutSweepSummary {
+  id: string;
+  sweepKind: "PAYOUT_RELEASE";
+  triggerSource: string;
+  startedAt: string;
+  completedAt: string;
+  leaseBusy: boolean;
+  batchesClaimed: number;
+  entitlementsReleased: number;
+  entitlementsReplayed: number;
+  missedWindowsDetected: number;
+  liveFinancialsEnabled: boolean;
+  errors: Array<{ entitlementId: string; slotId?: string; reason: string }>;
 }
