@@ -248,9 +248,11 @@ export function TraderOrdersClient({
       });
       if (error) { fail(error.message); return; }
       const result = data as { status?: string } | null;
-      ok(result?.status === "released"
-        ? "Escrow has been released to the TRC Coin buyer."
-        : "Your transfer confirmation is recorded. The customer has five minutes to open a dispute; if no dispute is opened, escrow releases automatically.");
+      if (result?.status === "released") {
+        ok("Transfer confirmed. TRC Coin has been released immediately to the receiving wallet.");
+      } else {
+        fail("Your confirmation was recorded, but TRC Coin has not been released. Refresh the order and contact the TRC admin desk if it remains pending.");
+      }
       router.refresh();
     } catch (err) {
       fail(err instanceof Error ? err.message : "Could not confirm payment.");
@@ -637,7 +639,7 @@ export function TraderOrdersClient({
 
               {assetUnit === "trc_coin" && action === "confirm_payment" ? (
                 myConfirmedAt ? (
-                  <StatusBanner tone="info" message="Your transfer confirmation is recorded. The customer can dispute during the five-minute escrow window. If no dispute is opened, TRC Coin releases automatically." />
+                  <StatusBanner tone="info" message="Your confirmation is recorded. This order is being settled. Refresh the order to check its released status; contact the TRC admin desk if it remains pending." />
                 ) : (
                   <div className="space-y-2">
                     {otherConfirmedAt ? <StatusBanner tone="info" message="An older confirmation is recorded from the customer. Verify the transfer and confirm it from the trader account." /> : null}
