@@ -12,6 +12,22 @@ describe("upload purpose and MIME policy", () => {
     }
   });
 
+  it("accepts birthday spotlight images and videos through the media pipeline", () => {
+    expect(
+      validateUploadPolicy({
+        purpose: "birthday_spotlight",
+        contentType: "image/webp",
+      })
+    ).toMatchObject({ ok: true, purpose: "birthday_spotlight", isVideo: false });
+
+    expect(
+      validateUploadPolicy({
+        purpose: "birthday_spotlight",
+        contentType: "video/mp4",
+      })
+    ).toMatchObject({ ok: true, purpose: "birthday_spotlight", isVideo: true });
+  });
+
   it("defaults an omitted purpose to feed", () => {
     expect(
       validateUploadPolicy({
