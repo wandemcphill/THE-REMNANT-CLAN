@@ -305,6 +305,105 @@ try {
   await rejects(() => c.query("select * from public.ajo_cycle_precommit_secrets"), /permission denied/i);
   await c.query("rollback to savepoint sp_sec");
 
+  // 8. Slot-aware schema foundation, historical slot backfill and Lagos calendar arithmetic.
+  const slotSchema = await c.query(`
+    select
+      (select count(*) = 3 from information_schema.columns
+       where table_schema = 'public' and table_name = 'ajo_seat_reservations' and column_name = 'slot_id') as reservation_slot,
+      (select count(*) = 1 from information_schema.columns
+       where table_schema = 'public' and table_name = 'ajo_contribution_obligations' and column_name = 'slot_id') as obligation_slot,
+      (select count(*) = 1 from information_schema.columns
+       where table_schema = 'public' and table_name = 'ajo_payout_rotations' and column_name = 'slot_id') as rotation_slot,
+      to_regclass('public.ajo_payout_entitlements') is not null as entitlements_table,
+      to_regclass('public.ajo_payout_release_batches') is not null as release_batches_table,
+      to_regclass('public.ajo_payout_release_batch_items') is not null as release_batch_items_table,
+      to_regclass('public.ajo_slot_overlay_events') is not null as overlay_events_table,
+      to_regclass('public.ajo_slot_overlay_consents') is not null as overlay_consents_table
+  `);
+  assert.equal(slotSchema.rows[0].reservation_slot, true);
+  assert.equal(slotSchema.rows[0].obligation_slot, true);
+  assert.equal(slotSchema.rows[0].rotation_slot, true);
+  assert.equal(slotSchema.rows[0].entitlements_table, true);
+  assert.equal(slotSchema.rows[0].release_batches_table, true);
+  assert.equal(slotSchema.rows[0].release_batch_items_table, true);
+  assert.equal(slotSchema.rows[0].overlay_events_table, true);
+  assert.equal(slotSchema.rows[0].overlay_consents_table, true);
+
+  const legacySlotBackfill = await c.query(`
+    select
+      (select count(*) from public.ajo_seat_reservations where cycle_id = $1 and slot_id is null) as reservations_missing,
+      (select count(*) from public.ajo_contribution_obligations where cycle_id = $1 and slot_id is null) as obligations_missing,
+      (select count(*) from public.ajo_payout_rotations where cycle_id = $1 and slot_id is null) as rotations_missing
+  `, [cycleId]);
+  assert.equal(Number(legacySlotBackfill.rows[0].reservations_missing), 0);
+  assert.equal(Number(legacySlotBackfill.rows[0].obligations_missing), 0);
+  assert.equal(Number(legacySlotBackfill.rows[0].rotations_missing), 0);
+
+  const dueAt = async (anchor, frequency, customDays, period) =>
+    (await c.query(
+      "select private.ajo_lagos_calendar_due_at($1::timestamptz, $2, $3, $4) as due_at",
+      [anchor, frequency, customDays, period]
+    )).rows[0].due_at.toISOString();
+
+  assert.equal(
+    await dueAt("2027-01-31T13:37:00Z", "monthly", null, 1),
+    "2027-02-27T23:00:00.000Z"
+  );
+  assert.equal(
+    await dueAt("2027-01-31T13:37:00Z", "monthly", null, 2),
+    "2027-03-30T23:00:00.000Z"
+  );
+  assert.equal(
+    await dueAt("2028-01-31T13:37:00Z", "monthly", null, 1),
+    "2028-02-28T23:00:00.000Z"
+  );
+  assert.equal(
+    await dueAt("2027-01-01T23:30:00Z", "daily", null, 1),
+    "2027-01-02T23:00:00.000Z"
+  );
+  assert.equal(
+    await dueAt("2027-01-02T10:00:00Z", "biweekly", null, 1),
+    "2027-01-15T23:00:00.000Z"
+  );
+  assert.equal(
+    await dueAt("2027-01-02T10:00:00Z", "custom", 4, 1),
+    "2027-01-05T23:00:00.000Z"
+  );
+  await rejects(
+    () => c.query(
+      "select private.ajo_lagos_calendar_due_at(now(), 'custom', 0, 1)"
+    ),
+    /custom interval/i
+  );
+
+  const newTablesRls = await c.query(`
+    select tablename, rowsecurity
+    from pg_tables
+    where schemaname = 'public'
+      and tablename in (
+        'ajo_payout_entitlements',
+        'ajo_payout_release_batches',
+        'ajo_payout_release_batch_items',
+        'ajo_slot_overlay_events',
+        'ajo_slot_overlay_event_slots',
+        'ajo_slot_overlay_consents'
+      )
+  `);
+  assert.equal(newTablesRls.rowCount, 6);
+  assert.ok(newTablesRls.rows.every((row) => row.rowsecurity === true));
+
+  const appendOnlyTriggers = await c.query(`
+    select count(*)::int as n
+    from pg_trigger
+    where not tgisinternal
+      and tgname in (
+        'trg_ajo_slot_overlay_events_immutable',
+        'trg_ajo_slot_overlay_event_slots_immutable',
+        'trg_ajo_slot_overlay_consents_immutable'
+      )
+  `);
+  assert.equal(appendOnlyTriggers.rows[0].n, 3);
+
   console.log("AJO_MIGRATION_TEST_PASS");
 } finally {
   await c.query("rollback").catch(() => {});
