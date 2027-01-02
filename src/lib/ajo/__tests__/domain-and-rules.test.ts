@@ -14,9 +14,11 @@ import {
   detectSwapConflict,
   evaluateEntryQualification,
   generateVerifiablePayoutRotation,
+  generateVerifiableSlotRotation,
   normalizeToMonthlyCommitmentCoins,
   unbiasedShuffleWithSeed,
   verifyCycleRotationProof,
+  verifySlotRotationProof,
 } from "../rules";
 import {
   ContributionFrequency,
@@ -367,5 +369,60 @@ describe("TRC Ajo maturity, eligibility, restrictions, and precommitted shuffle"
       ],
     });
     expect(conflict).toContain("sw-1");
+  });
+});
+
+
+describe("slot-based Ajo rotation", () => {
+  it("allocates multiple independently identified slots owned by one member", () => {
+    const cycleId = "cycle-multi-slot";
+    const precommitment = createCyclePrecommitment(cycleId, "2027-01-02T00:00:00.000Z");
+    const proof = generateVerifiableSlotRotation({
+      cycleId,
+      roomId: "room-1",
+      cycleNumber: 1,
+      precommitment,
+      clientEntropy: "test-entropy",
+      slots: [
+        { slotId: "slot-a", ownerUserId: "same-member" },
+        { slotId: "slot-b", ownerUserId: "same-member" },
+        { slotId: "slot-c", ownerUserId: "other-member" },
+      ],
+    });
+
+    expect(proof.resultingOrderSlotIds).toHaveLength(3);
+    expect(new Set(proof.resultingOrderSlotIds).size).toBe(3);
+    expect(proof.slotOwners.filter(s => s.ownerUserId === "same-member")).toHaveLength(2);
+    expect(verifySlotRotationProof(proof)).toBe(true);
+  });
+
+  it("rejects duplicate slot IDs and tampered ownership", () => {
+    const cycleId = "cycle-multi-slot-tamper";
+    const precommitment = createCyclePrecommitment(cycleId, "2027-01-02T00:00:00.000Z");
+    expect(() => generateVerifiableSlotRotation({
+      cycleId,
+      roomId: "room-1",
+      cycleNumber: 1,
+      precommitment,
+      clientEntropy: "test-entropy",
+      slots: [
+        { slotId: "duplicate", ownerUserId: "member-a" },
+        { slotId: "duplicate", ownerUserId: "member-b" },
+      ],
+    })).toThrow("Slot IDs must be unique");
+
+    const proof = generateVerifiableSlotRotation({
+      cycleId,
+      roomId: "room-1",
+      cycleNumber: 1,
+      precommitment,
+      clientEntropy: "test-entropy",
+      slots: [
+        { slotId: "slot-a", ownerUserId: "member-a" },
+        { slotId: "slot-b", ownerUserId: "member-b" },
+      ],
+    });
+    proof.slotOwners[0].ownerUserId = "attacker";
+    expect(verifySlotRotationProof(proof)).toBe(false);
   });
 });
