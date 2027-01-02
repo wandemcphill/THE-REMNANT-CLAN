@@ -235,3 +235,13 @@ The current Ajo migration defines 20 functions. The slot migration/rewrite must 
 | `trc_ajo_public_trust_summaries` | Account-level public trust summary; deduplicate slot activity into account-level cycle metrics. |
 
 This inventory is limited to the functions defined in the original Ajo migration. Before implementing the forward migration, search later migrations for `CREATE OR REPLACE` overrides, triggers, RPC wrappers, generated types, and application callers; the final migration must supersede the latest deployed function definitions, not just the original definitions listed above.
+
+
+### CI coverage and run-state audit — 2027-01-02
+
+- The active `.github/workflows/trc-pr-validation.yml` runs on pull-request open/synchronize/reopen/ready-for-review, but ignores documentation-only changes. The latest documentation-only commits therefore correctly did not start the full validation workflow; the only check on the current head was Supabase Preview, which completed as `skipped` because the PR is not associated with a Supabase Branch.
+- The previous full TRC PR Validation run (`53319166558`, head `1db7e132...`) was cancelled before dependency installation and before any unit, typecheck, build or database replay step ran. It is not a passing or failing test result; it provides no acceptance evidence.
+- The workflow's TypeScript unit-test command currently does not include the Ajo domain/rules, service-integration, API-route or schema/security test files. The fresh-database replay does run `scripts/db/ajo-migration.test.mjs`, but it validates the current migration rather than the new slot-aware migration until that is added.
+- Before marking PR #417 ready, update CI so the Ajo domain/rules, service integration, API routes, schema/security, worker idempotency, slot migration replay, multi-slot concurrency and payout-ledger batch tests are mandatory checks. A docs-only run must never be represented as having validated financial code.
+
+Current PR #417 remains open and draft. No successful full validation run is available for the current feature branch.
