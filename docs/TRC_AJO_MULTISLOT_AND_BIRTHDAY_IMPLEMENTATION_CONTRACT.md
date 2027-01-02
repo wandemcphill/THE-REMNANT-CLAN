@@ -324,3 +324,16 @@ The safe migration path is additive first, then versioned writes; do not repurpo
 - The worker should sweep contribution collections and due payout batches, but each subsystem needs separate counts/errors and independent idempotency. Prevent overlap across GitHub Actions and any future pg_cron invocation using one database-owned lease. Alert if the worker has not completed a successful run near the end of the payout window.
 
 This is a design contract, not an applied migration. No live DDL or financial writes were made.
+
+
+### Local-calendar scheduling defect confirmed in live cycle lock
+
+The live lock function calculates both payout and contribution due instants as `p_now + private.ajo_interval_offset(...)`. This preserves the exact lock time-of-day and session-timezone interval arithmetic; it does **not** normalize due dates to Africa/Lagos midnight. Therefore a cycle locked at 14:37 local time currently gets later due instants at 14:37, which is incompatible with the required payout release window beginning at 00:00.
+
+The new schedule function must anchor on the cycle's Lagos calendar date and calculate each due date as a local calendar date before converting it to `timestamptz`:
+- base date: `(p_now AT TIME ZONE 'Africa/Lagos')::date`;
+- daily/weekly/biweekly/custom: add the intended number of calendar days to that date;
+- monthly: add calendar months to the original base date (so Jan 31 + 2 months is calculated from the original anchor, with PostgreSQL month-end clamping), not a repeated 30-day interval;
+- due instant: local date at 00:00 in `Africa/Lagos`, converted back to `timestamptz`.
+
+Use the same calculation for payout entitlements and contribution obligations so the pool round and contribution round remain aligned. The first-round seat hold remains credited as already paid, but its due date still needs the same local calendar anchor. Add boundary tests for a lock at a non-midnight local time, UTC/Lagos date crossover, month-end (Jan 29/30/31), leap February, biweekly 14 days and custom every-four-days. Payout processing must use the [00:00, 03:00) Lagos window and alert on a missed window; it must not rely on the worker's host timezone.
