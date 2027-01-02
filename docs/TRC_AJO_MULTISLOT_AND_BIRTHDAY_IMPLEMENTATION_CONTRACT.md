@@ -142,3 +142,25 @@ A further release defect must be corrected as part of this work:
 - The completion path updates trust metrics by joining completed membership rows to `ajo_trust_metrics` on user ID. A user with multiple completed slots could be counted repeatedly in one cycle. Define and test the intended account-level metric semantics (one completed cycle per account per cycle, not one per slot unless explicitly designed otherwise).
 
 The implementation contract and migration tests must include mixed-owner cycles, multiple slots owned by one account, two slots allocated to the same payout date, same-account swap/deferral scenarios, rescue into an account that already owns another slot, and repeated worker delivery.
+
+
+### Exact unique-index inventory and multi-slot payout-date semantics
+
+The live index definitions confirm these exact uniqueness rules:
+- `ajo_room_members(cycle_id,user_id)` is unique; `ajo_room_members(cycle_id,assigned_turn)` is unique when assigned_turn is non-null.
+- Active `ajo_seat_reservations(cycle_id,user_id)` is unique for PENDING_HOLD, FUNDED_HOLD and CONFIRMED_IN_CYCLE.
+- `ajo_contribution_obligations(cycle_id,round_number,user_id)` is unique.
+- `ajo_payout_rotations(cycle_id,user_id)` is unique and its primary key is `(cycle_id,turn_number)`.
+- `ajo_payout_schedules(cycle_id,round_number)` is unique.
+
+Do not simply drop these indexes. Replace them with explicit slot-aware keys after backfilling each legacy membership/reservation/obligation/rotation/schedule relationship to one immutable `slot_id`. Retain uniqueness of the account's *idempotency key* and ensure a single slot cannot be double-reserved, double-collected or double-paid.
+
+Important product interpretation: the user requires both multiple slots per account and the ability to hold multiple stakes at one payout turn/date. Therefore do not assume one payout schedule row per round is sufficient. The data model must support multiple slot entitlements sharing the same round/date, with each entitlement independently attributable and paid. A robust design should separate:
+- cycle contribution round/date (the common collection period),
+- slot rotation assignment (slot-specific turn index and due payout date/round),
+- payout entitlement (one row per slot per payout round, with recipient account, gross/net amount and status),
+- payout release batch (idempotent ledger transaction for all eligible entitlements in a due-date batch, or individually idempotent entitlements if ledger architecture requires separate postings).
+
+The invariant is: a payout batch for a due date may contain several slots owned by the same account or several different accounts; every slot's net entitlement is paid exactly once; all entitlements and fee calculations reconcile to the funded escrow; one paid slot never marks the owner's other slots paid. Display the combined total and itemized slot entitlements to the account holder and all cycle members.
+
+The migration must also preserve the existing one-member/one-slot model for legacy locked cycles without re-randomizing them. Legacy schedules and rotations should be mapped to the original membership row ID as slot ID; newly created cycles use the slot-aware proof version. New schedule/entitlement tables may be safer than overloading legacy payout schedule uniqueness where batch release and historical reads must coexist.
