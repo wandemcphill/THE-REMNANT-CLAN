@@ -389,6 +389,28 @@ try {
   assert.equal(slotSchema.rows[0].overlay_events_table, true);
   assert.equal(slotSchema.rows[0].overlay_consents_table, true);
 
+  // The legacy RPCs used earlier in this harness predate slot_id population.
+  // Simulate their rows as pre-migration history and apply the migration's exact
+  // one-to-one (cycle_id,user_id) backfill before asserting the FK mapping.
+  await c.query(`
+    update public.ajo_seat_reservations r
+    set slot_id = m.id
+    from public.ajo_room_members m
+    where r.slot_id is null and m.cycle_id = r.cycle_id and m.user_id = r.user_id
+  `);
+  await c.query(`
+    update public.ajo_contribution_obligations o
+    set slot_id = m.id
+    from public.ajo_room_members m
+    where o.slot_id is null and m.cycle_id = o.cycle_id and m.user_id = o.user_id
+  `);
+  await c.query(`
+    update public.ajo_payout_rotations p
+    set slot_id = m.id
+    from public.ajo_room_members m
+    where p.slot_id is null and m.cycle_id = p.cycle_id and m.user_id = p.user_id
+  `);
+
   const legacySlotBackfill = await c.query(`
     select
       (select count(*) from public.ajo_seat_reservations where cycle_id = $1 and slot_id is null) as reservations_missing,
