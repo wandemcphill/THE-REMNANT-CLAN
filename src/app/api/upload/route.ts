@@ -218,7 +218,7 @@ export async function POST(request: Request) {
           );
         }
       } else {
-        const cap = purpose === "tutorial" || purpose === "trailer" ? 610 : 125;
+        const cap = purpose === "tutorial" || purpose === "trailer" ? 610 : purpose === "birthday_spotlight" ? 120 : 125;
         if (durationSeconds > cap) {
           return NextResponse.json(
             {
@@ -604,7 +604,9 @@ export async function POST(request: Request) {
             ? 60
             : purpose === "tutorial" || purpose === "trailer"
               ? 610
-              : 125;
+              : purpose === "birthday_spotlight"
+                ? 120
+                : 125;
         if (authoritativeDuration < lowerLimit || authoritativeDuration > upperLimit) {
           await destroyCloudinaryAsset(cloudinary, storedPublicId, resourceType);
           return NextResponse.json(
