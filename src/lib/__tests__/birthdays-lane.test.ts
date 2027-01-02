@@ -63,4 +63,26 @@ describe("TRC Birthday Celebrations Lane — Africa/Lagos & media sanitization",
       { url: "/api/media/supabase/user/birthday_spotlight-123-abc.webp", mediaType: "image" },
     ]);
   });
+
+  it("binds attached birthday media to the authenticated staff uploader", () => {
+    const uploaderId = "12345678-1234-4234-8234-123456789012";
+    const items = sanitizeBirthdayMediaItems(
+      [
+        {
+          url: "https://res.cloudinary.com/trc/image/upload/v1/trc/birthday_spotlight/12345678-birthday_spotlight-123-a.webp",
+          mediaType: "image",
+        },
+        {
+          url: "/api/media/r2/12345678-1234-4234-8234-123456789012/birthday_spotlight-123-a.mp4",
+          mediaType: "video",
+        },
+        {
+          url: "/api/media/r2/87654321-1234-4234-8234-123456789012/birthday_spotlight-123-b.webp",
+          mediaType: "image",
+        },
+      ],
+      uploaderId
+    );
+    expect(items).toHaveLength(2);
+  });
 });
