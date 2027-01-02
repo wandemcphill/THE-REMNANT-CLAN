@@ -41,7 +41,7 @@ export default async function TraderOrdersPage() {
     <div>
       <PageHeader
         title="Orders"
-        description="Message customers on WhatsApp and confirm your TRC Coin transfer once fiat has been sent or received. The customer has five minutes to dispute an unreceived transfer; otherwise escrow releases automatically. TikTok Coin delivery keeps its separate proof flow."
+        description="Message customers on WhatsApp and confirm your TRC Coin transfer once fiat has been sent or received. TRC Coin releases immediately after trader confirmation. Customers should open a dispute before confirmation if a transfer has not arrived. TikTok Coin delivery keeps its separate proof flow."
       />
       <TraderOrdersClient
         orders={(data || []) as TraderP2pOrder[]}
