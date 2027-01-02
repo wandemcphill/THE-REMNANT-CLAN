@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { uploadClanMedia } from "@/lib/upload-media";
-import { Calendar, Gift, Image as ImageIcon, Plus, Sparkles, Video } from "lucide-react";
+import { Calendar, Gift, Image as ImageIcon, Sparkles, Video } from "lucide-react";
 import type { Profile } from "@/types/database";
 import type { BirthdayCelebrationPost, BirthdayMediaItem } from "@/lib/birthdays";
 import { isClanStaff } from "@/lib/clan-config";
