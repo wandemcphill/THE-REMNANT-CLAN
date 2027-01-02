@@ -7,7 +7,8 @@ export type UploadMediaPurpose =
   | "ad"
   | "tutorial"
   | "trailer"
-  | "receipt";
+  | "receipt"
+  | "birthday_spotlight";
 
 export interface UploadedMediaResult {
   url: string;
