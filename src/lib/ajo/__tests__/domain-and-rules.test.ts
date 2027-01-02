@@ -14,9 +14,11 @@ import {
   detectSwapConflict,
   evaluateEntryQualification,
   generateVerifiablePayoutRotation,
+  generateVerifiableSlotRotation,
   normalizeToMonthlyCommitmentCoins,
   unbiasedShuffleWithSeed,
   verifyCycleRotationProof,
+  verifySlotRotationProof,
 } from "../rules";
 import {
   ContributionFrequency,
@@ -367,5 +369,131 @@ describe("TRC Ajo maturity, eligibility, restrictions, and precommitted shuffle"
       ],
     });
     expect(conflict).toContain("sw-1");
+  });
+});
+
+
+describe("slot-based Ajo rotation", () => {
+  it("allocates multiple independently identified slots owned by one member", () => {
+    const cycleId = "cycle-multi-slot";
+    const precommitment = createCyclePrecommitment(cycleId, "2027-01-02T00:00:00.000Z");
+    const proof = generateVerifiableSlotRotation({
+      cycleId,
+      roomId: "room-1",
+      cycleNumber: 1,
+      precommitment,
+      clientEntropy: "test-entropy",
+      slots: [
+        { slotId: "slot-a", ownerUserId: "same-member" },
+        { slotId: "slot-b", ownerUserId: "same-member" },
+        { slotId: "slot-c", ownerUserId: "other-member" },
+      ],
+    });
+
+    expect(proof.resultingOrderSlotIds).toHaveLength(3);
+    expect(new Set(proof.resultingOrderSlotIds).size).toBe(3);
+    expect(proof.slotOwners.filter(s => s.ownerUserId === "same-member")).toHaveLength(2);
+    expect(verifySlotRotationProof(proof)).toBe(true);
+  });
+
+  it("rejects duplicate slot IDs and tampered ownership", () => {
+    const cycleId = "cycle-multi-slot-tamper";
+    const precommitment = createCyclePrecommitment(cycleId, "2027-01-02T00:00:00.000Z");
+    expect(() => generateVerifiableSlotRotation({
+      cycleId,
+      roomId: "room-1",
+      cycleNumber: 1,
+      precommitment,
+      clientEntropy: "test-entropy",
+      slots: [
+        { slotId: "duplicate", ownerUserId: "member-a" },
+        { slotId: "duplicate", ownerUserId: "member-b" },
+      ],
+    })).toThrow("Slot IDs must be unique");
+
+    const proof = generateVerifiableSlotRotation({
+      cycleId,
+      roomId: "room-1",
+      cycleNumber: 1,
+      precommitment,
+      clientEntropy: "test-entropy",
+      slots: [
+        { slotId: "slot-a", ownerUserId: "member-a" },
+        { slotId: "slot-b", ownerUserId: "member-b" },
+      ],
+    });
+    proof.slotOwners[0].ownerUserId = "attacker";
+    expect(verifySlotRotationProof(proof)).toBe(false);
+  });
+});
+
+
+describe("slot rotation proof boundary validation", () => {
+  const makeProof = () => {
+    const cycleId = "cycle-proof-boundary";
+    return generateVerifiableSlotRotation({
+      cycleId,
+      roomId: "room-proof-boundary",
+      cycleNumber: 1,
+      precommitment: createCyclePrecommitment(cycleId, "2027-01-02T00:00:00.000Z"),
+      clientEntropy: "boundary-test-entropy",
+      slots: [
+        { slotId: "slot-1", ownerUserId: "member-a" },
+        { slotId: "slot-2", ownerUserId: "member-a" },
+        { slotId: "slot-3", ownerUserId: "member-b" },
+      ],
+    });
+  };
+
+  it("rejects missing, extra, duplicated, or whitespace-only order entries", () => {
+    const missing = makeProof();
+    missing.resultingOrderSlotIds.pop();
+    expect(verifySlotRotationProof(missing)).toBe(false);
+
+    const extra = makeProof();
+    extra.resultingOrderSlotIds[0] = "not-a-slot";
+    expect(verifySlotRotationProof(extra)).toBe(false);
+
+    const duplicate = makeProof();
+    duplicate.resultingOrderSlotIds[1] = duplicate.resultingOrderSlotIds[0];
+    expect(verifySlotRotationProof(duplicate)).toBe(false);
+
+    const blank = makeProof();
+    blank.resultingOrderSlotIds[0] = " ";
+    expect(verifySlotRotationProof(blank)).toBe(false);
+  });
+
+  it("rejects empty or untrimmed owner and slot identities", () => {
+    const emptyOwner = makeProof();
+    emptyOwner.slotOwners[0].ownerUserId = "";
+    expect(verifySlotRotationProof(emptyOwner)).toBe(false);
+
+    const whitespaceOwner = makeProof();
+    whitespaceOwner.slotOwners[0].ownerUserId = " member-a";
+    expect(verifySlotRotationProof(whitespaceOwner)).toBe(false);
+
+    const whitespaceSlot = makeProof();
+    whitespaceSlot.slotOwners[0].slotId = " slot-1";
+    expect(verifySlotRotationProof(whitespaceSlot)).toBe(false);
+
+    expect(() => generateVerifiableSlotRotation({
+      cycleId: "bad-slot-input",
+      roomId: "room",
+      cycleNumber: 1,
+      slots: [
+        { slotId: "slot-a", ownerUserId: "member-a" },
+        { slotId: "slot-b", ownerUserId: " " },
+      ],
+    })).toThrow(/trimmed, non-empty/i);
+  });
+
+  it("rejects unsupported algorithm identifiers and malformed timestamps without throwing", () => {
+    const wrongAlgorithm = makeProof();
+    wrongAlgorithm.algorithm = "legacy-user-rotation";
+    expect(verifySlotRotationProof(wrongAlgorithm)).toBe(false);
+
+    const badTimestamp = makeProof();
+    badTimestamp.precommitmentCreatedAt = "not-a-date";
+    expect(verifySlotRotationProof(badTimestamp)).toBe(false);
   });
 });

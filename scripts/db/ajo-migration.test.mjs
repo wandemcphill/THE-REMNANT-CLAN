@@ -31,12 +31,19 @@ function unbiasedShuffleWithSeed(userIds, seedHex) {
 }
 
 const rejects = async (fn, rx) => {
+  // A failed SQL statement aborts the current transaction. Isolate expected
+  // failures so subsequent assertions can continue in the surrounding test.
+  await c.query("savepoint ajo_expected_rejection");
   let caught = null;
   try {
     await fn();
   } catch (err) {
     caught = err;
   }
+  if (caught) {
+    await c.query("rollback to savepoint ajo_expected_rejection");
+  }
+  await c.query("release savepoint ajo_expected_rejection");
   assert.ok(caught, "expected rejection");
   if (rx) assert.match(String(caught.message || caught), rx);
 };
@@ -279,6 +286,214 @@ try {
   const rel3 = (await c.query("select public.trc_ajo_release_payout($1::uuid, 3, 'ajo-ci-rel-r3') as r", [cycleId])).rows[0].r;
   assert.equal(rel3.cycle_completed, true);
 
+  // 9. Multiple independent slot entitlements can share one turn/date and batch.
+  const slotIds = (
+    await c.query(
+      "select id, user_id from public.ajo_room_members where cycle_id = $1 order by user_id limit 2",
+      [cycleId]
+    )
+  ).rows;
+  assert.equal(slotIds.length, 2);
+  const batchId = crypto.randomUUID();
+  await c.query(
+    `insert into public.ajo_payout_release_batches
+       (id, cycle_id, due_local_date, window_opens_at, window_closes_at, idempotency_key)
+     values ($1, $2, date '2027-01-05', timestamptz '2027-01-05 00:00:00+01',
+       timestamptz '2027-01-05 03:00:00+01', $3)`,
+    [batchId, cycleId, `ajo-ci-batch-${cycleId}-2027-01-05`]
+  );
+  const entitlementIds = [crypto.randomUUID(), crypto.randomUUID()];
+  for (let i = 0; i < slotIds.length; i++) {
+    await c.query(
+      `insert into public.ajo_payout_entitlements
+        (id, room_id, cycle_id, cycle_number, slot_id, original_turn, effective_turn,
+         original_owner_user_id, recipient_user_id, due_local_date, due_at,
+         gross_amount_trc, fee_rate, fee_amount_trc, net_amount_trc, idempotency_key,
+         release_batch_id)
+       values ($1, $2, $3, 1, $4, $5, 1, $6, $7, date '2027-01-05',
+         timestamptz '2027-01-05 00:00:00+01', 1000, 0.03, 30, 970, $8, $9)`,
+      [
+        entitlementIds[i], roomId, cycleId, slotIds[i].id, i + 1,
+        slotIds[i].user_id, i === 1 ? users[3] : slotIds[i].user_id,
+        `ajo-ci-entitlement-${entitlementIds[i]}`, batchId,
+      ]
+    );
+    await c.query(
+      "insert into public.ajo_payout_release_batch_items (batch_id, entitlement_id) values ($1, $2)",
+      [batchId, entitlementIds[i]]
+    );
+  }
+  const sameTurnBatch = await c.query(
+    `select count(*)::int as entitlements,
+            count(distinct effective_turn)::int as turns,
+            count(distinct due_local_date)::int as due_dates,
+            sum(net_amount_trc)::numeric as net_total
+     from public.ajo_payout_entitlements
+     where cycle_id = $1 and id = any($2::uuid[])`,
+    [cycleId, entitlementIds]
+  );
+  assert.equal(sameTurnBatch.rows[0].entitlements, 2);
+  assert.equal(sameTurnBatch.rows[0].turns, 1);
+  assert.equal(sameTurnBatch.rows[0].due_dates, 1);
+  assert.equal(Number(sameTurnBatch.rows[0].net_total), 1940);
+  assert.equal(
+    (await c.query(
+      "select count(*)::int as n from public.ajo_payout_release_batch_items where batch_id = $1",
+      [batchId]
+    )).rows[0].n,
+    2
+  );
+
+  // Per-slot overlay consent is independently attributable and append-only.
+  const overlayId = crypto.randomUUID();
+  await c.query(
+    `insert into public.ajo_slot_overlay_events
+       (id, room_id, cycle_id, event_type, created_by_user_id, payload)
+     values ($1, $2, $3, 'TURN_SWAP', $4, '{"reason":"CI consent boundary"}'::jsonb)`,
+    [overlayId, roomId, cycleId, slotIds[0].user_id]
+  );
+  await c.query(
+    `insert into public.ajo_slot_overlay_event_slots
+       (event_id, cycle_id, slot_id, owner_user_id, slot_role)
+     values ($1, $2, $3, $4, 'SOURCE'), ($1, $2, $5, $6, 'TARGET')`,
+    [overlayId, cycleId, slotIds[0].id, slotIds[0].user_id, slotIds[1].id, slotIds[1].user_id]
+  );
+  const consentId = crypto.randomUUID();
+  await c.query(
+    `insert into public.ajo_slot_overlay_consents
+       (id, event_id, cycle_id, slot_id, owner_user_id, decision, decision_number, idempotency_key)
+     values ($1, $2, $3, $4, $5, 'ACCEPTED', 1, $6)`,
+    [consentId, overlayId, cycleId, slotIds[0].id, slotIds[0].user_id, `ajo-ci-consent-${consentId}`]
+  );
+  await c.query("savepoint sp_overlay_immutable");
+  await rejects(
+    () => c.query("update public.ajo_slot_overlay_consents set decision = 'REVOKED' where id = $1", [consentId]),
+    /append-only|cannot be modified/i
+  );
+  await c.query("rollback to savepoint sp_overlay_immutable");
+
+  // 8. Slot-aware schema foundation, historical slot backfill and Lagos calendar arithmetic.
+  const slotSchema = await c.query(`
+    select
+      (select count(*) = 1 from information_schema.columns
+       where table_schema = 'public' and table_name = 'ajo_seat_reservations' and column_name = 'slot_id') as reservation_slot,
+      (select count(*) = 1 from information_schema.columns
+       where table_schema = 'public' and table_name = 'ajo_contribution_obligations' and column_name = 'slot_id') as obligation_slot,
+      (select count(*) = 1 from information_schema.columns
+       where table_schema = 'public' and table_name = 'ajo_payout_rotations' and column_name = 'slot_id') as rotation_slot,
+      to_regclass('public.ajo_payout_entitlements') is not null as entitlements_table,
+      to_regclass('public.ajo_payout_release_batches') is not null as release_batches_table,
+      to_regclass('public.ajo_payout_release_batch_items') is not null as release_batch_items_table,
+      to_regclass('public.ajo_slot_overlay_events') is not null as overlay_events_table,
+      to_regclass('public.ajo_slot_overlay_consents') is not null as overlay_consents_table
+  `);
+  assert.equal(slotSchema.rows[0].reservation_slot, true);
+  assert.equal(slotSchema.rows[0].obligation_slot, true);
+  assert.equal(slotSchema.rows[0].rotation_slot, true);
+  assert.equal(slotSchema.rows[0].entitlements_table, true);
+  assert.equal(slotSchema.rows[0].release_batches_table, true);
+  assert.equal(slotSchema.rows[0].release_batch_items_table, true);
+  assert.equal(slotSchema.rows[0].overlay_events_table, true);
+  assert.equal(slotSchema.rows[0].overlay_consents_table, true);
+
+  // The legacy RPCs used earlier in this harness predate slot_id population.
+  // Simulate their rows as pre-migration history and apply the migration's exact
+  // one-to-one (cycle_id,user_id) backfill before asserting the FK mapping.
+  await c.query(`
+    update public.ajo_seat_reservations r
+    set slot_id = m.id
+    from public.ajo_room_members m
+    where r.slot_id is null and m.cycle_id = r.cycle_id and m.user_id = r.user_id
+  `);
+  await c.query(`
+    update public.ajo_contribution_obligations o
+    set slot_id = m.id
+    from public.ajo_room_members m
+    where o.slot_id is null and m.cycle_id = o.cycle_id and m.user_id = o.user_id
+  `);
+  await c.query(`
+    update public.ajo_payout_rotations p
+    set slot_id = m.id
+    from public.ajo_room_members m
+    where p.slot_id is null and m.cycle_id = p.cycle_id and m.user_id = p.user_id
+  `);
+
+  const legacySlotBackfill = await c.query(`
+    select
+      (select count(*) from public.ajo_seat_reservations where cycle_id = $1 and slot_id is null) as reservations_missing,
+      (select count(*) from public.ajo_contribution_obligations where cycle_id = $1 and slot_id is null) as obligations_missing,
+      (select count(*) from public.ajo_payout_rotations where cycle_id = $1 and slot_id is null) as rotations_missing
+  `, [cycleId]);
+  assert.equal(Number(legacySlotBackfill.rows[0].reservations_missing), 0);
+  assert.equal(Number(legacySlotBackfill.rows[0].obligations_missing), 0);
+  assert.equal(Number(legacySlotBackfill.rows[0].rotations_missing), 0);
+
+  const dueAt = async (anchor, frequency, customDays, period) =>
+    (await c.query(
+      "select private.ajo_lagos_calendar_due_at($1::timestamptz, $2, $3, $4) as due_at",
+      [anchor, frequency, customDays, period]
+    )).rows[0].due_at.toISOString();
+
+  assert.equal(
+    await dueAt("2027-01-31T13:37:00Z", "monthly", null, 1),
+    "2027-02-27T23:00:00.000Z"
+  );
+  assert.equal(
+    await dueAt("2027-01-31T13:37:00Z", "monthly", null, 2),
+    "2027-03-30T23:00:00.000Z"
+  );
+  assert.equal(
+    await dueAt("2028-01-31T13:37:00Z", "monthly", null, 1),
+    "2028-02-28T23:00:00.000Z"
+  );
+  assert.equal(
+    await dueAt("2027-01-01T23:30:00Z", "daily", null, 1),
+    "2027-01-02T23:00:00.000Z"
+  );
+  assert.equal(
+    await dueAt("2027-01-02T10:00:00Z", "biweekly", null, 1),
+    "2027-01-15T23:00:00.000Z"
+  );
+  assert.equal(
+    await dueAt("2027-01-02T10:00:00Z", "custom", 4, 1),
+    "2027-01-05T23:00:00.000Z"
+  );
+  await rejects(
+    () => c.query(
+      "select private.ajo_lagos_calendar_due_at(now(), 'custom', 0, 1)"
+    ),
+    /custom interval/i
+  );
+
+  const newTablesRls = await c.query(`
+    select tablename, rowsecurity
+    from pg_tables
+    where schemaname = 'public'
+      and tablename in (
+        'ajo_payout_entitlements',
+        'ajo_payout_release_batches',
+        'ajo_payout_release_batch_items',
+        'ajo_slot_overlay_events',
+        'ajo_slot_overlay_event_slots',
+        'ajo_slot_overlay_consents'
+      )
+  `);
+  assert.equal(newTablesRls.rowCount, 6);
+  assert.ok(newTablesRls.rows.every((row) => row.rowsecurity === true));
+
+  const appendOnlyTriggers = await c.query(`
+    select count(*)::int as n
+    from pg_trigger
+    where not tgisinternal
+      and tgname in (
+        'trg_ajo_slot_overlay_events_immutable',
+        'trg_ajo_slot_overlay_event_slots_immutable',
+        'trg_ajo_slot_overlay_consents_immutable'
+      )
+  `);
+  assert.equal(appendOnlyTriggers.rows[0].n, 3);
+
+
   // 7. Immutability & strict RLS checks
   await c.query("savepoint sp_immut");
   let immutFailed = false;
@@ -297,9 +512,42 @@ try {
   await c.query("select set_config('role', 'authenticated', true)");
   assert.equal((await c.query("select count(*)::int as n from public.ajo_contribution_obligations where cycle_id = $1 and user_id = $2", [cycleId, users[1]])).rows[0].n, 0);
   assert.equal((await c.query("select count(*)::int as n from public.ajo_room_messages where cycle_id = $1", [cycleId])).rows[0].n, 1);
+  assert.equal(
+    (await c.query("select count(*)::int as n from public.ajo_payout_entitlements where cycle_id = $1", [cycleId])).rows[0].n,
+    1
+  );
+  assert.equal(
+    (await c.query("select count(*)::int as n from public.ajo_payout_release_batches where id = $1", [batchId])).rows[0].n,
+    1
+  );
+  assert.equal(
+    (await c.query("select count(*)::int as n from public.ajo_payout_release_batch_items where batch_id = $1", [batchId])).rows[0].n,
+    1
+  );
+  assert.equal(
+    (await c.query("select count(*)::int as n from public.ajo_slot_overlay_events where id = $1", [overlayId])).rows[0].n,
+    1
+  );
+  assert.equal(
+    (await c.query("select count(*)::int as n from public.ajo_slot_overlay_consents where id = $1", [consentId])).rows[0].n,
+    1
+  );
 
   await setClaims({ sub: users[3], role: "authenticated" });
   assert.equal((await c.query("select count(*)::int as n from public.ajo_room_messages where cycle_id = $1", [cycleId])).rows[0].n, 0);
+  // A non-member who is the named payout recipient can see only their entitlement and its batch.
+  assert.equal(
+    (await c.query("select count(*)::int as n from public.ajo_payout_entitlements where cycle_id = $1", [cycleId])).rows[0].n,
+    1
+  );
+  assert.equal(
+    (await c.query("select count(*)::int as n from public.ajo_payout_release_batches where id = $1", [batchId])).rows[0].n,
+    1
+  );
+  assert.equal(
+    (await c.query("select count(*)::int as n from public.ajo_payout_release_batch_items where batch_id = $1", [batchId])).rows[0].n,
+    1
+  );
 
   await c.query("savepoint sp_sec");
   await rejects(() => c.query("select * from public.ajo_cycle_precommit_secrets"), /permission denied/i);
