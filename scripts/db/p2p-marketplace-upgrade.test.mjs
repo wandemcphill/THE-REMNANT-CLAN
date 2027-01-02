@@ -387,6 +387,32 @@ try {
       ])
     )
   ).rows[0];
+
+  let duplicateTrcBuyOfferRejected = false;
+  try {
+    await runAsAuth(traderId, (c) =>
+      c.query("select * from public.trc_trader_upsert_offer($1::jsonb)", [
+        JSON.stringify({
+          side: "buy",
+          asset_unit: "trc_coin",
+          fiat_currency: "USD",
+          rate_ngn: 1,
+          buy_capacity: 2000,
+          min_qty: 0.1,
+          payment_methods: ["Bank transfer"],
+          status: "active",
+        }),
+      ])
+    );
+  } catch (e) {
+    duplicateTrcBuyOfferRejected = /already have an active buy offer/i.test(e.message || "");
+  }
+  pass(
+    "trader can publish only one active TRC Coin BUY offer across fiat currencies",
+    duplicateTrcBuyOfferRejected,
+    `duplicateRejected=${duplicateTrcBuyOfferRejected}`
+  );
+
   const coinSellerId = await makeUser("mp_coin_seller");
   await admin.query("select public.trc_coin_ensure_member_classifications($1::uuid)", [coinSellerId]);
   await admin.query(
@@ -432,6 +458,7 @@ try {
   ).rows[0];
   const sellerPrizeAfterLock = await getBalance(`user:${coinSellerId}:trc_coin:withdrawable_prize`);
   const sellEscrowAfterLock = await getBalance(`user:${coinSellerId}:trc_coin:escrow`);
+  const traderBalanceBeforeConfirm = await getBalance(`trader:${traderId}:trc_coin`);
   const traderFiatConfirm = (
     await runAsAuth(traderId, (c) =>
       c.query("select public.trc_p2p_confirm_fiat($1::uuid, $2::text) as result", [sellOrder.id, "sent"])
@@ -446,7 +473,6 @@ try {
   } catch (e) {
     sellerConfirmDenied = /only the trader can confirm/i.test(e.message || "");
   }
-  const traderBalanceBeforeRelease = await getBalance(`trader:${traderId}:trc_coin`);
   const traderBalanceAfterSell = await getBalance(`trader:${traderId}:trc_coin`);
   const releasedSellOrder = (
     await admin.query("select * from public.trc_p2p_orders where id=$1", [sellOrder.id])
@@ -459,12 +485,12 @@ try {
       traderFiatConfirm.released === true &&
       sellerBeforeConfirm === 200 &&
       sellerConfirmDenied &&
-      traderBalanceBeforeRelease === 85 &&
+      traderBalanceBeforeConfirm === 85 &&
       releasedSellOrder.status === "released" &&
       releasedSellOrder.release_txn_id !== null &&
       traderBalanceAfterSell === 1085 &&
       releasedSellOrder.delivery_details?.customer_settlement?.account_number === "1112223334",
-    `sellerAfterLock=${sellerPrizeAfterLock}, sellerEscrow=${sellEscrowAfterLock}, afterTraderConfirm=${traderFiatConfirm.status}, released=${traderFiatConfirm.released}, memberConfirmDenied=${sellerConfirmDenied}, beforeReleaseTraderBalance=${traderBalanceBeforeRelease}, finalStatus=${releasedSellOrder.status}, traderBalance=${traderBalanceAfterSell}`
+    `sellerAfterLock=${sellerPrizeAfterLock}, sellerEscrow=${sellEscrowAfterLock}, afterTraderConfirm=${traderFiatConfirm.status}, released=${traderFiatConfirm.released}, memberConfirmDenied=${sellerConfirmDenied}, beforeConfirmTraderBalance=${traderBalanceBeforeConfirm}, finalStatus=${releasedSellOrder.status}, traderBalance=${traderBalanceAfterSell}`
   );
 
   // 3. The customer can dispute while payment is still pending; trader confirmation must not release disputed escrow.
