@@ -320,6 +320,19 @@ try {
 
   await setClaims({ sub: users[3], role: "authenticated" });
   assert.equal((await c.query("select count(*)::int as n from public.ajo_room_messages where cycle_id = $1", [cycleId])).rows[0].n, 0);
+  // A non-member who is the named payout recipient can see only their entitlement and its batch.
+  assert.equal(
+    (await c.query("select count(*)::int as n from public.ajo_payout_entitlements where cycle_id = $1", [cycleId])).rows[0].n,
+    1
+  );
+  assert.equal(
+    (await c.query("select count(*)::int as n from public.ajo_payout_release_batches where id = $1", [batchId])).rows[0].n,
+    1
+  );
+  assert.equal(
+    (await c.query("select count(*)::int as n from public.ajo_payout_release_batch_items where batch_id = $1", [batchId])).rows[0].n,
+    1
+  );
 
   await c.query("savepoint sp_sec");
   await rejects(() => c.query("select * from public.ajo_cycle_precommit_secrets"), /permission denied/i);
@@ -349,11 +362,12 @@ try {
          original_owner_user_id, recipient_user_id, due_local_date, due_at,
          gross_amount_trc, fee_rate, fee_amount_trc, net_amount_trc, idempotency_key,
          release_batch_id)
-       values ($1, $2, $3, 1, $4, $5, 1, $6, $6, date '2027-01-05',
-         timestamptz '2027-01-05 00:00:00+01', 1000, 0.03, 30, 970, $7, $8)`,
+       values ($1, $2, $3, 1, $4, $5, 1, $6, $7, date '2027-01-05',
+         timestamptz '2027-01-05 00:00:00+01', 1000, 0.03, 30, 970, $8, $9)`,
       [
         entitlementIds[i], roomId, cycleId, slotIds[i].id, i + 1,
-        slotIds[i].user_id, `ajo-ci-entitlement-${entitlementIds[i]}`, batchId,
+        slotIds[i].user_id, i === 1 ? users[3] : slotIds[i].user_id,
+        `ajo-ci-entitlement-${entitlementIds[i]}`, batchId,
       ]
     );
     await c.query(
