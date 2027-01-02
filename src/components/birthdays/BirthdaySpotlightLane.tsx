@@ -79,6 +79,12 @@ export function BirthdaySpotlightLane({
     if (!celebrantUserId || !celebrationDate || !title.trim()) return;
     setSubmitting(true);
     setNotice(null);
+    const scheduleStorageKey = `trc:birthday-schedule-intent:${currentUser?.id ?? "staff"}:${celebrantUserId}:${celebrationDate}`;
+    let scheduleIdempotencyKey = sessionStorage.getItem(scheduleStorageKey);
+    if (!scheduleIdempotencyKey) {
+      scheduleIdempotencyKey = `bday-ui:${celebrantUserId}:${celebrationDate}:${crypto.randomUUID()}`;
+      sessionStorage.setItem(scheduleStorageKey, scheduleIdempotencyKey);
+    }
     try {
       const res = await fetch("/api/birthdays/posts", {
         method: "POST",
@@ -89,7 +95,7 @@ export function BirthdaySpotlightLane({
           title: title.trim(),
           caption: caption.trim(),
           mediaItems,
-          idempotencyKey: `bday-ui:${celebrantUserId}:${celebrationDate}:${crypto.randomUUID()}`,
+          idempotencyKey: scheduleIdempotencyKey,
         }),
       });
       const json = (await res.json()) as {
@@ -100,6 +106,7 @@ export function BirthdaySpotlightLane({
       if (!res.ok || !json.ok || !json.post) {
         setNotice({ tone: "error", message: json.error ?? "Failed to schedule birthday post" });
       } else {
+        sessionStorage.removeItem(scheduleStorageKey);
         setPosts((prev) => [json.post!, ...prev]);
         setTitle("");
         setCaption("");
