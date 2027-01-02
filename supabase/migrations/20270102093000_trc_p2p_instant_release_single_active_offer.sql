@@ -5,51 +5,142 @@
 
 -- Remove the five-minute hold from the idempotent release primitive. Disputes
 -- opened before trader confirmation continue to hold escrow and block release.
-do $patch_release_helper$
+-- Define the escrow release primitive explicitly rather than editing source text.
+-- This keeps the transaction behaviour deterministic across PostgreSQL versions.
+create or replace function private.trc_p2p_release_confirmed_order(p_order_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
 declare
-  v_definition text;
+  v_order public.trc_p2p_orders;
+  v_coin_receiver uuid;
+  v_accounts jsonb;
+  v_dest_code text;
+  v_result jsonb;
+  v_release_txn_id uuid;
+  v_total_done numeric;
+  v_total_terminal numeric;
+  v_avg_mins numeric(10, 2);
 begin
-  select pg_get_functiondef(
-    'private.trc_p2p_release_confirmed_order(uuid)'::regprocedure
-  ) into v_definition;
+  select * into v_order
+  from public.trc_p2p_orders
+  where id = p_order_id
+  for update;
 
-  if position(
-    'or v_order.trader_transfer_confirmed_at > now() - interval ''5 minutes''' in v_definition
-  ) = 0 then
-    raise exception 'Expected five-minute escrow gate was not found; refusing to patch release helper';
+  if not found
+     or v_order.asset_unit <> 'trc_coin'
+     or v_order.status <> 'payment_confirming'
+     or v_order.trader_transfer_confirmed_at is null
+     or exists (
+       select 1
+       from public.trc_p2p_disputes d
+       where d.order_id = v_order.id
+         and d.status = 'open'
+     ) then
+    return false;
   end if;
 
-  v_definition := replace(
-    v_definition,
-    'or v_order.trader_transfer_confirmed_at > now() - interval ''5 minutes''',
-    ''
+  v_coin_receiver := case
+    when v_order.direction = 'user_buys' then v_order.customer_user_id
+    else v_order.trader_user_id
+  end;
+
+  perform public.trc_coin_ensure_member_classifications(v_coin_receiver);
+  v_accounts := public.trc_coin_ensure_user_accounts(
+    v_coin_receiver,
+    v_order.direction = 'user_sells'
   );
-  v_definition := replace(
-    v_definition,
-    '''dispute_window_minutes'', 5',
-    '''dispute_window_minutes'', 0'
+  v_dest_code := v_accounts->>'wallet_code';
+
+  perform set_config('trc.finance_rpc', '1', true);
+  v_result := public.trc_coin_post_transaction(jsonb_build_object(
+    'idempotency_key', v_order.idempotency_key || ':release',
+    'reference', 'P2P-REL-' || md5(v_order.idempotency_key),
+    'reason', 'trade_settlement',
+    'source_tag', 'coin_trader_escrow_release',
+    'actor_user_id', v_order.trader_user_id,
+    'counterparty_user_id', v_coin_receiver,
+    'metadata', jsonb_build_object(
+      'order_id', v_order.id,
+      'released_after_trader_confirmation', true,
+      'dispute_window_minutes', 0
+    ),
+    'postings', jsonb_build_array(
+      jsonb_build_object(
+        'account_code', v_order.escrow_account_code,
+        'amount', -v_order.coin_qty
+      ),
+      jsonb_build_object(
+        'account_code', v_dest_code,
+        'amount', v_order.coin_qty
+      )
+    )
+  ));
+  v_release_txn_id := (v_result->>'transaction_id')::uuid;
+
+  update public.trc_p2p_orders
+  set status = 'released',
+      release_txn_id = v_release_txn_id,
+      updated_at = now()
+  where id = p_order_id
+  returning * into v_order;
+
+  select
+    count(*) filter (where status in ('released', 'admin_released')),
+    count(*) filter (where status in (
+      'released', 'admin_released', 'cancelled', 'expired', 'admin_refunded'
+    )),
+    round(
+      avg(extract(epoch from (updated_at - created_at)) / 60.0)
+        filter (where status in ('released', 'admin_released'))::numeric,
+      2
+    )
+  into v_total_done, v_total_terminal, v_avg_mins
+  from public.trc_p2p_orders
+  where offer_id = v_order.offer_id;
+
+  update public.trc_trader_offers
+  set completed_orders = coalesce(v_total_done::int, completed_orders + 1),
+      completion_percent = case
+        when coalesce(v_total_terminal, 0) > 0
+          then round((v_total_done * 100.0 / v_total_terminal)::numeric, 2)
+        else 100
+      end,
+      avg_completion_minutes = coalesce(v_avg_mins, avg_completion_minutes),
+      updated_at = now()
+  where id = v_order.offer_id;
+
+  perform private.trc_p2p_notify_party(
+    v_order.customer_user_id,
+    v_order.trader_user_id,
+    'P2P trade completed',
+    'Trader confirmation completed. ' ||
+      trim(to_char(v_order.coin_qty, 'FM9999999990.####')) ||
+      ' TRC Coin has been released to the receiving TRC wallet.',
+    v_order.id,
+    '/marketplace/orders#order-' || v_order.id::text,
+    'p2p-auto-released-customer:' || v_order.id::text
   );
-  v_definition := replace(
-    v_definition,
-    '''The five-minute dispute window closed without a dispute. ''',
-    '''Trader confirmation completed. '''
-  );
-  -- Replace the whole notification sentence prefix in both party messages.
-  -- The earlier exact literal replacements are retained as a compatibility guard
-  -- for migration-source formatting; this phrase replacement is format-independent.
-  v_definition := replace(
-    v_definition,
-    'The five-minute dispute window closed without a dispute.',
-    'Trader confirmation completed.'
+  perform private.trc_p2p_notify_party(
+    v_order.trader_user_id,
+    v_order.customer_user_id,
+    'P2P trade completed',
+    'Trader confirmation completed. Escrow has been released to the receiving TRC wallet.',
+    v_order.id,
+    '/trader/orders#order-' || v_order.id::text,
+    'p2p-auto-released-trader:' || v_order.id::text
   );
 
-  if position('> now() - interval ''5 minutes''' in v_definition) > 0 then
-    raise exception 'Five-minute release gate remains in the release helper';
-  end if;
-
-  execute v_definition;
+  return true;
 end;
-$patch_release_helper$;
+$$;
+
+revoke all on function private.trc_p2p_release_confirmed_order(uuid)
+  from public, anon, authenticated, service_role;
+
+
 
 -- A trader confirmation is now the atomic release point. The release helper
 -- posts the ledger transfer with the existing order-scoped idempotency key,
@@ -95,7 +186,9 @@ begin
 
   if v_order.trader_transfer_confirmed_at is not null then
     if v_order.status = 'payment_confirming' then
-      perform private.trc_p2p_release_confirmed_order(p_order_id);
+      if not private.trc_p2p_release_confirmed_order(p_order_id) then
+        raise exception 'Previously confirmed TRC Coin order could not be released. Check dispute status and contact the TRC admin desk.';
+      end if;
       select * into v_order
       from public.trc_p2p_orders
       where id = p_order_id;
