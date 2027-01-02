@@ -280,3 +280,19 @@ Read-only live catalog checks confirmed:
 - The live schema has no slot identity columns on reservations, obligations, payout rotations/schedules, swap offers, multiway legs, deferrals, flex offers or rescue listings. The migration must add explicit slot references to each affected financial position/overlay and backfill existing rows through the unique legacy `(cycle_id,user_id)` membership mapping before removing any account-based uniqueness.
 
 The connected database was queried read-only. No schema, RLS policy, function grant, Ajo setting, cron job or financial ledger row was changed.
+
+
+### Cycle-lock verification gate — confirmed missing in live SQL
+
+A live read of `private.ajo_lock_cycle_internal` confirms that the current function:
+- selects reserved member `user_id` values and compares row count to `target_member_count`;
+- does not query `profiles.is_verified`, `connections_verification_records`, or `ajo_verification_references`;
+- proceeds to activate memberships, reveal the allocation seed, create rotation/schedule/obligation rows and increment trust metrics without a database-level KYC/admin-verification gate.
+
+The application adapter `TrcIdentityVerificationAdapter.getVerificationStatus` establishes the authoritative precedence that the new lock RPC must match for each **distinct owner account**:
+
+1. If any shared `connections_verification_records` exist, the newest decision is authoritative. It is verified only when status is `verified` and expiry is null or later than the lock timestamp. A later pending/manual-review/rejected/failed/expired decision overrides older success and the legacy profile badge.
+2. Only when no shared Connections verification record exists may `profiles.is_verified=true` serve as the legacy TRC Admin fallback.
+3. Only when neither shared record nor profile fallback applies may `ajo_verification_references` be accepted, and only when status is `VERIFIED` and expiry is null or later than the lock timestamp.
+
+The slot-aware lock transaction must collect distinct slot owners, lock/validate their account verification state against the same timestamp, and abort before revealing the precommitment or changing cycle/room/member state if any owner is unverified, pending, rejected or expired. KYC is account-level, so an account owning several slots is verified once, while each slot remains an independent financial position. Never copy raw BVN/NIN, biometric data or provider payloads into Ajo tables; use only the existing shared identity decision and opaque references.
