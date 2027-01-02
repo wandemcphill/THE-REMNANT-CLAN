@@ -337,3 +337,18 @@ The new schedule function must anchor on the cycle's Lagos calendar date and cal
 - due instant: local date at 00:00 in `Africa/Lagos`, converted back to `timestamptz`.
 
 Use the same calculation for payout entitlements and contribution obligations so the pool round and contribution round remain aligned. The first-round seat hold remains credited as already paid, but its due date still needs the same local calendar anchor. Add boundary tests for a lock at a non-midnight local time, UTC/Lagos date crossover, month-end (Jan 29/30/31), leap February, biweekly 14 days and custom every-four-days. Payout processing must use the [00:00, 03:00) Lagos window and alert on a missed window; it must not rely on the worker's host timezone.
+
+
+### Service/API idempotency and multi-slot UX defects
+
+The live `AjoService.expressInterest` path has two independent one-slot blockers:
+
+- It computes `alreadyMemberInCycle` by searching active memberships for the same `userId`, then `evaluateEntryQualification` returns `ALREADY_MEMBER`. Both must become slot-count/capacity based for the new slot-aware API; account verification, red/yellow restrictions and wallet checks remain account-scoped.
+- When the caller omits an idempotency key, the service derives `join-{roomId}-c{cycleNumber}-{userId}`. Every later slot request from the same account therefore replays the first join rather than reserving a new slot. The client must submit a fresh per-slot idempotency key, and the server must return the existing slot for retries of that exact key. Do not auto-create multiple slots from a generic retry.
+
+Other related API/UI changes required:
+- The join result must return both `reservationId` and `slotId`; the UI should display the additional slot being reserved and show all slots owned by the account separately.
+- Cancellation currently accepts only `roomId + userId`. Once one account has multiple pending holds, that is ambiguous. New cancellation must require the exact `reservationId` or `slotId`, authenticate the owner server-side, and refund only that hold.
+- Join notification idempotency currently keys on room/cycle/user, so it suppresses subsequent slot-reservation notices. Key the reservation notice by reservation/slot ID. At cycle lock, notify each distinct owner once with all of their assigned slots/turns, rather than skipping or duplicating based on membership row iteration.
+- Member views, payout schedule views, statements and chat summaries must show per-slot amounts/turns while aggregating totals at the account level. One account's own slots must not be mistaken for other members or hidden from that account.
+- UI must present each additional seat as a separate financial commitment, show the contribution/escrow amount and consent, and require a deliberate action for every extra slot. A retry must not accidentally create another seat, and a fresh request must not silently be treated as a retry.
