@@ -191,3 +191,17 @@ Before writing the migration, freeze the following identity contract across SQL,
 - **Legacy compatibility:** backfill each existing membership's own `id` as its slot ID, link its historical reservation/obligations/rotation/schedule to that slot without changing amounts, recipients, dates, fee rates, proof hashes or released ledger references. Keep legacy RPC signatures available only where needed for historical reads; new writes must use versioned slot-aware RPCs.
 
 No schema or production setting was changed in this audit pass.
+
+
+### Collection, default, and recovery identity audit — 2027-01-02
+
+A further pass through `trc_ajo_collect_obligation` and rescue/flex RPC bodies confirms additional slot-cross-contamination risks:
+
+- Collection loads the member consent/default context using `(cycle_id,user_id)`. Once an account owns multiple slots, that lookup is ambiguous and can select a different slot's consent or payout-received state. The obligation must carry its exact `slot_id`; recurring-debit consent and slot payout status must be read from that row only.
+- Default escalation currently derives severity from the selected member's `payout_received`, inserts restrictions by account/round, and updates payout schedules by cycle/round. The financial event must remain tied to the failed slot obligation. Account-level restriction policy may still apply to the owner, but a default on one slot must not accidentally mutate another slot's payout entitlement or contribution state.
+- Rescue transfer currently updates outgoing memberships by `(cycle_id,user_id)`, inserts a replacement membership, and rewrites obligations and payout schedules by account ID. With multiple slots this can transfer several positions unintentionally. Rescue must identify one outgoing `slot_id`, transfer that slot's future obligations/entitlements and consent state atomically, and leave every other slot of both accounts untouched.
+- Multi-way swap execution currently represents legs as `userId/fromRound/toRound`, then rewrites rotations/schedules by account and round. It must use slot IDs as the moved objects and retain user IDs only as authenticated consent principals.
+- Both the cycle-lock path and payout-release path currently calculate the service fee as a hardcoded 3%. The database cycle schema already stores `service_fee_rate`; new cycles must snapshot and use that value consistently when constructing entitlements and releasing payouts. For legacy cycles, backfill the historical agreed 3% (or the exact stored historic rate if present) without changing already-released amounts or ledger entries. Add fee-rate tests at non-3% rates and rounding boundaries.
+- The current lock loop increments `ajo_trust_metrics` once per membership row. Account-level trust metrics must be updated once per distinct owner per completed/activated cycle, while slot-level contribution and payout statistics remain separately reconcilable. Rescue or multiple slots must not inflate the account's completed-cycle count.
+
+The dependency inventory is therefore not complete until all SQL functions, service methods, store methods, UI actions, worker jobs and tests that use membership/user/round identity have been classified as either **slot-scoped** (financial position) or **account-scoped** (identity, KYC, wallet and account-level restrictions).
