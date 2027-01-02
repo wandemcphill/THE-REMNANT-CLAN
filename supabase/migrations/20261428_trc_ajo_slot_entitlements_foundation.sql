@@ -318,7 +318,7 @@ create or replace function private.ajo_lagos_calendar_due_at(
 )
 returns timestamptz
 language plpgsql
-immutable
+stable
 set search_path = ''
 as $$
 declare
