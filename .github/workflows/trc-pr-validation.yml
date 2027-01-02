@@ -339,7 +339,11 @@ jobs:
             on conflict (id) do nothing;
             insert into public.profiles (id, username, display_name, role, is_verified)
             values ('00000000-0000-4000-8000-000000000001', 'mumcy_imisi', 'MUMCY IMISI', 'mumcy_imisi', true)
-            on conflict (id) do nothing;
+            on conflict (id) do update
+              set username = excluded.username,
+                  display_name = excluded.display_name,
+                  role = excluded.role,
+                  is_verified = true;
           "
 
       - name: TRC Ajo / Isusu schema, atomic escrow, shuffle parity, fee & RLS invariants
