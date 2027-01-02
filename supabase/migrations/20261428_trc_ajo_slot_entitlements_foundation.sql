@@ -355,6 +355,30 @@ begin
 end;
 $$;
 
+-- SECURITY DEFINER helper avoids granting authenticated users broad SELECT on
+-- ajo_room_members merely to evaluate an entitlement policy.
+create or replace function private.ajo_slot_visible_to(
+  p_cycle_id uuid,
+  p_slot_id uuid,
+  p_user_id uuid
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select exists (
+    select 1
+    from public.ajo_room_members m
+    where m.cycle_id = p_cycle_id
+      and m.id = p_slot_id
+      and m.user_id = p_user_id
+  );
+$;
+revoke all on function private.ajo_slot_visible_to(uuid,uuid,uuid) from public, anon;
+grant execute on function private.ajo_slot_visible_to(uuid,uuid,uuid) to authenticated, service_role;
+
 -- 6. Strict RLS. Members can read only entitlements and overlays involving
 -- their own cycle slots; all financial writes remain service-role RPC only.
 alter table public.ajo_payout_entitlements enable row level security;
@@ -369,11 +393,10 @@ create policy ajo_entitlements_member_read on public.ajo_payout_entitlements
   using (
     recipient_user_id = auth.uid()
     or original_owner_user_id = auth.uid()
-    or exists (
-      select 1 from public.ajo_room_members m
-      where m.cycle_id = ajo_payout_entitlements.cycle_id
-        and m.id = ajo_payout_entitlements.slot_id
-        and m.user_id = auth.uid()
+    or private.ajo_slot_visible_to(
+      ajo_payout_entitlements.cycle_id,
+      ajo_payout_entitlements.slot_id,
+      auth.uid()
     ) or private.is_staff()
   );
 
@@ -391,8 +414,8 @@ create policy ajo_release_batches_member_read on public.ajo_payout_release_batch
       select 1
       from public.ajo_payout_release_batch_items bi
       join public.ajo_payout_entitlements e on e.id = bi.entitlement_id
-      join public.ajo_room_members m on m.cycle_id = e.cycle_id and m.id = e.slot_id
-      where bi.batch_id = ajo_payout_release_batches.id and m.user_id = auth.uid()
+      where bi.batch_id = ajo_payout_release_batches.id
+        and private.ajo_slot_visible_to(e.cycle_id, e.slot_id, auth.uid())
     ) or private.is_staff()
   );
 
@@ -407,8 +430,8 @@ create policy ajo_release_batch_items_member_read on public.ajo_payout_release_b
     or exists (
       select 1
       from public.ajo_payout_entitlements e
-      join public.ajo_room_members m on m.cycle_id = e.cycle_id and m.id = e.slot_id
-      where e.id = ajo_payout_release_batch_items.entitlement_id and m.user_id = auth.uid()
+      where e.id = ajo_payout_release_batch_items.entitlement_id
+        and private.ajo_slot_visible_to(e.cycle_id, e.slot_id, auth.uid())
     ) or private.is_staff()
   );
 
@@ -418,19 +441,20 @@ create policy ajo_overlay_events_member_read on public.ajo_slot_overlay_events
     exists (
       select 1
       from public.ajo_slot_overlay_event_slots es
-      join public.ajo_room_members m on m.cycle_id = es.cycle_id and m.id = es.slot_id
-      where es.event_id = ajo_slot_overlay_events.id and m.user_id = auth.uid()
+      where es.event_id = ajo_slot_overlay_events.id
+        and (es.owner_user_id = auth.uid()
+          or private.ajo_slot_visible_to(es.cycle_id, es.slot_id, auth.uid()))
     ) or private.is_staff()
   );
 
 create policy ajo_overlay_slots_member_read on public.ajo_slot_overlay_event_slots
   for select to authenticated
   using (
-    exists (
-      select 1 from public.ajo_room_members m
-      where m.cycle_id = ajo_slot_overlay_event_slots.cycle_id
-        and m.id = ajo_slot_overlay_event_slots.slot_id
-        and m.user_id = auth.uid()
+    owner_user_id = auth.uid()
+    or private.ajo_slot_visible_to(
+      ajo_slot_overlay_event_slots.cycle_id,
+      ajo_slot_overlay_event_slots.slot_id,
+      auth.uid()
     ) or private.is_staff()
   );
 
