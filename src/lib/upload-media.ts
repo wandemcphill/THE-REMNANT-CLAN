@@ -7,7 +7,8 @@ export type UploadMediaPurpose =
   | "ad"
   | "tutorial"
   | "trailer"
-  | "receipt";
+  | "receipt"
+  | "birthday_spotlight";
 
 export interface UploadedMediaResult {
   url: string;
@@ -310,7 +311,7 @@ export async function uploadClanMedia(
     if (
       purpose !== "tutorial" &&
       purpose !== "trailer" &&
-      durationSeconds > 121
+      durationSeconds > (purpose === "birthday_spotlight" ? 120 : 121)
     ) {
       throw new Error(
         `Video is ${Math.round(durationSeconds)}s long. Maximum allowed on feed is 2 minutes (120 seconds).`,

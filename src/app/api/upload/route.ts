@@ -218,18 +218,35 @@ export async function POST(request: Request) {
           );
         }
       } else {
-        const cap = purpose === "tutorial" || purpose === "trailer" ? 610 : 125;
+        const cap = purpose === "tutorial" || purpose === "trailer" ? 610 : purpose === "birthday_spotlight" ? 120 : 125;
         if (durationSeconds > cap) {
           return NextResponse.json(
             {
               error:
                 cap === 610
                   ? "Movie trailers and tutorial videos must be 10 minutes or shorter."
-                  : "Feed videos on The Remnant Clan must be 2 minutes (120 seconds) or shorter.",
+                  : cap === 120
+                    ? "Birthday spotlight videos must be 2 minutes or shorter."
+                    : "Feed videos on The Remnant Clan must be 2 minutes (120 seconds) or shorter.",
             },
             { status: 400 }
           );
         }
+      }
+    }
+
+    if (purpose === "birthday_spotlight") {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .single();
+
+      if (!profile || !["mumcy_imisi", "chief_moderator", "moderator"].includes(profile.role)) {
+        return NextResponse.json(
+          { error: "Only TRC leadership and moderators can upload birthday spotlight media." },
+          { status: 403 }
+        );
       }
     }
 
@@ -589,7 +606,9 @@ export async function POST(request: Request) {
             ? 60
             : purpose === "tutorial" || purpose === "trailer"
               ? 610
-              : 125;
+              : purpose === "birthday_spotlight"
+                ? 120
+                : 125;
         if (authoritativeDuration < lowerLimit || authoritativeDuration > upperLimit) {
           await destroyCloudinaryAsset(cloudinary, storedPublicId, resourceType);
           return NextResponse.json(
@@ -598,7 +617,9 @@ export async function POST(request: Request) {
                 ? "Box Game intro videos must be between 30 and 60 seconds."
                 : upperLimit === 610
                   ? "Movie trailers and tutorial videos must be 10 minutes or shorter."
-                  : "Feed videos on The Remnant Clan must be 2 minutes (120 seconds) or shorter.",
+                  : upperLimit === 120
+                    ? "Birthday spotlight videos must be 2 minutes or shorter."
+                    : "Feed videos on The Remnant Clan must be 2 minutes (120 seconds) or shorter.",
               code: "MEDIA_DURATION_OUT_OF_RANGE",
             },
             { status: 400 }

@@ -184,7 +184,7 @@ try {
   // Re-reserve slot #1b for u1, then test cycle-lock rejection when an existing slot owner's KYC is revoked before lock!
   const j1b = (
     await c.query(
-      `select public.trc_ajo_join_reserve_slot($1, $2, true, 'p2-u1-slot-1b', 'e1b', '2027-01-31T13:39:00Z'::timestamptz) as r`,
+      `select public.trc_ajo_join_reserve_slot($1, $2, true, 'p2-u1-slot-1b', 'e1b', '2027-01-31T01:39:00Z'::timestamptz) as r`,
       [room1.room_id, u1]
     )
   ).rows[0].r;
@@ -204,7 +204,7 @@ try {
 
   const j3BlockedLock = (
     await c.query(
-      `select public.trc_ajo_join_reserve_slot($1, $2, true, 'p2-u2-slot-3', 'e3', '2027-01-31T13:40:00Z'::timestamptz) as r`,
+      `select public.trc_ajo_join_reserve_slot($1, $2, true, 'p2-u2-slot-3', 'e3', '2027-01-31T01:50:00Z'::timestamptz) as r`,
       [room1.room_id, u2]
     )
   ).rows[0].r;
@@ -213,7 +213,7 @@ try {
   assert.equal(j3BlockedLock.lock_result.code, "UNVERIFIED_SLOT_OWNER");
   assert.deepEqual(j3BlockedLock.lock_result.unverified_user_ids, [u1]);
 
-  // Restore u1's Connections verification and lock cycle cleanly at 2027-01-31 14:40 Lagos (13:40Z)
+  // Restore u1's Connections verification and lock cycle cleanly at 2027-01-31 02:50 Lagos (01:50Z)
   await c.query(
     `insert into public.connections_verification_records (user_id, provider, status, created_at)
      values ($1, 'didit', 'verified', now() + interval '1 second')`,
@@ -221,7 +221,7 @@ try {
   );
   const lockOk = (
     await c.query(
-      `select public.trc_ajo_lock_cycle_slot($1, 'lock-entropy', '2027-01-31T13:40:00Z'::timestamptz) as r`,
+      `select public.trc_ajo_lock_cycle_slot($1, 'lock-entropy', '2027-01-31T01:50:00Z'::timestamptz) as r`,
       [room1.cycle_id]
     )
   ).rows[0].r;
@@ -229,7 +229,9 @@ try {
   assert.equal(lockOk.locked, true);
   assert.equal(lockOk.ordered_slot_ids.length, 3);
 
-  // Verify Lagos calendar monthly anchoring: Jan 31 -> Feb 28 (2027 non-leap) -> Mar 31 (original anchor!)
+  // Lock occurred at 02:50 Africa/Lagos, inside the final 15-minute safety buffer before the 03:00 payout cutoff.
+  // Defer every payout turn by one monthly period while retaining Jan 31 as
+  // the original anchor: Feb 28 -> Mar 31 -> Apr 30 (2027 non-leap year).
   const ents = (
     await c.query(
       `select * from public.ajo_payout_entitlements where cycle_id = $1 order by original_turn asc`,
@@ -237,9 +239,9 @@ try {
     )
   ).rows;
   assert.equal(ents.length, 3);
-  assert.equal(ents[0].due_local_date.toISOString().slice(0, 10), "2027-01-31");
-  assert.equal(ents[1].due_local_date.toISOString().slice(0, 10), "2027-02-28");
-  assert.equal(ents[2].due_local_date.toISOString().slice(0, 10), "2027-03-31");
+  assert.equal(ents[0].due_local_date.toISOString().slice(0, 10), "2027-02-28");
+  assert.equal(ents[1].due_local_date.toISOString().slice(0, 10), "2027-03-31");
+  assert.equal(ents[2].due_local_date.toISOString().slice(0, 10), "2027-04-30");
 
   // Snapshot original rotation proof (must NEVER change after swaps/deferrals/rescue!)
   const origRotations = (

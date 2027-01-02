@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -41,7 +40,14 @@ export async function POST(
   const idempotencyKey =
     typeof body.idempotencyKey === "string" && body.idempotencyKey.trim().length >= 8
       ? body.idempotencyKey.trim()
-      : `bday-gift:${postId}:${user.id}:${randomUUID()}`;
+      : null;
+
+  if (!idempotencyKey) {
+    return NextResponse.json(
+      { error: "A stable idempotencyKey is required. Reuse the same key when retrying this gift." },
+      { status: 400 }
+    );
+  }
 
   const publicAnonymous = Boolean(body.publicAnonymous);
   const programmeId =

@@ -9,6 +9,7 @@ export const UPLOAD_PURPOSES = [
   "trailer",
   "receipt",
   "trader_kyc",
+  "birthday_spotlight",
 ] as const;
 
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
