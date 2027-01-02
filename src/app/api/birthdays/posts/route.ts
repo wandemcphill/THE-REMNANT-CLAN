@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/automation-auth";
 import { denyUnlessPrivilege } from "@/lib/auth/api-role-gates";
@@ -87,7 +86,14 @@ export async function POST(request: Request) {
   const idempotencyKey =
     typeof body.idempotencyKey === "string" && body.idempotencyKey.trim().length >= 8
       ? body.idempotencyKey.trim()
-      : `bday:${celebrantUserId}:${celebrationDate}:${randomUUID()}`;
+      : null;
+
+  if (!idempotencyKey) {
+    return NextResponse.json(
+      { error: "A stable idempotencyKey is required. Reuse the same key when retrying this schedule request." },
+      { status: 400 }
+    );
+  }
 
   if (!celebrantUserId || !title || !celebrationDate) {
     return NextResponse.json(
