@@ -79,7 +79,8 @@ export function BirthdaySpotlightLane({
     if (!celebrantUserId || !celebrationDate || !title.trim()) return;
     setSubmitting(true);
     setNotice(null);
-    const scheduleStorageKey = `trc:birthday-schedule-intent:${currentUser?.id ?? "staff"}:${celebrantUserId}:${celebrationDate}`;
+    const scheduleIntentFingerprint = JSON.stringify({ userId: currentUser?.id, celebrantUserId, celebrationDate, title: title.trim(), caption: caption.trim(), mediaItems });
+    const scheduleStorageKey = `trc:birthday-schedule-intent:${encodeURIComponent(scheduleIntentFingerprint)}`;
     let scheduleIdempotencyKey = sessionStorage.getItem(scheduleStorageKey);
     if (!scheduleIdempotencyKey) {
       scheduleIdempotencyKey = `bday-ui:${celebrantUserId}:${celebrationDate}:${crypto.randomUUID()}`;
