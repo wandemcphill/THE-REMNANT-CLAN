@@ -205,3 +205,33 @@ A further pass through `trc_ajo_collect_obligation` and rescue/flex RPC bodies c
 - The current lock loop increments `ajo_trust_metrics` once per membership row. Account-level trust metrics must be updated once per distinct owner per completed/activated cycle, while slot-level contribution and payout statistics remain separately reconcilable. Rescue or multiple slots must not inflate the account's completed-cycle count.
 
 The dependency inventory is therefore not complete until all SQL functions, service methods, store methods, UI actions, worker jobs and tests that use membership/user/round identity have been classified as either **slot-scoped** (financial position) or **account-scoped** (identity, KYC, wallet and account-level restrictions).
+
+
+### SQL RPC dependency inventory — 2027-01-02
+
+The current Ajo migration defines 20 functions. The slot migration/rewrite must explicitly classify and test them as follows:
+
+| Function | Identity scope / required action |
+|---|---|
+| `trc_ajo_settings_audit_fn` | Settings audit; account-independent. Preserve. |
+| `verify_ajo_double_entry_balance` | Ledger integrity; account/slot-independent. Preserve and run against multi-entitlement batches. |
+| `ajo_immutable_row_guard` | Append-only/history guard. Preserve; add immutable original allocation and overlay audit protection. |
+| `trc_ajo_post` | Ledger posting primitive. Preserve Ordinary-wallet restrictions and idempotency; accept a balanced batch of several slot entitlements. |
+| `private.ajo_is_cycle_member` | Account-level membership authorization; remain distinct-owner/account based, not slot count based. |
+| `private.ajo_interval_offset` | Schedule calculation. Verify daily, weekly, 14-day, every-four-day/custom, and true calendar-month semantics in Africa/Lagos; do not model monthly as 30 days. |
+| `private.ajo_unbiased_shuffle` | Deterministic shuffle primitive. Preserve unbiased rejection sampling; add slot-ID input and versioned proof compatibility. |
+| `trc_ajo_create_room_with_cycle` | Room/cycle creation. Capture immutable fee rate, schedule/frequency settings and slot-proof version for new cycles. |
+| `private.ajo_lock_cycle_internal` | Slot-scoped lock: verify distinct owners, shuffle slot IDs, persist proof, rotations, obligations and payout entitlements atomically. |
+| `trc_ajo_join_reserve_seat` | Slot-scoped reservation: one unique funded slot per idempotency key; multiple slots per owner allowed; capacity row-locked. |
+| `trc_ajo_cancel_reservation` | Slot-scoped cancellation/refund; exact reservation/slot only. |
+| `trc_ajo_collect_obligation` | Slot-scoped obligation/consent/default state; account-level wallet debit. |
+| `trc_ajo_release_payout` | Replace for new cycles with entitlement/batch release; retain a legacy-safe path for historical schedules. |
+| `trc_ajo_execute_rescue_transfer` | Transfer exactly one slot and its future entitlements; owner/KYC/restrictions remain account-scoped. |
+| `trc_ajo_execute_swap` | Exact slot-to-slot swap with per-slot owner consent and immutable overlay event. |
+| `trc_ajo_execute_multiway_swap` | Slot-ID legs, all affected slot owners' explicit consent, conflict validation and append-only overlay. |
+| `trc_ajo_accept_flex` | Source-slot entitlement and allocation identity; beneficiary remains an account ID. |
+| `trc_ajo_accept_deferral` | Exact requester and volunteer slot IDs; explicit consent even if both slots share one owner. |
+| `trc_ajo_launch_renewal` | Account-level returning-member choices must expand into explicit slot choices only when new seats are reserved; never silently clone prior slots. |
+| `trc_ajo_public_trust_summaries` | Account-level public trust summary; deduplicate slot activity into account-level cycle metrics. |
+
+This inventory is limited to the functions defined in the original Ajo migration. Before implementing the forward migration, search later migrations for `CREATE OR REPLACE` overrides, triggers, RPC wrappers, generated types, and application callers; the final migration must supersede the latest deployed function definitions, not just the original definitions listed above.
