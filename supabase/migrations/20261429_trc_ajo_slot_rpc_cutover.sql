@@ -196,6 +196,7 @@ declare
   v_fee numeric(24, 4);
   v_net numeric(24, 4);
   v_slot_count integer;
+  v_payout_anchor timestamptz;
 begin
   select * into v_cycle from public.ajo_cycles where id = p_cycle_id for update;
   if not found then
@@ -286,6 +287,17 @@ begin
   where cycle_id = p_cycle_id
     and status = 'FUNDED_HOLD';
 
+  -- Payout release is only permitted from 00:00 through 02:59 Africa/Lagos.
+  -- If the cycle locks after today's window, shift the entire payout sequence
+  -- to the next scheduled Lagos calendar date. Contribution obligations remain
+  -- anchored to the actual lock date (round one is already covered by the seat hold).
+  v_payout_anchor := p_now;
+  if (p_now at time zone 'Africa/Lagos')::time >= time '03:00' then
+    v_payout_anchor := private.ajo_lagos_calendar_due_at(
+      p_now, v_cycle.frequency, v_cycle.custom_interval_days, 1
+    );
+  end if;
+
   v_gross := round(v_cycle.contribution_amount_trc * v_cycle.target_member_count, 4);
   v_fee := round(v_gross * 0.0300, 4);
   v_net := v_gross - v_fee;
@@ -310,7 +322,7 @@ begin
     values (p_cycle_id, v_idx, v_uid, v_slot_id, p_now);
 
     -- Africa/Lagos midnight due instant (anchored on original lock date for monthly).
-    v_due := private.ajo_lagos_calendar_due_at(p_now, v_cycle.frequency, v_cycle.custom_interval_days, v_idx - 1);
+    v_due := private.ajo_lagos_calendar_due_at(v_payout_anchor, v_cycle.frequency, v_cycle.custom_interval_days, v_idx - 1);
     v_due_local_date := (v_due at time zone 'Africa/Lagos')::date;
 
     insert into public.ajo_payout_entitlements (
