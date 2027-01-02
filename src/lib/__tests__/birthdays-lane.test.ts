@@ -38,13 +38,25 @@ describe("TRC Birthday Celebrations Lane — Africa/Lagos & media sanitization",
 
   it("sanitizes photo and video media items and strips non-http URLs", () => {
     const items = sanitizeBirthdayMediaItems([
-      { url: "https://cdn.trc.test/photo.jpg", mediaType: "image", caption: "Cake!" },
-      { url: "https://cdn.trc.test/clip.mp4", mediaType: "video" },
+      {
+        url: "https://res.cloudinary.com/trc/image/upload/v1/birthday/photo.webp",
+        mediaType: "image",
+        caption: "Cake!",
+      },
+      { url: "/api/media/r2/user/birthday_spotlight-123-abc.mp4", mediaType: "video" },
+      { url: "/api/media/supabase/user/birthday_spotlight-123-abc.webp", mediaType: "image" },
+      { url: "https://cdn.trc.test/unverified.jpg", mediaType: "image" },
       { url: "javascript:alert(1)", mediaType: "image" },
+      { url: "https://res.cloudinary.com.evil.test/image/upload/x.jpg", mediaType: "image" },
     ]);
     expect(items).toEqual([
-      { url: "https://cdn.trc.test/photo.jpg", mediaType: "image", caption: "Cake!" },
-      { url: "https://cdn.trc.test/clip.mp4", mediaType: "video" },
+      {
+        url: "https://res.cloudinary.com/trc/image/upload/v1/birthday/photo.webp",
+        mediaType: "image",
+        caption: "Cake!",
+      },
+      { url: "/api/media/r2/user/birthday_spotlight-123-abc.mp4", mediaType: "video" },
+      { url: "/api/media/supabase/user/birthday_spotlight-123-abc.webp", mediaType: "image" },
     ]);
   });
 });
