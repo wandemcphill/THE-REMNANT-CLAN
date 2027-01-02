@@ -1,0 +1,88 @@
+# TRC Ajo multi-slot and deterministic flexibility implementation contract
+
+Status: implementation contract / not production-ready. This document does not authorize enabling Ajo real-value transactions.
+
+## Product invariants
+1. A cycle's capacity is a count of funded slots, not distinct account holders.
+2. A verified TRC account may own multiple slots in the same cycle. Each slot is independently funded with its own reservation, contribution obligations, payout entitlement, and audit trail.
+3. KYC is performed once per distinct account, but eligibility is checked for every distinct owner represented in the cycle before the cycle locks.
+4. The original allocation is generated automatically only after all target slots are funded and every distinct slot owner is verified.
+5. The immutable allocation proof commits to slot IDs and owner IDs. Never shuffle or key the allocation by user ID alone.
+6. Preserve existing member-to-member turn swaps, multi-way swaps, coin incentives/swaps, payout sharing, and voluntary payout deferrals. These are intentional member-controlled flexibility features.
+7. Initial allocation and later adjustments are separate records. Swaps, deferrals and sharing must never rewrite or erase the original allocation proof.
+8. No admin or moderator may silently change a turn or beneficiary. Require existing consent/approval rules, validate affected participants, and preserve an append-only audit trail.
+9. Every debit and payout uses the existing TRC ledger and Ordinary TRC Coin only. Promotional balances are ineligible. Every operation must be idempotent and atomic.
+10. Do not activate live financials until acceptance tests pass and a human explicitly approves production enablement.
+
+## Database work required
+Use a new forward-only migration. Do not edit historical migrations or delete financial history.
+- Treat the existing ajo_room_members.id as the stable slot identity, or introduce an explicit slot_id; choose one model consistently.
+- Remove the (cycle_id,user_id) uniqueness restriction only after every dependent query and function is slot-aware.
+- Add a slot/member reference to ajo_payout_rotations, ajo_contribution_obligations, and ajo_payout_schedules.
+- Replace obligation uniqueness on (cycle_id,round_number,user_id) with (cycle_id,round_number,slot_id).
+- Replace payout uniqueness that assumes one user per turn with slot-based uniqueness. Do not allow two slots to collide on one slot turn.
+- Make seat reservation and membership linkage explicit so retries cannot create duplicate funded slots.
+- Rework private.ajo_lock_cycle_internal to collect reserved slot IDs, validate distinct owners, commit canonical (slot_id,owner_user_id) pairs, shuffle slot IDs, and create one payout entitlement plus all obligations per slot.
+- Rework trc_ajo_join_reserve_seat so one account can reserve another slot in the same cycle, with a unique idempotency key and independent Ordinary TRC Coin hold per slot. Enforce capacity under the existing row lock.
+- Rework collection, default/recovery, cancellation/refund, payout release, trust metrics, and worker queries to use slot IDs. A default on one slot must not mark another slot of the same owner paid or defaulted.
+- Verify payout sharing and deferral functions address the intended slot entitlement, not an ambiguous user-level row.
+- Keep RLS, service-role checks, row locks, and ledger account validation. Never trust client-supplied actor IDs.
+
+## Application work required
+- Joining a cycle creates a new slot each time; show the user's slot count and per-slot obligations.
+- Do not show already-in-cycle merely because the account already owns a slot.
+- Room capacity, progress, and lock readiness count slots.
+- Public room detail shows slot owner, original turn, current recipient after approved arrangements, contribution status, payout amount, and due date, without exposing private KYC data.
+- Show the original rotation separately from the adjusted schedule.
+- Support multiple payouts to one account, including multiple slot entitlements due on the same calendar date when permitted.
+- Keep voluntary swaps, coin incentives, payout sharing and deferrals in existing user journeys. Add explicit slot selection wherever an account owns multiple slots.
+
+## Schedule and payout automation
+- Use Africa/Lagos calendar dates for public due dates and payout windows.
+- Target payout release within 00:00–03:00 Africa/Lagos on the due date, with retries and alerting. Never claim success if ledger/provider rejects a transfer.
+- Worker processing must be idempotent, lock-safe, observable, and reconcile escrow, contributions, fee, and beneficiary payout.
+- Confirm the existing GitHub Actions schedule and/or database cron invokes both collection and due payout release. Avoid overlapping schedulers without a single-run/lease strategy.
+- Preserve existing fee settings and disclose the fee in room previews and payout breakdowns.
+
+## Birthday hosting lane
+Implement separately, reusing TRC member identity and gift ledger infrastructure.
+- Admins/moderators can create, edit, schedule, pause, and cancel birthday posts for a selected TRC member.
+- A scheduled record stores celebrant member ID, birthday month/day, publication year or recurrence rule, media references, caption, author, status, and timestamps. Enforce uniqueness per celebrant/date/year.
+- Support photo/video upload through existing secure media storage. Allow replacement/removal before publication and authorised edits after publication.
+- A worker publishes scheduled posts automatically on the birthday in Africa/Lagos, even if no moderator is online. Retries must not create duplicates.
+- Each post tags/links the celebrant's TRC membership. Public UI shows birthday post, member wishes, and gift action.
+- Gift requests bind beneficiary to the tagged celebrant on the server. Never route birthday gifts to the admin/moderator/post author.
+- Reuse the active standard member-gift programme and verify its actual live split before displaying percentages. Do not assume 70/30 without checking the database. Credit the celebrant wallet according to the configured programme and record platform share separately.
+- Do not reveal full date of birth or private profile data publicly. Support date-only birthdays and consent/visibility controls.
+
+## Acceptance tests (must run)
+### Ajo
+- One account reserves 2+ slots in one cycle; capacity counts every slot.
+- Distinct slots owned by one account produce distinct deterministic rotation positions and independently verifiable proofs.
+- Duplicate idempotency key returns the original reservation and never debits twice.
+- Two concurrent reservations at the last available slot cannot overfill the cycle.
+- Cycle cannot lock with any unverified distinct owner.
+- Each slot receives its own per-round obligations and payout entitlement.
+- One owner's slot default does not mutate their other slot's financial state.
+- Swap requires all required parties' consent; multi-way swap conflict detection remains correct.
+- Coin incentive, payout sharing and deferral remain functional and slot-specific.
+- Original allocation proof remains verifiable after approved overlays; overlay audit history is immutable.
+- Payout cannot release while any slot obligation in that payout period is unpaid.
+- Duplicate worker runs cannot double collect or double pay.
+- Ordinary TRC Coin only; promotional coin cannot fund reservations or contributions.
+- Legacy single-slot cycles and existing financial history remain readable and reconcilable.
+
+### Birthday
+- Admin/moderator can schedule and edit a member birthday post and media.
+- Worker publishes on correct Africa/Lagos date, with retries producing one post only.
+- Celebrant tag/member link is correct.
+- Gift beneficiary is always tagged celebrant; moderator/admin wallet is never beneficiary.
+- Gift ledger split follows active standard member-gift configuration.
+- Unauthorised users cannot create, edit, publish, or redirect scheduled posts.
+
+## Delivery requirements
+- Audit current code paths and live schema before editing.
+- Implement in a feature branch with additive migrations, application code, worker/scheduler, UI, and tests.
+- Run typecheck, lint, all Ajo and birthday tests, migration upgrade on isolated Postgres, and concurrency/ledger integration tests.
+- Provide test logs and migration rollback/recovery plan.
+- Open a draft PR if any acceptance item is incomplete. Do not merge or enable live financials until all acceptance criteria and human approval are satisfied.
