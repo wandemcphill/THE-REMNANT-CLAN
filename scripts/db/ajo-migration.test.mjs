@@ -31,12 +31,19 @@ function unbiasedShuffleWithSeed(userIds, seedHex) {
 }
 
 const rejects = async (fn, rx) => {
+  // A failed SQL statement aborts the current transaction. Isolate expected
+  // failures so subsequent assertions can continue in the surrounding test.
+  await c.query("savepoint ajo_expected_rejection");
   let caught = null;
   try {
     await fn();
   } catch (err) {
     caught = err;
   }
+  if (caught) {
+    await c.query("rollback to savepoint ajo_expected_rejection");
+  }
+  await c.query("release savepoint ajo_expected_rejection");
   assert.ok(caught, "expected rejection");
   if (rx) assert.match(String(caught.message || caught), rx);
 };
