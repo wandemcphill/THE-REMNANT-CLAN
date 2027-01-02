@@ -204,7 +204,7 @@ try {
 
   const j3BlockedLock = (
     await c.query(
-      `select public.trc_ajo_join_reserve_slot($1, $2, true, 'p2-u2-slot-3', 'e3', '2027-01-31T01:40:00Z'::timestamptz) as r`,
+      `select public.trc_ajo_join_reserve_slot($1, $2, true, 'p2-u2-slot-3', 'e3', '2027-01-31T01:50:00Z'::timestamptz) as r`,
       [room1.room_id, u2]
     )
   ).rows[0].r;
