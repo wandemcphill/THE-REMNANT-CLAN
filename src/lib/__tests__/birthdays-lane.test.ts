@@ -48,6 +48,10 @@ describe("TRC Birthday Celebrations Lane — Africa/Lagos & media sanitization",
       { url: "https://cdn.trc.test/unverified.jpg", mediaType: "image" },
       { url: "javascript:alert(1)", mediaType: "image" },
       { url: "https://res.cloudinary.com.evil.test/image/upload/x.jpg", mediaType: "image" },
+      {
+        url: "https://res.cloudinary.com/trc/video/upload/v1/birthday/clip.mp4",
+        mediaType: "image",
+      },
     ]);
     expect(items).toEqual([
       {
