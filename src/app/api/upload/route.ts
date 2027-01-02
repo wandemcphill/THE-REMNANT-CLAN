@@ -225,7 +225,9 @@ export async function POST(request: Request) {
               error:
                 cap === 610
                   ? "Movie trailers and tutorial videos must be 10 minutes or shorter."
-                  : "Feed videos on The Remnant Clan must be 2 minutes (120 seconds) or shorter.",
+                  : cap === 120
+                    ? "Birthday spotlight videos must be 2 minutes or shorter."
+                    : "Feed videos on The Remnant Clan must be 2 minutes (120 seconds) or shorter.",
             },
             { status: 400 }
           );
@@ -615,7 +617,9 @@ export async function POST(request: Request) {
                 ? "Box Game intro videos must be between 30 and 60 seconds."
                 : upperLimit === 610
                   ? "Movie trailers and tutorial videos must be 10 minutes or shorter."
-                  : "Feed videos on The Remnant Clan must be 2 minutes (120 seconds) or shorter.",
+                  : upperLimit === 120
+                    ? "Birthday spotlight videos must be 2 minutes or shorter."
+                    : "Feed videos on The Remnant Clan must be 2 minutes (120 seconds) or shorter.",
               code: "MEDIA_DURATION_OUT_OF_RANGE",
             },
             { status: 400 }
