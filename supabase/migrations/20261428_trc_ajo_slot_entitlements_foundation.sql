@@ -367,7 +367,9 @@ alter table public.ajo_slot_overlay_consents enable row level security;
 create policy ajo_entitlements_member_read on public.ajo_payout_entitlements
   for select to authenticated
   using (
-    exists (
+    recipient_user_id = auth.uid()
+    or original_owner_user_id = auth.uid()
+    or exists (
       select 1 from public.ajo_room_members m
       where m.cycle_id = ajo_payout_entitlements.cycle_id
         and m.id = ajo_payout_entitlements.slot_id
@@ -382,6 +384,13 @@ create policy ajo_release_batches_member_read on public.ajo_payout_release_batch
       select 1
       from public.ajo_payout_release_batch_items bi
       join public.ajo_payout_entitlements e on e.id = bi.entitlement_id
+      where bi.batch_id = ajo_payout_release_batches.id
+        and (e.recipient_user_id = auth.uid() or e.original_owner_user_id = auth.uid())
+    )
+    or exists (
+      select 1
+      from public.ajo_payout_release_batch_items bi
+      join public.ajo_payout_entitlements e on e.id = bi.entitlement_id
       join public.ajo_room_members m on m.cycle_id = e.cycle_id and m.id = e.slot_id
       where bi.batch_id = ajo_payout_release_batches.id and m.user_id = auth.uid()
     ) or private.is_staff()
@@ -391,6 +400,11 @@ create policy ajo_release_batch_items_member_read on public.ajo_payout_release_b
   for select to authenticated
   using (
     exists (
+      select 1 from public.ajo_payout_entitlements e
+      where e.id = ajo_payout_release_batch_items.entitlement_id
+        and (e.recipient_user_id = auth.uid() or e.original_owner_user_id = auth.uid())
+    )
+    or exists (
       select 1
       from public.ajo_payout_entitlements e
       join public.ajo_room_members m on m.cycle_id = e.cycle_id and m.id = e.slot_id
