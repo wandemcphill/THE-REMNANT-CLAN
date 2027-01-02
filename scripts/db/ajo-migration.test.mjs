@@ -297,6 +297,26 @@ try {
   await c.query("select set_config('role', 'authenticated', true)");
   assert.equal((await c.query("select count(*)::int as n from public.ajo_contribution_obligations where cycle_id = $1 and user_id = $2", [cycleId, users[1]])).rows[0].n, 0);
   assert.equal((await c.query("select count(*)::int as n from public.ajo_room_messages where cycle_id = $1", [cycleId])).rows[0].n, 1);
+  assert.equal(
+    (await c.query("select count(*)::int as n from public.ajo_payout_entitlements where cycle_id = $1", [cycleId])).rows[0].n,
+    1
+  );
+  assert.equal(
+    (await c.query("select count(*)::int as n from public.ajo_payout_release_batches where id = $1", [batchId])).rows[0].n,
+    1
+  );
+  assert.equal(
+    (await c.query("select count(*)::int as n from public.ajo_payout_release_batch_items where batch_id = $1", [batchId])).rows[0].n,
+    1
+  );
+  assert.equal(
+    (await c.query("select count(*)::int as n from public.ajo_slot_overlay_events where id = $1", [overlayId])).rows[0].n,
+    1
+  );
+  assert.equal(
+    (await c.query("select count(*)::int as n from public.ajo_slot_overlay_consents where id = $1", [consentId])).rows[0].n,
+    1
+  );
 
   await setClaims({ sub: users[3], role: "authenticated" });
   assert.equal((await c.query("select count(*)::int as n from public.ajo_room_messages where cycle_id = $1", [cycleId])).rows[0].n, 0);
