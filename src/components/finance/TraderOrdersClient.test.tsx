@@ -62,7 +62,7 @@ describe("TraderOrdersClient", () => {
     expect(screen.queryByRole("link", { name: "Message coin seller on WhatsApp" })).not.toBeInTheDocument();
   });
 
-  it("shows the trader confirmation window and does not offer trader-side dispute", () => {
+  it("shows settlement status without a post-confirmation dispute window", () => {
     const order = {
       id: "order-trader-confirmed",
       lock_txn_id: "lock-trader-confirmed",
@@ -85,7 +85,7 @@ describe("TraderOrdersClient", () => {
     };
     render(<TraderOrdersClient orders={[order]} loadError={null} />);
 
-    expect(screen.getByText(/customer can dispute during the five-minute escrow window/i)).toBeInTheDocument();
+    expect(screen.getByText(/this order is being settled/i)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Open dispute" })).not.toBeInTheDocument();
   });
 

@@ -36,7 +36,7 @@ describe("customer marketplace actions", () => {
     expect(customerCanDispute("payment_pending")).toBe(true);
     expect(customerCanDispute("proof_submitted")).toBe(true);
     expect(customerCanDispute("asset_transferred")).toBe(true);
-    expect(customerCanDispute("payment_confirming")).toBe(true);
+    expect(customerCanDispute("payment_confirming")).toBe(false);
     expect(customerCanDispute("disputed")).toBe(false);
     expect(customerCanDispute("released")).toBe(false);
     expect(customerCanDispute("created")).toBe(false);
@@ -107,12 +107,14 @@ describe("offer payment method", () => {
     expect(k1).not.toBe(k2);
   });
 
-  it("explains trader-only confirmation and the customer dispute window", () => {
+  it("explains trader-only confirmation and immediate TRC Coin release", () => {
     expect(openedOrderMessage("buy", "OPay")).toMatch(/locked in escrow/i);
     expect(openedOrderMessage("buy", "OPay")).toMatch(/WhatsApp/i);
     expect(openedOrderMessage("buy", "OPay")).toMatch(/Only the trader confirms/i);
     expect(openedOrderMessage("buy", "OPay")).toMatch(/dispute/i);
-    expect(openedOrderMessage("sell", "OPay")).toMatch(/five minutes/i);
+    expect(openedOrderMessage("buy", "OPay")).toMatch(/released instantly/i);
+    expect(openedOrderMessage("sell", "OPay")).toMatch(/released instantly/i);
+    expect(openedOrderMessage("sell", "OPay")).toMatch(/before trader confirmation/i);
   });
 
   it("normalizes WhatsApp phones and generates a prefilled chat URL", () => {

@@ -78,7 +78,6 @@ export function traderOrderAction(
 export function customerCanDispute(status: string): boolean {
   return (
     status === "payment_pending" ||
-    status === "payment_confirming" ||
     status === "proof_submitted" ||
     status === "asset_transferred"
   );
@@ -133,9 +132,9 @@ export function openedOrderMessage(
     return `TikTok Coin sell order opened. Transfer TikTok Coins to the trader's @handle on your orders page so they can pay you via ${method}.`;
   }
   if (mode === "buy") {
-    return `Your TRC Coin order is locked in escrow. Message the trader on WhatsApp and pay by ${method}. Only the trader confirms the transfer in TRC; you can dispute if the coins are not delivered. If there is no dispute, escrow releases automatically after five minutes.`;
+    return `Your TRC Coin order is locked in escrow. Message the trader on WhatsApp and pay by ${method}. Only the trader confirms the transfer in TRC. Open a dispute before trader confirmation if you have not received the coins or payment. Once the trader confirms, TRC Coin is released instantly.`;
   }
-  return `Your TRC Coin is locked in escrow. Message the trader on WhatsApp. The trader pays you by ${method} and confirms the transfer in TRC. You can dispute if payment is not received; otherwise escrow releases automatically after five minutes.`;
+  return `Your TRC Coin is locked in escrow. Message the trader on WhatsApp. The trader pays you by ${method} and confirms the transfer in TRC. Open a dispute before trader confirmation if the payout has not arrived. Once the trader confirms, TRC Coin is released instantly to the trader.`;
 }
 
 

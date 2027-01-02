@@ -6,6 +6,21 @@
 - Fiat moves directly between customer and trader.
 - Proof screenshots are evidence for humans, not automatic release triggers.
 
+## TRC Coin settlement
+
+- The customer can open a dispute while the order is awaiting the trader's confirmation.
+- When the trader confirms receipt of the customer's fiat payment (customer buys) or confirms that the fiat payout was sent (customer sells), the TRC Coin escrow is released immediately in the same database transaction.
+- A successful confirmation returns the order in the `released` state. There is no post-confirmation five-minute hold.
+- The release uses the order-scoped idempotency key; retrying the confirmation cannot credit the receiving wallet twice.
+- Orders with an open dispute are not released. They remain subject to the admin dispute-resolution flow.
+- TikTok Coin delivery remains on its separate proof and recipient-confirmation lifecycle.
+
+## Trader offers
+
+- A trader may have one active BUY and one active SELL offer per coin type.
+- An offer can be edited; a trader must close or pause the existing offer before creating another in the same direction and coin type.
+- Different coin types are independent, so TRC Coin and TikTok Coin can each have one active BUY and one active SELL offer.
+
 ## States
 
 | Status | Auto-expire? | Notes |

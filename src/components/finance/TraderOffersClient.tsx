@@ -114,6 +114,11 @@ export function TraderOffersClient({
       (offer) =>
         offer.side === side &&
         offer.asset_unit === draft.asset_unit &&
+        offer.status === "active"
+    ) ?? offers.find(
+      (offer) =>
+        offer.side === side &&
+        offer.asset_unit === draft.asset_unit &&
         (offer.fiat_currency || "NGN").toUpperCase() === draft.fiat_currency &&
         offer.status !== "closed" &&
         offer.status !== "admin_closed"
@@ -295,7 +300,7 @@ export function TraderOffersClient({
               Post a BUY or SELL offer
             </h2>
             <p className="mt-1 text-sm text-[var(--trc-ink-muted)]">
-              Use this same form to post a buy offer or a sell offer. Pick a direction above; you can edit either side here.
+              Use this same form to manage your BUY and SELL offers. You may keep one active offer per direction for each coin type. Edit the existing offer or close it before publishing another in the same direction.
             </p>
           </div>
           {traderWalletAvailable != null ? (

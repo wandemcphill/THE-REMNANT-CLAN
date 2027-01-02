@@ -62,7 +62,7 @@ describe("MemberOrdersClient", () => {
     expect(screen.queryByRole("link", { name: "Message coin seller on WhatsApp" })).not.toBeInTheDocument();
   });
 
-  it("lets the customer dispute a TRC Coin transfer without a customer confirmation button", async () => {
+  it("does not offer a post-confirmation dispute window for TRC Coin", async () => {
     const order = {
       id: "order-member-dispute",
       lock_txn_id: "lock-member-dispute",
@@ -85,9 +85,9 @@ describe("MemberOrdersClient", () => {
     };
     render(<MemberOrdersClient orders={[order]} loadError={null} />);
 
-    expect(screen.getByRole("button", { name: "Open dispute" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Open dispute" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /I have made payment|I have received payment/i })).not.toBeInTheDocument();
-    expect(screen.getByText(/trader has marked the transfer/i)).toBeInTheDocument();
+    expect(screen.getByText(/being settled to the receiving wallet/i)).toBeInTheDocument();
   });
 
   it("lets a customer dispute immediately while a TRC Coin transfer is pending", () => {
