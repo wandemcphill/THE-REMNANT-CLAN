@@ -367,7 +367,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $slot_owner$
   select exists (
     select 1
     from public.ajo_room_members m
@@ -375,7 +375,7 @@ as $
       and m.id = p_slot_id
       and m.user_id = p_user_id
   );
-$;
+$slot_owner$;
 revoke all on function private.ajo_slot_visible_to(uuid,uuid,uuid) from public, anon;
 grant execute on function private.ajo_slot_visible_to(uuid,uuid,uuid) to authenticated, service_role;
 
