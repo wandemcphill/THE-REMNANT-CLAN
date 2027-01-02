@@ -229,7 +229,9 @@ try {
   assert.equal(lockOk.locked, true);
   assert.equal(lockOk.ordered_slot_ids.length, 3);
 
-  // Verify Lagos calendar monthly anchoring: Jan 31 -> Feb 28 (2027 non-leap) -> Mar 31 (original anchor!)
+  // Lock occurred at 14:40 Africa/Lagos, after the 00:00–03:00 payout window.
+  // Defer every payout turn by one monthly period while retaining Jan 31 as
+  // the original anchor: Feb 28 -> Mar 31 -> Apr 30 (2027 non-leap year).
   const ents = (
     await c.query(
       `select * from public.ajo_payout_entitlements where cycle_id = $1 order by original_turn asc`,
@@ -237,9 +239,9 @@ try {
     )
   ).rows;
   assert.equal(ents.length, 3);
-  assert.equal(ents[0].due_local_date.toISOString().slice(0, 10), "2027-01-31");
-  assert.equal(ents[1].due_local_date.toISOString().slice(0, 10), "2027-02-28");
-  assert.equal(ents[2].due_local_date.toISOString().slice(0, 10), "2027-03-31");
+  assert.equal(ents[0].due_local_date.toISOString().slice(0, 10), "2027-02-28");
+  assert.equal(ents[1].due_local_date.toISOString().slice(0, 10), "2027-03-31");
+  assert.equal(ents[2].due_local_date.toISOString().slice(0, 10), "2027-04-30");
 
   // Snapshot original rotation proof (must NEVER change after swaps/deferrals/rescue!)
   const origRotations = (
