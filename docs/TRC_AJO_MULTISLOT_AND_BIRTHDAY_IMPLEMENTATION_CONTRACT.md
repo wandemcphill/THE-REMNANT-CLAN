@@ -164,3 +164,30 @@ Important product interpretation: the user requires both multiple slots per acco
 The invariant is: a payout batch for a due date may contain several slots owned by the same account or several different accounts; every slot's net entitlement is paid exactly once; all entitlements and fee calculations reconcile to the funded escrow; one paid slot never marks the owner's other slots paid. Display the combined total and itemized slot entitlements to the account holder and all cycle members.
 
 The migration must also preserve the existing one-member/one-slot model for legacy locked cycles without re-randomizing them. Legacy schedules and rotations should be mapped to the original membership row ID as slot ID; newly created cycles use the slot-aware proof version. New schedule/entitlement tables may be safer than overloading legacy payout schedule uniqueness where batch release and historical reads must coexist.
+
+
+
+### Application-to-database integration gap — 2027-01-02
+
+The first slot-proof helper and its unit tests are currently isolated foundations; they are not yet wired into the production join/lock path. The source audit confirms:
+
+- `generateVerifiableSlotRotation` and `verifySlotRotationProof` exist in `src/lib/ajo/rules.ts`, but `private.ajo_lock_cycle_internal` still aggregates and shuffles `ajo_room_members.user_id`, writes the legacy `trc-ajo-unbiased-fy-sha256-v2` algorithm, and returns `ordered_user_ids`. A new proof helper alone therefore does not make live cycles multi-slot capable.
+- `AjoService.expressInterest` still computes `alreadyMemberInCycle` from any active membership with the same `userId`; `evaluateEntryQualification` still returns `ALREADY_MEMBER` with the explicit one-seat-per-member message. Both application gates must be revised together with the database RPC; changing only one layer would leave repeat-slot reservations blocked or permit inconsistent client-side eligibility.
+- `IAjoStore.joinAndReserveSeatAtomic`, `SupabaseAjoStore.joinAndReserveSeatAtomic`, and the RPC parameter contract currently identify a join only by room and user, with no selected/created slot identity returned as a first-class domain object. The store and service contracts need to return the exact slot/member ID and reservation ID, and all follow-on operations must accept that slot identity where ambiguity exists.
+- The existing SQL lock function creates one payout schedule per turn and one obligation per owner account per round. The existing worker/store API similarly releases by `(cycleId, periodIndex)`, not by payout entitlement ID. This API cannot safely release multiple independently owned slot entitlements for one turn/date. A new slot-entitlement/batch API is required rather than looping the legacy round release RPC.
+- The existing SQL lock loop increments trust metrics once per member row. After multiple slots are permitted, that would count one account repeatedly for one cycle unless the account-level update is deduplicated by distinct owner. The initial lock path must also verify all distinct owners transactionally before changing cycle/room status or generating the proof.
+- The slot proof verifier should reject empty owner IDs as well as empty/duplicate slot IDs, and should explicitly assert that the resulting order contains exactly every slot ID once (same cardinality and set). Add tamper tests for missing/extra order IDs and empty owner IDs. Proof generation must remain server-side at the final lock; never expose the sealed precommitment secret before lock.
+
+### Required slot-aware API shape before financial migration
+
+Before writing the migration, freeze the following identity contract across SQL, TypeScript and UI:
+
+- **Slot identity:** immutable `ajo_room_members.id` is the canonical slot ID for both legacy and new cycles. Reservation rows must reference exactly one slot/member row; do not infer the link from `user_id`.
+- **Join request:** caller identity is authenticated server-side; the request supplies the room, recurring-debit consent, client entropy and idempotency key. The server creates one new slot for every successful unique join intent, even when that account already owns other slots. A retry with the same idempotency key returns the same reservation and slot.
+- **Obligation identity:** each obligation references `slot_id` and keeps `user_id` as the wallet/account owner snapshot. Consent is read from that exact slot. Collection idempotency is keyed to the obligation/slot.
+- **Rotation identity:** each original rotation entry references `slot_id`, immutable original turn and proof version. The slot owner is committed into the proof. Approved swaps/deferrals are separate overlay events and current-assignment projections; the original rotation rows/proof are not rewritten.
+- **Payout identity:** each payout entitlement references one `slot_id`, original turn, effective due date, current beneficiary account, gross amount, fee amount/rate, net amount, status and release transaction. Multiple entitlements may share a turn/date and beneficiary. Account wallet credits may be aggregated in one balanced batch only if every entitlement remains separately itemized and independently idempotent.
+- **Flexibility identity:** swap, multi-way swap, deferral, rescue and payout-sharing records must identify the exact affected slot(s). Consent records retain both the authenticated owner account and the slot they control. If one account controls multiple affected slots, the UI must request and persist consent for each slot.
+- **Legacy compatibility:** backfill each existing membership's own `id` as its slot ID, link its historical reservation/obligations/rotation/schedule to that slot without changing amounts, recipients, dates, fee rates, proof hashes or released ledger references. Keep legacy RPC signatures available only where needed for historical reads; new writes must use versioned slot-aware RPCs.
+
+No schema or production setting was changed in this audit pass.
