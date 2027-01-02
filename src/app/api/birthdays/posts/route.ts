@@ -82,7 +82,7 @@ export async function POST(request: Request) {
   const caption = typeof body.caption === "string" ? body.caption.trim() : "";
   const celebrationDate =
     typeof body.celebrationDate === "string" ? body.celebrationDate.trim() : "";
-  const mediaItems = sanitizeBirthdayMediaItems(body.mediaItems);
+  const mediaItems = sanitizeBirthdayMediaItems(body.mediaItems, user?.id);
   const idempotencyKey =
     typeof body.idempotencyKey === "string" && body.idempotencyKey.trim().length >= 8
       ? body.idempotencyKey.trim()
