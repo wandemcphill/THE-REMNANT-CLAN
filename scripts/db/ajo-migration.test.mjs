@@ -279,65 +279,6 @@ try {
   const rel3 = (await c.query("select public.trc_ajo_release_payout($1::uuid, 3, 'ajo-ci-rel-r3') as r", [cycleId])).rows[0].r;
   assert.equal(rel3.cycle_completed, true);
 
-  // 7. Immutability & strict RLS checks
-  await c.query("savepoint sp_immut");
-  let immutFailed = false;
-  try {
-    await c.query("update public.ajo_ledger_entries set amount_trc = 1 where room_id = $1", [roomId]);
-  } catch {
-    immutFailed = true;
-    await c.query("rollback to savepoint sp_immut");
-  }
-  assert.equal(immutFailed, true);
-
-  await c.query("insert into public.ajo_room_messages (room_id, cycle_id, cycle_number, sender_user_id, sender_display_name, body, message_type) values ($1, $2, 1, $3, 'Tester', 'Secret chat', 'USER_CHAT')", [roomId, cycleId, users[0]]);
-
-  await c.query("reset role");
-  await setClaims({ sub: users[0], role: "authenticated" });
-  await c.query("select set_config('role', 'authenticated', true)");
-  assert.equal((await c.query("select count(*)::int as n from public.ajo_contribution_obligations where cycle_id = $1 and user_id = $2", [cycleId, users[1]])).rows[0].n, 0);
-  assert.equal((await c.query("select count(*)::int as n from public.ajo_room_messages where cycle_id = $1", [cycleId])).rows[0].n, 1);
-  assert.equal(
-    (await c.query("select count(*)::int as n from public.ajo_payout_entitlements where cycle_id = $1", [cycleId])).rows[0].n,
-    1
-  );
-  assert.equal(
-    (await c.query("select count(*)::int as n from public.ajo_payout_release_batches where id = $1", [batchId])).rows[0].n,
-    1
-  );
-  assert.equal(
-    (await c.query("select count(*)::int as n from public.ajo_payout_release_batch_items where batch_id = $1", [batchId])).rows[0].n,
-    1
-  );
-  assert.equal(
-    (await c.query("select count(*)::int as n from public.ajo_slot_overlay_events where id = $1", [overlayId])).rows[0].n,
-    1
-  );
-  assert.equal(
-    (await c.query("select count(*)::int as n from public.ajo_slot_overlay_consents where id = $1", [consentId])).rows[0].n,
-    1
-  );
-
-  await setClaims({ sub: users[3], role: "authenticated" });
-  assert.equal((await c.query("select count(*)::int as n from public.ajo_room_messages where cycle_id = $1", [cycleId])).rows[0].n, 0);
-  // A non-member who is the named payout recipient can see only their entitlement and its batch.
-  assert.equal(
-    (await c.query("select count(*)::int as n from public.ajo_payout_entitlements where cycle_id = $1", [cycleId])).rows[0].n,
-    1
-  );
-  assert.equal(
-    (await c.query("select count(*)::int as n from public.ajo_payout_release_batches where id = $1", [batchId])).rows[0].n,
-    1
-  );
-  assert.equal(
-    (await c.query("select count(*)::int as n from public.ajo_payout_release_batch_items where batch_id = $1", [batchId])).rows[0].n,
-    1
-  );
-
-  await c.query("savepoint sp_sec");
-  await rejects(() => c.query("select * from public.ajo_cycle_precommit_secrets"), /permission denied/i);
-  await c.query("rollback to savepoint sp_sec");
-
   // 9. Multiple independent slot entitlements can share one turn/date and batch.
   const slotIds = (
     await c.query(
@@ -522,6 +463,66 @@ try {
       )
   `);
   assert.equal(appendOnlyTriggers.rows[0].n, 3);
+
+
+  // 7. Immutability & strict RLS checks
+  await c.query("savepoint sp_immut");
+  let immutFailed = false;
+  try {
+    await c.query("update public.ajo_ledger_entries set amount_trc = 1 where room_id = $1", [roomId]);
+  } catch {
+    immutFailed = true;
+    await c.query("rollback to savepoint sp_immut");
+  }
+  assert.equal(immutFailed, true);
+
+  await c.query("insert into public.ajo_room_messages (room_id, cycle_id, cycle_number, sender_user_id, sender_display_name, body, message_type) values ($1, $2, 1, $3, 'Tester', 'Secret chat', 'USER_CHAT')", [roomId, cycleId, users[0]]);
+
+  await c.query("reset role");
+  await setClaims({ sub: users[0], role: "authenticated" });
+  await c.query("select set_config('role', 'authenticated', true)");
+  assert.equal((await c.query("select count(*)::int as n from public.ajo_contribution_obligations where cycle_id = $1 and user_id = $2", [cycleId, users[1]])).rows[0].n, 0);
+  assert.equal((await c.query("select count(*)::int as n from public.ajo_room_messages where cycle_id = $1", [cycleId])).rows[0].n, 1);
+  assert.equal(
+    (await c.query("select count(*)::int as n from public.ajo_payout_entitlements where cycle_id = $1", [cycleId])).rows[0].n,
+    1
+  );
+  assert.equal(
+    (await c.query("select count(*)::int as n from public.ajo_payout_release_batches where id = $1", [batchId])).rows[0].n,
+    1
+  );
+  assert.equal(
+    (await c.query("select count(*)::int as n from public.ajo_payout_release_batch_items where batch_id = $1", [batchId])).rows[0].n,
+    1
+  );
+  assert.equal(
+    (await c.query("select count(*)::int as n from public.ajo_slot_overlay_events where id = $1", [overlayId])).rows[0].n,
+    1
+  );
+  assert.equal(
+    (await c.query("select count(*)::int as n from public.ajo_slot_overlay_consents where id = $1", [consentId])).rows[0].n,
+    1
+  );
+
+  await setClaims({ sub: users[3], role: "authenticated" });
+  assert.equal((await c.query("select count(*)::int as n from public.ajo_room_messages where cycle_id = $1", [cycleId])).rows[0].n, 0);
+  // A non-member who is the named payout recipient can see only their entitlement and its batch.
+  assert.equal(
+    (await c.query("select count(*)::int as n from public.ajo_payout_entitlements where cycle_id = $1", [cycleId])).rows[0].n,
+    1
+  );
+  assert.equal(
+    (await c.query("select count(*)::int as n from public.ajo_payout_release_batches where id = $1", [batchId])).rows[0].n,
+    1
+  );
+  assert.equal(
+    (await c.query("select count(*)::int as n from public.ajo_payout_release_batch_items where batch_id = $1", [batchId])).rows[0].n,
+    1
+  );
+
+  await c.query("savepoint sp_sec");
+  await rejects(() => c.query("select * from public.ajo_cycle_precommit_secrets"), /permission denied/i);
+  await c.query("rollback to savepoint sp_sec");
 
   console.log("AJO_MIGRATION_TEST_PASS");
 } finally {
