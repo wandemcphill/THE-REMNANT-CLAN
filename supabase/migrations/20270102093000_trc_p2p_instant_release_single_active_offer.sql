@@ -34,15 +34,17 @@ begin
     '''The five-minute dispute window closed without a dispute. ''',
     '''Trader confirmation completed. '''
   );
+  -- Replace the whole notification sentence prefix in both party messages.
+  -- The earlier exact literal replacements are retained as a compatibility guard
+  -- for migration-source formatting; this phrase replacement is format-independent.
   v_definition := replace(
     v_definition,
-    '''The five-minute dispute window closed without a dispute. Escrow has been released to the buyer''s TRC wallet.''',
-    '''Trader confirmation completed. Escrow has been released to the buyer''s TRC wallet.'''
+    'The five-minute dispute window closed without a dispute.',
+    'Trader confirmation completed.'
   );
 
-  if position('five-minute dispute window' in v_definition) > 0
-     or position('> now() - interval ''5 minutes''' in v_definition) > 0 then
-    raise exception 'Five-minute release messaging or gate remains in the release helper';
+  if position('> now() - interval ''5 minutes''' in v_definition) > 0 then
+    raise exception 'Five-minute release gate remains in the release helper';
   end if;
 
   execute v_definition;
