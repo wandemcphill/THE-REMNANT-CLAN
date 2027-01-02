@@ -287,11 +287,11 @@ begin
   where cycle_id = p_cycle_id
     and status = 'FUNDED_HOLD';
 
-  -- Payout release is only permitted from 00:00 through 02:59 Africa/Lagos.
-  -- If the cycle locks after today's window, move every payout turn forward
-  -- by one schedule period while keeping the original lock date as the monthly
-  -- anchor (e.g. a Jan 31 lock still yields Feb 28, Mar 31, Apr 30).
-  if (p_now at time zone 'Africa/Lagos')::time >= time '03:00' then
+  -- The payout window closes at 03:00 Africa/Lagos. Because the release
+  -- worker runs every 15 minutes, stop scheduling a same-day first payout
+  -- from 02:45 onward so the next scheduled sweep cannot miss the window.
+  -- Keep the original lock date as the monthly anchor when shifting turns.
+  if (p_now at time zone 'Africa/Lagos')::time >= time '02:45' then
     v_payout_offset := 1;
   end if;
 
