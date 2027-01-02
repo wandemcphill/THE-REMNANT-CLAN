@@ -459,7 +459,7 @@ export function MemberOrdersClient({
             (order.status === "released" || order.status === "admin_released") &&
             !existingRating;
           const canOpenDispute = assetUnit === "trc_coin"
-            ? ["payment_pending", "payment_confirming", "proof_submitted", "asset_transferred"].includes(order.status)
+            ? ["payment_pending", "proof_submitted", "asset_transferred"].includes(order.status)
             : customerCanDispute(order.status);
           const traderOrderUrl = (typeof window === "undefined" ? "" : window.location.origin) + "/trader/orders#order-" + order.id;
           const whatsappMessage = order.direction === "user_buys"
@@ -790,9 +790,7 @@ export function MemberOrdersClient({
                 <StatusBanner
                   tone="info"
                   message={order.status === "payment_confirming"
-                    ? order.trader_transfer_confirmed_at
-                      ? "The trader has marked the transfer. Your TRC Coin remains in escrow for five minutes. Open a dispute now if you have not received the transfer; otherwise it will release automatically."
-                      : "This order has a pending transfer confirmation. Check that you have received the payment or coins. You can open a dispute while escrow remains locked."
+                    ? "The trader has confirmed the transfer. TRC Coin is being settled to the receiving wallet; refresh the order to check its released status. Contact the TRC admin desk if it remains pending."
                     : order.direction === "user_buys"
                       ? "Make the agreed bank transfer to the trader. The trader alone confirms receipt in TRC. Open a dispute if the order is not handled correctly."
                       : "Waiting for the trader to send your payout and confirm the transfer. Open a dispute if you do not receive the money."
