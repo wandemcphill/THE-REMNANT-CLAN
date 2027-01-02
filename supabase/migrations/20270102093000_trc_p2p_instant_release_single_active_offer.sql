@@ -213,6 +213,38 @@ $$;
 revoke all on function public.trc_p2p_confirm_fiat(uuid, text) from public, anon;
 grant execute on function public.trc_p2p_confirm_fiat(uuid, text) to authenticated;
 
+-- Post-confirmation TRC disputes are no longer possible because confirmation
+-- releases escrow atomically. Members must dispute while payment is pending.
+do $patch_dispute_window$
+declare
+  v_definition text;
+  v_old text;
+  v_new text;
+begin
+  select pg_get_functiondef(
+    'public.trc_p2p_open_dispute(uuid,text,jsonb)'::regprocedure
+  ) into v_definition;
+
+  v_old := $source$
+    if v_order.status = 'payment_confirming' then
+      -- Customer may dispute immediately while the trader-confirmed escrow is held.
+      null;
+    elsif v_order.status = 'payment_pending' then
+$source$;
+
+  v_new := $replacement$
+    if v_order.status = 'payment_pending' then
+$replacement$;
+
+  if position(v_old in v_definition) = 0 then
+    raise exception 'Expected TRC dispute status branch was not found; refusing to patch dispute rules';
+  end if;
+
+  v_definition := replace(v_definition, v_old, v_new);
+  execute v_definition;
+end;
+$patch_dispute_window$;
+
 -- Recover orders left in the old five-minute state by an earlier application
 -- version. Do not touch any order with an open dispute.
 do $release_existing_confirmations$
