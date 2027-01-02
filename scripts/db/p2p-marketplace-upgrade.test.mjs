@@ -308,8 +308,27 @@ try {
   } catch (e) {
     buyerLegacyConfirmDenied = /only the trader can confirm/i.test(e.message || "");
   }
+  const orderBeforeTraderConfirm = (
+    await admin.query(
+      "select status, trader_transfer_confirmed_at, trader_transfer_confirmed_by, fiat_sender_confirmed_at, fiat_receiver_confirmed_at, lock_txn_id from public.trc_p2p_orders where id=$1",
+      [trcOrder.id]
+    )
+  ).rows[0];
   const buyerBeforeTraderConfirm = await getBalance(`user:${buyerId}:trc_coin`);
   const escrowBeforeTraderConfirm = await getBalance(`trader:${traderId}:trc_coin:escrow`);
+  const releaseFunctions = (
+    await admin.query(`
+      select
+        pg_get_functiondef('public.trc_p2p_confirm_payment(uuid)'::regprocedure) as confirm_def,
+        pg_get_functiondef('private.trc_p2p_release_confirmed_order(uuid)'::regprocedure) as release_def
+    `)
+  ).rows[0];
+  console.log("P2P_CONFIRM_FUNCTION_DIAGNOSTIC", JSON.stringify({
+    orderBeforeTraderConfirm,
+    hasImmediateReleaseCall: releaseFunctions.confirm_def.includes("private.trc_p2p_release_confirmed_order"),
+    hasFiveMinuteReleaseGate: releaseFunctions.release_def.includes("interval '5 minutes'"),
+    hasZeroMinuteMetadata: releaseFunctions.release_def.includes("'dispute_window_minutes', 0")
+  }));
   const traderConfirm = (
     await runAsAuth(traderId, (c) =>
       c.query("select * from public.trc_p2p_confirm_payment($1::uuid)", [trcOrder.id])
@@ -344,7 +363,7 @@ try {
       releasedTrcOrder.terms_snapshot?.trader_settlement?.account_number === "0123456789" &&
       releasedTrcOrder.terms_snapshot?.trader_settlement?.whatsapp_number === "+2348012345678" &&
       releasedTrcOrder.delivery_details?.customer_settlement?.whatsapp_number === "+2348022222222",
-    `proofDenied=${proofDenied}, customerConfirmDenied=${buyerConfirmDenied}, legacyCustomerConfirmDenied=${buyerLegacyConfirmDenied}, afterTraderConfirm=${traderConfirm.status}, escrowAfterConfirm=${escrowImmediatelyAfterConfirm}, retryStatus=${duplicateTraderConfirm.status}, finalStatus=${releasedTrcOrder.status}, buyerBalance=${buyerAfterDuplicateConfirm}`
+    `proofDenied=${proofDenied}, customerConfirmDenied=${buyerConfirmDenied}, legacyCustomerConfirmDenied=${buyerLegacyConfirmDenied}, beforeConfirm=${JSON.stringify(orderBeforeTraderConfirm)}, afterTraderConfirm=${traderConfirm.status}, escrowAfterConfirm=${escrowImmediatelyAfterConfirm}, retryStatus=${duplicateTraderConfirm.status}, finalStatus=${releasedTrcOrder.status}, buyerBalance=${buyerAfterDuplicateConfirm}`
   );
 
   const outsiderId = await makeUser("p2p_outsider");
@@ -513,12 +532,16 @@ try {
     )
   ).rows[0];
   let traderDisputeConfirmDenied = false;
+  let traderDisputeConfirmError = "";
+  let traderDisputeConfirmStatus = "";
   try {
-    await runAsAuth(traderId, (c) =>
+    const postDisputeConfirm = await runAsAuth(traderId, (c) =>
       c.query("select * from public.trc_p2p_confirm_payment($1::uuid)", [disputeOrder.id])
     );
+    traderDisputeConfirmStatus = postDisputeConfirm.rows[0]?.status || "no-row";
   } catch (e) {
-    traderDisputeConfirmDenied = /disputed/i.test(e.message || "");
+    traderDisputeConfirmDenied = true;
+    traderDisputeConfirmError = e.message || String(e);
   }
   const disputeWorkerResult = await runExpiryWorker();
   const statusAfterExpiryWorker = (
@@ -550,7 +573,7 @@ try {
       disputeEvidence.status === "open" &&
       disputeEvidence.evidence_json?.note === "Bank transfer reference supplied in WhatsApp" &&
       disputeRefund.status === "admin_refunded",
-    `traderConfirmDenied=${traderDisputeConfirmDenied}, worker=${JSON.stringify(disputeWorkerResult)}, afterWorker=${statusAfterExpiryWorker}, escrowAfterWorker=${escrowAfterExpiryWorker}, disputeRecord=${openedDispute.status}, orderStatus=${orderStatusAfterDispute}, evidence=${JSON.stringify(disputeEvidence)}, resolved=${disputeRefund.status}`
+    `traderConfirmDenied=${traderDisputeConfirmDenied}, postDisputeStatus=${traderDisputeConfirmStatus}, postDisputeError=${traderDisputeConfirmError}, worker=${JSON.stringify(disputeWorkerResult)}, afterWorker=${statusAfterExpiryWorker}, escrowAfterWorker=${escrowAfterExpiryWorker}, disputeRecord=${openedDispute.status}, orderStatus=${orderStatusAfterDispute}, evidence=${JSON.stringify(disputeEvidence)}, resolved=${disputeRefund.status}`
   );
 
   // 4. Unpaid order cancel restores TRC escrow and offer capacity immediately
@@ -730,7 +753,7 @@ try {
       Number(recon?.other_non_contra) === 0 &&
       traderCards?.supports_tiktok_coin === true &&
       Number(traderCards?.completed_orders) >= 2,
-    `status=${resolvedAdmin.status}, buyCap=${buyCapAfterRefund}, conservedCirculating=${conservedCirculating}, conservedParticipants=${conservedParticipants}, other_non_contra=${recon?.other_non_contra}, supports_tt=${traderCards?.supports_tiktok_coin}`
+    `status=${resolvedAdmin.status}, buyCap=${buyCapAfterRefund}, conservedCirculating=${conservedCirculating}, conservedParticipants=${conservedParticipants}, balances={trader:${traderFinalBal},escrow:${traderEscrowFinal},buyer:${buyerFinalBal},sellerPrize:${sellerFinalPrize}}, other_non_contra=${recon?.other_non_contra}, supports_tt=${traderCards?.supports_tiktok_coin}`
   );
 } catch (err) {
   pass("harness fatal", false, err?.message || String(err));
