@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { uploadClanMedia } from "@/lib/upload-media";
 import { Calendar, Gift, Image as ImageIcon, Plus, Sparkles, Video } from "lucide-react";
 import type { Profile } from "@/types/database";
 import type { BirthdayCelebrationPost, BirthdayMediaItem } from "@/lib/birthdays";
@@ -27,8 +28,8 @@ export function BirthdaySpotlightLane({
   const [celebrationDate, setCelebrationDate] = useState("");
   const [title, setTitle] = useState("");
   const [caption, setCaption] = useState("");
-  const [mediaUrl, setMediaUrl] = useState("");
-  const [mediaType, setMediaType] = useState<"image" | "video">("image");
+  const [mediaUploading, setMediaUploading] = useState(false);
+  const [mediaUploadProgress, setMediaUploadProgress] = useState(0);
   const [mediaItems, setMediaItems] = useState<BirthdayMediaItem[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [publishing, setPublishing] = useState(false);
@@ -37,11 +38,40 @@ export function BirthdaySpotlightLane({
   const [giftAmounts, setGiftAmounts] = useState<Record<string, string>>({});
   const [giftingPostId, setGiftingPostId] = useState<string | null>(null);
 
-  function addMediaItem() {
-    const trimmed = mediaUrl.trim();
-    if (!trimmed || !/^https?:\/\//i.test(trimmed)) return;
-    setMediaItems((prev) => [...prev, { url: trimmed, mediaType }]);
-    setMediaUrl("");
+  async function handleBirthdayMediaUpload(file: File | null) {
+    if (!file) return;
+    if (mediaItems.length >= 8) {
+      setNotice({ tone: "error", message: "A birthday spotlight can contain up to 8 media items." });
+      return;
+    }
+    setMediaUploading(true);
+    setMediaUploadProgress(0);
+    setNotice(null);
+    try {
+      const uploaded = await uploadClanMedia(file, "birthday_spotlight", {
+        onProgress: (percent) => setMediaUploadProgress(percent),
+      });
+      const mediaUrl =
+        uploaded.provider === "cloudinary"
+          ? uploaded.url
+          : uploaded.fallbackUrl || uploaded.url;
+      setMediaItems((prev) => [
+        ...prev,
+        { url: mediaUrl, mediaType: uploaded.mediaType },
+      ]);
+      setNotice({
+        tone: "success",
+        message: "Birthday media uploaded and attached securely.",
+      });
+    } catch (error) {
+      setNotice({
+        tone: "error",
+        message: error instanceof Error ? error.message : "Birthday media upload failed.",
+      });
+    } finally {
+      setMediaUploading(false);
+      setMediaUploadProgress(0);
+    }
   }
 
   async function handleSchedulePost(e: React.FormEvent) {
@@ -231,30 +261,32 @@ export function BirthdaySpotlightLane({
             maxLength={2000}
           />
           <div className="flex flex-wrap items-center gap-2">
-            <select
-              value={mediaType}
-              onChange={(e) => setMediaType(e.target.value as "image" | "video")}
-              className="trc-field text-xs w-28"
-            >
-              <option value="image">Photo</option>
-              <option value="video">Video</option>
-            </select>
-            <input
-              type="url"
-              value={mediaUrl}
-              onChange={(e) => setMediaUrl(e.target.value)}
-              placeholder="https://... photo or video URL"
-              className="trc-field text-xs flex-1"
-            />
-            <button
-              type="button"
-              onClick={addMediaItem}
-              className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-zinc-200 hover:bg-white/10 inline-flex items-center gap-1 cursor-pointer"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Attach Media
-            </button>
+            <label className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-zinc-200 hover:bg-white/10 cursor-pointer">
+              {mediaUploading ? `Uploading ${mediaUploadProgress}%...` : "Upload Photo / Video"}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/heic,image/heif,video/mp4,video/webm,video/quicktime"
+                className="sr-only"
+                disabled={mediaUploading || mediaItems.length >= 8}
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0] ?? null;
+                  event.currentTarget.value = "";
+                  void handleBirthdayMediaUpload(file);
+                }}
+              />
+            </label>
+            <span className="text-[11px] text-zinc-500">
+              Images: max 8 MB · Videos: max 80 MB and 2 minutes · Up to 8 items
+            </span>
           </div>
+          {mediaUploading && (
+            <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+              <div
+                className="h-full bg-amber-400 transition-all"
+                style={{ width: `${mediaUploadProgress}%` }}
+              />
+            </div>
+          )}
           {mediaItems.length > 0 && (
             <div className="flex flex-wrap gap-2 text-[11px] text-zinc-300">
               {mediaItems.map((m, idx) => (
