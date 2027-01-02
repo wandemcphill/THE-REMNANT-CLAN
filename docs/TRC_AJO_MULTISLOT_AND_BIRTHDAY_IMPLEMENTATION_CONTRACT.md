@@ -267,3 +267,16 @@ The slot proof boundary has now been hardened in TypeScript:
 - added tests cover missing, extra, duplicate, blank order entries, empty/whitespace owners, untrimmed slot IDs, invalid algorithm and malformed timestamps.
 
 These changes only harden the isolated proof helper. They do not activate multiple slots in the join path and do not change the database.
+
+
+### Live RLS, grants, and migration-harness compatibility — 2027-01-02
+
+Read-only live catalog checks confirmed:
+
+- Ajo financial tables are protected by RLS; the current policies deny direct authenticated-client writes to room, member, cycle, rotation, payout schedule, ledger, swaps, flex, deferral, rescue and trust tables. Member-owned read policies are scoped by `auth.uid()` for reservations, obligations, restrictions, verification references, notifications and appeals; room chat uses the private cycle-membership helper.
+- Current public Ajo `SECURITY DEFINER` RPCs have EXECUTE grants to `service_role` and `postgres`, not PUBLIC or authenticated. Preserve this least-privilege boundary for every new RPC and explicitly revoke default PUBLIC execute before granting the intended role.
+- New slot, payout-entitlement, payout-batch and overlay-consent tables must have RLS enabled, deny direct client writes, and expose only narrow member-owned read policies or server RPCs. New read views must be `security_invoker=true` where supported or placed in a private schema with explicit grants.
+- The existing SQL harness `scripts/db/ajo-migration.test.mjs` assumes the legacy behavior: one slot per account, a legacy `ordered_user_ids` proof, and a 3% fee. Preserve its legacy compatibility assertions, then add a separate new-cycle slot-aware journey asserting multiple slots per owner, distinct-owner KYC lock gating, multiple entitlements on one effective turn/date, exact slot collection consent, multiple same-owner payouts, fee snapshot rates other than 3%, and independent entitlement/batch replay. Do not silently change historical-cycle expectations to the new model.
+- The live schema has no slot identity columns on reservations, obligations, payout rotations/schedules, swap offers, multiway legs, deferrals, flex offers or rescue listings. The migration must add explicit slot references to each affected financial position/overlay and backfill existing rows through the unique legacy `(cycle_id,user_id)` membership mapping before removing any account-based uniqueness.
+
+The connected database was queried read-only. No schema, RLS policy, function grant, Ajo setting, cron job or financial ledger row was changed.
