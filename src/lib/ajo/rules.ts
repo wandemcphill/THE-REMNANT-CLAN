@@ -518,8 +518,15 @@ export function generateVerifiableSlotRotation(params: {
   } = params;
 
   if (slots.length < 2) throw new Error("At least 2 funded slots are required.");
-  if (slots.some(s => !s.slotId.trim() || !s.ownerUserId.trim())) {
-    throw new Error("Every slot must have a slot ID and owner.");
+  if (slots.some(s =>
+    typeof s.slotId !== "string" ||
+    typeof s.ownerUserId !== "string" ||
+    !s.slotId.trim() ||
+    !s.ownerUserId.trim() ||
+    s.slotId !== s.slotId.trim() ||
+    s.ownerUserId !== s.ownerUserId.trim()
+  )) {
+    throw new Error("Every slot must have a trimmed, non-empty slot ID and owner.");
   }
   const slotIds = slots.map(s => s.slotId);
   if (new Set(slotIds).size !== slotIds.length) {
@@ -560,28 +567,59 @@ export function generateVerifiableSlotRotation(params: {
 }
 
 export function verifySlotRotationProof(proof: AjoSlotAllocationProof): boolean {
-  if (proof.slotOwners.length < 2) return false;
-  const ids = proof.slotOwners.map(s => s.slotId);
-  if (ids.some(id => !id) || new Set(ids).size !== ids.length) return false;
-  if (new Set(proof.resultingOrderSlotIds).size !== ids.length) return false;
-  if (proof.resultingOrderSlotIds.some(id => !ids.includes(id))) return false;
+  try {
+    if (
+      !proof ||
+      proof.algorithm !== "trc-ajo-slot-unbiased-fy-sha256-v1" ||
+      !proof.cycleId?.trim() ||
+      !proof.roomId?.trim() ||
+      !Number.isInteger(proof.cycleNumber) ||
+      proof.cycleNumber < 1 ||
+      !/^[a-f0-9]{64}$/i.test(proof.entropySource) ||
+      !proof.clientEntropy?.trim() ||
+      !/^[a-f0-9]{64}$/i.test(proof.precommitmentHash) ||
+      !/^[a-f0-9]{64}$/i.test(proof.commitmentHash) ||
+      !Array.isArray(proof.slotOwners) ||
+      !Array.isArray(proof.resultingOrderSlotIds) ||
+      proof.slotOwners.length < 2
+    ) return false;
 
-  const expectedPrecommit = createHash("sha256")
-    .update(`${proof.cycleId}|${proof.entropySource}|${new Date(proof.precommitmentCreatedAt).toISOString()}`)
-    .digest("hex");
-  if (expectedPrecommit !== proof.precommitmentHash) return false;
+    const ids = proof.slotOwners.map(s => s?.slotId);
+    const owners = proof.slotOwners.map(s => s?.ownerUserId);
+    if (
+      ids.some(id => typeof id !== "string" || !id.trim() || id !== id.trim()) ||
+      owners.some(owner => typeof owner !== "string" || !owner.trim() || owner !== owner.trim()) ||
+      new Set(ids).size !== ids.length
+    ) return false;
 
-  const canonicalSlots = [...proof.slotOwners]
-    .sort((a, b) => a.slotId.localeCompare(b.slotId))
-    .map(s => `${s.slotId}:${s.ownerUserId}`);
-  const combinedSeed = createHash("sha256")
-    .update(`${proof.entropySource}|${proof.clientEntropy}|${canonicalSlots.join(",")}|${proof.cycleId}`)
-    .digest("hex");
-  const replayed = unbiasedShuffleWithSeed(ids, combinedSeed);
-  if (replayed.join(",") !== proof.resultingOrderSlotIds.join(",")) return false;
+    const order = proof.resultingOrderSlotIds;
+    if (
+      order.length !== ids.length ||
+      order.some(id => typeof id !== "string" || !id.trim() || !ids.includes(id)) ||
+      new Set(order).size !== ids.length
+    ) return false;
 
-  const expectedCommitment = createHash("sha256")
-    .update(`${proof.precommitmentHash}|${combinedSeed}|${canonicalSlots.join(",")}|${replayed.join(",")}`)
-    .digest("hex");
-  return expectedCommitment === proof.commitmentHash;
+    const createdAt = new Date(proof.precommitmentCreatedAt);
+    if (!Number.isFinite(createdAt.getTime())) return false;
+    const expectedPrecommit = createHash("sha256")
+      .update(`${proof.cycleId}|${proof.entropySource}|${createdAt.toISOString()}`)
+      .digest("hex");
+    if (expectedPrecommit !== proof.precommitmentHash) return false;
+
+    const canonicalSlots = [...proof.slotOwners]
+      .sort((a, b) => a.slotId.localeCompare(b.slotId))
+      .map(s => `${s.slotId}:${s.ownerUserId}`);
+    const combinedSeed = createHash("sha256")
+      .update(`${proof.entropySource}|${proof.clientEntropy}|${canonicalSlots.join(",")}|${proof.cycleId}`)
+      .digest("hex");
+    const replayed = unbiasedShuffleWithSeed(ids, combinedSeed);
+    if (replayed.join(",") !== order.join(",")) return false;
+
+    const expectedCommitment = createHash("sha256")
+      .update(`${proof.precommitmentHash}|${combinedSeed}|${canonicalSlots.join(",")}|${replayed.join(",")}`)
+      .digest("hex");
+    return expectedCommitment === proof.commitmentHash;
+  } catch {
+    return false;
+  }
 }
