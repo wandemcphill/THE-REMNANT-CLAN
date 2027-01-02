@@ -233,6 +233,21 @@ export async function POST(request: Request) {
       }
     }
 
+    if (purpose === "birthday_spotlight") {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .single();
+
+      if (!profile || !["mumcy_imisi", "chief_moderator", "moderator"].includes(profile.role)) {
+        return NextResponse.json(
+          { error: "Only TRC leadership and moderators can upload birthday spotlight media." },
+          { status: 403 }
+        );
+      }
+    }
+
     if (purpose === "trailer") {
       const { data: profile } = await supabase
         .from("profiles")
