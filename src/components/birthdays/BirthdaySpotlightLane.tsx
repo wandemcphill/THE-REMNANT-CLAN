@@ -119,13 +119,21 @@ export function BirthdaySpotlightLane({
     if (!Number.isFinite(rawAmt) || rawAmt <= 0) return;
     setGiftingPostId(post.id);
     setNotice(null);
+    const intentStorageKey = `trc:birthday-gift-intent:${currentUser?.id ?? "guest"}:${post.id}:${rawAmt}`;
+    // Persist the intent until the server confirms success. A retry after a lost
+    // response therefore reuses the same idempotency key, including after reload.
+    let idempotencyKey = sessionStorage.getItem(intentStorageKey);
+    if (!idempotencyKey) {
+      idempotencyKey = `bday-gift-ui:${post.id}:${crypto.randomUUID()}`;
+      sessionStorage.setItem(intentStorageKey, idempotencyKey);
+    }
     try {
       const res = await fetch(`/api/birthdays/posts/${post.id}/gift`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           amount: rawAmt,
-          idempotencyKey: `bday-gift-ui:${post.id}:${crypto.randomUUID()}`,
+          idempotencyKey,
         }),
       });
       const json = (await res.json()) as {
@@ -136,6 +144,7 @@ export function BirthdaySpotlightLane({
       if (!res.ok || !json.ok) {
         setNotice({ tone: "error", message: json.error ?? "Birthday gift failed" });
       } else {
+        sessionStorage.removeItem(intentStorageKey);
         setNotice({
           tone: "success",
           message: `Gift sent directly to celebrant @${post.celebrant?.username ?? "member"} (Ref: ${json.gift?.reference ?? "confirmed"}).`,
