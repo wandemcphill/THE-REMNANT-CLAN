@@ -221,7 +221,7 @@ try {
   );
   const lockOk = (
     await c.query(
-      `select public.trc_ajo_lock_cycle_slot($1, 'lock-entropy', '2027-01-31T01:40:00Z'::timestamptz) as r`,
+      `select public.trc_ajo_lock_cycle_slot($1, 'lock-entropy', '2027-01-31T01:50:00Z'::timestamptz) as r`,
       [room1.cycle_id]
     )
   ).rows[0].r;
