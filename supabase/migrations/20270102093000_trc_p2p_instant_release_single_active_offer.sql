@@ -334,8 +334,16 @@ $replacement$;
   if position(v_old in v_definition) = 0 then
     raise exception 'Expected trader offer upsert insertion point was not found; refusing to patch offer rules';
   end if;
+  if position('and (not found or id is distinct from v_existing.id);' in v_definition) = 0 then
+    raise exception 'Expected trader sell-inventory exclusion was not found; refusing to patch offer rules';
+  end if;
 
   v_definition := replace(v_definition, v_old, v_new);
+  v_definition := replace(
+    v_definition,
+    'and (not found or id is distinct from v_existing.id);',
+    'and (v_existing.id is null or id is distinct from v_existing.id);'
+  );
   execute v_definition;
 end;
 $patch_offer_upsert$;
