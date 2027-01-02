@@ -1,0 +1,50 @@
+name: TRC Birthday Spotlight Publisher
+
+# Publishes scheduled celebrant posts automatically on the Africa/Lagos calendar.
+# The database RPC is idempotent and serializes concurrent publishers.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trc-birthday-publisher
+  cancel-in-progress: false
+
+jobs:
+  publish-due-birthdays:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: POST /api/birthdays/publish-due
+        env:
+          TRC_APP_URL: ${{ secrets.TRC_APP_URL }}
+          TRC_FINANCE_WORKER_SECRET: ${{ secrets.TRC_FINANCE_WORKER_SECRET }}
+          IS_DISPATCH: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TRC_APP_URL:-}" ] || [ -z "${TRC_FINANCE_WORKER_SECRET:-}" ]; then
+            echo "TRC_APP_URL and/or TRC_FINANCE_WORKER_SECRET are not configured."
+            if [ "$IS_DISPATCH" = "1" ]; then exit 1; fi
+            echo "Skipping scheduled publisher until secrets are set."
+            exit 0
+          fi
+
+          URL="${TRC_APP_URL%/}/api/birthdays/publish-due"
+          HTTP_CODE=$(curl -sS -o /tmp/trc-birthday-publish.json -w "%{http_code}" \
+            -X POST \
+            -H "content-type: application/json" \
+            -H "x-trc-worker-secret: ${TRC_FINANCE_WORKER_SECRET}" \
+            --data "{}" \
+            "$URL")
+          echo "HTTP ${HTTP_CODE}"
+          cat /tmp/trc-birthday-publish.json || true
+          echo
+          if [ "$IS_DISPATCH" = "0" ] && { [ "$HTTP_CODE" = "503" ] || [ "$HTTP_CODE" = "404" ]; }; then
+            echo "Birthday publisher endpoint is not available yet; skipping scheduled run."
+            exit 0
+          fi
+          test "$HTTP_CODE" -ge 200 -a "$HTTP_CODE" -lt 300
