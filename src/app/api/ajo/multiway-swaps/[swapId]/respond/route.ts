@@ -17,6 +17,8 @@ export async function POST(
     const result = await getAjoService().respondMultiWaySwap({
       swapId,
       actorUserId: actor.userId,
+      consentSlotId:
+        typeof body.consentSlotId === "string" ? body.consentSlotId : undefined,
       accept: body.accept !== false,
     });
 

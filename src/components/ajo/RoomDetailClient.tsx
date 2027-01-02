@@ -489,7 +489,7 @@ export function RoomDetailClient({ roomId }: { roomId: string }) {
                       </ul>
                     </div>
 
-                    {!detail.isViewerMember &&
+                    {detail.openSlots > 0 &&
                     room.recruitmentStatus === RoomRecruitmentStatus.RECRUITING ? (
                       <div className="space-y-2 pt-2">
                         <label className="flex items-start gap-2 text-[11px] text-slate-300 cursor-pointer">
@@ -500,45 +500,96 @@ export function RoomDetailClient({ roomId }: { roomId: string }) {
                             className="mt-0.5 h-4 w-4 accent-[#D4AF37]"
                           />
                           I authorize recurring scheduled TRC Ordinary wallet
-                          collection for future rounds of this cycle.
+                          collection for this independent slot across all rounds of this cycle.
                         </label>
                         <GoldButton
                           disabled={
                             busy ||
                             !recurringConsent ||
-                            !detail.viewerEligibility.eligible
+                            !detail.viewerEligibility.eligible ||
+                            detail.openSlots <= 0
                           }
                           onClick={() =>
                             void act(async () => {
+                              const freshKey =
+                                typeof crypto !== "undefined" && "randomUUID" in crypto
+                                  ? `slot-${room.id}-c${detail.cycle.cycleNumber}-${crypto.randomUUID()}`
+                                  : `slot-${room.id}-c${detail.cycle.cycleNumber}-${Date.now()}`;
                               await ajoFetch(`/rooms/${room.id}/interest`, {
                                 method: "POST",
-                                body: { recurringDebitAuthorized: recurringConsent },
+                                body: {
+                                  recurringDebitAuthorized: recurringConsent,
+                                  idempotencyKey: freshKey,
+                                },
                               });
-                            }, "Seat reserved via TRC Coin escrow!")
+                            }, "Slot reserved via TRC Coin escrow!")
                           }
                           className="w-full"
                         >
-                          Reserve Seat ({formatTrcAmount(room.contributionAmountCoins)})
+                          {(detail.accountTotals?.ownedSlotCount ?? 0) > 0
+                            ? `Reserve Additional Slot #${(detail.accountTotals?.ownedSlotCount ?? 0) + 1} (${formatTrcAmount(room.contributionAmountCoins)})`
+                            : `Reserve Slot (${formatTrcAmount(room.contributionAmountCoins)})`}
                         </GoldButton>
                       </div>
                     ) : null}
 
                     {detail.isViewerMember &&
                     room.recruitmentStatus === RoomRecruitmentStatus.RECRUITING ? (
-                      <NavyButton
-                        disabled={busy}
-                        onClick={() =>
-                          void act(async () => {
-                            await ajoFetch(`/rooms/${room.id}/cancel`, {
-                              method: "POST",
-                              body: {},
-                            });
-                          }, "Pre-lock reservation released back to wallet.")
-                        }
-                        className="w-full"
-                      >
-                        Cancel Reservation Before Lock
-                      </NavyButton>
+                      <div className="space-y-2 pt-2 border-t border-slate-800">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                          Your Pending Slot Holds ({detail.viewerReservations?.filter((r) => r.status === "RESERVED").length ?? 1})
+                        </p>
+                        {(detail.viewerReservations?.filter((r) => r.status === "RESERVED") ?? []).length > 0 ? (
+                          detail.viewerReservations!
+                            .filter((r) => r.status === "RESERVED")
+                            .map((res, idx) => (
+                              <div
+                                key={res.id}
+                                className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-[#070D19] px-3 py-2 text-xs"
+                              >
+                                <div>
+                                  <p className="font-bold text-white">
+                                    Slot Hold #{idx + 1} · {res.slotId ? res.slotId.slice(0, 8) : res.id.slice(0, 8)}
+                                  </p>
+                                  <p className="text-[11px] text-slate-400">
+                                    {formatTrcAmount(res.amountCoins)} held in escrow
+                                  </p>
+                                </div>
+                                <NavyButton
+                                  disabled={busy}
+                                  onClick={() =>
+                                    void act(async () => {
+                                      await ajoFetch(`/rooms/${room.id}/cancel`, {
+                                        method: "POST",
+                                        body: {
+                                          reservationId: res.id,
+                                          slotId: res.slotId ?? undefined,
+                                        },
+                                      });
+                                    }, "Selected slot reservation released back to wallet.")
+                                  }
+                                >
+                                  Cancel This Slot
+                                </NavyButton>
+                              </div>
+                            ))
+                        ) : (
+                          <NavyButton
+                            disabled={busy}
+                            onClick={() =>
+                              void act(async () => {
+                                await ajoFetch(`/rooms/${room.id}/cancel`, {
+                                  method: "POST",
+                                  body: {},
+                                });
+                              }, "Pre-lock reservation released back to wallet.")
+                            }
+                            className="w-full"
+                          >
+                            Cancel Reservation Before Lock
+                          </NavyButton>
+                        )}
+                      </div>
                     ) : null}
                   </div>
                 ) : null}
@@ -549,6 +600,78 @@ export function RoomDetailClient({ roomId }: { roomId: string }) {
           {/* TAB: SCHEDULE & OBLIGATIONS */}
           {tab === "schedule" ? (
             <div className="space-y-4">
+              {detail.accountTotals && detail.accountTotals.ownedSlotCount > 0 ? (
+                <AjoCard className="space-y-2">
+                  <h2 className="text-base font-extrabold text-white">
+                    Your Account-Level Totals ({detail.accountTotals.ownedSlotCount} Slot
+                    {detail.accountTotals.ownedSlotCount === 1 ? "" : "s"})
+                  </h2>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                    <div className="rounded-xl border border-slate-800 bg-[#070D19] p-3">
+                      <p className="text-slate-400">Per Round Total</p>
+                      <p className="font-black text-white mt-0.5">
+                        {formatTrcAmount(detail.accountTotals.totalContributionPerRoundCoins)}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-slate-800 bg-[#070D19] p-3">
+                      <p className="text-slate-400">Paid So Far</p>
+                      <p className="font-black text-emerald-300 mt-0.5">
+                        {formatTrcAmount(detail.accountTotals.totalPaidCoins)}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-slate-800 bg-[#070D19] p-3">
+                      <p className="text-slate-400">Remaining Obligations</p>
+                      <p className="font-black text-amber-300 mt-0.5">
+                        {formatTrcAmount(detail.accountTotals.totalRemainingObligationsCoins)}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-slate-800 bg-[#070D19] p-3">
+                      <p className="text-slate-400">Expected Net Payout</p>
+                      <p className="font-black text-[#F5D061] mt-0.5">
+                        {formatTrcAmount(detail.accountTotals.totalExpectedNetPayoutCoins)}
+                      </p>
+                    </div>
+                  </div>
+                </AjoCard>
+              ) : null}
+
+              {detail.payoutEntitlements && detail.payoutEntitlements.length > 0 ? (
+                <AjoCard className="space-y-3">
+                  <h2 className="text-base font-extrabold text-white">
+                    Per-Slot Payout Entitlements (Africa/Lagos)
+                  </h2>
+                  <div className="space-y-2 text-xs">
+                    {detail.payoutEntitlements.map((ent) => (
+                      <div
+                        key={ent.id}
+                        className="rounded-xl border border-slate-800 bg-[#070D19] p-3 flex flex-wrap items-center justify-between gap-2"
+                      >
+                        <div>
+                          <p className="font-black text-[#F5D061]">
+                            Slot {ent.slotId.slice(0, 8)} · Effective Turn #{ent.effectiveTurn}
+                            {ent.originalTurn !== ent.effectiveTurn
+                              ? ` (Original #${ent.originalTurn})`
+                              : ""}
+                          </p>
+                          <p className="text-slate-400">
+                            Lagos Due Date: {ent.dueLocalDate} (00:00–03:00 WAT) · Fee{" "}
+                            {formatTrcAmount(ent.feeAmountCoins)}
+                          </p>
+                          {ent.lateRecovery ? (
+                            <p className="text-amber-300 mt-0.5">
+                              Late recovery recorded: {ent.lateRecoveryReason || "Audited"}
+                            </p>
+                          ) : null}
+                        </div>
+                        <span className="rounded-full border border-slate-700 px-2.5 py-0.5 font-bold text-slate-200">
+                          {ent.status} · Net {formatTrcAmount(ent.netAmountCoins)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </AjoCard>
+              ) : null}
+
               <AjoCard className="space-y-3">
                 <h2 className="text-base font-extrabold text-white">
                   Published Payout Schedule
@@ -584,7 +707,7 @@ export function RoomDetailClient({ roomId }: { roomId: string }) {
                   ))}
                   {detail.payoutSchedule.length === 0 ? (
                     <p className="text-slate-400">
-                      Payout schedule publishes automatically once all seats fill.
+                      Payout schedule publishes automatically once all slots fill.
                     </p>
                   ) : null}
                 </div>
@@ -592,7 +715,7 @@ export function RoomDetailClient({ roomId }: { roomId: string }) {
 
               <AjoCard className="space-y-3">
                 <h2 className="text-base font-extrabold text-white">
-                  Your Cycle Obligations
+                  Your Cycle Obligations (Per Slot)
                 </h2>
                 <div className="space-y-2 text-xs">
                   {detail.obligations.map((ob) => (

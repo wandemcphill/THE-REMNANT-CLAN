@@ -102,15 +102,25 @@ export function computeYellowRestrictionCeiling(previousCommitmentCoins: number)
   return Math.max(1000, Math.floor(previousCommitmentCoins * 0.3));
 }
 
+export const AJO_SLOT_ROTATION_ALGORITHM = "trc-ajo-slot-fy-sha256-v3";
+
 export function evaluateEntryQualification(params: {
   user: PublicUserProfile;
   room: AjoRoom;
   currentOccupiedSlots: number;
   alreadyMemberInCycle: boolean;
   availableWalletCoins: number;
+  allowMultipleSlots?: boolean;
+  viewerSlotCount?: number;
 }): EligibilityEvaluation {
-  const { user, room, currentOccupiedSlots, alreadyMemberInCycle, availableWalletCoins } =
-    params;
+  const {
+    user,
+    room,
+    currentOccupiedSlots,
+    alreadyMemberInCycle,
+    availableWalletCoins,
+    allowMultipleSlots = true,
+  } = params;
   const reasons: string[] = [];
 
   const requiredCycles = getRequiredCompletedCyclesForRoom(room.reputation.completedCycles);
@@ -157,13 +167,13 @@ export function evaluateEntryQualification(params: {
     normalizedUserHighestMonthlyCoins: normalizedUserHighestMonthly,
   };
 
-  if (alreadyMemberInCycle) {
+  if (!allowMultipleSlots && alreadyMemberInCycle) {
     return {
       ...baseResult,
       eligible: false,
       blockingCode: "ALREADY_MEMBER",
       reasons: [
-        "You already hold one position in this room cycle. TRC rules allow only one seat per member per room.",
+        "You already hold one position in this legacy room cycle. Legacy cycles allow one seat per member.",
       ],
     };
   }
@@ -622,4 +632,90 @@ export function verifySlotRotationProof(proof: AjoSlotAllocationProof): boolean 
   } catch {
     return false;
   }
+}
+
+/**
+ * Computes an Africa/Lagos calendar midnight due instant (UTC ISO string)
+ * matching PostgreSQL `private.ajo_lagos_calendar_due_at`.
+ * Monthly schedules always add months to the original anchor date (with month-end clamping).
+ */
+export function computeLagosCalendarDueAtIso(params: {
+  anchorIso: string;
+  frequency: ContributionFrequency;
+  customIntervalDays?: number;
+  periodNumber: number;
+}): { dueLocalDate: string; dueAtIso: string } {
+  const { anchorIso, frequency, customIntervalDays, periodNumber } = params;
+  if (!Number.isInteger(periodNumber) || periodNumber < 0) {
+    throw new Error("periodNumber must be a non-negative integer");
+  }
+  const anchor = new Date(anchorIso);
+  if (!Number.isFinite(anchor.getTime())) {
+    throw new Error("Invalid anchorIso timestamp");
+  }
+
+  // Africa/Lagos is UTC+01:00 year-round (no DST).
+  const lagosMs = anchor.getTime() + 60 * 60 * 1000;
+  const lagosDate = new Date(lagosMs);
+  const baseY = lagosDate.getUTCFullYear();
+  const baseM = lagosDate.getUTCMonth(); // 0-indexed
+  const baseD = lagosDate.getUTCDate();
+
+  let targetY = baseY;
+  let targetM = baseM;
+  let targetD = baseD;
+
+  if (frequency === ContributionFrequency.MONTHLY) {
+    const totalMonths = baseY * 12 + baseM + periodNumber;
+    targetY = Math.floor(totalMonths / 12);
+    targetM = totalMonths % 12;
+    const daysInTargetMonth = new Date(Date.UTC(targetY, targetM + 1, 0)).getUTCDate();
+    targetD = Math.min(baseD, daysInTargetMonth);
+  } else {
+    let stepDays: number;
+    switch (frequency) {
+      case ContributionFrequency.DAILY:
+        stepDays = 1;
+        break;
+      case ContributionFrequency.WEEKLY:
+        stepDays = 7;
+        break;
+      case ContributionFrequency.BIWEEKLY:
+        stepDays = 14;
+        break;
+      case ContributionFrequency.CUSTOM:
+        if (!customIntervalDays || customIntervalDays < 1 || customIntervalDays > 90) {
+          throw new Error("Invalid Ajo custom interval");
+        }
+        stepDays = customIntervalDays;
+        break;
+      default:
+        throw new Error(`Unsupported Ajo frequency: ${String(frequency)}`);
+    }
+    const shifted = new Date(Date.UTC(baseY, baseM, baseD + periodNumber * stepDays));
+    targetY = shifted.getUTCFullYear();
+    targetM = shifted.getUTCMonth();
+    targetD = shifted.getUTCDate();
+  }
+
+  const dueLocalDate = `${String(targetY).padStart(4, "0")}-${String(targetM + 1).padStart(2, "0")}-${String(targetD).padStart(2, "0")}`;
+  // 00:00:00+01:00 in Africa/Lagos
+  const dueAtIso = new Date(`${dueLocalDate}T00:00:00+01:00`).toISOString();
+  return { dueLocalDate, dueAtIso };
+}
+
+/**
+ * Checks whether `nowIso` falls inside the [00:00, 03:00) Africa/Lagos payout release window
+ * for `dueLocalDate` (YYYY-MM-DD).
+ */
+export function evaluateLagosPayoutWindow(
+  dueLocalDate: string,
+  nowIso: string
+): "BEFORE_WINDOW" | "IN_WINDOW" | "MISSED_WINDOW" {
+  const openMs = Date.parse(`${dueLocalDate}T00:00:00+01:00`);
+  const closeMs = openMs + 3 * 60 * 60 * 1000;
+  const nowMs = Date.parse(nowIso);
+  if (nowMs < openMs) return "BEFORE_WINDOW";
+  if (nowMs >= closeMs) return "MISSED_WINDOW";
+  return "IN_WINDOW";
 }

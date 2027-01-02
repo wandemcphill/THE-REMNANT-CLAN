@@ -17,6 +17,7 @@ export async function POST(
     const deferral = await getAjoService().requestPayoutDeferral({
       roomId,
       userId: actor.userId,
+      slotId: typeof body.slotId === "string" ? body.slotId : undefined,
       preferredLaterPeriodIndex:
         body.preferredLaterPeriodIndex != null
           ? Number(body.preferredLaterPeriodIndex)

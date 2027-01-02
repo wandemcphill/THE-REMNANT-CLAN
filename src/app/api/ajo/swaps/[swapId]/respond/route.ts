@@ -23,6 +23,8 @@ export async function POST(
     const result = await getAjoService().respondToTurnSwap({
       swapId,
       actorUserId: actor.userId,
+      consentSlotId:
+        typeof body.consentSlotId === "string" ? body.consentSlotId : undefined,
       action: action as "ACCEPT" | "COUNTER" | "DECLINE" | "CANCEL",
       counterNote:
         typeof body.counterNote === "string" ? body.counterNote : undefined,

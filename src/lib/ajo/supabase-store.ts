@@ -11,11 +11,14 @@ import {
   mapMultiWaySwapRow,
   mapObligationRow,
   mapOpsAuditRow,
+  mapPayoutEntitlementRow,
+  mapPayoutReleaseBatchRow,
   mapRescueRow,
   mapReservationRow,
   mapRestrictionRow,
   mapRoomRow,
   mapScheduleRow,
+  mapSlotOverlayEventRow,
   mapSwapRow,
   toDbCategory,
   toDbFrequency,
@@ -29,6 +32,7 @@ import type {
   AtomicCancelResult,
   AtomicCollectResult,
   AtomicJoinResult,
+  AtomicPayoutSweepResult,
   AtomicReleasePayoutResult,
   CreateRoomStoreInput,
   IAjoStore,
@@ -41,9 +45,12 @@ import {
   RoomRecruitmentStatus,
   type AjoCycle,
   type AjoMembership,
+  type AjoPayoutEntitlement,
+  type AjoPayoutReleaseBatch,
   type AjoReservation,
   type AjoRestriction,
   type AjoRoom,
+  type AjoSlotOverlayEvent,
   type AjoWorkerRunSummary,
   type ContributionObligation,
   type MultiWaySwapRequest,
@@ -334,9 +341,39 @@ export class SupabaseAjoStore implements IAjoStore {
     );
   }
 
+  async listPayoutEntitlements(cycleId: string): Promise<AjoPayoutEntitlement[]> {
+    const { data } = await this.db()
+      .from("ajo_payout_entitlements")
+      .select("*")
+      .eq("cycle_id", cycleId)
+      .order("effective_turn", { ascending: true })
+      .order("due_local_date", { ascending: true });
+    return ((data as DbRow[] | null) ?? []).map(mapPayoutEntitlementRow);
+  }
+
+  async listPayoutReleaseBatches(cycleId?: string): Promise<AjoPayoutReleaseBatch[]> {
+    let q = this.db()
+      .from("ajo_payout_release_batches")
+      .select("*")
+      .order("due_local_date", { ascending: false });
+    if (cycleId) q = q.eq("cycle_id", cycleId);
+    const { data } = await q;
+    return ((data as DbRow[] | null) ?? []).map(mapPayoutReleaseBatchRow);
+  }
+
+  async listSlotOverlayEvents(cycleId: string): Promise<AjoSlotOverlayEvent[]> {
+    const { data } = await this.db()
+      .from("ajo_slot_overlay_events")
+      .select("*")
+      .eq("cycle_id", cycleId)
+      .order("created_at", { ascending: false });
+    return ((data as DbRow[] | null) ?? []).map(mapSlotOverlayEventRow);
+  }
+
   async listObligations(filter: {
     cycleId?: string;
     userId?: string;
+    slotId?: string;
     dueOnly?: boolean;
     asOfIso?: string;
   }): Promise<ContributionObligation[]> {
@@ -346,6 +383,7 @@ export class SupabaseAjoStore implements IAjoStore {
       .order("round_number", { ascending: true });
     if (filter.cycleId) q = q.eq("cycle_id", filter.cycleId);
     if (filter.userId) q = q.eq("user_id", filter.userId);
+    if (filter.slotId) q = q.eq("slot_id", filter.slotId);
     if (filter.dueOnly) {
       q = q
         .in("status", ["SCHEDULED", "RETRYING", "OVERDUE_GRACE"])
@@ -406,7 +444,7 @@ export class SupabaseAjoStore implements IAjoStore {
     clientEntropy?: string;
     nowIso?: string;
   }): Promise<AtomicJoinResult> {
-    const { data, error } = await this.db().rpc("trc_ajo_join_reserve_seat", {
+    const { data, error } = await this.db().rpc("trc_ajo_join_reserve_slot", {
       p_room_id: params.roomId,
       p_user_id: params.userId,
       p_auto_collect: params.recurringDebitAuthorized,
@@ -426,9 +464,10 @@ export class SupabaseAjoStore implements IAjoStore {
     const lockRes = (r.lock_result as DbRow | undefined) ?? {};
     return {
       ok: Boolean(r.ok),
-      code: r.code ? String(r.code) : undefined,
+      code: r.code ? String(r.code) : lockRes.code ? String(lockRes.code) : undefined,
       replayed: Boolean(r.replayed),
       reservationId: r.reservation_id ? String(r.reservation_id) : undefined,
+      slotId: r.slot_id ? String(r.slot_id) : null,
       cycleId: r.cycle_id ? String(r.cycle_id) : undefined,
       ledgerTxnId: r.ledger_txn_id ? String(r.ledger_txn_id) : null,
       locked: Boolean(lockRes.locked),
@@ -436,8 +475,14 @@ export class SupabaseAjoStore implements IAjoStore {
       targetMemberCount: r.target_member_count
         ? Number(r.target_member_count)
         : undefined,
+      orderedSlotIds: Array.isArray(lockRes.ordered_slot_ids)
+        ? (lockRes.ordered_slot_ids as string[])
+        : undefined,
       orderedUserIds: Array.isArray(lockRes.ordered_user_ids)
         ? (lockRes.ordered_user_ids as string[])
+        : undefined,
+      unverifiedUserIds: Array.isArray(lockRes.unverified_user_ids)
+        ? (lockRes.unverified_user_ids as string[])
         : undefined,
     };
   }
@@ -445,15 +490,27 @@ export class SupabaseAjoStore implements IAjoStore {
   async cancelReservationAtomic(params: {
     roomId: string;
     userId: string;
+    reservationId?: string;
+    slotId?: string;
     idempotencyKey: string;
     nowIso?: string;
   }): Promise<AtomicCancelResult> {
-    const { data, error } = await this.db().rpc("trc_ajo_cancel_reservation", {
-      p_room_id: params.roomId,
-      p_user_id: params.userId,
-      p_idempotency_key: params.idempotencyKey,
-      p_now: params.nowIso ?? new Date().toISOString(),
-    });
+    const useSlotRpc = Boolean(params.reservationId || params.slotId);
+    const { data, error } = useSlotRpc
+      ? await this.db().rpc("trc_ajo_cancel_slot_reservation", {
+          p_room_id: params.roomId,
+          p_user_id: params.userId,
+          p_reservation_id: params.reservationId ?? null,
+          p_slot_id: params.slotId ?? null,
+          p_idempotency_key: params.idempotencyKey,
+          p_now: params.nowIso ?? new Date().toISOString(),
+        })
+      : await this.db().rpc("trc_ajo_cancel_reservation", {
+          p_room_id: params.roomId,
+          p_user_id: params.userId,
+          p_idempotency_key: params.idempotencyKey,
+          p_now: params.nowIso ?? new Date().toISOString(),
+        });
     if (error || !data) {
       return { ok: false, code: error?.message || "CANCEL_FAILED" };
     }
@@ -462,6 +519,8 @@ export class SupabaseAjoStore implements IAjoStore {
       ok: Boolean(r.ok),
       code: r.code ? String(r.code) : undefined,
       replayed: Boolean(r.replayed),
+      reservationId: r.reservation_id ? String(r.reservation_id) : undefined,
+      slotId: r.slot_id ? String(r.slot_id) : null,
       releasedCoins: r.released_trc ? Number(r.released_trc) : 0,
       ledgerTxnId: r.ledger_txn_id ? String(r.ledger_txn_id) : null,
     };
@@ -473,7 +532,7 @@ export class SupabaseAjoStore implements IAjoStore {
     requireConsent: boolean;
     nowIso?: string;
   }): Promise<AtomicCollectResult> {
-    const { data, error } = await this.db().rpc("trc_ajo_collect_obligation", {
+    const { data, error } = await this.db().rpc("trc_ajo_collect_slot_obligation", {
       p_obligation_id: params.obligationId,
       p_idempotency_key: params.idempotencyKey,
       p_require_consent: params.requireConsent,
@@ -491,6 +550,7 @@ export class SupabaseAjoStore implements IAjoStore {
       ok: Boolean(r.ok),
       code: r.code ? String(r.code) : undefined,
       replayed: Boolean(r.replayed),
+      slotId: r.slot_id ? String(r.slot_id) : null,
       status: r.status ? String(r.status) : undefined,
       defaultLevel: (r.default_level as "YELLOW" | "RED" | null) ?? null,
       reason: r.reason ? String(r.reason) : undefined,
@@ -528,6 +588,82 @@ export class SupabaseAjoStore implements IAjoStore {
     };
   }
 
+  async releasePayoutEntitlementAtomic(params: {
+    entitlementId: string;
+    batchId?: string;
+    idempotencyKey?: string;
+    nowIso?: string;
+    allowLateRecovery?: boolean;
+    lateRecoveryReason?: string;
+  }): Promise<AtomicReleasePayoutResult> {
+    const { data, error } = await this.db().rpc("trc_ajo_release_payout_entitlement", {
+      p_entitlement_id: params.entitlementId,
+      p_batch_id: params.batchId ?? null,
+      p_idempotency_key: params.idempotencyKey ?? null,
+      p_now: params.nowIso ?? new Date().toISOString(),
+      p_allow_late_recovery: params.allowLateRecovery ?? false,
+      p_late_recovery_reason: params.lateRecoveryReason ?? null,
+    });
+    if (error || !data) {
+      return { ok: false, code: error?.message || "ENTITLEMENT_RELEASE_FAILED" };
+    }
+    const r = data as DbRow;
+    return {
+      ok: Boolean(r.ok),
+      code: r.code ? String(r.code) : undefined,
+      replayed: Boolean(r.replayed),
+      entitlementId: r.entitlement_id ? String(r.entitlement_id) : params.entitlementId,
+      slotId: r.slot_id ? String(r.slot_id) : null,
+      grossPoolCoins: r.gross_pool_trc ? Number(r.gross_pool_trc) : undefined,
+      feeCoins: r.fee_trc ? Number(r.fee_trc) : undefined,
+      netPoolCoins: r.net_pool_trc ? Number(r.net_pool_trc) : undefined,
+      unpaidCount: r.unpaid_count ? Number(r.unpaid_count) : undefined,
+      ledgerTxnId: r.ledger_txn_id ? String(r.ledger_txn_id) : null,
+      lateRecovery: Boolean(r.late_recovery),
+      cycleCompleted: Boolean(r.cycle_completed),
+    };
+  }
+
+  async sweepDuePayoutsAtomic(params?: {
+    nowIso?: string;
+    allowLateRecovery?: boolean;
+    lateRecoveryReason?: string;
+  }): Promise<AtomicPayoutSweepResult> {
+    const { data, error } = await this.db().rpc("trc_ajo_sweep_due_payouts", {
+      p_now: params?.nowIso ?? new Date().toISOString(),
+      p_allow_late_recovery: params?.allowLateRecovery ?? false,
+      p_late_recovery_reason: params?.lateRecoveryReason ?? null,
+    });
+    if (error || !data) {
+      return {
+        ok: false,
+        liveFinancialsEnabled: false,
+        leaseBusy: false,
+        batchesClaimed: 0,
+        entitlementsReleased: 0,
+        entitlementsReplayed: 0,
+        missedWindowsDetected: 0,
+        errors: [{ entitlementId: "system", reason: error?.message || "SWEEP_FAILED" }],
+      };
+    }
+    const r = data as DbRow;
+    const rawErrors = Array.isArray(r.errors) ? (r.errors as DbRow[]) : [];
+    return {
+      ok: Boolean(r.ok),
+      liveFinancialsEnabled: Boolean(r.live_financials_enabled),
+      leaseBusy: Boolean(r.lease_busy),
+      batchesClaimed: Number(r.batches_claimed ?? 0),
+      entitlementsReleased: Number(r.entitlements_released ?? 0),
+      entitlementsReplayed: Number(r.entitlements_replayed ?? 0),
+      missedWindowsDetected: Number(r.missed_windows_detected ?? 0),
+      errors: rawErrors.map((e) => ({
+        entitlementId: String(e.entitlementId ?? "unknown"),
+        slotId: e.slotId ? String(e.slotId) : undefined,
+        reason: String(e.code ?? e.reason ?? "RELEASE_FAILED"),
+      })),
+    };
+  }
+
   async listTurnSwaps(cycleId: string): Promise<TurnSwapRequest[]> {
     const { data } = await this.db()
       .from("ajo_turn_swap_offers")
@@ -544,13 +680,16 @@ export class SupabaseAjoStore implements IAjoStore {
         room_id: swap.roomId,
         cycle_id: swap.cycleId,
         proposer_user_id: swap.requesterUserId,
+        proposer_slot_id: swap.requesterSlotId ?? null,
         target_user_id: swap.targetUserId,
+        target_slot_id: swap.targetSlotId ?? null,
         proposer_round: swap.requesterOriginalPeriod,
         target_round: swap.targetOriginalPeriod,
         incentive_trc: swap.incentiveCoins ?? 0,
         note: swap.counterOfferNote ?? "",
         status: swap.status,
         agreed_by_user_ids: swap.agreedByUserIds,
+        agreed_slot_ids: swap.agreedSlotIds ?? (swap.requesterSlotId ? [swap.requesterSlotId] : []),
         created_at: swap.createdAt,
       })
       .select("*")
@@ -579,13 +718,32 @@ export class SupabaseAjoStore implements IAjoStore {
   async executeTurnSwapAtomic(params: {
     offerId: string;
     actorUserId: string;
+    consentSlotId?: string;
     nowIso?: string;
   }) {
-    const { data, error } = await this.db().rpc("trc_ajo_execute_swap", {
-      p_offer_id: params.offerId,
-      p_actor_user_id: params.actorUserId,
-      p_now: params.nowIso ?? new Date().toISOString(),
-    });
+    const { data: offerRow } = await this.db()
+      .from("ajo_turn_swap_offers")
+      .select("proposer_slot_id, target_slot_id")
+      .eq("id", params.offerId)
+      .maybeSingle();
+
+    const isSlotAware = Boolean(
+      (offerRow as DbRow | null)?.proposer_slot_id &&
+        (offerRow as DbRow | null)?.target_slot_id
+    );
+
+    const { data, error } = isSlotAware
+      ? await this.db().rpc("trc_ajo_execute_slot_swap", {
+          p_offer_id: params.offerId,
+          p_actor_user_id: params.actorUserId,
+          p_consent_slot_id: params.consentSlotId ?? null,
+          p_now: params.nowIso ?? new Date().toISOString(),
+        })
+      : await this.db().rpc("trc_ajo_execute_swap", {
+          p_offer_id: params.offerId,
+          p_actor_user_id: params.actorUserId,
+          p_now: params.nowIso ?? new Date().toISOString(),
+        });
     if (error || !data) return { ok: false, code: error?.message || "SWAP_EXEC_FAILED" };
     const r = data as DbRow;
     return {
@@ -608,15 +766,30 @@ export class SupabaseAjoStore implements IAjoStore {
   async insertMultiWaySwap(
     swap: Omit<MultiWaySwapRequest, "id">
   ): Promise<MultiWaySwapRequest> {
+    const requiredSlotIds = swap.legs
+      .map((l) => l.slotId)
+      .filter((id): id is string => Boolean(id));
+    const acceptedSlotIds = swap.legs
+      .filter((l) => l.accepted && l.slotId)
+      .map((l) => l.slotId as string);
     const { data, error } = await this.db()
       .from("ajo_multiway_swaps")
       .insert({
         room_id: swap.roomId,
         cycle_id: swap.cycleId,
         initiator_user_id: swap.initiatorUserId,
-        legs: swap.legs,
+        legs: swap.legs.map((l) => ({
+          userId: l.userId,
+          slotId: l.slotId ?? null,
+          fromPeriod: l.fromPeriod,
+          toPeriod: l.toPeriod,
+          fromRound: l.fromPeriod,
+          toRound: l.toPeriod,
+        })),
         required_user_ids: swap.legs.map((l) => l.userId),
         accepted_user_ids: swap.legs.filter((l) => l.accepted).map((l) => l.userId),
+        required_slot_ids: requiredSlotIds,
+        accepted_slot_ids: acceptedSlotIds,
         status: "PENDING",
         created_at: swap.createdAt,
       })
@@ -629,13 +802,31 @@ export class SupabaseAjoStore implements IAjoStore {
   async executeMultiWaySwapAtomic(params: {
     swapId: string;
     actorUserId: string;
+    consentSlotId?: string;
     nowIso?: string;
   }) {
-    const { data, error } = await this.db().rpc("trc_ajo_execute_multiway_swap", {
-      p_swap_id: params.swapId,
-      p_actor_user_id: params.actorUserId,
-      p_now: params.nowIso ?? new Date().toISOString(),
-    });
+    const { data: swapRow } = await this.db()
+      .from("ajo_multiway_swaps")
+      .select("required_slot_ids")
+      .eq("id", params.swapId)
+      .maybeSingle();
+
+    const isSlotAware =
+      Array.isArray((swapRow as DbRow | null)?.required_slot_ids) &&
+      ((swapRow as DbRow).required_slot_ids as string[]).length >= 3;
+
+    const { data, error } = isSlotAware
+      ? await this.db().rpc("trc_ajo_execute_slot_multiway_swap", {
+          p_swap_id: params.swapId,
+          p_actor_user_id: params.actorUserId,
+          p_consent_slot_id: params.consentSlotId ?? null,
+          p_now: params.nowIso ?? new Date().toISOString(),
+        })
+      : await this.db().rpc("trc_ajo_execute_multiway_swap", {
+          p_swap_id: params.swapId,
+          p_actor_user_id: params.actorUserId,
+          p_now: params.nowIso ?? new Date().toISOString(),
+        });
     if (error || !data) return { ok: false, code: error?.message || "MULTIWAY_FAILED" };
     const r = data as DbRow;
     return {
@@ -670,7 +861,9 @@ export class SupabaseAjoStore implements IAjoStore {
         room_id: offer.roomId,
         cycle_id: offer.cycleId,
         proposer_user_id: offer.requesterUserId,
+        proposer_slot_id: offer.requesterSlotId ?? null,
         partner_user_id: offer.targetUserId,
+        partner_slot_id: offer.targetSlotId ?? null,
         proposer_round: offer.targetPeriodIndex,
         partner_round: offer.requesterPeriodIndex,
         mode:
@@ -725,11 +918,25 @@ export class SupabaseAjoStore implements IAjoStore {
     actorUserId: string;
     nowIso?: string;
   }) {
-    const { data, error } = await this.db().rpc("trc_ajo_accept_flex", {
-      p_offer_id: params.offerId,
-      p_actor_user_id: params.actorUserId,
-      p_now: params.nowIso ?? new Date().toISOString(),
-    });
+    const { data: offerRow } = await this.db()
+      .from("ajo_payout_share_offers")
+      .select("proposer_slot_id, partner_slot_id")
+      .eq("id", params.offerId)
+      .maybeSingle();
+
+    const isSlotAware = Boolean(
+      (offerRow as DbRow | null)?.proposer_slot_id &&
+        (offerRow as DbRow | null)?.partner_slot_id
+    );
+
+    const { data, error } = await this.db().rpc(
+      isSlotAware ? "trc_ajo_accept_slot_flex" : "trc_ajo_accept_flex",
+      {
+        p_offer_id: params.offerId,
+        p_actor_user_id: params.actorUserId,
+        p_now: params.nowIso ?? new Date().toISOString(),
+      }
+    );
     if (error || !data) return { ok: false, code: error?.message || "FLEX_FAILED" };
     const r = data as DbRow;
     return {
@@ -757,6 +964,7 @@ export class SupabaseAjoStore implements IAjoStore {
         room_id: deferral.roomId,
         cycle_id: deferral.cycleId,
         requester_user_id: deferral.deferringUserId,
+        requester_slot_id: deferral.requesterSlotId ?? null,
         current_round: deferral.originalPeriodIndex,
         preferred_target_round: deferral.preferredLaterPeriodIndex,
         reason: deferral.note,
@@ -788,20 +996,42 @@ export class SupabaseAjoStore implements IAjoStore {
 
   async acceptDeferralVolunteerAtomic(params: {
     deferralId: string;
-    volunteerUserId: string;
+    volunteerUserId?: string;
+    volunteerSlotId?: string;
+    directTargetTurn?: number;
     nowIso?: string;
   }) {
-    const { data, error } = await this.db().rpc("trc_ajo_accept_deferral", {
-      p_deferral_id: params.deferralId,
-      p_volunteer_user_id: params.volunteerUserId,
-      p_now: params.nowIso ?? new Date().toISOString(),
-    });
+    const { data: defRow } = await this.db()
+      .from("ajo_deferral_requests")
+      .select("requester_slot_id")
+      .eq("id", params.deferralId)
+      .maybeSingle();
+
+    const isSlotAware = Boolean((defRow as DbRow | null)?.requester_slot_id);
+
+    const { data, error } = isSlotAware
+      ? await this.db().rpc("trc_ajo_accept_slot_deferral", {
+          p_deferral_id: params.deferralId,
+          p_volunteer_user_id: params.volunteerUserId ?? null,
+          p_volunteer_slot_id: params.volunteerSlotId ?? null,
+          p_direct_target_turn: params.directTargetTurn ?? null,
+          p_now: params.nowIso ?? new Date().toISOString(),
+        })
+      : await this.db().rpc("trc_ajo_accept_deferral", {
+          p_deferral_id: params.deferralId,
+          p_volunteer_user_id: params.volunteerUserId,
+          p_now: params.nowIso ?? new Date().toISOString(),
+        });
     if (error || !data) return { ok: false, code: error?.message || "DEFERRAL_FAILED" };
     const r = data as DbRow;
     return {
       ok: Boolean(r.ok),
       code: r.code ? String(r.code) : undefined,
-      volunteerRound: r.volunteer_round ? Number(r.volunteer_round) : undefined,
+      volunteerRound: r.volunteer_round
+        ? Number(r.volunteer_round)
+        : r.target_turn
+          ? Number(r.target_turn)
+          : undefined,
     };
   }
 
@@ -838,6 +1068,7 @@ export class SupabaseAjoStore implements IAjoStore {
       .insert({
         room_id: listing.roomId,
         cycle_id: listing.cycleId,
+        slot_id: listing.slotId ?? null,
         outgoing_user_id: listing.outgoingUserId,
         current_turn: listing.payoutPosition,
         contributions_paid_so_far_trc: listing.paidContributionsCoins,
@@ -885,8 +1116,16 @@ export class SupabaseAjoStore implements IAjoStore {
     idempotencyKey: string;
     nowIso?: string;
   }) {
+    const { data: lstRow } = await this.db()
+      .from("ajo_rescue_seat_listings")
+      .select("slot_id")
+      .eq("id", params.listingId)
+      .maybeSingle();
+
+    const isSlotAware = Boolean((lstRow as DbRow | null)?.slot_id);
+
     const { data, error } = await this.db().rpc(
-      "trc_ajo_execute_rescue_transfer",
+      isSlotAware ? "trc_ajo_execute_slot_rescue_transfer" : "trc_ajo_execute_rescue_transfer",
       {
         p_listing_id: params.listingId,
         p_idempotency_key: params.idempotencyKey,
@@ -900,6 +1139,7 @@ export class SupabaseAjoStore implements IAjoStore {
     return {
       ok: Boolean(r.ok),
       code: r.code ? String(r.code) : undefined,
+      slotId: r.slot_id ? String(r.slot_id) : null,
       ledgerTxnId: r.ledger_txn_id ? String(r.ledger_txn_id) : null,
     };
   }
@@ -1337,6 +1577,7 @@ export class SupabaseAjoStore implements IAjoStore {
     const { data } = await this.db()
       .from("trc_ajo_worker_runs")
       .insert({
+        sweep_kind: run.sweepKind ?? "COLLECTION",
         trigger_source: run.triggerSource,
         started_at: run.startedAt,
         completed_at: run.completedAt,
@@ -1345,6 +1586,9 @@ export class SupabaseAjoStore implements IAjoStore {
         failed_count: run.failedCount,
         defaulted_count: run.defaultedCount,
         payouts_marked_ready: run.payoutsMarkedReady,
+        batches_claimed: run.batchesClaimed ?? 0,
+        entitlements_released: run.entitlementsReleased ?? 0,
+        missed_windows_detected: run.missedWindowsDetected ?? 0,
         errors: run.errors,
         summary: { liveFinancialsEnabled: run.liveFinancialsEnabled },
       })
@@ -1364,6 +1608,8 @@ export class SupabaseAjoStore implements IAjoStore {
       .limit(limit);
     return ((data as DbRow[] | null) ?? []).map((r) => ({
       id: String(r.id),
+      sweepKind:
+        r.sweep_kind === "PAYOUT_RELEASE" ? "PAYOUT_RELEASE" : "COLLECTION",
       triggerSource: String(r.trigger_source),
       startedAt: String(r.started_at),
       completedAt: String(r.completed_at ?? r.started_at),
@@ -1372,6 +1618,9 @@ export class SupabaseAjoStore implements IAjoStore {
       failedCount: Number(r.failed_count ?? 0),
       defaultedCount: Number(r.defaulted_count ?? 0),
       payoutsMarkedReady: Number(r.payouts_marked_ready ?? 0),
+      batchesClaimed: Number(r.batches_claimed ?? 0),
+      entitlementsReleased: Number(r.entitlements_released ?? 0),
+      missedWindowsDetected: Number(r.missed_windows_detected ?? 0),
       liveFinancialsEnabled: Boolean(
         (r.summary as DbRow | undefined)?.liveFinancialsEnabled
       ),

@@ -17,6 +17,7 @@ export async function POST(
     const listing = await getAjoService().createRescueSeatListing({
       roomId,
       outgoingUserId: actor.userId,
+      slotId: typeof body.slotId === "string" ? body.slotId : undefined,
       proposedSettlementCoins:
         body.proposedSettlementCoins != null
           ? Number(body.proposedSettlementCoins)
