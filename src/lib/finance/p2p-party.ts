@@ -78,7 +78,6 @@ export function traderOrderAction(
 export function customerCanDispute(status: string): boolean {
   return (
     status === "payment_pending" ||
-    status === "payment_confirming" ||
     status === "proof_submitted" ||
     status === "asset_transferred"
   );
