@@ -245,3 +245,25 @@ This inventory is limited to the functions defined in the original Ajo migration
 - Before marking PR #417 ready, update CI so the Ajo domain/rules, service integration, API routes, schema/security, worker idempotency, slot migration replay, multi-slot concurrency and payout-ledger batch tests are mandatory checks. A docs-only run must never be represented as having validated financial code.
 
 Current PR #417 remains open and draft. No successful full validation run is available for the current feature branch.
+
+
+### Live catalog verification and proof-boundary hardening — 2027-01-02
+
+A read-only query against the connected TRC Supabase project confirms that the live database currently has these exact identity constraints/indexes:
+
+- `ajo_room_members`: unique `(cycle_id,user_id)` and partial unique `(cycle_id,assigned_turn)` where turn is not null.
+- `ajo_seat_reservations`: partial unique `(cycle_id,user_id)` while status is PENDING_HOLD, FUNDED_HOLD or CONFIRMED_IN_CYCLE; idempotency key is independently unique.
+- `ajo_contribution_obligations`: unique `(cycle_id,round_number,user_id)`; idempotency key independently unique.
+- `ajo_payout_rotations`: unique `(cycle_id,user_id)` and primary key `(cycle_id,turn_number)`.
+- `ajo_payout_schedules`: unique `(cycle_id,round_number)`.
+
+The live catalog query also confirmed the original Ajo functions are still installed under their original signatures; no later Ajo-specific replacement function was discovered in the connected migration history. The live `private.ajo_interval_offset` already handles daily, weekly, biweekly, monthly calendar intervals and custom day intervals; custom interval is currently a day multiplier, so a distinct four-day frequency can be represented as custom=4 without changing monthly semantics. The schedule engine and UI must still expose this clearly.
+
+The live Ajo ledger immutability triggers remain attached to ledger entries and ops audit logs. The forward migration must not weaken those triggers or rewrite historical ledger entries. It must add separately append-only slot allocation, overlay-consent and payout-entitlement audit records, while keeping current ledger balancing guarantees.
+
+The slot proof boundary has now been hardened in TypeScript:
+- proof verifier rejects unsupported algorithm versions, malformed timestamps/hashes, empty or untrimmed slot/owner identifiers, missing/extra/duplicate/unknown order entries, and malformed runtime payloads without throwing;
+- proof generation rejects untrimmed identifiers rather than accepting ambiguous canonical identities;
+- added tests cover missing, extra, duplicate, blank order entries, empty/whitespace owners, untrimmed slot IDs, invalid algorithm and malformed timestamps.
+
+These changes only harden the isolated proof helper. They do not activate multiple slots in the join path and do not change the database.
