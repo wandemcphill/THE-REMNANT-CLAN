@@ -308,7 +308,7 @@ try {
   // 8. Slot-aware schema foundation, historical slot backfill and Lagos calendar arithmetic.
   const slotSchema = await c.query(`
     select
-      (select count(*) = 3 from information_schema.columns
+      (select count(*) = 1 from information_schema.columns
        where table_schema = 'public' and table_name = 'ajo_seat_reservations' and column_name = 'slot_id') as reservation_slot,
       (select count(*) = 1 from information_schema.columns
        where table_schema = 'public' and table_name = 'ajo_contribution_obligations' and column_name = 'slot_id') as obligation_slot,
