@@ -86,3 +86,41 @@ Implement separately, reusing TRC member identity and gift ledger infrastructure
 - Run typecheck, lint, all Ajo and birthday tests, migration upgrade on isolated Postgres, and concurrency/ledger integration tests.
 - Provide test logs and migration rollback/recovery plan.
 - Open a draft PR if any acceptance item is incomplete. Do not merge or enable live financials until all acceptance criteria and human approval are satisfied.
+
+## Verified implementation audit — 2027-01-02
+
+The following are confirmed by inspecting the current feature branch and read-only metadata/function definitions in the connected TRC Supabase project. These findings supersede any assumptions that the earlier contract checklist may have left implicit.
+
+### Ajo schema and RPC blockers
+
+- Live schema confirms `ajo_room_members` has UNIQUE `(cycle_id,user_id)`; `ajo_seat_reservations` has a partial unique index on `(cycle_id,user_id)` for active reservations; `ajo_contribution_obligations` has UNIQUE `(cycle_id,round_number,user_id)`; `ajo_payout_rotations` has UNIQUE `(cycle_id,user_id)`; and `ajo_payout_schedules` has UNIQUE `(cycle_id,round_number)`.
+- The existing `private.ajo_lock_cycle_internal` aggregates only `user_id`, shuffles account IDs, and creates member-level rotation, obligations and payout schedules. It currently does not perform the required distinct-owner verification gate within the locking transaction. This must be replaced with slot-ID allocation and server-side verification checks before any cycle status transition.
+- The existing `public.trc_ajo_join_reserve_seat` rejects an account already represented in the cycle, counts member rows, and inserts one reservation and one membership without a stable reservation-to-slot foreign key. It must accept repeat slots with unique idempotency keys, lock capacity, and persist an explicit reservation-to-membership slot link.
+- The existing `public.trc_ajo_collect_obligation` resolves recurring-debit consent by `(cycle_id,user_id)`, which becomes ambiguous for multiple slots. The existing payout release function updates all memberships for a recipient account and uses a single cycle/round payout schedule. Both must be made slot-aware.
+- Application code independently blocks repeat participation in `AjoService.expressInterest` by setting `alreadyMemberInCycle` when any active membership has the same user ID. The store interface, Supabase store mappers, obligation/schedule types and UI must carry slot IDs and selected slot identity end-to-end.
+- Existing rotation proof must be migrated compatibly: legacy cycles retain their current user-ID proof and financial history; new cycles use slot IDs and a versioned algorithm. Never rewrite historical proof rows.
+
+### Worker and scheduler audit
+
+- `src/app/api/ajo/process-due/route.ts` invokes only `runAjoCollectionSweep`.
+- `src/lib/ajo/worker.ts` currently collects due obligations and records readiness counts. It does not enumerate due payout schedules or invoke `releasePayoutAtomic`.
+- The repository workflow `.github/workflows/trc-ajo-sweep.yml` runs every 15 minutes and calls only `POST /api/ajo/process-due`; it is a collection/readiness scheduler, not a payout-release scheduler.
+- The connected production `cron.job` metadata currently contains no Ajo job. Do not assume the GitHub workflow secrets are configured or that an Ajo database cron exists. Deployment verification must explicitly test the configured scheduler, endpoint response, payout sweep, single-run lease/overlap control, and failure alerting.
+- Payout release must be idempotent and slot-entitlement-specific, and must only execute in the Africa/Lagos due-date window (00:00–03:00), with safe retries/reconciliation when a ledger post fails. Do not add a second overlapping scheduler without a shared lease.
+
+### Birthday and gift audit
+
+- The live database currently has `birthday_wishes` and `trc_list_birthday_profiles()`, but no dedicated birthday-post scheduling table, scheduled-media workflow, or birthday publishing worker was found in the inspected public schema.
+- The existing birthday profile RPC exposes day/month only when the member's `privacy_settings.show_birthday` is true (or the caller is the profile owner). Scheduled celebrant posts must preserve this privacy model and must not reveal birth year.
+- The active `standard_member_gift` programme was verified read-only in the connected project: `beneficiary_bps=7000`, `platform_bps=3000`, `host_bps=0`, and `host_share_authorised=false`. Therefore the active programme is currently 70% beneficiary / 30% platform / 0% host. The implementation must still read the active programme at transaction time rather than hardcode these values.
+- The existing generic gift attribution guard accepts `profile`, `post`, `box_application`, `boxer`, `gifter`, and `sponsor` content types. A moderator-authored post cannot be used as the celebrant's own post attribution. Birthday gifting therefore needs a dedicated server-side path that derives the beneficiary from the scheduled birthday record and ignores/rejects any client-supplied recipient override. The moderator, admin, or post author must never become the beneficiary by default.
+- No live Ajo or birthday schema changes were made during this audit. Production Ajo real-value financials remain disabled.
+
+### Required delivery order
+
+1. Complete dependency inventory for all functions/tables that read or mutate memberships, obligations, rotations, payouts, swaps, deferrals, rescues, renewals and trust metrics.
+2. Design a forward-only slot migration with a safe legacy-cycle compatibility path and explicit reservation-to-slot identity.
+3. Implement and test slot-aware join, lock/verification, collection, payout release, default/recovery, cancellation/refund, and flexibility overlays as one financial unit.
+4. Implement the combined worker with lease/overlap protection and Lagos payout window; verify the actual scheduler configuration separately.
+5. Implement birthday scheduling, secure media handling, idempotent Lagos publication, celebrant tagging, and a dedicated celebrant-bound gift RPC using the active standard gift programme.
+6. Run isolated migration upgrade, typecheck, lint, all relevant unit/integration tests, concurrency tests, ledger idempotency tests, and worker retry tests. Only then update the draft PR's readiness state; never activate production live financials without explicit human approval.
